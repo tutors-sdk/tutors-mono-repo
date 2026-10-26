@@ -96,4 +96,44 @@ describe("extractQuizBlock", () => {
     const { quizSource } = extractQuizBlock("```quizzical\nnot a quiz\n```");
     expect(quizSource).toBeNull();
   });
+
+  it("ignores a quiz fence that does not start its line", () => {
+    const { prose, quizSource } = extractQuizBlock("x```quiz\nquestion: Why?\n```");
+    expect(quizSource).toBeNull();
+    expect(prose).toContain("x```quiz");
+  });
+
+  it("accepts a space between the fence and the quiz word", () => {
+    const { quizSource } = extractQuizBlock("``` quiz\nquestion: Why?\n```");
+    expect(quizSource).toBe("question: Why?");
+  });
+
+  it("accepts an indented quiz fence", () => {
+    const { quizSource } = extractQuizBlock("  ```quiz\nquestion: Why?\n```");
+    expect(quizSource).toBe("question: Why?");
+  });
+
+  it("does not nest on a fence that appears part-way through a line", () => {
+    const { prose, quizSource } = extractQuizBlock("````quiz\nquestion: see ```js here\n````\nafter");
+    expect(quizSource).toBe("question: see ```js here");
+    expect(prose).toBe("after");
+  });
+
+  it("keeps a dash-line fence nested when more than one space follows the dash", () => {
+    const { prose, quizSource } = extractQuizBlock("```quiz\noptions:\n  -  ```js\n    a()\n    ```\n  - b\n```\nafter");
+    expect(quizSource).toBe("options:\n  -  ```js\n    a()\n    ```\n  - b");
+    expect(prose).toBe("after");
+  });
+
+  it("does not treat a lone backtick as a nested fence", () => {
+    const { prose, quizSource } = extractQuizBlock("```quiz\n`code` word\nquestion: Why?\n```\nafter");
+    expect(quizSource).toBe("`code` word\nquestion: Why?");
+    expect(prose).toBe("after");
+  });
+
+  it("does not treat a lone tilde as a nested fence", () => {
+    const { prose, quizSource } = extractQuizBlock("```quiz\n~strike~ text\nquestion: Why?\n```\nafter");
+    expect(quizSource).toBe("~strike~ text\nquestion: Why?");
+    expect(prose).toBe("after");
+  });
 });
