@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: An existing release tag, e.g. v17.2.0
+        description: A release tag made after issue #621 (each job builds from the tag), e.g. v17.2.0
         type: string
         required: true
 
