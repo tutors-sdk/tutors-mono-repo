@@ -21,7 +21,7 @@ export function codeHighlighterRequested(): boolean {
 }
 
 /** A line that opens or closes a fence, after any blockquote or list markers in front of it. */
-const FENCE = /^[ \t>*+\-\d.)]*(`{3,}|~{3,})(.*)$/;
+const FENCE = /^[ \t>*+\-\d.)]*(`{3,}|~{3,})(.*)/;
 
 /**
  * False only when the text renders identically with or without the highlighter: markdown
@@ -49,5 +49,5 @@ export function mayContainCode(text: string): boolean {
 
 /** A notebook needs the highlighter for a code cell, or for code in a markdown cell. */
 export function notebookMayContainCode(notebook: { cells?: { cellType?: string; source?: string }[] }): boolean {
-  return (notebook.cells ?? []).some((cell) => cell.cellType === "code" || (cell.cellType === "markdown" && mayContainCode(cell.source ?? "")));
+  return notebook.cells?.some((cell) => cell.cellType === "code" || (cell.cellType === "markdown" && mayContainCode(cell.source ?? ""))) ?? false;
 }

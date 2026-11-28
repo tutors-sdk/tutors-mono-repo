@@ -49,6 +49,16 @@ describe("lazy code highlighter", () => {
     expect(mayContainCode("```mermaid\ngraph TD\n  A-->B\n```")).toBe(false);
     expect(mayContainCode(JSON.stringify({ contentMd: "```mermaid\ngraph TD\n```\n\n~~~ mermaid\nx\n~~~" }))).toBe(false);
     expect(mayContainCode("````mermaid\n```\nnot a close\n````")).toBe(false);
+    // Only a bare fence of the same character closes a diagram: these lines stay inside it.
+    expect(mayContainCode("```mermaid\n~~~\nx\n```")).toBe(false);
+    expect(mayContainCode("```mermaid\n```js\nx\n```")).toBe(false);
+    // A closing fence may carry trailing spaces; the code after it is outside the diagram.
+    expect(mayContainCode("```mermaid\nx\n```  \n```java\ny\n```")).toBe(true);
+  });
+
+  it("does not take backticks in the middle of a sentence for a fence", () => {
+    expect(mayContainCode("Type ``` to start a code block.")).toBe(false);
+    expect(mayContainCode("```mermaid\ngraph\n```\nWrite ```java to fence Java.")).toBe(false);
   });
 
   it("needs the highlighter for a notebook with a code cell or code in markdown", () => {
