@@ -1,15 +1,18 @@
 // Rule 0776 (issue #601): the static reader as a release asset Tutors Studio can download and verify.
 //
 //   node scripts/release/static-reader-asset.mjs pack <build folder> <version> <out folder>
-//       writes tutors-reader-static-<version>.tar.gz and SHA256SUMS into <out folder>
+//       writes tutors-reader-static-<version>.tar.gz and tutors-reader-static-<version>.SHA256SUMS into <out folder>
 //   node scripts/release/static-reader-asset.mjs verify <folder>
-//       checks every file SHA256SUMS lists in <folder>; exit 1 on a mismatch
+//       checks every file each *.SHA256SUMS in <folder> lists; exit 1 on a mismatch
+// The sums file is named for the part (Rule 0792), so it never overwrites the tutors program's on the release.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { parseSums, sumsName, SUMS_SUFFIX } from "./release-manifest.mjs";
 
-export const assetName = (version) => `tutors-reader-static-${version}.tar.gz`;
+export const PART = "tutors-reader-static";
+export const assetName = (version) => `${PART}-${version}.tar.gz`;
 
 const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
@@ -27,18 +30,21 @@ export function pack(build, version, out) {
     stdio: "inherit",
     env: { ...process.env, GZIP: "-n" }
   });
-  writeFileSync(join(out, "SHA256SUMS"), `${sha256(join(out, name))}  ${name}\n`);
+  writeFileSync(join(out, sumsName(PART, version)), `${sha256(join(out, name))}  ${name}\n`);
   return name;
 }
 
-/** Each file SHA256SUMS lists that is missing from `folder` or hashes differently. */
+/** Each file a *.SHA256SUMS in `folder` lists that is missing from `folder` or hashes differently. */
 export function verify(folder) {
   const problems = [];
-  for (const line of readFileSync(join(folder, "SHA256SUMS"), "utf8").split("\n").filter(Boolean)) {
-    const [hash, name] = line.split(/\s+\*?/);
-    const file = join(folder, name);
-    if (!existsSync(file)) problems.push(`${name}: missing`);
-    else if (sha256(file) !== hash) problems.push(`${name}: checksum does not match`);
+  const sumsFiles = readdirSync(folder).filter((file) => file.endsWith(SUMS_SUFFIX));
+  if (sumsFiles.length === 0) problems.push(`${folder}: no *${SUMS_SUFFIX} file`);
+  for (const sums of sumsFiles) {
+    for (const { sha256: hash, asset: name } of parseSums(readFileSync(join(folder, sums), "utf8"))) {
+      const file = join(folder, name);
+      if (!existsSync(file)) problems.push(`${name}: missing`);
+      else if (sha256(file) !== hash) problems.push(`${name}: checksum does not match`);
+    }
   }
   return problems;
 }

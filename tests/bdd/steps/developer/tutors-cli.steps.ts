@@ -41,7 +41,7 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
-    "When a Tutors release is published, tutors shall attach the tutors program compiled for each target in packages/jsr/tutors-cli/targets.json, with a SHA256SUMS of every file it attaches.",
+    "When a Tutors release is published, tutors shall attach the tutors program compiled for each target in packages/jsr/tutors-cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.",
     ({ RuleScenario }) => {
       RuleScenario("Windows x64 is a target, with an .exe name", ({ Given, Then, And }) => {
         Given("the targets the tutors program is compiled for", () => {
@@ -60,14 +60,15 @@ describeFeature(feature, ({ Rule }) => {
           expect(workflow).toContain("jq -r 'keys[]' targets.json");
           expect(workflow).toMatch(/deno compile [^\n]*--target "\$target"/);
         });
-        And("it writes and checks a SHA256SUMS before attaching the files", () => {
-          const sums = workflow.indexOf("sha256sum -c SHA256SUMS");
+        And("it writes and checks its sums file, named for the version, before attaching the files", () => {
+          expect(workflow).toContain('sums="tutors-${TAG#v}.SHA256SUMS"');
+          const sums = workflow.indexOf('sha256sum -c "$sums"');
           expect(sums).toBeGreaterThan(-1);
           expect(sums).toBeLessThan(workflow.indexOf("gh release upload"));
         });
-        And("the release candidate dispatch calls it for the candidate's tag", () => {
-          const dispatch = readFileSync(".github/workflows/release-dispatch.yml", "utf8");
-          expect(dispatch).toContain("uses: ./.github/workflows/tutors-cli-release.yml");
+        And("the release assets workflow calls it for the release's tag", () => {
+          const assets = readFileSync(".github/workflows/release-assets.yml", "utf8");
+          expect(assets).toContain("uses: ./.github/workflows/tutors-cli-release.yml");
         });
       });
     }

@@ -1,0 +1,122 @@
+name: Release assets
+
+# Rules 0790-0793 (issue #621): what makes a Tutors release a dependency another project can install.
+#
+#   1. reader      the static reader, tutors-reader-static-X.Y.Z.tar.gz (static-reader-release.yml, Rule 0776)
+#   2. tutors      the compiled tutors program for every target (tutors-cli-release.yml, Rule 0778)
+#   3. manifest    tutors-release.json: the version, tag and commit, the generator, tutors-lite and Deno it was
+#                  made with, and every part with its download url and SHA-256, read from the parts' own
+#                  *.SHA256SUMS files (Rule 0792) and checked against what the release carries (Rule 0791)
+#   4. studio      for a final release, tell Tutors Studio (tutors-sdk/tutors-studio) with a `tutors-release`
+#                  repository dispatch, which starts its manifest bot (Studio ADR 0055); only when the
+#                  STUDIO_DISPATCH_TOKEN secret is set (a fine-grained token with Contents: write on that repository)
+#
+# A final release is created by hand from its tag (guides/Release-Strategy.md, Final Release), and publishing it
+# starts this workflow. A candidate's prerelease is made by release-dispatch.yml with GITHUB_TOKEN, which starts
+# no workflow, so release-dispatch.yml calls this one. Run it by hand to rebuild a release's assets.
+
+on:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing release tag, e.g. v17.2.0
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  reader:
+    name: Static reader
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
+    permissions:
+      contents: write
+    uses: ./.github/workflows/static-reader-release.yml
+    with:
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
+
+  tutors:
+    name: tutors program
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
+    permissions:
+      contents: write
+    uses: ./.github/workflows/tutors-cli-release.yml
+    with:
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
+
+  manifest:
+    name: Attach tutors-release.json
+    needs: [reader, tutors]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # upload the manifest to the release
+    outputs:
+      url: ${{ steps.write.outputs.url }}
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag || github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Write, check and attach the manifest
+        id: write
+        run: |
+          mkdir -p sums
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.SHA256SUMS' --dir sums
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name' > assets.txt
+          node scripts/release/release-manifest.mjs write sums assets.txt tutors-release.json \
+            "$TAG" "$(git rev-parse HEAD)" "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" tutors-release.json --repo "$GITHUB_REPOSITORY" --clobber
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/tutors-release.json"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          {
+            echo "## tutors-release.json"
+            echo ""
+            echo "$url"
+            echo ""
+            echo '```json'
+            cat tutors-release.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  studio:
+    name: Tell Tutors Studio
+    needs: [manifest]
+    # A candidate's prerelease is judged by the release harness first; Studio follows final releases only.
+    if: ${{ !contains(inputs.tag || github.event.release.tag_name, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      MANIFEST_URL: ${{ needs.manifest.outputs.url }}
+      GH_TOKEN: ${{ secrets.STUDIO_DISPATCH_TOKEN }}
+    steps:
+      - name: Send the tutors-release dispatch
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::STUDIO_DISPATCH_TOKEN is not set, so Tutors Studio was not told about $TAG. Its manifest bot still finds it on its daily run."
+            exit 0
+          fi
+          jq -n --arg tag "$TAG" --arg manifest "$MANIFEST_URL" \
+            '{event_type: "tutors-release", client_payload: {tag: $tag, manifest: $manifest}}' > payload.json
+          gh api repos/tutors-sdk/tutors-studio/dispatches --input payload.json
+          echo "Told tutors-sdk/tutors-studio about $TAG ($MANIFEST_URL)." >> "$GITHUB_STEP_SUMMARY"
