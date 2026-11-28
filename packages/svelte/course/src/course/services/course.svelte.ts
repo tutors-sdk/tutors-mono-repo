@@ -7,6 +7,7 @@ import { loadMath, mayContainMath, type Lo, type Course, type Lab, type Note, ty
 import { LiveLab } from "./live-lab.ts";
 import { LiveNotebook } from "./live-notebook.ts";
 import { markdownService } from "../../markdown/index.ts";
+import { loadCodeHighlighter, mayContainCode } from "../../markdown/services/code-highlighter.ts";
 import { courseProtocol, currentCourse, currentLo, rune, isEducator } from "@tutors/runes";
 import type { CourseService, LabService, NotebookService } from "../types.ts";
 import { courseProtocolOf, decorateCourseTree, determineCourseUrl } from "./lo-tree.ts";
@@ -130,6 +131,8 @@ export const courseService: CourseService = {
         });
         // KaTeX is loaded on demand; every later conversion of this course is synchronous, so load it before any.
         if (mayContainMath(text)) await loadMath();
+        // Shiki likewise, for a course with a fenced code block (Rule 0795).
+        if (mayContainCode(text)) await loadCodeHighlighter();
         course = JSON.parse(text) as Course;
         decorateCourseTree(course, courseId, courseUrl, protocol);
         this.courses.set(courseId, course);
@@ -214,6 +217,8 @@ export const courseService: CourseService = {
     let liveNotebook = this.notebooks.get(notebookId);
     if (!liveNotebook) {
       const notebook = course.loIndex.get(notebookId) as Notebook;
+      // A notebook's code cells are rendered as fenced blocks.
+      await loadCodeHighlighter();
       markdownService.convertNotebookToHtml(course, notebook);
       liveNotebook = new LiveNotebook(course, notebook, notebookId);
       this.notebooks.set(notebookId, liveNotebook);
@@ -257,6 +262,8 @@ export const courseService: CourseService = {
     }
     if (lo?.type === "notebook") {
       if (!this.notebooks.has(loId)) {
+        // A notebook's code cells are rendered as fenced blocks.
+        await loadCodeHighlighter();
         markdownService.convertNotebookToHtml(course, lo);
         const liveNotebook = new LiveNotebook(course, lo as Notebook, loId);
         this.notebooks.set(loId, liveNotebook);
