@@ -7,7 +7,7 @@ import { loadMath, mayContainMath, type Lo, type Course, type Lab, type Note, ty
 import { LiveLab } from "./live-lab.ts";
 import { LiveNotebook } from "./live-notebook.ts";
 import { markdownService } from "../../markdown/index.ts";
-import { loadCodeHighlighter, mayContainCode } from "../../markdown/services/code-highlighter.ts";
+import { loadCodeHighlighter, mayContainCode, notebookMayContainCode } from "../../markdown/services/code-highlighter.ts";
 import { courseProtocol, currentCourse, currentLo, rune, isEducator } from "@tutors/runes";
 import type { CourseService, LabService, NotebookService } from "../types.ts";
 import { courseProtocolOf, decorateCourseTree, determineCourseUrl } from "./lo-tree.ts";
@@ -218,7 +218,7 @@ export const courseService: CourseService = {
     if (!liveNotebook) {
       const notebook = course.loIndex.get(notebookId) as Notebook;
       // A notebook's code cells are rendered as fenced blocks.
-      await loadCodeHighlighter();
+      if (notebookMayContainCode(notebook as never)) await loadCodeHighlighter();
       markdownService.convertNotebookToHtml(course, notebook);
       liveNotebook = new LiveNotebook(course, notebook, notebookId);
       this.notebooks.set(notebookId, liveNotebook);
@@ -263,7 +263,7 @@ export const courseService: CourseService = {
     if (lo?.type === "notebook") {
       if (!this.notebooks.has(loId)) {
         // A notebook's code cells are rendered as fenced blocks.
-        await loadCodeHighlighter();
+        if (notebookMayContainCode(lo as never)) await loadCodeHighlighter();
         markdownService.convertNotebookToHtml(course, lo);
         const liveNotebook = new LiveNotebook(course, lo as Notebook, loId);
         this.notebooks.set(loId, liveNotebook);
