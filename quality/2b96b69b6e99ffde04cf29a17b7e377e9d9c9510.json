@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "commit": "2b96b69b6e99ffde04cf29a17b7e377e9d9c9510",
   "base": "b146cca3900e27a2be21e99e873e731dfa6f9df8",
-  "generatedAt": "2026-11-29T13:03:03Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/46258788810",
+  "generatedAt": "2026-11-30T14:17:28Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/46427272838",
   "packages": [
     {
       "name": "@tutors/a11y",
@@ -121,7 +121,7 @@
     },
     {
       "name": "@tutors/tutors-create",
-      "mutationScore": 90.39,
+      "mutationScore": 89.91,
       "changed": true,
       "path": "packages/jsr/create"
     },
@@ -274,7 +274,7 @@
       "e2e-stack-nightly": "failure",
       "timezone-matrix": "success",
       "lighthouse": "success",
-      "load": "failure",
+      "load": "success",
       "generator-corpus": "success"
     }
   }
