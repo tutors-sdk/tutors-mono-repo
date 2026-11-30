@@ -1,6 +1,7 @@
 import {
   type Archive,
   type Composite,
+  type Course,
   type IconType,
   isCompositeLo,
   type Lab,
@@ -280,4 +281,20 @@ export function getVideoConfig(lo: Lo): VideoIdentifier {
     config.externalUrl = `https://www.youtube.com/watch?v=${config.id}`;
   }
   return config;
+}
+
+/**
+ * The lab a reader address opens, and the step it names (Rule 0005). A lab's card links to the lab's own
+ * route, which names no step, so the lab opens at its first step; `/<lab route>/<step>` opens that step.
+ * A lab may live in a folder named `lab-*` or `book-*`: the address decides, not the folder's name.
+ * Undefined when the address names no lab of the course.
+ */
+export function labAt(course: Course, path: string): { lab: Lab; step: string | undefined } | undefined {
+  const address = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+  const named = course.loIndex?.get(address);
+  if (named?.type === "lab") return { lab: named as Lab, step: undefined };
+  const cut = address.lastIndexOf("/");
+  const parent = course.loIndex?.get(address.slice(0, cut));
+  if (parent?.type === "lab") return { lab: parent as Lab, step: address.slice(cut + 1) };
+  return undefined;
 }

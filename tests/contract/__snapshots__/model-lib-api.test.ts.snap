@@ -44,6 +44,7 @@ exports[`Public API Surface — @tutors/tutors-model-lib > should export utility
   "setShowHide",
   "getPanoptoUrls",
   "getVideoConfig",
+  "labAt",
 ]
 `;
 
@@ -79,6 +80,7 @@ exports[`Public API Surface — @tutors/tutors-model-lib > should maintain stabl
   "injectCourseUrl",
   "isCompositeLo",
   "isValid",
+  "labAt",
   "loCompositeTypes",
   "loTypes",
   "loadIcon",

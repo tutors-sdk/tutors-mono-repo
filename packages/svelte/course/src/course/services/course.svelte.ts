@@ -3,7 +3,7 @@
  * Handles course loading, caching, and content transformation.
  */
 
-import { loadMath, mayContainMath, type Lo, type Course, type Lab, type Note, type Notebook } from "@tutors/tutors-model-lib";
+import { labAt, loadMath, mayContainMath, type Lo, type Course, type Lab, type Note, type Notebook } from "@tutors/tutors-model-lib";
 import { LiveLab } from "./live-lab.ts";
 import { LiveNotebook } from "./live-notebook.ts";
 import { markdownService } from "../../markdown/index.ts";
@@ -184,17 +184,20 @@ export const courseService: CourseService = {
   async readLab(courseId: string, labId: string, fetchFunction: typeof fetch): Promise<LabService> {
     const course = await this.readCourse(courseId, fetchFunction);
 
-    const lastSegment = labId.substring(labId.lastIndexOf("/") + 1);
-    if (!lastSegment.startsWith("book")) {
-      labId = labId.slice(0, labId.lastIndexOf("/"));
-    }
+    const opened = labAt(course, labId);
+    if (!opened) throw new Error(`No lab at ${labId}`);
+    labId = opened.lab.route;
 
     let liveLab = this.labs.get(labId);
     if (!liveLab) {
-      const lab = course.loIndex.get(labId) as Lab;
-      markdownService.convertLabToHtml(course, lab);
-      liveLab = new LiveLab(course, lab, labId);
+      markdownService.convertLabToHtml(course, opened.lab);
+      liveLab = new LiveLab(course, opened.lab, labId);
       this.labs.set(labId, liveLab);
+    }
+    if (opened.step === undefined) {
+      liveLab.setFirstPageActive();
+    } else {
+      liveLab.setActivePage(opened.step);
     }
 
     currentLo.value = liveLab.lab;

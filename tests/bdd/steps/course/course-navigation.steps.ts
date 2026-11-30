@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { searchHits, type Composite, type Course, type Lab, type Lo, type ResultType } from "../../../../packages/jsr/model/src/tutors.ts";
+import { labAt, searchHits, type Composite, type Course, type Lab, type Lo, type ResultType } from "../../../../packages/jsr/model/src/tutors.ts";
 import type { LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { labShape, loadCourse, shape } from "../../support/course.ts";
 import { followCrumb, labTitled, searchableLos } from "../../support/reader.ts";
@@ -60,20 +60,40 @@ describeFeature(feature, ({ Background, Rule }) => {
   });
 
   Rule("When a student follows a lab route, the reader shall show that lab with its first step and its breadcrumb trail.", ({ RuleScenario }) => {
+    // The reader's lab page resolves its address the way labAt does, so the steps follow routes through it.
+    let step: string | undefined;
+    const follow = (_ctx: unknown, route: string) => {
+      const opened = labAt(course, route);
+      arrived = opened?.lab;
+      step = opened?.step;
+    };
+    const arriveAt = (_ctx: unknown, expected: string) => {
+      expect(arrived?.type).toBe("lab");
+      expect(arrived?.title).toBe(expected);
+    };
     RuleScenario("Navigate from topic to lab", ({ When, Then, And }) => {
-      When("I follow the route {string}", (_ctx, route: string) => {
-        arrived = course.loIndex.get(route);
-      });
-      Then("I should arrive at the lab {string}", (_ctx, expected: string) => {
-        expect(arrived?.type).toBe("lab");
-        expect(arrived?.title).toBe(expected);
-      });
+      When("I follow the route {string}", follow);
+      Then("I should arrive at the lab {string}", arriveAt);
       And("the first lab step should be rendered with the heading {string}", (_ctx, heading: string) => {
         const html = (arrived as Lab).los[0].contentHtml;
         expect(html).toMatch(new RegExp(`^<h1[^>]*>.*>${heading}</a></h1>\\n<p>Follow along\\.</p>\\n$`));
       });
       And("the breadcrumb should show {string}", (_ctx, expected: string) => {
         expect(crumbTrail(arrived!)).toBe(expected);
+      });
+    });
+    RuleScenario("Navigate to one step of a lab", ({ When, Then, And }) => {
+      When("I follow the route {string}", follow);
+      Then("I should arrive at the lab {string}", arriveAt);
+      And("the lab should open at the step {string}", (_ctx, expected: string) => {
+        expect(step).toBe(expected);
+      });
+    });
+    RuleScenario("Navigate to a lab from its card, which names no step", ({ When, Then, And }) => {
+      When("I follow the route {string}", follow);
+      Then("I should arrive at the lab {string}", arriveAt);
+      And("the lab should open at its first step", () => {
+        expect(step).toBeUndefined();
       });
     });
   });

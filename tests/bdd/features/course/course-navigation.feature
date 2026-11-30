@@ -27,6 +27,16 @@ Feature: Course Navigation
       And the first lab step should be rendered with the heading "Build First Web Page"
       And the breadcrumb should show "Web Development 101 > HTML Fundamentals > First Web Page"
 
+    Scenario: Navigate to one step of a lab
+      When I follow the route "/lab/web-dev-101/topic-0/lab-0/0"
+      Then I should arrive at the lab "First Web Page"
+      And the lab should open at the step "0"
+
+    Scenario: Navigate to a lab from its card, which names no step
+      When I follow the route "/lab/web-dev-101/topic-1/lab-0"
+      Then I should arrive at the lab "CSS Layout"
+      And the lab should open at its first step
+
   @rule-0006 @ears-event-driven
   Rule: When a student searches within a course, the reader shall list each matching learning object with its title and type.
 
