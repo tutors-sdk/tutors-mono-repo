@@ -74,6 +74,23 @@ describeFeature(feature, ({ Rule }) => {
   });
 
   Rule(
+    "If the .md file a topic, unit, side unit, talk, web link, GitHub link or archive takes its card from holds writing after the line under its title, then tutors shall report rule V022 as a warning against that file, since the reader shows only the card's title and that line.",
+    ({ RuleScenario }) => {
+      RuleScenario("A week's overview and a talk's speaker notes written into their cards", ({ Given, When, Then, And }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("the findings shall be exactly {string}", exactly);
+        And("the finding for {string} shall say {string}", says);
+      });
+      RuleScenario("The overview moved into a note, the cards kept to a title and a line", ({ Given, When, Then }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("there shall be no findings", none);
+      });
+    }
+  );
+
+  Rule(
     "If a page shows an image that does not exist beside it or is 2 MB or larger, then tutors shall report rule V009 as a warning against the page, once per image.",
     ({ RuleScenario }) => {
       RuleScenario("Two missing images, and an example inside a code block that is not checked", ({ Given, When, Then, And }) => {

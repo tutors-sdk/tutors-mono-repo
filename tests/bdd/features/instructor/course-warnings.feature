@@ -72,6 +72,20 @@ Feature: Course warnings and safe fixes
       When the course is validated
       Then there shall be no findings
 
+  @rule-0797 @ears-unwanted
+  Rule: If the .md file a topic, unit, side unit, talk, web link, GitHub link or archive takes its card from holds writing after the line under its title, then tutors shall report rule V022 as a warning against that file, since the reader shows only the card's title and that line.
+
+    Scenario: A week's overview and a talk's speaker notes written into their cards
+      Given the "broken" course of fixture "V022"
+      When the course is validated
+      Then the findings shall be exactly "V022 warn unit-1/topic-03/talk-01/talk.md; V022 warn unit-1/topic-03/topic.md"
+      And the finding for "unit-1/topic-03/topic.md" shall say "Put writing students should read in a note"
+
+    Scenario: The overview moved into a note, the cards kept to a title and a line
+      Given the "fixed" course of fixture "V022"
+      When the course is validated
+      Then there shall be no findings
+
   @rule-0713 @ears-unwanted
   Rule: If topics side by side are not numbered, or their numbers skip or run backwards once sorted by name, then tutors shall report rule V010 as a warning against each topic out of place.
 
