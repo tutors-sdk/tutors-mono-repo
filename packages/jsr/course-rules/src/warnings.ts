@@ -134,7 +134,7 @@ export async function checkTitles(tree: CourseTree, read: (path: string) => Prom
 const CARD_ONLY = new Set(["topic", "unit", "side", "talk", "web", "github", "archive"]);
 
 /** The writing after a card's summary line: the generator keeps the first line as the title and the next line with words as the summary. */
-export function hiddenWritingOf(text: string): string {
+function hiddenWritingOf(text: string): string {
   const body = bodyOf(text).replace(/\r\n?/g, "\n");
   const afterTitle = body.indexOf("\n");
   if (afterTitle === -1) return "";
