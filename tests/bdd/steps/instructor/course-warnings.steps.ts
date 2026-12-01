@@ -74,7 +74,7 @@ describeFeature(feature, ({ Rule }) => {
   });
 
   Rule(
-    "If the .md file a topic, unit, side unit, talk, web link, GitHub link or archive takes its card from holds writing after the line under its title, then tutors shall report rule V022 as a warning against that file, since the reader shows only the card's title and that line.",
+    "If the .md file a topic, unit, side unit, talk, panel talk, web link, GitHub link or archive takes its card from holds writing after the line under its title, then tutors shall report rule V022 as a warning against that file, since the reader shows only the card's title and that line.",
     ({ RuleScenario }) => {
       RuleScenario("A week's overview and a talk's speaker notes written into their cards", ({ Given, When, Then, And }) => {
         Given("the {string} course of fixture {string}", givenFixture);

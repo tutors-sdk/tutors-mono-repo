@@ -131,7 +131,7 @@ export async function checkTitles(tree: CourseTree, read: (path: string) => Prom
  * The kinds whose .md file the reader shows only as a card: its title and the line under it. (A course's
  * course.md is shown whole in the reader's course information, so it is not one of them.)
  */
-const CARD_ONLY = new Set(["topic", "unit", "side", "talk", "web", "github", "archive"]);
+const CARD_ONLY = new Set(["topic", "unit", "side", "talk", "paneltalk", "web", "github", "archive"]);
 
 /** The writing after a card's summary line: the generator keeps the first line as the title and the next line with words as the summary. */
 function hiddenWritingOf(text: string): string {

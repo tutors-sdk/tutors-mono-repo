@@ -76,7 +76,7 @@ export const ruleCatalogue: readonly RuleInfo[] = [
   { id: "V019", severity: "warn", summary: "A lab's steps start at 00 or 01 and skip no number" },
   { id: "V020", severity: "error", summary: "A published tutors.json matches the course data schema (published-course checks)" },
   { id: "V021", severity: "warn", summary: "A topic's or learning object's pages show and link only to files inside its own folder, so it can be copied into another course" },
-  { id: "V022", severity: "warn", summary: "A card's .md (topic, unit, side, talk, web, GitHub link or archive) holds no writing after its summary line, which Tutors never shows" }
+  { id: "V022", severity: "warn", summary: "A card's .md (topic, unit, side, talk, panel talk, web, GitHub link or archive) holds no writing after its summary line, which Tutors never shows" }
 ];
 
 export function severityOf(rule: RuleId): Severity {
