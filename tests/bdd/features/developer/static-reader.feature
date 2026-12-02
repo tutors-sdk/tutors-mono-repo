@@ -54,12 +54,12 @@ Feature: A static reader that needs no server
       Then version.json holds the same fields, in the same shape, as GET /version for that build
 
   @rule-0776 @ears-event-driven
-  Rule: When a Tutors release is published, tutors shall attach the static reader to it as tutors-reader-static-<version>.tar.gz with a SHA256SUMS file that verifies it.
+  Rule: When a Tutors release is published, tutors shall attach the static reader to it as tutors-reader-static-<version>.tar.gz with tutors-reader-static-<version>.SHA256SUMS, a sums file that verifies it.
 
     Scenario: A static build is packed with a sum that verifies
       Given a static reader build of version "17.2.0"
       When it is packed for the release "17.2.0"
-      Then the release folder holds "tutors-reader-static-17.2.0.tar.gz" and "SHA256SUMS"
+      Then the release folder holds "tutors-reader-static-17.2.0.tar.gz" and "tutors-reader-static-17.2.0.SHA256SUMS"
       And the sums verify
 
     Scenario: A changed asset fails verification
