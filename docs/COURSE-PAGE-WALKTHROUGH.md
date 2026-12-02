@@ -146,7 +146,7 @@ Labs and notes carry Markdown that is converted to HTML on first visit by `markd
 
 A theme is just a `data-theme` attribute on `<html>`, set by `themeService.setTheme`, and a CSS file scoped to `[data-theme="name"]` that overrides Skeleton's design tokens. See `packages/svelte/themes/src/styles/dyslexia.css` for a complete example.
 
-This is also why `pnpm dev` builds the UI packages before starting the reader. `@tutors/ui-components` compiles its own `dist/style.css` at build time, and the apps import the built output, not the source. If you edit a primitive and the page does not change, rebuild the three UI packages (or restart `pnpm dev`).
+This is also why `pnpm dev` builds the UI packages before starting the reader. The apps import the built components from each package's `dist/`, not the source. Styles are the exception: each app's `app.css` imports `@tutors/ui-components/styles.css`, and the app's own Tailwind build scans the UI packages through its `@source` lines. If you edit a primitive and the page does not change, rebuild the three UI packages (or restart `pnpm dev`).
 
 ## 8. If you want to change...
 
