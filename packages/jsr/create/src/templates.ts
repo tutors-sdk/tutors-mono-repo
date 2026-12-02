@@ -354,8 +354,6 @@ icon:
 # ${topicName}
 
 Summary of this topic (this line appears on the topic card).
-
-This topic introduces the key concepts for week ${topicNumber} of the course.
 `;
 }
 
@@ -407,8 +405,6 @@ icon:
 # Talk ${topicNumber}
 
 Summary of this talk (appears on the talk card).
-
-This talk covers the key concepts introduced in topic ${topicNumber}.
 `;
 }
 

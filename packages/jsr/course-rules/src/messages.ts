@@ -76,6 +76,8 @@ export const messages = {
     `The folder "${name}" has capitals, spaces or accents in its name, which break links when the course moves between Windows, a Mac and the web. Rename it to ${suggestion}.`,
   fileName: (name: string, suggestion: string) =>
     `The file "${name}" has spaces or accents in its name, which break links when the course moves between Windows, a Mac and the web. Rename it to ${suggestion}.`,
+  hiddenWriting: (file: string, kind: string) =>
+    `${file} is the ${kindName(kind)}'s card: Tutors shows only its title and the line under it, so students never see the writing after that line. Put writing students should read in a note (a note- folder holding a note.md).`,
   noTitle: (file: string) => `${file} has no title, so its card shows a blank heading. Put the title on the first line, like # Week 1.`,
   imageMissing: (src: string) => `This page shows the image "${src}", but there is no such file next to it, so readers see a broken image. Add the image or fix the name.`,
   reachesOutside: (src: string) =>
