@@ -1092,7 +1092,7 @@ packages/svelte/ui-navigators/src/
 **Package Name**: `@tutors/ui-components`  
 **Purpose**: High-level, domain-specific UI components
 
-This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives` and produces a pre-compiled CSS file (`dist/style.css`) containing all Tailwind utilities and Skeleton theme styles required by the applications. Its `styles.css` uses `@source` directives to scan `ui-navigators` and `ui-primitives` for Tailwind class detection. It must be built before running any app.
+This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives` and ships its Svelte components through `svelte-package`. It ships no compiled CSS: each application imports `@tutors/ui-components/styles.css` in its own `app.css`, and that file's `@source` directives point the application's Tailwind build at `ui-navigators` and `ui-primitives` for Tailwind class detection. It must be built before running any app.
 
 #### Component Categories
 

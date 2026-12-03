@@ -146,7 +146,7 @@ Labs and notes carry Markdown that is converted to HTML on first visit by `markd
 
 A theme is just a `data-theme` attribute on `<html>`, set by `themeService.setTheme`, and a CSS file scoped to `[data-theme="name"]` that overrides Skeleton's design tokens. See `packages/svelte/themes/src/styles/dyslexia.css` for a complete example.
 
-This is also why `pnpm dev` builds the UI packages before starting the reader. `@tutors/ui-components` compiles its own `dist/style.css` at build time, and the apps import the built output, not the source. If you edit a primitive and the page does not change, rebuild the three UI packages (or restart `pnpm dev`).
+This is also why `pnpm dev` builds the UI packages before starting the reader. The root entry of `@tutors/ui-components` and of `@tutors/ui-primitives` resolves to the package's built `dist/`, so anything imported from a package root needs that build. Component subpaths resolve to `src/` instead: for example `@tutors/ui-components/learning-objects/structure/Composite.svelte`, `@tutors/ui-primitives/components/*`, every `@tutors/ui-navigators/*` path and `@tutors/ui-components/styles.css`. Vite picks up edits to those at once. If you edit a primitive and the page does not change, check how it is imported: through a package root, it needs the UI packages rebuilt (or `pnpm dev` restarted).
 
 ## 8. If you want to change...
 
