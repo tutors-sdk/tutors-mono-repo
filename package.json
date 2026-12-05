@@ -51,6 +51,7 @@
     "check:coverage-floors": "tsx scripts/checks/coverage-floors.ts",
     "check:mutation-floors": "tsx scripts/checks/mutation-floors.ts",
     "check:knip": "tsx scripts/checks/knip.ts",
+    "check:portability": "tsx scripts/checks/portability.ts",
     "check:audit": "tsx scripts/checks/dependency-audit.ts",
     "check:bundle": "tsx scripts/checks/bundle-budget.ts",
     "check:server": "tsx scripts/checks/server-smoke.ts",
