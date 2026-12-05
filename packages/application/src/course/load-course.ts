@@ -28,6 +28,7 @@ export const loadCourse = ({ source, renderer, clock, render, decorated, omitFro
   async (location: CourseLocation): Promise<Course> => {
     const text = await source.load(location);
     if (renderer.mayContainMath(text)) await renderer.loadMath();
+    if (renderer.mayContainCode(text)) await renderer.loadCodeHighlighter();
     const course = JSON.parse(text) as Course;
     const faults = decorateCourseTree(course, location.courseId, location.courseUrl, {
       render: render ?? ((c, lo) => renderer.renderLo(c, lo, location.protocol)),

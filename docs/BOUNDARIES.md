@@ -106,7 +106,7 @@ Security is three things in three places, and the separation is the control.
 
 ## Content rendering
 
-- **Owns:** `@tutors/render-markdown`: markdown-it and its plugins, Shiki, KaTeX, behind `ContentRenderer`.
+- **Owns:** `@tutors/render-markdown`: markdown-it and its plugins, Shiki, KaTeX, behind `ContentRenderer`. The reader composes `@tutors/render-markdown/shiki`, which downloads Shiki only for a course with a fenced code block (Rule 0795).
 - **Must not:** be bypassed. No other package imports a markdown, highlighting or maths library (`vendor-only-in-its-adapter`).
 - **Known debt:** the reader's on-demand code highlighting, Marp slides and Mermaid diagrams still live in `svelte-state/src/markdown`. They are the lines in `tests/architecture/known-violations.txt`, which may only shrink.
 

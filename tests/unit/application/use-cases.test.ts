@@ -55,7 +55,22 @@ describe("loadCourse", () => {
       protocol: "https://"
     });
     expect(renderer.mathLoads).toBe(0);
+    expect(renderer.codeLoads).toBe(0);
     expect(rendered).toContain("topic");
+  });
+
+  it("loads the code highlighter before building the tree, only for a course with a fenced code block", async () => {
+    const withCode = new InMemoryCourseSource({ cs101: { ...published, summary: "plain", contentMd: "```java\nclass A {}\n```" } });
+    const renderer = new PassThroughRenderer();
+    const loadedWhenRendering: number[] = [];
+    await loadCourse({ source: withCode, renderer, clock: new FixedClock(), render: () => void loadedWhenRendering.push(renderer.codeLoads) })({
+      courseId: "cs101" as never,
+      courseUrl: "cs101.netlify.app",
+      protocol: "https://"
+    });
+    expect(renderer.codeLoads).toBe(1);
+    expect(loadedWhenRendering.length).toBeGreaterThan(0);
+    expect(new Set(loadedWhenRendering)).toEqual(new Set([1]));
   });
 
   it("hands what the course's own files got wrong to the caller, and still returns the course", async () => {

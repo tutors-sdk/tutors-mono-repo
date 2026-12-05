@@ -5,7 +5,8 @@
   "description": "Markdown rendering adapter for Tutors: markdown-it, Shiki and KaTeX behind the ContentRenderer port",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./shiki": "./src/shiki.ts"
   },
   "dependencies": {
     "@mdit/plugin-katex": "^1.1.0",
@@ -20,6 +21,7 @@
     "markdown-it-sub": "^2.0.0",
     "markdown-it-sup": "^2.0.0",
     "markdown-it-table-of-contents": "^1.2.0",
+    "shiki": "^4.5.0",
     "shiki-transformer-copy-button": "^0.0.6"
   }
 }

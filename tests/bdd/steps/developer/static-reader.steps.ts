@@ -121,7 +121,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     });
   });
 
-  Rule("When a Tutors release is published, tutors shall attach the static reader to it as tutors-reader-static-<version>.tar.gz with a SHA256SUMS file that verifies it.", ({ RuleScenario }) => {
+  Rule("When a Tutors release is published, tutors shall attach the static reader to it as tutors-reader-static-<version>.tar.gz with tutors-reader-static-<version>.SHA256SUMS, a sums file that verifies it.", ({ RuleScenario }) => {
     let root = "";
     let packError = "";
     const build = () => join(root, "build");

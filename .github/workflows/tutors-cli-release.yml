@@ -1,25 +1,17 @@
 name: tutors program release assets
 
 # Rule 0778 (issue #603): every Tutors release carries the one `tutors` program (packages/jsr/tutors-cli),
-# compiled with `deno compile` from the tag for each target in packages/jsr/tutors-cli/targets.json, with a
-# SHA256SUMS. Windows x64 first: Tutors Studio bundles it as its tools sidecar. deno compile cross-compiles, so
-# one Linux runner builds every target.
-#
-# A final release published on github.com starts this workflow; release-dispatch.yml calls it for the
-# candidate's prerelease, which GITHUB_TOKEN made and so starts no workflow.
+# compiled with `deno compile` from the tag for each target in packages/jsr/tutors-cli/targets.json, with
+# tutors-X.Y.Z.SHA256SUMS (Rule 0792: named for the part, so it never overwrites the static reader's). Windows x64
+# first: Tutors Studio bundles it as its tools sidecar. deno compile cross-compiles, so one Linux runner builds
+# every target.
 
+# Called by release-assets.yml (Rule 0790), which runs on a published release and from release-dispatch.yml, and
+# writes tutors-release.json once this and the other part are attached. Re-run a release's assets from there.
 on:
-  release:
-    types: [published]
   workflow_call:
     inputs:
       tag:
-        type: string
-        required: true
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: An existing release tag, e.g. v17.2.0
         type: string
         required: true
 
@@ -28,19 +20,18 @@ permissions: {}
 jobs:
   compile:
     name: Compile and attach the tutors program
-    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write # upload the assets to the release
     env:
-      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.tag || github.event.release.tag_name }}
+          ref: ${{ inputs.tag }}
           persist-credentials: false
 
       - name: Setup Deno
@@ -57,7 +48,8 @@ jobs:
             deno compile -A --no-check --target "$target" --output "dist/$name" main.ts
           done
           ./dist/tutors-x86_64-unknown-linux-gnu --version
-          (cd dist && sha256sum -- * > SHA256SUMS && sha256sum -c SHA256SUMS)
+          sums="tutors-${TAG#v}.SHA256SUMS"
+          (cd dist && sha256sum -- tutors-* > "../$sums" && mv "../$sums" . && sha256sum -c "$sums")
 
       - name: Attach to the release
         run: |
@@ -65,5 +57,5 @@ jobs:
           {
             echo "## tutors program"
             echo ""
-            sed 's/^/    /' packages/jsr/tutors-cli/dist/SHA256SUMS
+            sed 's/^/    /' packages/jsr/tutors-cli/dist/*.SHA256SUMS
           } >> "$GITHUB_STEP_SUMMARY"

@@ -28,7 +28,7 @@
     "packages/adapters/driving/svelte-state/src/course/services/live-notebook.ts": 81,
     "packages/adapters/driving/svelte-state/src/course/services/lo-tree.ts": 96,
     "packages/adapters/driving/svelte-state/src/markdown/actions/copy-code-action.ts": 57,
-    "packages/adapters/driving/svelte-state/src/markdown/services/markdown.svelte.ts": 34,
+    "packages/adapters/driving/svelte-state/src/markdown/services/markdown.svelte.ts": 44,
     "packages/adapters/driving/svelte-state/src/markdown/services/mermaid-action.ts": 0,
     "packages/adapters/driving/svelte-state/src/index.svelte.ts": 97,
     "packages/adapters/driving/themes/src/events/festive.svelte.ts": 0,
@@ -185,6 +185,7 @@
     "packages/domain/src/presence/course-visit.ts": 100,
     "packages/domain/src/presence/learner.ts": 100,
     "packages/domain/src/presence/roster.ts": 95,
-    "packages/jsr/model/src/tutors.ts": 100
+    "packages/jsr/model/src/tutors.ts": 100,
+    "packages/adapters/driven/render-markdown/src/shiki-highlighter.ts": 100
   }
 }

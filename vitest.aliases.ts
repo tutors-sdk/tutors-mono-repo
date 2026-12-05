@@ -36,6 +36,7 @@ export const workspaceAliases: Record<string, string> = {
   "@tutors/application/ports": resolve(root, "packages/application/src/ports/index.ts"),
   "@tutors/application/testing": resolve(root, "packages/application/src/testing/index.ts"),
   "@tutors/application": resolve(root, "packages/application/src/index.ts"),
+  "@tutors/render-markdown/shiki": resolve(root, "packages/adapters/driven/render-markdown/src/shiki.ts"),
   "@tutors/render-markdown": resolve(root, "packages/adapters/driven/render-markdown/src/index.ts"),
   "@tutors/tutors-model-lib": resolve(root, "packages/jsr/model/src/tutors.ts"),
   "@tutors/tutors-gen-lib": resolve(root, "packages/jsr/gen/src/tutors.ts"),

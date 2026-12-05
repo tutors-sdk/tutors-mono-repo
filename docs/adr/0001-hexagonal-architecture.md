@@ -70,7 +70,7 @@ may only shrink: a new violation fails the check, and a fixed one must be delete
 - The Supabase client, markdown toolchain and Better Auth are each imported from one package, so a
   dependency bump or a vendor advisory has one place to look.
 - Remaining debts are visible in the baseline: the svelte-state markdown service still imports
-  Shiki, Marp and mermaid (it moves behind `ContentRenderer` next), and the published
+  Marp and mermaid (they move behind `ContentRenderer` next; Shiki already has), and the published
   `packages/jsr/time` still carries a Supabase source for consumers outside the repository (the
   time app itself reads through the reader's `/api/time`).
 

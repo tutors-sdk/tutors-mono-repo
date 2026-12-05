@@ -290,6 +290,8 @@ classDiagram
     +renderMarkdown(md) string
     +mayContainMath(text) boolean
     +loadMath() Promise~void~
+    +mayContainCode(text) boolean
+    +loadCodeHighlighter() Promise~void~
   }
   class LearningEventSink {
     +record(event, learnerId) Promise~void~
@@ -515,6 +517,7 @@ sequenceDiagram
   UC->>Src: load(location, fetch)
   Src-->>UC: tutors.json text (or CourseNotFoundError / CourseUnreachableError)
   UC->>R: mayContainMath(text) → loadMath() when true
+  UC->>R: mayContainCode(text) → loadCodeHighlighter() when true
   UC->>D: decorateCourseTree(course, courseId, courseUrl, { render, today, protocol })
   D->>R: render(course, lo) for each learning object (summaries only for labs, notes, notebooks, quizzes)
   UC-->>CS: Course
@@ -796,7 +799,7 @@ Ownership here means: which package is allowed to know a thing, and therefore wh
 | The Supabase client, every table and every database function | `@tutors/store-supabase`, `@tutors/realtime-supabase` | Import `@supabase/supabase-js` or name a table (baseline exception: `packages/jsr/time`) |
 | The service key and every write of personal data | `@tutors/store-supabase/server`, called by the reader's server routes | Write a learner's row from a browser |
 | The contract of the reader's data API | `@tutors/data-api` | Call `/api/...` with `fetch` from a service or a component |
-| Markdown, syntax highlighting, maths, Marp, Mermaid | `@tutors/render-markdown` | Import `markdown-it`, `shiki`, `katex`, `mermaid`, `@marp-team/*` (baseline exception: `svelte-state/src/markdown`, moving) |
+| Markdown, syntax highlighting, maths, Marp, Mermaid | `@tutors/render-markdown` | Import `markdown-it`, `shiki`, `katex`, `mermaid`, `@marp-team/*` (baseline exception: Marp and Mermaid in `svelte-state/src/markdown`, moving) |
 | Better Auth, the session cookie, the actor | `@tutors/identity-better-auth` | Import `better-auth`; read the session another way |
 | What a course must satisfy to be published, and the words for each finding | `@tutors/course-rules` | Write a second message for the same finding |
 | Runes and the reader's shared state | `@tutors/svelte-state` | Hold `$state` in a `.ts` module of another package |
@@ -868,7 +871,7 @@ All in [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs), run by `tests/archi
 | `no-cross-package-cycle` | No cycle between packages | All |
 | `runes-only-in-svelte-state` | `$state`, `$derived`, `$effect` in a `.ts` module only under `svelte-state` (a source scan: a rune is not an import) | UX |
 
-**The baseline.** [`tests/architecture/known-violations.txt`](tests/architecture/known-violations.txt) lists the edges that predate the rules, as `rule: from -> to` with vendor paths normalised so a version bump changes no line. It may only shrink: a new line fails the test, a stale line (fixed but not deleted) fails the test. It holds two debts: the svelte-state markdown service's Shiki, Marp and Mermaid imports, and the published time library's Supabase client.
+**The baseline.** [`tests/architecture/known-violations.txt`](tests/architecture/known-violations.txt) lists the edges that predate the rules, as `rule: from -> to` with vendor paths normalised so a version bump changes no line. It may only shrink: a new line fails the test, a stale line (fixed but not deleted) fails the test. It holds two debts: the svelte-state markdown service's Marp and Mermaid imports (Shiki now loads on demand inside `@tutors/render-markdown/shiki`, Rule 0795), and the published time library's Supabase client.
 
 ---
 

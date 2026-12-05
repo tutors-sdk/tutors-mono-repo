@@ -10,4 +10,8 @@ export interface ContentRenderer {
   /** True when text looks like it holds maths, so the maths plugin is loaded before rendering. */
   mayContainMath(text: string): boolean;
   loadMath(): Promise<void>;
+  /** True when text holds a fenced code block the highlighter would colour (Rule 0795). */
+  mayContainCode(text: string): boolean;
+  /** Loads the code highlighter; every rendering after it is synchronous. A renderer without one resolves at once. */
+  loadCodeHighlighter(): Promise<void>;
 }

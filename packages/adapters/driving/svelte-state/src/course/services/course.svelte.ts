@@ -17,6 +17,13 @@ import log, { serializeError } from "@tutors/logger";
 
 export { CourseNotFoundError, COURSE_FETCH_TIMEOUT_MS };
 
+/** A notebook's code cells are rendered as fenced blocks, so one with code needs the highlighter before it is converted (Rule 0795). */
+async function loadHighlighterFor(notebook: Notebook): Promise<void> {
+  const { renderer } = adapters();
+  const cells = (notebook as unknown as { cells?: { cellType?: string; source?: string }[] }).cells ?? [];
+  if (cells.some((cell) => cell.cellType === "code" || (cell.cellType === "markdown" && renderer.mayContainCode(cell.source ?? "")))) await renderer.loadCodeHighlighter();
+}
+
 let courseNotFound: (error: CourseNotFoundError) => never = (error) => {
   throw error;
 };
@@ -185,6 +192,8 @@ export const courseService: CourseService = {
     let liveNotebook = this.notebooks.get(notebookId);
     if (!liveNotebook) {
       const notebook = course.loIndex.get(notebookId) as Notebook;
+      // A notebook's code cells are rendered as fenced blocks.
+      await loadHighlighterFor(notebook);
       markdownService.convertNotebookToHtml(course, notebook);
       liveNotebook = new LiveNotebook(course, notebook, notebookId);
       this.notebooks.set(notebookId, liveNotebook);
@@ -228,6 +237,8 @@ export const courseService: CourseService = {
     }
     if (lo?.type === "notebook") {
       if (!this.notebooks.has(loId)) {
+        // A notebook's code cells are rendered as fenced blocks.
+        await loadHighlighterFor(lo as Notebook);
         markdownService.convertNotebookToHtml(course, lo);
         const liveNotebook = new LiveNotebook(course, lo as Notebook, loId);
         this.notebooks.set(loId, liveNotebook);

@@ -57,6 +57,7 @@ export class InMemoryCourseSource implements CourseSource {
 /** Wraps markdown in a paragraph: enough to see that rendering happened and where. */
 export class PassThroughRenderer implements ContentRenderer {
   mathLoads = 0;
+  codeLoads = 0;
   renderLo(_course: Course, lo: Lo): void {
     if (lo.contentMd) lo.contentHtml = this.renderMarkdown(lo.contentMd);
     this.renderSummary(lo);
@@ -72,6 +73,12 @@ export class PassThroughRenderer implements ContentRenderer {
   }
   async loadMath(): Promise<void> {
     this.mathLoads++;
+  }
+  mayContainCode(text: string): boolean {
+    return text.includes("```");
+  }
+  async loadCodeHighlighter(): Promise<void> {
+    this.codeLoads++;
   }
 }
 

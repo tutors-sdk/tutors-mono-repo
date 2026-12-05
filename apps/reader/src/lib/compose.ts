@@ -11,7 +11,7 @@ import { countCourseVisit } from "@tutors/application";
 import type { IdentityClient } from "@tutors/application/ports";
 import { anonymousAdapters, type Adapters } from "@tutors/svelte-state/adapters";
 import { clock } from "@tutors/clock";
-import { markdownRenderer } from "@tutors/render-markdown";
+import { shikiRenderer } from "@tutors/render-markdown/shiki";
 import { httpCourseSource } from "@tutors/course-http";
 import { localStorageProfile } from "@tutors/profile-localstorage";
 import { inProcessPublisher } from "@tutors/bus-inprocess";
@@ -35,7 +35,7 @@ export function composeReader(env: ReaderEnv, options: { identityClient?: Identi
   const publisher = inProcessPublisher((error) => log.error("An event subscriber failed:", error));
   const shared: Partial<Adapters> = {
     clock,
-    renderer: markdownRenderer,
+    renderer: shikiRenderer,
     courseSource: httpCourseSource(),
     profile: { local: localStorageProfile(), signedIn: null },
     publisher,
