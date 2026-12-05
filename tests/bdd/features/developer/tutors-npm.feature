@@ -24,6 +24,12 @@ Feature: The tutors program on npm
       And every package it imports is in the package's dependencies
       And every dependency is a package it imports
 
+    Scenario: tutors create asks its questions under Node
+      Given the tutors npm package is bundled
+      When "tutors create" is run under Node in an empty folder with a course name and the default for every other answer
+      Then it makes the course in a folder named for the course
+      And the folder has a course.md
+
     Scenario Outline: Deno specifiers become their npm packages
       Given how the bundler resolves an import
       Then "<specifier>" is bundled as an import of "<npm>"

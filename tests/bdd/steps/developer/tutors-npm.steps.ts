@@ -1,6 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { bundle, resolveImport } from "../../../../packages/npm/tutors/build.mjs";
@@ -26,6 +27,14 @@ describeFeature(feature, ({ Rule }) => {
   let manifest = {} as NpmManifest;
   let bundled: Bundled = { imported: [], missing: [], unused: [] };
   let workflow = "";
+
+  // Bundled beside the package (dist/ is ignored), so the bundle's npm imports resolve from its node_modules.
+  const bundleFile = resolve("packages/npm/tutors/dist/bdd/tutors.mjs");
+  let bundling: Promise<Bundled> | undefined;
+  const bundleOnce = async () => {
+    bundling ??= bundle(bundleFile) as Promise<Bundled>;
+    bundled = await bundling;
+  };
 
   /** The text of one job in a workflow: from its `  <name>:` line to the next job at the same indent. */
   const job = (text: string, name: string) => {
@@ -55,20 +64,30 @@ describeFeature(feature, ({ Rule }) => {
       });
 
       RuleScenario("Every package the program imports is a dependency", ({ When, Then, And }) => {
-        When("the tutors npm package is bundled", async () => {
-          const dir = mkdtempSync(join(tmpdir(), "tutors-npm-"));
-          try {
-            bundled = (await bundle(join(dir, "tutors.mjs"))) as Bundled;
-          } finally {
-            rmSync(dir, { recursive: true, force: true });
-          }
-        });
+        When("the tutors npm package is bundled", bundleOnce);
         Then("the bundle imports no Tutors library and nothing from JSR", () => {
           expect(bundled.imported.length).toBeGreaterThan(0);
           for (const name of bundled.imported) expect(name).not.toMatch(/^(@tutors\/|jsr:|npm:)/);
         });
         And("every package it imports is in the package's dependencies", () => expect(bundled.missing).toEqual([]));
         And("every dependency is a package it imports", () => expect(bundled.unused).toEqual([]));
+      });
+
+      RuleScenario("tutors create asks its questions under Node", ({ Given, When, Then, And }) => {
+        let folder = "";
+        Given("the tutors npm package is bundled", bundleOnce);
+        When('"tutors create" is run under Node in an empty folder with a course name and the default for every other answer', () => {
+          folder = mkdtempSync(join(tmpdir(), "tutors-create-"));
+          // The course name, then Enter for each later question: the default.
+          const run = spawnSync(process.execPath, [bundleFile, "create"], { cwd: folder, input: "Web Development\n" + "\n".repeat(12), encoding: "utf8" });
+          expect(run.stderr).not.toMatch(/ReferenceError/);
+          expect(run.status).toBe(0);
+        });
+        Then("it makes the course in a folder named for the course", () => expect(existsSync(join(folder, "web-development"))).toBe(true));
+        And("the folder has a course.md", () => {
+          expect(existsSync(join(folder, "web-development", "course.md"))).toBe(true);
+          rmSync(folder, { recursive: true, force: true });
+        });
       });
 
       RuleScenarioOutline("Deno specifiers become their npm packages", ({ Given, Then }, variables) => {

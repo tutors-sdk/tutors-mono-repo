@@ -92,6 +92,8 @@ export async function bundle(outfile = resolve(here, "dist/tutors.mjs")) {
     format: "esm",
     target: "node22",
     plugins: [resolver],
+    // Node has no global prompt(); tutors create asks its questions with it.
+    inject: [resolve(here, "src/prompt.mjs")],
     metafile: true,
     legalComments: "none",
     banner: { js: "#!/usr/bin/env node" },
