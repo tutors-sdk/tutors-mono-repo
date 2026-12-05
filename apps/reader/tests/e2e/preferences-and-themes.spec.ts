@@ -11,7 +11,7 @@ test("Preferences menu offers its choices above the page", { tag: "@rule-0037" }
   await page.getByRole("button", { name: "Preferences", exact: true }).click();
   const preferences = page.getByRole("dialog", { name: "Preferences", exact: true });
   await expect(preferences.getByRole("heading", { name: "Preferences", exact: true })).toBeVisible();
-  await expect(preferences.getByRole("combobox", { name: "Theme", exact: true }).locator("option")).toHaveCount(7);
+  await expect(preferences.getByRole("combobox", { name: "Theme", exact: true }).locator("option")).toHaveCount(8);
   await expect(preferences.getByRole("button", { name: "Light", exact: true })).toBeVisible();
   await expect(preferences.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
   await expect(preferences.getByRole("combobox", { name: "Language" }).locator("option")).toHaveCount(6);

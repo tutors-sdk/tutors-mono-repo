@@ -12,7 +12,7 @@ Feature: Preferences and themes
 
     Scenario: Preferences menu offers its choices above the page
       When a student opens Preferences
-      Then it offers 7 themes, Light and Dark and 6 languages, and no density or card style
+      Then it offers 8 themes, Light and Dark and 6 languages, and no density or card style
       And on a phone its first row is not covered by the header
 
   @rule-0038 @ears-event-driven
