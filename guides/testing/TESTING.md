@@ -46,13 +46,12 @@ The root `check` script type-checks all four apps
 
 **Protects** the layering in [../ARCHITECTURE.md](../../ARCHITECTURE.md): nothing imports up a
 layer, apps do not import each other, no relative import crosses a workspace, no cycle spans
-packages, `deno.json` and `package.json` agree for every JSR package, and no file, export or
-dependency is dead. Violations that predate a rule are baselined rather than fixed at once
-(`tests/architecture/known-violations.txt`, `known-knip.txt`, `known-manifest-drift.txt`); each
+packages, and no file, export or dependency is dead. Violations that predate a rule are baselined rather than fixed at once
+(`tests/architecture/known-violations.txt`, `known-knip.txt`); each
 baseline may only shrink, and the suite fails on any entry that no longer occurs.
 
 **Lives in** `.dependency-cruiser.cjs` (layers and rules), `knip.json`,
-`scripts/checks/architecture.ts`, `scripts/checks/manifest-parity.ts`, `scripts/checks/knip.ts`,
+`scripts/checks/architecture.ts`, `scripts/checks/knip.ts`,
 and the suites in `tests/architecture/`.
 
 ```bash
@@ -63,11 +62,10 @@ pnpm architecture-report      # every violation, baselined ones included
 
 **Proves it can fail** against `tests/architecture/fixtures/workspace/`, a miniature repo whose
 files deliberately reach up a layer, import another app, use a cross-workspace relative import
-and form a cycle; the manifest-parity suite feeds it manifests with a bumped version, a rename,
-an added export and a dependency on another major; the knip suite feeds it output with no JSON
+and form a cycle; the knip suite feeds it output with no JSON
 report at all.
 
-**Baselines** `known-violations.txt`, `known-manifest-drift.txt`, `known-knip.txt`.
+**Baselines** `known-violations.txt`, `known-knip.txt`.
 
 ## Tier B — logic and properties
 
@@ -168,7 +166,7 @@ not dependencies. It also owns the axe and reduced-motion audits at every page o
 fixture course, the port and URL overrides and the file-by-file map; it is not repeated here.
 
 ```bash
-pnpm e2e:stack:fixture                               # needs Deno
+pnpm e2e:stack:fixture
 docker compose build reader catalogue live           # root compose.yaml tags them tutors/<app>:local
 pnpm e2e:stack:up
 pnpm test:e2e:stack --project=chromium --project=webkit
@@ -556,11 +554,11 @@ repo, so `pnpm test:e2e` chains the per-app configs instead.
 
 Push to an `rc/**` branch and two workflows compare the candidate against what is published:
 the CLI's output for the reference course, a reader build comparison, benchmarks and smoke tests
-against a deployed preview. The scripts are Deno and live in `tests/release/scripts/`.
+against a deployed preview. The scripts run under Node with tsx and live in `tests/release/scripts/`.
 
 ```bash
-deno run -A tests/release/scripts/run-release-tests.ts --mode=all
-deno run -A tests/release/scripts/run-release-tests.ts --mode=cli --version=5.0.5
+pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=all --ref=v17.1.0
+pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=cli --ref=v17.1.0
 ```
 
 Gates, comparators, working directories and the go/no-go rule:
@@ -593,7 +591,7 @@ lands.
 | `dependency-audit` | `pnpm check:audit --base-dir base` on PRs (only new advisories), `pnpm check:audit` on `main` |
 | `mutation-pr` | `pnpm test:mutation:pr` against the PR's base: Stryker over the changed library modules, each held to its nightly floor; the table goes to the job summary |
 | `bundle-budgets` | Build all four apps with `SVELTEKIT_ADAPTER=node`, then `pnpm check:bundle` and `pnpm check:server` |
-| `generator-diff` | Only when the PR touches `packages/jsr/{gen,tutors,tutors-lite,model}`, `deno.json(.lock)`, `tests/generator/` or `scripts/checks/generator-*`: the planted-change self-test, then every difference must be claimed |
+| `generator-diff` | Only when the PR touches `packages/jsr/{gen,tutors,tutors-lite,model,types}`, `scripts/release/tutors-at.mjs`, `tests/generator/` or `scripts/checks/generator-*`: the planted-change self-test, then every difference must be claimed |
 | `ears-audit` | `pnpm test:ears:audit`: the structure of the `Rule:` blocks in `tests/bdd/features` (one shall, system name, EARS tag, unique id, a scenario per Rule). Only violations outside `tests/bdd/ears-audit-baseline.txt` fail. It also binds each `@ui` and `@journey` scenario to the Playwright test with its title |
 | `CI success` | Needs every job above; a skipped or cancelled job counts as a failure. The one required check |
 
@@ -618,7 +616,7 @@ the workflows). `scorecard.yml` runs weekly and on pushes to `main`.
 ### `rc-validation.yml` — push to `rc/**`
 
 Gate 1 lint and type check, 2a unit and BDD with a coverage upload, 2b contract, 2c fuzz at
-`FUZZ_RUNS=1000`, 2d the Deno tests in `packages/jsr/gen`, 3a build verification, 3b dependency
+`FUZZ_RUNS=1000`, 3a build verification, 3b dependency
 audit, 4 cross-browser E2E for the reader, 6 artifact regression, then an `RC Readiness Report`
 that fails if any gate failed.
 

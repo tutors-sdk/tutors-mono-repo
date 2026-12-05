@@ -42,22 +42,16 @@ function importsOf(file: string): string[] {
 
 describeFeature(feature, ({ Rule }) => {
   Rule("Tutors shall keep its shared types package free of runtime dependencies, with every import inside the package's own files.", ({ RuleScenario }) => {
-    RuleScenario("The shared types package declares no dependencies", ({ Given, Then, And }) => {
+    RuleScenario("The shared types package declares no dependencies", ({ Given, Then }) => {
       let node: Record<string, unknown> = {};
-      let deno: Record<string, unknown> = {};
-      Given("the manifests of the shared types package", () => {
+      Given("the manifest of the shared types package", () => {
         node = readJson("package.json");
-        deno = readJson("deno.json");
         expect(node.name).toBe("@tutors/tutors-types");
-        expect(deno.name).toBe("@tutors/tutors-types");
       });
       Then("its package.json declares no {string}", (_ctx: unknown, fields: string) => {
         for (const field of fields.split(",").map((f) => f.trim())) {
           expect(Object.keys((node[field] as object | undefined) ?? {}), `package.json ${field}`).toEqual([]);
         }
-      });
-      And("its deno.json declares no imports", () => {
-        expect(Object.keys((deno.imports as object | undefined) ?? {})).toEqual([]);
       });
     });
 

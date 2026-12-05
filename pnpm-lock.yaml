@@ -623,6 +623,27 @@ importers:
         specifier: workspace:*
         version: link:../course-rules
 
+  packages/jsr/gen:
+    dependencies:
+      '@marp-team/marp-core':
+        specifier: ^4.3.1
+        version: 4.4.0
+      '@tutors/tutors-model-lib':
+        specifier: workspace:*
+        version: link:../model
+      archiver:
+        specifier: ^8.0.0
+        version: 8.0.0
+      front-matter:
+        specifier: ^4.0.2
+        version: 4.0.2
+      js-yaml:
+        specifier: ^4.3.2
+        version: 4.3.2
+      ventojs:
+        specifier: 1.14.0
+        version: 1.14.0
+
   packages/jsr/identity: {}
 
   packages/jsr/model:
@@ -669,7 +690,86 @@ importers:
         specifier: ^2.118.0
         version: 2.118.0(@opentelemetry/api@1.9.1)
 
+  packages/jsr/tutors:
+    dependencies:
+      '@tutors/tutors-gen-lib':
+        specifier: workspace:*
+        version: link:../gen
+
+  packages/jsr/tutors-cli:
+    dependencies:
+      '@tutors/tutors':
+        specifier: workspace:*
+        version: link:../tutors
+      '@tutors/tutors-create':
+        specifier: workspace:*
+        version: link:../create
+      '@tutors/tutors-lite':
+        specifier: workspace:*
+        version: link:../tutors-lite
+
+  packages/jsr/tutors-lite:
+    dependencies:
+      '@tutors/tutors-gen-lib':
+        specifier: workspace:*
+        version: link:../gen
+
   packages/jsr/types: {}
+
+  packages/npm/tutors:
+    dependencies:
+      '@marp-team/marp-core':
+        specifier: ^4.3.1
+        version: 4.4.0
+      '@mdit/plugin-katex':
+        specifier: ^1.1.0
+        version: 1.1.0(markdown-it@15.0.3)
+      archiver:
+        specifier: ^8.0.0
+        version: 8.0.0
+      front-matter:
+        specifier: ^4.0.2
+        version: 4.0.2
+      js-yaml:
+        specifier: ^4.3.2
+        version: 4.3.2
+      markdown-it:
+        specifier: ^15.0.3
+        version: 15.0.3
+      markdown-it-anchor:
+        specifier: ^10.0.0
+        version: 10.0.0(@types/markdown-it@14.1.2)(markdown-it@15.0.3)
+      markdown-it-deflist:
+        specifier: ^4.0.0
+        version: 4.0.0
+      markdown-it-emoji:
+        specifier: ^3.1.0
+        version: 3.1.0
+      markdown-it-footnote:
+        specifier: ^4.0.0
+        version: 4.0.0
+      markdown-it-mark:
+        specifier: ^4.0.0
+        version: 4.0.0
+      markdown-it-sub:
+        specifier: ^2.0.0
+        version: 2.0.0
+      markdown-it-sup:
+        specifier: ^2.0.0
+        version: 2.0.0
+      markdown-it-table-of-contents:
+        specifier: ^1.2.0
+        version: 1.2.0
+      shiki-transformer-copy-button:
+        specifier: ^0.0.6
+        version: 0.0.6
+      ventojs:
+        specifier: 1.14.0
+        version: 1.14.0
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.1
+        version: 0.28.1
 
   packages/svelte/app-config:
     dependencies:
@@ -4911,6 +5011,10 @@ packages:
   mdurl@2.1.0:
     resolution: {integrity: sha512-1+HBaOx0zi/dQWht8rNv9MYf9qqpqL/kxI0hXImU6Y547zM6Sni8BQibt7ifgMcYtQg41ao3Ivd6cnSM86inpg==}
 
+  meriyah@6.0.5:
+    resolution: {integrity: sha512-SrMqQCox7TTwtftWKHy/ZaVe+ZRpRl20pAgDo+PS9hzcAJrMjYsBJQPPiLXTnjztrqdfGS+Zz99r6Bwvydta1w==}
+    engines: {node: '>=18.0.0'}
+
   mermaid@12.2.0:
     resolution: {integrity: sha512-w7nr/SFrLO7BaVTs3dQTvYSV6nYSBj0Yy9DjBhsIJtAcHqRzXSq4Pg32ujHZ/AdWsAMNEvvhbm5dt9E2tOiHzw==}
     engines: {node: '>=22.12.0'}
@@ -5638,6 +5742,9 @@ packages:
     resolution: {integrity: sha512-xZe/16rV4aa+HGSOCiY2YeLT1OybRLrrkL/Rqaq7p7GMVXjFh+6wN4oMYgjFmnSnhY8t6Xpdl2l9qmnHYuMHwQ==}
     hasBin: true
 
+  ventojs@1.14.0:
+    resolution: {integrity: sha512-Jg0wPvtCMgifhONHD3JO9sG2KqSG14kxNgitGmeQ/vXZR1Hw+gwXKKjtAZBNTSNXzSbgrZXL4W0CMGTyHeqkqQ==}
+
   vfile-message@4.0.3:
     resolution: {integrity: sha512-QTHzsGd1EhbZs4AsQ20JX1rC3cOlt/IWJruk893DfLRr57lcnOeMaWG4K0JrRta4mIJZKth2Au3mM3u03/JWKw==}
 
@@ -6346,10 +6453,10 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.2': {}
 
-  '@csstools/postcss-is-pseudo-class@5.0.3(postcss@8.5.28)':
+  '@csstools/postcss-is-pseudo-class@5.0.3(postcss@8.5.31)':
     dependencies:
       '@csstools/selector-specificity': 5.0.0(postcss-selector-parser@7.1.6)
-      postcss: 8.5.28
+      postcss: 8.5.31
       postcss-selector-parser: 7.1.6
 
   '@csstools/selector-resolve-nested@3.1.0(postcss-selector-parser@7.1.6)':
@@ -6726,14 +6833,14 @@ snapshots:
 
   '@marp-team/marpit@3.2.2':
     dependencies:
-      '@csstools/postcss-is-pseudo-class': 5.0.3(postcss@8.5.28)
+      '@csstools/postcss-is-pseudo-class': 5.0.3(postcss@8.5.31)
       cssesc: 3.0.0
       js-yaml: 4.3.2
       lodash.kebabcase: 4.1.1
       markdown-it: 14.3.3
       markdown-it-front-matter: 0.2.4
-      postcss: 8.5.28
-      postcss-nesting: 13.0.2(postcss@8.5.28)
+      postcss: 8.5.31
+      postcss-nesting: 13.0.2(postcss@8.5.31)
 
   '@mdit/helper@1.1.0(markdown-it@15.0.3)':
     optionalDependencies:
@@ -9869,6 +9976,8 @@ snapshots:
 
   mdurl@2.1.0: {}
 
+  meriyah@6.0.5: {}
+
   mermaid@12.2.0:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
@@ -10092,11 +10201,11 @@ snapshots:
     optionalDependencies:
       postcss: 8.5.23
 
-  postcss-nesting@13.0.2(postcss@8.5.28):
+  postcss-nesting@13.0.2(postcss@8.5.31):
     dependencies:
       '@csstools/selector-resolve-nested': 3.1.0(postcss-selector-parser@7.1.6)
       '@csstools/selector-specificity': 5.0.0(postcss-selector-parser@7.1.6)
-      postcss: 8.5.28
+      postcss: 8.5.31
       postcss-selector-parser: 7.1.6
 
   postcss-safe-parser@7.0.1(postcss@8.5.23):
@@ -10700,6 +10809,11 @@ snapshots:
   util-deprecate@1.0.2: {}
 
   uuid@14.0.2: {}
+
+  ventojs@1.14.0:
+    dependencies:
+      estree-walker: 3.0.3
+      meriyah: 6.0.5
 
   vfile-message@4.0.3:
     dependencies:

@@ -4,7 +4,7 @@ Named journeys run against the **built container images**, never `vite dev`,
 with a fixture course server so GitHub and Netlify are not dependencies.
 
 ```bash
-pnpm e2e:stack:fixture                 # scaffold + generate the fixture course (needs Deno)
+pnpm e2e:stack:fixture                 # scaffold + generate the fixture course
 docker compose up --build --no-start   # or build tutors/<app>:local however you like
 pnpm e2e:stack:up                      # reader, catalogue, live, fixture servers
 pnpm test:e2e:stack --project=chromium --project=webkit
@@ -24,7 +24,7 @@ Ports in use locally? Every published port has an override
 
 | File | Purpose |
 | --- | --- |
-| `fixture-course/build.ts` | Builds the course with the repo's scaffolder (`packages/jsr/create`) and generator (`packages/jsr/gen`) |
+| `fixture-course/build.mts` | Builds the course with the repo's scaffolder (`packages/jsr/create`) and generator (`packages/jsr/gen`) |
 | `fixture-course/serve.mjs` | Static server with CORS; `FIXTURE_FAULT=500` makes `tutors.json` fail |
 | `compose.yaml` | The stack: `proxy`, `reader`, `reader-unconfigured`, `catalogue`, `live`, `course`, `course-broken` |
 | `journeys/journeys.ts` | The journeys, role and accessible-name selectors only, calling `onPage(key)` at each page |
@@ -32,7 +32,7 @@ Ports in use locally? Every published port has an override
 | `journeys/negative.journey.spec.ts` | `test.fail()` journeys: prove a journey can fail, and pin known product bugs |
 | `a11y-known-violations.txt`, `reduced-motion-known.txt` | Shrink-only baselines, keyed `<project> \| <page> :: <finding>` |
 | `ratchet.mjs` | Stale-line check after a run; `--write` records a new project's findings |
-| `fixture-course/build-signed-in.ts` | The signed-in course (the release harness's Rule journeys' course): private, an enrollment list, a quiz, a talk, a notebook, a calendar, a whiteboard, PIN 4321 |
+| `fixture-course/build-signed-in.mts` | The signed-in course (the release harness's Rule journeys' course): private, an enrollment list, a quiz, a talk, a notebook, a calendar, a whiteboard, PIN 4321 |
 | `fixtures/identity/` | The release harness's GitHub OAuth stub (HTTPS on 443, test CA in `certs/`); `POST /_harness/fault {"mode":"down"}` fails the token exchange; it also answers `https://harness-rules.netlify.app/tutors.json` from the signed-in course |
 | `fixtures/persistence/` | The harness's Supabase REST and Realtime stub; `/_harness/reset`, `writes`, `seed`, `relay`, and `fault` (`down` answers 503, `hang` never answers); `/moodle/webservice/rest/server.php` is the Moodle web service the reader syncs from (course 1234) |
 | `journeys/signed-in.ts` | Signing in per role through the stubs, paced under Better Auth's limit, and the stubs' control routes |

@@ -1,0 +1,200 @@
+name: Publish the tutors program to npm
+
+# Rule 0805: when a Tutors release is published, the one `tutors` program (packages/npm/tutors, which bundles
+# packages/jsr/tutors-cli, Rule 0804) is published to npm as `tutors`, unless npm already has that version.
+# Issue #640: lecturers, Netlify and CI run `npx tutors` with the Node they already have, as JSR and Deno are
+# retired. Then (Rule 0775) the JSR forwarding packages in packages/jsr-forward are published, so the
+# `deno run jsr:@tutors/...` commands in existing courses keep working by running this npm package (Rule 0807).
+#
+# npm trusted publishing: npm checks this workflow's GitHub OIDC token, so no npm token is stored, and records
+# provenance (a Sigstore attestation naming this repository, workflow and commit). Once, before the first run,
+# an owner of the `tutors` package on npmjs.com adds a trusted publisher in the package's settings:
+# organisation tutors-sdk, repository tutors-mono-repo, workflow npm-publish.yml, environment npm. Only a published
+# final GitHub Release's tag is ever checked out and published, also when the workflow is run by hand; maintainers
+# can add required reviewers to the `npm` environment so each publish also waits for an approval.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of a published final GitHub Release, e.g. v17.2.0 (publishes the package as that tag has it)
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish tutors to npm
+    # Final app releases only (vX.Y.Z); a candidate's prerelease publishes nothing.
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Maintainers can require a reviewer for this environment in the repository's settings, so a publish waits for
+    # an approval as well as a release.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      # Only a published, final GitHub Release's tag is published, never a branch or any other ref, even by hand.
+      - name: The tag is a final release
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=npm::\"$TAG\" is not a final release tag (vX.Y.Z)"
+            exit 1
+          fi
+          prerelease="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .prerelease)" \
+            || { echo "::error title=npm::$TAG has no published GitHub Release"; exit 1; }
+          if [ "$prerelease" != "false" ]; then
+            echo "::error title=npm::$TAG is a prerelease"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # Trusted publishing needs npm 11.5.1 or later. .nvmrc's Node carries one (26.13 ships npm 11.20), so this
+      # only checks, and fails plainly, rather than installing an npm outside the lockfile.
+      - name: npm can publish with OIDC
+        run: |
+          version="$(npm --version)"
+          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$version" \
+            || { echo "::error title=npm::npm $version cannot publish through trusted publishing; it needs 11.5.1 or later"; exit 1; }
+          echo "npm $version"
+
+      # The whole workspace: the bundle compiles in the Tutors libraries, which it finds through their workspace links.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Is this version on npm already?
+        id: plan
+        working-directory: packages/npm/tutors
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "tutors@$version" version > /dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "npm already has tutors@$version; nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # prepack bundles the program and fails if package.json misses a package the bundle imports.
+      - name: Dry run, then publish
+        if: steps.plan.outputs.publish == 'true'
+        working-directory: packages/npm/tutors
+        run: |
+          npm publish --dry-run --provenance --access public
+          npm publish --provenance --access public
+
+      - name: Install it from the registry and run it
+        if: steps.plan.outputs.publish == 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          for _ in $(seq 1 30); do
+            if npx --yes "tutors@$VERSION" --version; then
+              {
+                echo "## npm"
+                echo ""
+                echo "Published [tutors@$VERSION](https://www.npmjs.com/package/tutors/v/$VERSION) with provenance."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error title=npm::tutors@$VERSION does not install from the registry"
+          exit 1
+
+  # Rule 0775: JSR's forwarding packages, after the npm package they forward to. deno publish authenticates with
+  # GitHub's OIDC token, so no JSR token is stored, and JSR records provenance. Each package is already linked to
+  # this repository in its settings on jsr.io. This is the one place Deno is still used.
+  jsr-forward:
+    name: Publish the JSR forwarding packages
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # JSR's OIDC publish and provenance
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ needs.publish.outputs.tag }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version: 2.9.6
+
+      - name: Plan
+        run: |
+          node scripts/release/jsr-publish.mjs plan | tee "$RUNNER_TEMP/plan.tsv"
+          {
+            echo "## JSR forwarding packages"
+            echo ""
+            if [ -s "$RUNNER_TEMP/plan.tsv" ]; then
+              cut -f2 "$RUNNER_TEMP/plan.tsv" | sed 's/^/- /'
+            else
+              echo "JSR already has every version; nothing to publish."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry run, then publish
+        run: |
+          while IFS=$'\t' read -r path spec; do
+            echo "::group::$spec"
+            (cd "$path" && deno publish --dry-run && deno publish)
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/plan.tsv"
+
+      - name: Resolve each from the registry
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir canary && cd canary
+          while IFS=$'\t' read -r path spec; do
+            for _ in $(seq 1 30); do
+              deno cache --no-config --reload "jsr:$spec" && continue 2
+              sleep 10
+            done
+            echo "::error title=JSR::jsr:$spec does not resolve from the registry"
+            exit 1
+          done < "$RUNNER_TEMP/plan.tsv"

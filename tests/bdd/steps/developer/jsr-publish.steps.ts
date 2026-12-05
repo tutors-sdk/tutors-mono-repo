@@ -1,55 +1,101 @@
+import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { libraryAt, PUBLISHED, publishPlan } from "../../../../scripts/release/jsr-publish.mjs";
+import { forwardersAt, publishPlan } from "../../../../scripts/release/jsr-publish.mjs";
 import { REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/jsr-publish.feature");
 
-type Library = { path: string; name: string; version: string; imports: string[] };
+type Forwarder = { path: string; name: string; version: string; forwardsTo: string[] };
+
+/** The text of one job in a workflow: from its `  <name>:` line to the next job at the same indent. */
+const job = (text: string, name: string) => {
+  const start = text.indexOf(`\n  ${name}:\n`);
+  expect(start, `job ${name}`).toBeGreaterThan(-1);
+  const next = text.slice(start + 1).search(/\n {2}[a-z][\w-]*:\n/);
+  return next === -1 ? text.slice(start) : text.slice(start, start + 1 + next);
+};
 
 describeFeature(feature, ({ Rule }) => {
-  let libraries: Library[] = [];
+  let forwarders: Forwarder[] = [];
   let missing = new Set<string>();
-  let plan: Library[] = [];
+  let plan: Forwarder[] = [];
+  let workflow = "";
 
   const given = () => {
-    libraries = PUBLISHED.map((path: string) => libraryAt(REPO_ROOT, path));
+    forwarders = forwardersAt(REPO_ROOT);
   };
   const planned = async () => {
-    plan = await publishPlan(libraries, async (name: string, version: string) => !missing.has(`${name}@${version}`));
+    plan = await publishPlan(forwarders, async (name: string, version: string) => !missing.has(`${name}@${version}`));
   };
 
-  Rule("When a Tutors release is published, tutors shall publish to JSR every library whose deno.json version JSR does not serve, each after the Tutors libraries it imports.", ({ RuleScenario }) => {
-    RuleScenario("Only the versions JSR lacks are published, dependencies first", ({ Given, And, When, Then }) => {
-      Given("the libraries in the repository", given);
-      And("JSR serves every version except {string} and {string}", (_ctx, first: string, second: string) => {
-        missing = new Set([first, second]);
-        // The scenario names the versions on main; if a deno.json moves, this says which.
-        for (const spec of missing) expect(libraries.map((l) => `${l.name}@${l.version}`)).toContain(spec);
+  Rule(
+    "When a Tutors release is published, tutors shall publish to JSR, after the tutors npm package, each forwarding package whose version JSR does not serve.",
+    ({ RuleScenario }) => {
+      RuleScenario("Only the versions JSR lacks are published", ({ Given, And, When, Then }) => {
+        Given("the forwarding packages in the repository", given);
+        And("JSR serves every version except {string} and {string}", (_ctx, first: string, second: string) => {
+          missing = new Set([first, second]);
+          for (const spec of missing) expect(forwarders.map((f) => `${f.name}@${f.version}`)).toContain(spec);
+        });
+        When("the publish is planned", planned);
+        Then("the plan is {string}", (_ctx, paths: string) => expect(plan.map((f) => f.path).join(", ")).toBe(paths));
       });
-      When("the publish is planned", planned);
-      Then("the plan is {string}", (_ctx, paths: string) => expect(plan.map((l) => l.path).join(", ")).toBe(paths));
-    });
-    RuleScenario("A library is published after every library it imports", ({ Given, And, When, Then }) => {
-      Given("the libraries in the repository", given);
-      And("JSR serves none of them", () => {
-        missing = new Set(libraries.map((l) => `${l.name}@${l.version}`));
+      RuleScenario("Nothing is published when JSR has every version", ({ Given, And, When, Then }) => {
+        Given("the forwarding packages in the repository", given);
+        And("JSR serves every version", () => {
+          missing = new Set();
+        });
+        When("the publish is planned", planned);
+        Then("the plan is empty", () => expect(plan).toEqual([]));
       });
-      When("the publish is planned", planned);
-      Then("every library comes after each Tutors library it imports", () => {
-        expect(plan).toHaveLength(libraries.length);
-        const position = new Map(plan.map((l, i) => [l.name, i]));
-        for (const library of plan) for (const name of library.imports) if (position.has(name)) expect(position.get(name)!, `${library.name} imports ${name}`).toBeLessThan(position.get(library.name)!);
+      RuleScenario("The forwarding packages are published after the npm package", ({ Given, Then, And }) => {
+        Given("the npm publish workflow", () => {
+          workflow = readFileSync(".github/workflows/npm-publish.yml", "utf8");
+        });
+        Then("its JSR job needs the npm job", () => {
+          const jsr = job(workflow, "jsr-forward");
+          expect(jsr).toMatch(/\n {4}needs: publish\n/);
+          expect(jsr).toContain("node scripts/release/jsr-publish.mjs plan");
+          expect(jsr).toMatch(/deno publish --dry-run && deno publish/);
+          expect(jsr).toMatch(/id-token: write/);
+        });
+        And("the JSR job is the only place the repository sets up Deno", () => {
+          expect(job(workflow, "publish")).not.toContain("setup-deno");
+          expect(job(workflow, "jsr-forward")).toContain("denoland/setup-deno");
+        });
       });
-      And("{string} comes first", (_ctx, path: string) => expect(plan[0]!.path).toBe(path));
-    });
-    RuleScenario("Nothing is published when JSR has every version", ({ Given, And, When, Then }) => {
-      Given("the libraries in the repository", given);
-      And("JSR serves every version", () => {
-        missing = new Set();
+    }
+  );
+
+  Rule(
+    "Tutors shall keep each JSR name an existing course's build command uses as a forwarding package that runs the same command of the tutors npm package, at the version npm publishes.",
+    ({ RuleScenario, RuleScenarioOutline }) => {
+      let forwarder: Forwarder | undefined;
+      let source = "";
+      const theForwarder = (_ctx: unknown, name: string) => {
+        forwarder = forwardersAt(REPO_ROOT).find((f: Forwarder) => f.name === name);
+        expect(forwarder, name).toBeDefined();
+        source = readFileSync(`${REPO_ROOT}/${forwarder!.path}/mod.ts`, "utf8");
+      };
+      RuleScenarioOutline("Each JSR name runs its tutors command", ({ Given, Then, And }, variables) => {
+        Given("the forwarding package {string}", () => theForwarder(undefined, variables.name));
+        Then("it imports only the tutors npm package, at that package's version", () => {
+          const { version } = JSON.parse(readFileSync("packages/npm/tutors/package.json", "utf8")) as { version: string };
+          expect(forwarder!.forwardsTo).toEqual([`npm:tutors@^${version}`]);
+          expect(forwarder!.version).toBe(version);
+        });
+        And("it runs the tutors command {string}", () => {
+          expect(source).toContain(`"${variables.command}", ...Deno.args`);
+        });
       });
-      When("the publish is planned", planned);
-      Then("the plan is empty", () => expect(plan).toEqual([]));
-    });
-  });
+      RuleScenario("tutors-create keeps its subcommands", ({ Given, Then }) => {
+        Given("the forwarding package {string}", theForwarder);
+        Then("{string}, {string} and {string} pass through to the tutors command of the same name", (_ctx, ...names: string[]) => {
+          for (const name of names) expect(source).toContain(`first === "${name}"`);
+          expect(source).toMatch(/\? Deno\.args :/);
+        });
+      });
+    }
+  );
 });

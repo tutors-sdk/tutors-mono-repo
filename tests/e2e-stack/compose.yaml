@@ -1,7 +1,7 @@
 # E2E stack for runway tier G: the built app images plus a fixture course
 # server, in anonymous mode. Never `vite dev`.
 #
-#   deno run -A tests/e2e-stack/fixture-course/build.ts
+#   pnpm e2e:stack:fixture
 #   docker compose -f tests/e2e-stack/compose.yaml up -d --wait
 #   pnpm test:e2e:stack
 #
@@ -216,7 +216,7 @@ services:
       - "${LIVE_SIGNED_IN_PORT:-3102}:3102"
       - "${TIME_SIGNED_IN_PORT:-3104}:3104"
 
-  # The signed-in course: private, an enrollment list, a quiz and a calendar (fixture-course/build-signed-in.ts).
+  # The signed-in course: private, an enrollment list, a quiz and a calendar (fixture-course/build-signed-in.mts).
   course-signed-in:
     <<: *course
     command: ["node", "/fixture/serve.mjs", "/srv/course", "8080"]

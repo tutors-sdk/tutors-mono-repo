@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as yaml from "npm:js-yaml@^4";
-import archiver from "npm:archiver@^7";
+import * as yaml from "js-yaml";
+import { ZipArchive } from "archiver";
 
 export function removeFirstLine(str: string): string {
   return str.split("\n").slice(1).join("\n");
@@ -275,7 +275,7 @@ export async function compressToZip(files: string[], outputPath: string) {
   if (isZipUpToDate(files, outputPath)) return;
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const output = fs.createWriteStream(outputPath);
-  const archive = archiver("zip", {
+  const archive = new ZipArchive({
     zlib: { level: 9 }, // Maximum compression level
   });
   const written = new Promise<void>((done, fail) => {

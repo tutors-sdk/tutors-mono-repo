@@ -9,8 +9,8 @@
   let { courseId, steps, downloaded, ondownload, onback }: Props = $props();
 
   // Split a step into text / URL / code segments so URLs become active links
-  // and the deno command and `json` render as bold code.
-  const partRegex = /(https?:\/\/\S+|deno run -A jsr:@tutors\/tutors|\bjson\b)/g;
+  // and the tutors command and `json` render as bold code.
+  const partRegex = /(https?:\/\/\S+|npx tutors build|\bjson\b)/g;
   function segments(step: string): { text: string; isUrl: boolean; isCode: boolean }[] {
     return step
       .split(partRegex)
@@ -18,7 +18,7 @@
       .map((part) => ({
         text: part,
         isUrl: /^https?:\/\//.test(part),
-        isCode: part === "deno run -A jsr:@tutors/tutors" || part === "json"
+        isCode: part === "npx tutors build" || part === "json"
       }));
   }
 </script>
