@@ -3,11 +3,12 @@ import { strToU8, zipSync } from "fflate";
 import { flushSync, mount, tick, unmount } from "svelte";
 import { expect } from "vitest";
 import Findings from "../../../../packages/svelte/ui-components/src/validation/Findings.svelte";
-import PreviewStep from "../../../../apps/reader/src/routes/(create)/create/PreviewStep.svelte";
+import CheckStep from "../../../../apps/reader/src/routes/(create)/create/CheckStep.svelte";
 import CheckPage from "../../../../apps/reader/src/routes/(create)/create/check/+page.svelte";
 import { checkGeneratedFiles, checkZip } from "../../../../apps/reader/src/routes/(create)/create/check.ts";
 import { validate, MemoryFileSystem, type Finding } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { defaultSpec, generateCourseFiles, type GeneratedFile } from "../../../../packages/jsr/create/src/generate.ts";
+import type { GeneratedFile } from "../../../../packages/jsr/create/src/generate.ts";
+import { newItem, starterCourseFiles, type StarterAnswers } from "../../../../packages/jsr/create/src/starter.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-check-reader.feature");
@@ -31,14 +32,29 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     target.remove();
   });
 
-  const show = (Component: typeof Findings | typeof PreviewStep | typeof CheckPage, props: Record<string, unknown>) => {
+  const show = (Component: typeof Findings | typeof CheckStep | typeof CheckPage, props: Record<string, unknown>) => {
     component = mount(Component, { target, props });
     flushSync();
   };
+  let answers: StarterAnswers;
   const wizardFiles = () => {
-    files = generateCourseFiles({ ...defaultSpec, courseName: "Web Dev", courseId: "web-dev", includeSide: true, includeNotes: true, includeLabs: true, includeCalendar: true });
+    answers = {
+      courseName: "Web Dev",
+      lecturerName: "",
+      icon: "",
+      topics: [
+        {
+          title: "Getting started",
+          summary: "",
+          icon: "",
+          items: [{ ...newItem("slides"), title: "Welcome" }, { ...newItem("lab-sheet"), title: "Setting up" }, { ...newItem("link"), title: "Docs", url: "https://tutors.dev" }]
+        }
+      ]
+    };
+    files = starterCourseFiles(answers);
   };
-  const preview = (findings: Finding[] | null) => show(PreviewStep, { files, courseId: "web-dev", findings, onnext: () => {}, onback: () => {} });
+  const preview = (findings: Finding[] | null) =>
+    show(CheckStep, { answers, findings, problems: [], downloading: false, downloaded: null, failure: "", ondownload: () => {}, onback: () => {} });
   const says = (_ctx: unknown, text: string) => expect(target.textContent).toContain(text);
   const checkIt = async () => {
     try {
@@ -49,16 +65,17 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     }
   };
 
-  Rule("When the course wizard previews a course, the reader shall show what tutors validate finds in the files it is about to download.", ({ RuleScenario }) => {
-    RuleScenario("A wizard course checks clean", ({ Given, When, Then }) => {
-      Given("the wizard's files for a course with a side unit, notes, labs and a calendar", wizardFiles);
-      When("the preview is shown", async () => preview(await checkGeneratedFiles(files)));
-      Then("the preview shall say {string}", says);
+  Rule("When the course wizard shows its check step, the reader shall show what tutors validate finds in the files it is about to download.", ({ RuleScenario }) => {
+    RuleScenario("A starter course checks with only the PDFs it waits for", ({ Given, When, Then, And }) => {
+      Given("the wizard's files for a starter course with slides, a lab sheet and a link", wizardFiles);
+      When("the check step is shown", async () => preview(await checkGeneratedFiles(files)));
+      Then("the check step shall say {string}", says);
+      And("the check step shall say {string}", says);
     });
-    RuleScenario("The preview while the check runs", ({ Given, When, Then }) => {
-      Given("the wizard's files for a course with a side unit, notes, labs and a calendar", wizardFiles);
-      When("the preview is shown before the check finishes", () => preview(null));
-      Then("the preview shall say {string}", says);
+    RuleScenario("The check step while the check runs", ({ Given, When, Then }) => {
+      Given("the wizard's files for a starter course with slides, a lab sheet and a link", wizardFiles);
+      When("the check step is shown before the check finishes", () => preview(null));
+      Then("the check step shall say {string}", says);
     });
   });
 
