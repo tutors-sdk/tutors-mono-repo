@@ -45,6 +45,12 @@ Feature: The tutors program on npm
       Then it runs when a release is published, and by hand
       And it publishes only for a final release, never a prerelease
 
+    Scenario: A run by hand publishes only a published final release's tag
+      Given the npm publish workflow
+      Then a run by hand names a tag, and the job refuses one that is not a published final GitHub Release
+      And it checks out that tag, never the branch the run was started from
+      And the publish job runs in the "npm" environment, where maintainers can require an approval
+
     Scenario: No npm token is stored
       Given the npm publish workflow
       Then the publish job may request an OIDC token

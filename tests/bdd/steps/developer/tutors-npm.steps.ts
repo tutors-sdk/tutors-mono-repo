@@ -131,6 +131,23 @@ describeFeature(feature, ({ Rule }) => {
           expect(workflow).toContain("!github.event.release.prerelease");
         });
       });
+      RuleScenario("A run by hand publishes only a published final release's tag", ({ Given, Then, And }) => {
+        Given("the npm publish workflow", read);
+        Then("a run by hand names a tag, and the job refuses one that is not a published final GitHub Release", () => {
+          expect(workflow).toMatch(/workflow_dispatch:\n\s+inputs:\n\s+tag:/);
+          expect(workflow).toContain("TAG: ${{ github.event.release.tag_name || inputs.tag }}");
+          expect(workflow).toContain('releases/tags/$TAG" --jq .prerelease');
+          expect(workflow).toContain('[[ "$TAG" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]');
+        });
+        And("it checks out that tag, never the branch the run was started from", () => {
+          expect(workflow).toContain("ref: refs/tags/${{ steps.tag.outputs.tag }}");
+          expect(workflow).toContain("ref: refs/tags/${{ needs.publish.outputs.tag }}");
+          expect(workflow.match(/uses: actions\/checkout@/g)?.length).toBe(2);
+        });
+        And("the publish job runs in the {string} environment, where maintainers can require an approval", (_ctx, name: string) => {
+          expect(workflow.match(new RegExp(`\\n {4}environment: ${name}\\n`, "g"))?.length).toBe(2);
+        });
+      });
       RuleScenario("No npm token is stored", ({ Given, Then, And }) => {
         Given("the npm publish workflow", read);
         Then("the publish job may request an OIDC token", () => expect(workflow).toMatch(/id-token: write/));

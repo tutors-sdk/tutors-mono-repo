@@ -9,12 +9,19 @@ name: Publish the tutors program to npm
 # npm trusted publishing: npm checks this workflow's GitHub OIDC token, so no npm token is stored, and records
 # provenance (a Sigstore attestation naming this repository, workflow and commit). Once, before the first run,
 # an owner of the `tutors` package on npmjs.com adds a trusted publisher in the package's settings:
-# organisation tutors-sdk, repository tutors-mono-repo, workflow npm-publish.yml.
+# organisation tutors-sdk, repository tutors-mono-repo, workflow npm-publish.yml, environment npm. Only a published
+# final GitHub Release's tag is ever checked out and published, also when the workflow is run by hand; maintainers
+# can add required reviewers to the `npm` environment so each publish also waits for an approval.
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of a published final GitHub Release, e.g. v17.2.0 (publishes the package as that tag has it)
+        type: string
+        required: true
 
 permissions: {}
 
@@ -29,20 +36,46 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Maintainers can require a reviewer for this environment in the repository's settings, so a publish waits for
+    # an approval as well as a release.
+    environment: npm
     permissions:
       contents: read
       id-token: write # npm trusted publishing and provenance
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - name: Checkout
+      # Only a published, final GitHub Release's tag is published, never a branch or any other ref, even by hand.
+      - name: The tag is a final release
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=npm::\"$TAG\" is not a final release tag (vX.Y.Z)"
+            exit 1
+          fi
+          prerelease="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .prerelease)" \
+            || { echo "::error title=npm::$TAG has no published GitHub Release"; exit 1; }
+          if [ "$prerelease" != "false" ]; then
+            echo "::error title=npm::$TAG is a prerelease"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
           persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
@@ -110,17 +143,19 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: npm
     permissions:
       contents: read
       id-token: write # JSR's OIDC publish and provenance
     steps:
-      - name: Checkout
+      - name: Checkout the release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: refs/tags/${{ needs.publish.outputs.tag }}
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
