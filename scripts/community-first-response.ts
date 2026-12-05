@@ -38,6 +38,12 @@ export interface Response {
   author_association: string;
   submitted_at?: string | null;
   created_at?: string;
+  /** Reviews only: PENDING is a draft review nobody else can see yet. */
+  state?: string;
+  /** Review comments only: the review the comment was submitted with. */
+  pull_request_review_id?: number | null;
+  /** Reviews only. */
+  id?: number;
 }
 export interface Wait {
   number: number;
@@ -64,11 +70,25 @@ export function isOutside(pr: PullRequest): boolean {
   return !isBot(pr.user) && !MAINTAINER_ASSOCIATIONS.has(pr.author_association);
 }
 
+/**
+ * Inline review comments are written while a review is pending and published when it is
+ * submitted, so their own created_at can predate what the author saw. Time each one by its
+ * review's submitted_at, and drop the ones that belong to a review still pending.
+ */
+export function publishedReviewComments(reviews: Response[], comments: Response[]): Response[] {
+  const submitted = new Map(reviews.filter((r) => r.id !== undefined).map((r) => [r.id!, r.state === "PENDING" ? null : (r.submitted_at ?? null)]));
+  return comments.flatMap((c) => {
+    if (c.pull_request_review_id == null) return [c];
+    const at = submitted.get(c.pull_request_review_id);
+    return at ? [{ ...c, created_at: at }] : [];
+  });
+}
+
 /** Hours from opening to the first maintainer response; to closing, or to `now`, when nobody answered. */
 export function firstResponse(pr: PullRequest, responses: Response[], now: Date): Wait {
   const opened = Date.parse(pr.created_at);
   const times = responses
-    .filter((r) => !isBot(r.user) && r.user!.login !== pr.user.login && MAINTAINER_ASSOCIATIONS.has(r.author_association))
+    .filter((r) => r.state !== "PENDING" && !isBot(r.user) && r.user!.login !== pr.user.login && MAINTAINER_ASSOCIATIONS.has(r.author_association))
     .map((r) => Date.parse(r.submitted_at ?? r.created_at ?? ""))
     .filter((t) => Number.isFinite(t) && t >= opened);
   const answered = times.length > 0;
@@ -142,17 +162,11 @@ function main(args: string[]) {
   const now = new Date();
   const since = now.getTime() - days * 86_400_000;
   const prs = ghPages<PullRequest>(`repos/${repo}/pulls?state=all&sort=created&direction=desc`).filter((pr) => Date.parse(pr.created_at) >= since && isOutside(pr));
-  const waits = prs.map((pr) =>
-    firstResponse(
-      pr,
-      [
-        ...ghPages<Response>(`repos/${repo}/pulls/${pr.number}/reviews`),
-        ...ghPages<Response>(`repos/${repo}/pulls/${pr.number}/comments`),
-        ...ghPages<Response>(`repos/${repo}/issues/${pr.number}/comments`)
-      ],
-      now
-    )
-  );
+  const waits = prs.map((pr) => {
+    const reviews = ghPages<Response>(`repos/${repo}/pulls/${pr.number}/reviews`);
+    const reviewComments = publishedReviewComments(reviews, ghPages<Response>(`repos/${repo}/pulls/${pr.number}/comments`));
+    return firstResponse(pr, [...reviews, ...reviewComments, ...ghPages<Response>(`repos/${repo}/issues/${pr.number}/comments`)], now);
+  });
   const summary = summarise(waits);
   process.stdout.write(args.includes("--json") ? `${JSON.stringify({ repo, days, summary, waits }, null, 2)}\n` : renderReport(summary, waits, days, repo));
 }

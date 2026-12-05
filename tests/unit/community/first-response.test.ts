@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstResponse, isOutside, median, renderReport, summarise, type PullRequest, type Response } from "../../../scripts/community-first-response.ts";
+import { firstResponse, isOutside, median, publishedReviewComments, renderReport, summarise, type PullRequest, type Response } from "../../../scripts/community-first-response.ts";
 
 const pr = (over: Partial<PullRequest> = {}): PullRequest => ({
   number: 1,
@@ -79,5 +79,35 @@ describe("renderReport", () => {
     expect(text).toContain("| Longest wait | 3.0 days |");
     expect(text.indexOf("#9")).toBeLessThan(text.indexOf("#7"));
     expect(text).toContain("| #9 | b | waiting 3.0 days |");
+  });
+});
+
+describe("publishedReviewComments", () => {
+  const review = (id: number, state: string, submitted_at: string | null): Response => ({
+    id,
+    state,
+    submitted_at,
+    user: { login: "lgriffin", type: "User" },
+    author_association: "MEMBER"
+  });
+  const inline = (reviewId: number | null, at: string): Response => ({
+    pull_request_review_id: reviewId,
+    created_at: at,
+    user: { login: "lgriffin", type: "User" },
+    author_association: "MEMBER"
+  });
+
+  it("times an inline comment by its review's submission", () => {
+    const [c] = publishedReviewComments([review(7, "COMMENTED", "2026-11-04T09:00:00Z")], [inline(7, "2026-11-02T10:00:00Z")]);
+    expect(firstResponse(pr(), [c!], NOW).hours).toBe(48);
+  });
+  it("drops comments on a pending review, and the pending review itself counts for nothing", () => {
+    const reviews = [review(8, "PENDING", null)];
+    const comments = publishedReviewComments(reviews, [inline(8, "2026-11-02T10:00:00Z")]);
+    expect(comments).toEqual([]);
+    expect(firstResponse(pr(), [...reviews, ...comments], NOW)).toMatchObject({ answered: false });
+  });
+  it("keeps a comment with no review as it is", () => {
+    expect(publishedReviewComments([], [inline(null, "2026-11-02T10:00:00Z")])).toHaveLength(1);
   });
 });
