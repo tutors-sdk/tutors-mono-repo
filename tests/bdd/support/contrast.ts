@@ -14,13 +14,13 @@ function luminance(hex: string): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
-export function contrast(a: string, b: string): number {
+function contrast(a: string, b: string): number {
   const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
   return (light + 0.05) / (dark + 0.05);
 }
 
 /** The `--name: light-dark(#x, #y)` pairs of the theme's last block in `css`. */
-export function themeRoles(css: string, theme: string): Map<string, [string, string]> {
+function themeRoles(css: string, theme: string): Map<string, [string, string]> {
   const start = css.lastIndexOf(`[data-theme="${theme}"] {`);
   if (start < 0) throw new Error(`no [data-theme="${theme}"] block`);
   const block = css.slice(start, css.indexOf("}", start));
