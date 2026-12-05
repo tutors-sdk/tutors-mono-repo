@@ -140,20 +140,15 @@ test("Tour points at the visible course tree control", { tag: "@rule-0044" }, as
 
 test("Course creator downloads the new course", { tag: "@rule-0045" }, async ({ page }) => {
   await page.goto("/create");
-  await page.getByLabel("Course Name", { exact: false }).fill("UI test course");
+  await page.getByLabel("Course name", { exact: true }).fill("UI test course");
   await page.getByRole("button", { name: "Next →", exact: true }).click();
-  await page.getByLabel("Number of Units", { exact: true }).fill("1");
-  await page.getByLabel("Topics per Unit", { exact: true }).fill("1");
-  await page.getByLabel("Include a README", { exact: true }).check();
-  await page.getByLabel("README description", { exact: true }).fill("A course for testing the new UI.");
+  await expect(page.getByLabel("Topic title", { exact: true })).toHaveCount(3);
   await page.getByRole("button", { name: "Next →", exact: true }).click();
-  await page.getByText("course.md", { exact: true }).click();
-  await expect(page.locator("details[open] pre")).toContainText("UI test course");
-  await page.getByRole("button", { name: "Generate →", exact: true }).click();
+  await page.getByRole("button", { name: "Next →", exact: true }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download ui-test-course.zip", exact: true }).click();
+  await page.getByRole("button", { name: "Download the course", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("ui-test-course.zip");
-  await expect(page.getByText("Downloaded!", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Downloaded ui-test-course.zip." })).toBeVisible();
 });
 
 test("The online row carries the count", { tag: "@rule-0239" }, async ({ page }) => {
