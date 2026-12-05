@@ -872,6 +872,8 @@ jobs:
           repo="$(pwd)"
           mkdir -p "$RUNNER_TEMP/install" "$RUNNER_TEMP/run" "$RUNNER_TEMP/npm"
           tgz="$RUNNER_TEMP/pack/tutors-$(node -p 'require("./packages/npm/tutors/package.json").version').tgz"
+          # Deliberately outside the lockfile: this is the install a lecturer's npx does, from the packed file and the
+          # ranges in its package.json, and is what the job exists to prove.
           (cd "$RUNNER_TEMP/install" && npm init -y > /dev/null && npm install --no-audit --no-fund "$tgz")
           tutors="$RUNNER_TEMP/install/node_modules/.bin/tutors"
           node --version

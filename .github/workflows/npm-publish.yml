@@ -48,11 +48,14 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      # Trusted publishing needs npm 11.5.1 or later.
-      - name: npm that can publish with OIDC
+      # Trusted publishing needs npm 11.5.1 or later. .nvmrc's Node carries one (26.13 ships npm 11.20), so this
+      # only checks, and fails plainly, rather than installing an npm outside the lockfile.
+      - name: npm can publish with OIDC
         run: |
-          if ! npx --yes semver@7 -r ">=11.5.1" "$(npm --version)" > /dev/null; then npm install --global npm@11; fi
-          npm --version
+          version="$(npm --version)"
+          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$version" \
+            || { echo "::error title=npm::npm $version cannot publish through trusted publishing; it needs 11.5.1 or later"; exit 1; }
+          echo "npm $version"
 
       - name: Install
         run: pnpm install --frozen-lockfile --filter tutors
