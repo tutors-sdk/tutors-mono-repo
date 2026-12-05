@@ -119,7 +119,7 @@ Feature: Release candidate
       Then the check shall report nothing
 
   @rule-0799 @ears-event-driven
-  Rule: When production is pinned to a release, tutors shall move release/claims.yaml's claims to release/claims/<version>.yaml under a dated header and reset release/claims.yaml to its header and an empty list.
+  Rule: When production is pinned to a release, tutors shall move the claims that release's tag carries to release/claims/<version>.yaml under a dated header and leave release/claims.yaml with its header and only the claims added after the tag.
 
     Scenario: Pinning production archives the release's claims
       Given release/claims.yaml holds 2 claims under its header
@@ -127,6 +127,13 @@ Feature: Release candidate
       Then release/claims/17.2.0.yaml shall start "# Archived on 10 Dec 2026: the claims 17.2.0 shipped with"
       And release/claims/17.2.0.yaml shall hold the same 2 claims
       And release/claims.yaml shall keep its header and hold "claims: []"
+
+    Scenario: Claims main added after the tag stay for the next release
+      Given release/claims.yaml holds 2 claims under its header
+      And main has added 1 claim since the release was tagged
+      When production is pinned to "17.2.0" on "2026-12-10T09:00:00Z"
+      Then release/claims/17.2.0.yaml shall hold the same 2 claims
+      And release/claims.yaml shall keep its header and hold only the 1 claim added since
 
   @rule-0800 @ears-unwanted
   Rule: If release/claims.yaml holds no claims or release/claims/<version>.yaml already exists when production is pinned, then tutors shall write no archive and leave release/claims.yaml unchanged.
