@@ -3,8 +3,11 @@ import { checkStarter, readStarterAnswers } from "@tutors/tutors-create/starter"
 import { readJson } from "../../../../lib/server/api/http.ts";
 import { buildStarterZip } from "../starter-zip.ts";
 
-/** A starter course's answers are words only; 64 KB holds 30 topics of 12 cards with room to spare. */
-const MAX_ANSWERS_BYTES = 64 * 1024;
+/**
+ * A starter course's answers are words only. The largest the wizard allows, 30 topics of 12 cards with every title,
+ * line and web address at 300 characters, is about 1 MB of JSON before escapes, so 2 MB takes any course it allows.
+ */
+const MAX_ANSWERS_BYTES = 2 * 1024 * 1024;
 
 /**
  * The starter course as a .zip (Rule 0813): the lecturer's answers in, the course's folders and files out. Nothing is

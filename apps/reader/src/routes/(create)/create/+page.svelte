@@ -33,13 +33,16 @@
     problems.filter((problem) => problem.topic === topic && problem.item === item);
 
   // The check step shows what tutors validate says about the very files the .zip will hold.
+  // Each check is counted, so one that finishes after a newer one has started never shows its findings.
   let findings = $state<Finding[] | null>(null);
+  let checks = 0;
   $effect(() => {
+    const check = ++checks;
     if (currentStep !== 3 || problems.length > 0) return;
     const files = starterCourseFiles($state.snapshot(answers));
     findings = null;
     void checkGeneratedFiles(files).then((result) => {
-      if (currentStep === 3) findings = result;
+      if (check === checks) findings = result;
     });
   });
 

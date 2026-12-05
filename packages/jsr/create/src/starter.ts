@@ -166,6 +166,9 @@ export const starterWords = {
   icon: (name: string) => `"${name}" isn't an icon Tutors can show. Choose one from the icons.`
 } as const;
 
+/** A link's address as course-rules V005 takes it: http:// or https:// and no spaces (localhost included). */
+export const isWebAddress = (url: string): boolean => /^https?:\/\/\S+$/.test(url.trim());
+
 const tooLong = (...texts: string[]) => texts.some((text) => text.length > MAX_TEXT);
 const iconProblem = (icon: string) => (icon !== "" && !isIconName(icon) ? starterWords.icon(icon) : null);
 
@@ -187,7 +190,7 @@ export function checkStarter(answers: StarterAnswers): StarterProblem[] {
       if (slugify(item.title) === "") at(t, i, starterWords.itemTitle(t + 1, item.kind));
       if (tooLong(item.title, item.summary, item.url)) at(t, i, starterWords.tooLong);
       at(t, i, iconProblem(item.icon));
-      if (item.kind === "link" && !/^https?:\/\/\S+\.\S+$/.test(item.url.trim())) at(t, i, starterWords.url(t + 1));
+      if (item.kind === "link" && !isWebAddress(item.url)) at(t, i, starterWords.url(t + 1));
     });
   });
   return problems;
