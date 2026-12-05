@@ -69,6 +69,29 @@ describe("trapFocus", () => {
     expect(document.activeElement?.id).toBe("a");
   });
 
+  it("skips elements hidden by display: none or visibility: hidden", () => {
+    const box = dialog(`<button id="a">A</button><button id="b">B</button><button style="display:none">x</button><div style="visibility:hidden"><button>y</button></div>`);
+    expect(focusableElements(box).map((el) => el.id)).toEqual(["a", "b"]);
+    trapFocus(box);
+    box.querySelector<HTMLElement>("#b")!.focus();
+    expect(tab(box)).toBe(true);
+    expect(document.activeElement?.id).toBe("a");
+  });
+
+  it("orders positive tabindex values first, as the browser does", () => {
+    const box = dialog(`<button id="a">A</button><button id="two" tabindex="2">2</button><button id="one" tabindex="1">1</button>`);
+    expect(focusableElements(box).map((el) => el.id)).toEqual(["one", "two", "a"]);
+  });
+
+  it("moves focus into the container when the trap is set", () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const box = dialog(`<p>Text</p><button id="a">A</button>`);
+    trapFocus(box);
+    expect(document.activeElement?.id).toBe("a");
+  });
+
   it("returns a function that releases the trap", () => {
     const box = dialog(`<button id="a">A</button><button id="b">B</button>`);
     const release = trapFocus(box);
