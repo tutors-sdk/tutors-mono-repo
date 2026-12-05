@@ -1,0 +1,73 @@
+# Vendor ties in product code: Netlify, Supabase and tutors.dev (issue #345, Rules 0802 and 0803).
+# Shrink-only. Delete a line when its tie goes; never add one. pnpm check:portability --print lists them.
+PUBLIC_SUPABASE: apps/reader/src/lib/server/api/service-client.ts #1
+PUBLIC_SUPABASE: apps/reader/src/lib/server/api/service-client.ts #2
+PUBLIC_SUPABASE: apps/reader/src/lib/server/api/service-client.ts #3
+PUBLIC_SUPABASE: apps/reader/src/lib/server/supabase-service.ts #1
+PUBLIC_SUPABASE: apps/reader/src/routes/healthz/+server.ts #1
+PUBLIC_SUPABASE: packages/svelte/app-config/src/env-contract.js #1
+PUBLIC_SUPABASE: packages/svelte/app-config/src/env-contract.js #2
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/error-transport.ts #1
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/error-transport.ts #2
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/supabase-client.ts #1
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/supabase-client.ts #2
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/supabase-client.ts #3
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/supabase-client.ts #4
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/supabase-client.ts #5
+PUBLIC_SUPABASE: packages/svelte/community/src/utils/supabase-client.ts #6
+PUBLIC_SUPABASE: packages/svelte/ui-components/src/learning-objects/content/whiteboard/WhiteboardViewer.svelte #1
+PUBLIC_SUPABASE: packages/svelte/ui-components/src/learning-objects/content/whiteboard/WhiteboardViewer.svelte #2
+PUBLIC_SUPABASE: packages/svelte/ui-navigators/src/buttons/WhiteboardButton.svelte #1
+PUBLIC_SUPABASE: packages/svelte/ui-navigators/src/buttons/WhiteboardButton.svelte #2
+adapter-auto: packages/svelte/app-config/src/svelte.js #1
+adapter-netlify dependency: apps/catalogue/package.json #1
+adapter-netlify dependency: apps/live/package.json #1
+adapter-netlify dependency: apps/reader/package.json #1
+adapter-netlify dependency: apps/time/package.json #1
+adapter-netlify dependency: apps/validator/package.json #1
+netlify.app: apps/reader/src/lib/server/api/authorization.ts #1
+netlify.app: apps/reader/src/lib/server/api/authorization.ts #2
+netlify.app: apps/reader/src/lib/server/educator.ts #1
+netlify.app: apps/validator/src/lib/published.ts #1
+netlify.app: apps/validator/src/routes/+page.svelte #1
+netlify.app: packages/jsr/create/src/templates.ts #1
+netlify.app: packages/jsr/time/src/services/course-time.ts #1
+netlify.app: packages/svelte/course/src/course/services/lo-tree.ts #1
+netlify.app: packages/svelte/course/src/course/services/lo-tree.ts #2
+netlify.app: packages/svelte/course/src/course/services/lo-tree.ts #3
+netlify.toml: apps/catalogue/netlify.toml #1
+netlify.toml: apps/live/netlify.toml #1
+netlify.toml: apps/reader/netlify.toml #1
+netlify.toml: apps/time/netlify.toml #1
+netlify.toml: apps/validator/netlify.toml #1
+supabase-js import: apps/reader/src/lib/server/api/http.ts #1
+supabase-js import: apps/reader/src/lib/server/api/service-client.ts #1
+supabase-js import: apps/reader/src/lib/server/api/store.ts #1
+supabase-js import: apps/reader/src/lib/server/api/time-data.ts #1
+supabase-js import: apps/reader/src/lib/server/supabase-service.ts #1
+supabase-js import: packages/jsr/time/src/services/supabase.ts #1
+supabase-js import: packages/svelte/community/src/services/live-activity.server.ts #1
+supabase-js import: packages/svelte/community/src/utils/supabase-client.ts #1
+supabase-js import: packages/svelte/realtime-supabase/src/index.ts #1
+tutors.dev: apps/time/src/lib/time-source.ts #1
+tutors.dev: apps/validator/src/lib/published.ts #1
+tutors.dev: apps/validator/src/lib/published.ts #2
+tutors.dev: packages/jsr/course-rules/src/templates.ts #1
+tutors.dev: packages/jsr/create/src/templates.ts #1
+tutors.dev: packages/jsr/create/src/templates.ts #2
+tutors.dev: packages/jsr/create/src/templates.ts #3
+tutors.dev: packages/jsr/create/src/templates.ts #4
+tutors.dev: packages/jsr/create/src/templates.ts #5
+tutors.dev: packages/jsr/create/src/templates.ts #6
+tutors.dev: packages/jsr/create/src/templates.ts #7
+tutors.dev: packages/jsr/create/src/templates.ts #8
+tutors.dev: packages/jsr/create/src/templates.ts #9
+tutors.dev: packages/jsr/gen/src/utils/netlify.ts #1
+tutors.dev: packages/svelte/community/src/services/presence.svelte.ts #1
+tutors.dev: packages/svelte/ui-navigators/src/footers/TutorsMessage.svelte #1
+tutors.dev: packages/svelte/ui-navigators/src/footers/TutorsMessage.svelte #2
+tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #1
+tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #2
+tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #3
+tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #4
+tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #5
