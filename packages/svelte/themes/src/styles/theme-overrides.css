@@ -119,4 +119,6 @@
   --color-success-500: light-dark(#08501A, #7CE29A);
   --color-warning-500: light-dark(#5C3D00, #FFD27A);
   --color-error-500: light-dark(#8A0000, #FF9C9C);
+  /* Neutral text drawn straight from the Skeleton scale (the live notebook's counter and cell icon). */
+  --color-surface-500: light-dark(#333333, #D9D9D9);
 }
