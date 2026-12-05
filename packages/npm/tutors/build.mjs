@@ -8,7 +8,7 @@
 // the npm package that serves the same code.
 import { build } from "esbuild";
 import { readFileSync, mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -68,6 +68,8 @@ const resolver = {
   name: "tutors-workspace",
   setup(b) {
     b.onResolve({ filter: /^[^./]/ }, (args) => {
+      // The filter also matches a Windows absolute path (D:\\...), the entry point's included: leave paths to esbuild.
+      if (args.kind === "entry-point" || isAbsolute(args.path)) return undefined;
       const how = resolveImport(args.path);
       if (how.error) return { errors: [{ text: how.error }] };
       return how.bundle ? { path: how.bundle } : { path: how.external, external: true };
