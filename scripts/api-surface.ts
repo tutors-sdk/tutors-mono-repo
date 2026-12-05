@@ -3,7 +3,7 @@
  *
  * Extracts all public exports from JSR library packages and generates
  * deterministic API report files. Inspired by @microsoft/api-extractor
- * but works directly with Deno-style TypeScript sources (no .d.ts needed).
+ * but works directly with TypeScript sources that import with `.ts` extensions (no .d.ts needed).
  *
  * Usage:
  *   pnpm api-report          # Generate/update baseline reports in etc/
@@ -192,7 +192,7 @@ const WORKSPACE_ENTRIES: Record<string, string> = {
 
 /**
  * Resolve a relative import path, or a workspace package a facade re-exports, to an absolute file path.
- * Handles Deno-style .ts extensions in imports.
+ * Handles `.ts` extensions in imports.
  */
 function resolveImportPath(fromFile: string, importPath: string): string | null {
   const workspaceEntry = WORKSPACE_ENTRIES[importPath];

@@ -6,8 +6,7 @@
     "coverage/**",
     "reports/**",
     "**/fixtures/**",
-    "tests/support/**",
-    "packages/jsr/create/test/**"
+    "tests/support/**"
   ],
   "ignoreBinaries": [
     "svelte-kit",
@@ -24,8 +23,11 @@
         "vitest.aliases.ts",
         ".dependency-cruiser.cjs",
         "tests/release/scripts/*.ts",
-        "tests/e2e-stack/fixture-course/build.ts",
-        "tests/e2e-stack/fixture-course/build-signed-in.ts"
+        "tests/e2e-stack/fixture-course/build.mts",
+        "tests/e2e-stack/fixture-course/build-signed-in.mts",
+        "tests/fixtures/tutors-json-history/build.mts",
+        "scripts/checks/lib/gen-dropped-cli.mts",
+        "scripts/release/*.mjs"
       ],
       "project": [
         "scripts/**/*.ts",
@@ -75,14 +77,39 @@
       "project": [
         "**/*.ts"
       ]
+    },
+    "packages/npm/*": {
+      "entry": [
+        "build.mjs",
+        "src/**/*.mjs"
+      ],
+      "project": [
+        "build.mjs",
+        "src/**/*.mjs"
+      ],
+      "ignoreDependencies": [
+        "@marp-team/marp-core",
+        "@mdit/plugin-katex",
+        "front-matter",
+        "js-yaml",
+        "markdown-it",
+        "markdown-it-anchor",
+        "markdown-it-deflist",
+        "markdown-it-emoji",
+        "markdown-it-footnote",
+        "markdown-it-mark",
+        "markdown-it-sub",
+        "markdown-it-sup",
+        "markdown-it-table-of-contents",
+        "shiki-transformer-copy-button",
+        "ventojs"
+      ]
     }
   },
   "ignoreUnresolved": [
     "^[$]env/",
     "^[$]app/",
-    "^[.]/[$]types$",
-    "^npm:",
-    "^jsr:"
+    "^[.]/[$]types$"
   ],
   "ignoreDependencies": [
     "tailwindcss",

@@ -73,22 +73,16 @@ function bypassesOf(file: string): string[] {
 
 describeFeature(feature, ({ Rule }) => {
   Rule("Tutors shall keep its logger core package free of runtime dependencies, with every import inside the package's own files.", ({ RuleScenario }) => {
-    RuleScenario("The logger core declares no dependencies", ({ Given, Then, And }) => {
+    RuleScenario("The logger core declares no dependencies", ({ Given, Then }) => {
       let node: Record<string, unknown> = {};
-      let deno: Record<string, unknown> = {};
-      Given("the manifests of the logger core package", () => {
+      Given("the manifest of the logger core package", () => {
         node = readJson("package.json");
-        deno = readJson("deno.json");
         expect(node.name).toBe("@tutors/logger-core");
-        expect(deno.name).toBe("@tutors/logger-core");
       });
       Then("its package.json declares no {string}", (_ctx: unknown, fields: string) => {
         for (const field of fields.split(",").map((f) => f.trim())) {
           expect(Object.keys((node[field] as object | undefined) ?? {}), `package.json ${field}`).toEqual([]);
         }
-      });
-      And("its deno.json declares no imports", () => {
-        expect(Object.keys((deno.imports as object | undefined) ?? {})).toEqual([]);
       });
     });
 

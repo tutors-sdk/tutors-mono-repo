@@ -99,7 +99,7 @@ C4Container
     Container(live, "Live", "SvelteKit, Node image", "Who is online, per course and across the platform")
     Container(time, "Time", "SvelteKit, Node image", "Engagement over time per course and student")
     Container(validator, "Validator", "SvelteKit, Node image", "Checks a published course or a course archive against the course rules, in the browser")
-    Container(cli, "tutors CLI", "Deno, published to JSR", "Turns a course folder into tutors.json or a static site; validates it")
+    Container(cli, "tutors CLI", "Node, published to npm as tutors", "Turns a course folder into tutors.json or a static site; validates it")
   }
 
   System_Ext(courseSite, "Published course site", "Static host")
@@ -113,7 +113,7 @@ C4Container
   Rel(lecturer, live, "Watches", "HTTPS")
   Rel(lecturer, time, "Analyses", "HTTPS")
   Rel(lecturer, validator, "Checks a course", "HTTPS")
-  Rel(lecturer, cli, "Runs", "deno run -A jsr:@tutors/tutors")
+  Rel(lecturer, cli, "Runs", "npx tutors build")
   Rel(cli, courseSite, "Publishes tutors.json")
   Rel(reader, courseSite, "GET tutors.json", "HTTPS, browser and server")
   Rel(validator, courseSite, "GET tutors.json", "HTTPS, browser")
@@ -127,7 +127,7 @@ C4Container
   Rel(time, reader, "GET /api/time/:course with the reader's session", "HTTPS, CORS allow-list")
 ```
 
-Each app is a SvelteKit application built into a Node container image on quay.io/tutors-sdk (signed with cosign, with an SBOM) and deployed from the kustomize overlays under `deploy/k8s`. The CLI is a Deno program published to JSR. The apps share one Supabase project. Only the reader has a server that holds secrets: the session secret, the GitHub OAuth pair, the Supabase service key and the Moodle token.
+Each app is a SvelteKit application built into a Node container image on quay.io/tutors-sdk (signed with cosign, with an SBOM) and deployed from the kustomize overlays under `deploy/k8s`. The CLI is a Node program published to npm as `tutors`, and attached to each release as a single executable. The apps share one Supabase project. Only the reader has a server that holds secrets: the session secret, the GitHub OAuth pair, the Supabase service key and the Moodle token.
 
 ---
 
@@ -185,10 +185,13 @@ flowchart TB
     logger --> loggerCore
   end
 
-  subgraph published["Published  ·  packages/jsr  ·  JSR"]
+  subgraph published["Published  ·  packages/jsr, packages/npm  ·  npm"]
     direction LR
     facades["model · time · types<br/>facades over the domain"]
     toolchain["course-rules · create · gen<br/>tutors · tutors-cli · tutors-lite"]
+    npm["npm/tutors<br/>the one tutors program"]
+    toolchain --> npm
+    facades --> npm
   end
 
   apps --> adapters
@@ -220,7 +223,7 @@ Solid arrows are dependencies between rings and always point inward. Dotted arro
 | Driving adapters | `packages/adapters/driving/*` | `@tutors/<name>` | Ports, domain, `svelte-state`, `@tutors/logger`; never a driven adapter | The Svelte state (the only home of runes), the UI, themes, i18n, a11y, tours, consent |
 | Apps | `apps/*` | `tutors-reader`, `tutors-catalogue`, `tutors-live`, `tutors-time`, `tutors-validator` | Everything; never another app, never a database client | Composition, routes, server hooks, environment |
 | Platform | `packages/platform/*` | `@tutors/logger-core`, `@tutors/logger`, `@tutors/metrics`, `@tutors/app-config` | Nothing in the rings | Logging, metrics, build configuration, the environment contract and the readiness answer; used by every adapter and app. `@tutors/logger-core` has no dependencies at all, so the static generator, the time library and the command-line tools log through the same logger and transports as the apps (Rules 0290 to 0292, `developer/shared-logger.feature`); `@tutors/logger` adds the SvelteKit server glue |
-| Published | `packages/jsr/*` | `@tutors/tutors-model-lib`, `@tutors/tutors-time-lib`, `@tutors/tutors-types`, `@tutors/course-rules`, `@tutors/tutors-create`, `@tutors/tutors-gen-lib`, `@tutors/tutors`, `@tutors/tutors-cli`, `@tutors/tutors-lite` | The facades import the rings; the authoring toolchain is self-contained | Published packages: facades over the domain for one major, the course rules, and the authoring toolchain |
+| Published | `packages/jsr/*`, `packages/npm/*` | `@tutors/tutors-model-lib`, `@tutors/tutors-time-lib`, `@tutors/tutors-types`, `@tutors/course-rules`, `@tutors/tutors-create`, `@tutors/tutors-gen-lib`, `@tutors/tutors`, `@tutors/tutors-cli`, `@tutors/tutors-lite`, `tutors` | The facades import the rings; the authoring toolchain imports the facades and `@tutors/logger-core` | Facades over the domain for one major, the course rules, the authoring toolchain, and the `tutors` npm package that bundles them |
 
 ---
 
@@ -700,12 +703,12 @@ A student sees their own name and everyone else as a pseudonym; an educator of t
 sequenceDiagram
   autonumber
   participant L as Lecturer
-  participant CLI as tutors CLI (packages/jsr/tutors)
+  participant CLI as tutors CLI (packages/npm/tutors)
   participant Gen as @tutors/tutors-gen-lib
   participant D as @tutors/domain/course
   participant Site as Static host
   participant Reader as Reader
-  L->>CLI: deno run -A jsr:@tutors/tutors
+  L->>CLI: npx tutors build
   CLI->>Gen: build the course from the folder (properties.yaml, markdown, assets)
   Gen->>D: learning-object kinds and tree rules
   Gen->>Gen: emit json/tutors.json (or html/ with tutors-lite)
@@ -766,7 +769,7 @@ The picture shows the twelve boundaries and the form in which each crossing is a
 | **UI** | What does it look like: components, layout, themes, tokens? | `@tutors/ui-primitives`, `@tutors/ui-navigators`, `@tutors/ui-components`, `@tutors/themes` | [`DESIGN.md`](DESIGN.md) | `ui-layering`, `ui-primitives-no-data-features`, `ui-imports-no-driven-adapter` |
 | **Operations** | How is it built, configured, observed, released and deployed? | `@tutors/logger-core`, `@tutors/logger`, `@tutors/metrics`, `@tutors/app-config`, `@tutors/clock` | `Dockerfile`, `deploy/k8s`, `.github/workflows`, `release/`, the environment contract | `platform-self-contained`; `tests/conformance`, `tests/observability`, `pnpm check:k8s` |
 | **Composition** | Which adapter is behind each port in this deployment, and which routes exist? | `tutors-reader`, `tutors-catalogue`, `tutors-live`, `tutors-time`, `tutors-validator` | `apps/*/src/lib/compose.ts`, routes and hooks | `no-app-to-app`, `adapters-import-no-app`, Rule 0345 |
-| **Authoring and published API** | What does a lecturer run, and what do packages outside this repository import? | `@tutors/course-rules`, `@tutors/tutors-create`, `@tutors/tutors-model-lib`, `@tutors/tutors-time-lib`, `@tutors/tutors-types` | `@tutors/tutors-gen-lib`, `@tutors/tutors`, `@tutors/tutors-cli`, `@tutors/tutors-lite`; `etc/*.api.md` | `facades-import-rings-only`, `tutors-types-self-contained`, `course-rules-no-file-system`; the API surface reports |
+| **Authoring and published API** | What does a lecturer run, and what do packages outside this repository import? | `@tutors/course-rules`, `@tutors/tutors-create`, `@tutors/tutors-model-lib`, `@tutors/tutors-time-lib`, `@tutors/tutors-types`, `@tutors/tutors-gen-lib`, `@tutors/tutors`, `@tutors/tutors-cli`, `@tutors/tutors-lite`, `tutors` | `packages/jsr-forward`; `etc/*.api.md` | `facades-import-rings-only`, `tutors-types-self-contained`, `course-rules-no-file-system`; the API surface reports |
 | **Testing** | How do we know? | none: tests are not a package | `tests/`, `@tutors/application/testing` (the in-memory adapters and contract suites), [`guides/testing/TESTING-OVERVIEW.md`](guides/testing/TESTING-OVERVIEW.md) | `test-doubles-only-in-composition`; the coverage, mutation and completeness ratchets |
 
 <!-- boundary-map:end -->
@@ -807,7 +810,7 @@ Ownership here means: which package is allowed to know a thing, and therefore wh
 | UI layering | `ui-primitives` → `ui-navigators` → `ui-components` | Import upward, import a UI package from a cross-cutting package, or import a driven adapter |
 | Colours, spacing, type and icons | `@tutors/themes` and [`DESIGN.md`](DESIGN.md) | Hard-code a colour or a size in a component |
 | Logging, metrics, build options, the environment contract | `packages/platform` | Depend on the rings from a platform package |
-| The published API of the JSR packages and of the ports | `etc/*.api.md` (API surface reports) | Change an export without the report changing with it |
+| The published API of the facades, the course tools and the ports | `etc/*.api.md` (API surface reports) | Change an export without the report changing with it |
 | What a release intends to change | `release/claims.yaml`, judged by the release harness | Ship an observable difference no claim covers |
 
 Boundaries between the apps: an app never imports another app (`no-app-to-app`). What two apps share lives in a package.
@@ -956,7 +959,7 @@ The test tiers A to O and what runs where are in [`guides/testing/TESTING-OVERVI
 
 ## 17. Authoring toolchain and the published packages
 
-`packages/jsr/` holds the Deno packages published to JSR. Inside `packages/jsr/` you are in Deno-land (`deno.json`, `npm:` specifiers); everywhere else is pnpm.
+`packages/jsr/` holds the course tools and the facades. They are private pnpm workspace packages that run on Node; the folder keeps its name from when they were published to JSR with Deno. Lecturers get them as one npm package, `tutors` (`packages/npm/tutors`, `npx tutors`), and as a single executable on each release (issue #640).
 
 | Package | Role |
 |---|---|
@@ -965,6 +968,8 @@ The test tiers A to O and what runs where are in [`guides/testing/TESTING-OVERVI
 | `@tutors/tutors-types` (`packages/jsr/types`) | Facade over the domain's shared types and vocabulary |
 | `@tutors/course-rules` (`packages/jsr/course-rules`) | What a course must satisfy to publish, and the lecturer's words for each finding. Reads a course only through its file-system port, so the CLI, Tutors Studio, the validator app and the reader's wizard run the same rules |
 | `@tutors/tutors-gen-lib`, `@tutors/tutors`, `@tutors/tutors-cli`, `@tutors/tutors-lite`, `@tutors/tutors-create` | The authoring toolchain: course builder, emitters, Marp rendering, templates, the CLIs and the scaffolder. Exempt from the vendor rule |
+| `tutors` (`packages/npm/tutors`) | The one program a lecturer runs. Its build compiles `@tutors/tutors-cli` and every `@tutors/*` package that reaches, the rings included, into one file, and leaves the npm packages they use as its own dependencies; the build fails when the two disagree |
+| `packages/jsr-forward` | The last JSR versions of `@tutors/tutors`, `@tutors/tutors-lite` and `@tutors/tutors-create`. Each runs the matching `tutors` command from npm, so the `deno run -A jsr:@tutors/...` commands in existing courses keep working. The one place Deno is still used |
 
 The facades exist so that published courses and tools built on them keep working through one major version. New code in the repository imports the rings.
 
@@ -1020,7 +1025,7 @@ The facades exist so that published courses and tools built on them keep working
 - **Course facts**: who teaches a published course and who may read it, as the server read them from a trusted host.
 - **Anonymous mode**: `PUBLIC_ANON_MODE=TRUE`; the in-memory, localStorage and no-op adapters. Same code, nothing recorded, nobody present, no sign-in.
 - **Baseline**: `tests/architecture/known-violations.txt`; pre-existing rule violations that may only be removed.
-- **Facade**: a JSR package that re-exports the rings under its old names for one major version.
+- **Facade**: a package under `packages/jsr` that re-exports the rings under its old names for one major version.
 - **Contract suite**: cases in `@tutors/application/testing` that every adapter of a port must pass.
 - **EARS**: the requirements syntax of the `Rule:` blocks; see section 15.
 - **Learning object (Lo)**: a node of the course tree: topic, lab, note, talk, video, quiz, and the rest of the vocabulary in `@tutors/domain/course/vocabulary`.

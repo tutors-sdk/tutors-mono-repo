@@ -6,12 +6,13 @@ import { REPO_ROOT, toPosix } from "../../scripts/checks/lib/repo.ts";
 import { workspaceAliases } from "../../vitest.aliases.ts";
 
 /**
- * A package that moves keeps three sets of wiring in step: the test runner's aliases, the Deno
- * workspace (what `deno publish`, `deno compile` and the lecturer's `deno run` resolve) and each
- * package's exports. The unit tests only exercise the first, so a move can pass every test here and
- * still fail in the Deno jobs or for a lecturer. These tests read the other two.
+ * A package that moves keeps three sets of wiring in step: the test runner's aliases, each package's
+ * exports, and the dependencies a package declares, which are what pnpm links and what the bundle of
+ * the `tutors` npm package and the release programs resolve. The unit tests only exercise the first,
+ * so a move can pass every test here and still fail when the program is built. These tests read the
+ * other two.
  */
-type Manifest = { name?: string; exports?: string | Record<string, string>; imports?: Record<string, string>; workspace?: string[] };
+type Manifest = { name?: string; exports?: string | Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
 
 const readJson = (path: string): Manifest => JSON.parse(readFileSync(path, "utf8")) as Manifest;
 
@@ -44,76 +45,33 @@ function split(specifier: string): { name: string; subpath: string } {
 }
 
 /**
- * The `@tutors/*` imports of one Deno workspace member that Deno could not resolve: the package is
- * neither another member nor in the member's own import map, or the member it names has no such export.
+ * The `@tutors/*` imports of one package that its bundle could not resolve: the package named is not
+ * one the importer declares as a dependency, is not in the workspace, or has no such export.
  */
-export function unresolvedInDeno(specifiers: string[], own: Manifest, members: Map<string, Manifest>): string[] {
+export function unresolvedInWorkspace(specifiers: string[], own: Manifest, members: Map<string, Manifest>): string[] {
+  const declared = new Set([own.name, ...Object.keys({ ...own.dependencies, ...own.devDependencies })]);
   return [...new Set(specifiers.filter((specifier) => specifier.startsWith("@tutors/")))].flatMap((specifier) => {
     const { name, subpath } = split(specifier);
     const member = members.get(name);
-    if (member) return subpath in exportsOf(member) ? [] : [`${specifier}: ${name} has no export "${subpath}"`];
-    return own.imports && name in own.imports ? [] : [`${specifier}: ${name} is not a Deno workspace member and is not in the import map`];
+    if (!member) return [`${specifier}: ${name} is not a workspace package`];
+    if (!declared.has(name)) return [`${specifier}: ${name} is not in the package's dependencies`];
+    return subpath in exportsOf(member) ? [] : [`${specifier}: ${name} has no export "${subpath}"`];
   });
 }
 
+/** The folders of the course tools and of every workspace package they reach: what the `tutors` program is built from. */
+const TOOL_FOLDERS = ["packages/jsr", "packages/adapters/driven", "packages/platform"];
+const RING_FOLDERS = ["packages/domain", "packages/application"];
+
 describe("workspace wiring", () => {
-  const root = readJson(join(REPO_ROOT, "deno.json"));
-  const memberDirs = (root.workspace ?? []).map((path) => join(REPO_ROOT, path));
-  const members = new Map(memberDirs.map((dir) => [readJson(join(dir, "deno.json")).name ?? dir, readJson(join(dir, "deno.json"))]));
+  const candidates = [...RING_FOLDERS, ...TOOL_FOLDERS.flatMap((parent) => readdirSync(join(REPO_ROOT, parent)).map((dir) => `${parent}/${dir}`))];
+  const packagePaths = candidates.filter((path) => existsSync(join(REPO_ROOT, path, "package.json")));
+  const packageDirs = packagePaths.map((path) => join(REPO_ROOT, path));
+  const members = new Map(packageDirs.map((dir) => [readJson(join(dir, "package.json")).name ?? dir, readJson(join(dir, "package.json"))]));
+  const dirOf = new Map(packagePaths.map((path) => [readJson(join(REPO_ROOT, path, "package.json")).name, path]));
 
-  it("every alias of the test runner points at a file that exists", () => {
-    const missing = Object.entries(workspaceAliases).filter(([, target]) => !existsSync(target)).map(([name, target]) => `${name} -> ${toPosix(target)}`);
-    expect(Object.keys(workspaceAliases).length).toBeGreaterThan(40);
-    expect(missing).toEqual([]);
-  });
-
-  it("every Deno workspace member exists, is named, and exports files that exist", () => {
-    expect(memberDirs.length).toBeGreaterThan(8);
-    const broken = memberDirs.flatMap((dir) => {
-      if (!existsSync(join(dir, "deno.json"))) return [`${toPosix(dir)}: no deno.json`];
-      const manifest = readJson(join(dir, "deno.json"));
-      const lost = Object.entries(exportsOf(manifest)).filter(([, file]) => !existsSync(join(dir, file))).map(([key, file]) => `${toPosix(dir)}: export "${key}" -> ${file} does not exist`);
-      return manifest.name?.startsWith("@tutors/") ? lost : [`${toPosix(dir)}: not named @tutors/<name>`, ...lost];
-    });
-    expect(broken).toEqual([]);
-  });
-
-  it("a Deno member's package.json, where it has one, exports the same files under the same name", () => {
-    const drift = memberDirs.flatMap((dir) => {
-      const nodeManifest = join(dir, "package.json");
-      if (!existsSync(nodeManifest)) return [];
-      const deno = readJson(join(dir, "deno.json"));
-      const node = readJson(nodeManifest);
-      return deno.name === node.name && JSON.stringify(exportsOf(deno)) === JSON.stringify(exportsOf(node)) ? [] : [toPosix(dir)];
-    });
-    expect(drift).toEqual([]);
-  });
-
-  it("every @tutors import in a Deno member resolves to another member's export or the member's import map", () => {
-    const unresolved = memberDirs.flatMap((dir) => {
-      const own = readJson(join(dir, "deno.json"));
-      const specifiers = sourceFiles(dir).flatMap((file) => specifiersOf(file));
-      return unresolvedInDeno(specifiers, own, members).map((finding) => `${toPosix(dir)}: ${finding}`);
-    });
-    expect(unresolved).toEqual([]);
-  });
-
-  it("the test runner and Deno agree on which file a member's export is", () => {
-    const disagreeing = [...members.entries()].flatMap(([name, manifest]) => {
-      const dir = memberDirs.find((candidate) => readJson(join(candidate, "deno.json")).name === name)!;
-      return Object.entries(exportsOf(manifest)).flatMap(([subpath, file]) => {
-        const alias = workspaceAliases[subpath === "." ? name : `${name}/${subpath.slice(2)}`];
-        return alias === undefined || alias === join(dir, file) ? [] : [`${name} ${subpath}: alias ${toPosix(alias)}, deno.json ${toPosix(join(dir, file))}`];
-      });
-    });
-    expect(disagreeing).toEqual([]);
-  });
-
-  it("the generator comparison carries every workspace member the generators import", () => {
-    // scripts/checks/generator-diff.ts runs the generators from a tree that holds only these paths.
-    const script = readFileSync(join(REPO_ROOT, "scripts/checks/generator-diff.ts"), "utf8");
-    const carried: string[] = JSON.parse(/const GENERATOR_PATHS = (\[[^\]]*\]);/.exec(script)![1]);
-    const dirOf = new Map(memberDirs.map((dir) => [readJson(join(dir, "deno.json")).name, toPosix(dir)]));
+  /** The folders of the packages reached from these, through their `@tutors/*` imports. */
+  const reachedFrom = (starts: string[]): string[] => {
     const reached = new Set<string>();
     const visit = (dir: string) => {
       if (reached.has(dir)) return;
@@ -123,9 +81,64 @@ describe("workspace wiring", () => {
         if (next) visit(next);
       }
     };
-    for (const generator of ["packages/jsr/tutors", "packages/jsr/tutors-lite"]) visit(generator);
-    expect(reached.size).toBeGreaterThan(4);
-    const left = [...reached].filter((dir) => !carried.some((path) => dir === path || dir.startsWith(`${path}/`)));
+    for (const start of starts) visit(start);
+    return [...reached];
+  };
+
+  it("every alias of the test runner points at a file that exists", () => {
+    const missing = Object.entries(workspaceAliases).filter(([, target]) => !existsSync(target)).map(([name, target]) => `${name} -> ${toPosix(target)}`);
+    expect(Object.keys(workspaceAliases).length).toBeGreaterThan(40);
+    expect(missing).toEqual([]);
+  });
+
+  it("every package the course tools can reach is named and exports files that exist", () => {
+    expect(packageDirs.length).toBeGreaterThan(20);
+    const broken = packageDirs.flatMap((dir) => {
+      const manifest = readJson(join(dir, "package.json"));
+      const lost = Object.entries(exportsOf(manifest)).filter(([, file]) => typeof file === "string" && !file.includes("dist/") && !existsSync(join(dir, file))).map(([key, file]) => `${toPosix(dir)}: export "${key}" -> ${file} does not exist`);
+      return manifest.name?.startsWith("@tutors/") ? lost : [`${toPosix(dir)}: not named @tutors/<name>`, ...lost];
+    });
+    expect(broken).toEqual([]);
+  });
+
+  it("every @tutors import the tutors program is built from resolves to a declared dependency's export", () => {
+    // packages/npm/tutors/build.mjs compiles in every @tutors package the command line reaches, resolved as Node does.
+    const built = reachedFrom(["packages/jsr/tutors-cli"]);
+    expect(built.length).toBeGreaterThan(8);
+    const unresolved = built.flatMap((dir) => {
+      const own = readJson(join(REPO_ROOT, dir, "package.json"));
+      const specifiers = sourceFiles(join(REPO_ROOT, dir)).flatMap((file) => specifiersOf(file));
+      return unresolvedInWorkspace(specifiers, own, members).map((finding) => `${dir}: ${finding}`);
+    });
+    expect(unresolved).toEqual([]);
+  });
+
+  it("the test runner and the packages agree on which file an export is", () => {
+    const disagreeing = [...members.entries()].flatMap(([name, manifest]) => {
+      const dir = join(REPO_ROOT, dirOf.get(name)!);
+      return Object.entries(exportsOf(manifest)).flatMap(([subpath, file]) => {
+        const alias = workspaceAliases[subpath === "." ? name : `${name}/${subpath.slice(2)}`];
+        return alias === undefined || typeof file !== "string" || alias === join(dir, file) ? [] : [`${name} ${subpath}: alias ${toPosix(alias)}, package.json ${toPosix(join(dir, file))}`];
+      });
+    });
+    expect(disagreeing).toEqual([]);
+  });
+
+  it("the generator comparison carries every workspace package the generators import", () => {
+    // scripts/checks/generator-diff.ts runs the generators from a tree that holds only these paths.
+    const script = readFileSync(join(REPO_ROOT, "scripts/checks/generator-diff.ts"), "utf8");
+    const carried: string[] = JSON.parse(/const GENERATOR_PATHS = (\[[^\]]*\]);/.exec(script)![1]);
+    const reached = reachedFrom(["packages/jsr/tutors", "packages/jsr/tutors-lite"]);
+    expect(reached.length).toBeGreaterThan(4);
+    const left = reached.filter((dir) => !carried.some((path) => dir === path || dir.startsWith(`${path}/`)));
+    expect(left).toEqual([]);
+  });
+
+  it("the release baseline builder looks for libraries in every folder the tutors program is built from", () => {
+    // scripts/release/tutors-at.mjs bundles the program of an older tree; it finds @tutors libraries only in these folders.
+    const script = readFileSync(join(REPO_ROOT, "scripts/release/tutors-at.mjs"), "utf8");
+    const folders: string[] = JSON.parse(/const LIBRARY_FOLDERS = (\[[^\]]*\]);/.exec(script)![1]);
+    const left = reachedFrom(["packages/jsr/tutors-cli"]).filter((dir) => !folders.some((pattern) => (pattern.endsWith("/*") ? dir.startsWith(pattern.slice(0, -1)) : dir === pattern)));
     expect(left).toEqual([]);
   });
 
@@ -133,17 +146,22 @@ describe("workspace wiring", () => {
     const domain: Manifest = { name: "@tutors/domain", exports: { ".": "./src/index.ts", "./course": "./src/course/index.ts" } };
     const known = new Map([["@tutors/domain", domain]]);
 
-    it("accepts a member's export, an import-map entry and anything outside @tutors", () => {
-      const own: Manifest = { imports: { "@tutors/tutors-model-lib": "jsr:@tutors/tutors-model-lib@^5.3.0" } };
-      expect(unresolvedInDeno(["@tutors/domain", "@tutors/domain/course", "@tutors/tutors-model-lib", "node:fs", "./local.ts"], own, known)).toEqual([]);
+    it("accepts a declared dependency's export, the package's own name and anything outside @tutors", () => {
+      const own: Manifest = { name: "@tutors/tutors-model-lib", dependencies: { "@tutors/domain": "workspace:*" } };
+      expect(unresolvedInWorkspace(["@tutors/domain", "@tutors/domain/course", "node:fs", "./local.ts", "js-yaml"], own, known)).toEqual([]);
     });
 
-    it("names a package that is neither a member nor in the import map", () => {
-      expect(unresolvedInDeno(["@tutors/logger"], {}, known)).toEqual(["@tutors/logger: @tutors/logger is not a Deno workspace member and is not in the import map"]);
+    it("names a package that is not in the workspace", () => {
+      expect(unresolvedInWorkspace(["@tutors/logger"], {}, known)).toEqual(["@tutors/logger: @tutors/logger is not a workspace package"]);
     });
 
-    it("names a subpath the member does not export, once however often it is imported", () => {
-      expect(unresolvedInDeno(["@tutors/domain/secret", "@tutors/domain/secret"], {}, known)).toEqual(['@tutors/domain/secret: @tutors/domain has no export "./secret"']);
+    it("names a workspace package the importer does not declare", () => {
+      expect(unresolvedInWorkspace(["@tutors/domain/course"], { name: "@tutors/tutors-gen-lib" }, known)).toEqual(["@tutors/domain/course: @tutors/domain is not in the package's dependencies"]);
+    });
+
+    it("names a subpath the package does not export, once however often it is imported", () => {
+      const own: Manifest = { dependencies: { "@tutors/domain": "workspace:*" } };
+      expect(unresolvedInWorkspace(["@tutors/domain/secret", "@tutors/domain/secret"], own, known)).toEqual(['@tutors/domain/secret: @tutors/domain has no export "./secret"']);
     });
 
     it("reads static, re-exported and dynamic imports", () => {

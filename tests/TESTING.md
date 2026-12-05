@@ -11,7 +11,7 @@ it can fail and when CI runs it are in the long form,
 |---|---|---|---|
 | `unit/` | B | Vitest, `vitest.config.ts` | `pnpm exec vitest run tests/unit` |
 | `fuzz/` | B | Vitest, `vitest.config.fuzz.ts` (threads pool) | `pnpm test:fuzz` |
-| `generator/` | C | Vitest + Deno generator | `pnpm exec vitest run tests/generator`, `pnpm check:generator-diff` |
+| `generator/` | C | Vitest + the generator under Node | `pnpm exec vitest run tests/generator`, `pnpm check:generator-diff` |
 | `bdd/` | D | Vitest collects `steps/**/*.steps.ts`, each of which loads its `features/**` file through `vitest-cucumber`; `features/ui/` is proved by Playwright instead | `pnpm test:bdd` |
 | `contract/` | Contract, H | Vitest, with `__snapshots__/`; `contract/messages/` holds the versioned realtime message contracts, proved by `bdd/steps/developer/message-contracts.steps.ts` | `pnpm test:contract` |
 | `data/` | I | Fixtures only (`schema/`): the Supabase baseline, legacy tables, seed rows and known gaps that `bdd/steps/developer/data-migrations.steps.ts` applies to PGlite | `pnpm exec vitest run tests/bdd/steps/developer/data-migrations.steps.ts` |
@@ -25,7 +25,7 @@ it can fail and when CI runs it are in the long form,
 | `architecture/` | A | Vitest + `pnpm check:knip` | `pnpm exec vitest run tests/architecture` |
 | `suite-health/` | O | Vitest + `pnpm check:test-time` | `pnpm exec vitest run tests/suite-health` |
 | `mutation/` | Mutation / schema | Stryker: targeted (`stryker.config.json`, `vitest.config.mutation.ts`), comprehensive (`stryker.nightly.config.json`, `vitest.config.mutation-nightly.ts`) and the changed modules of a pull request (`scripts/checks/mutation-pr.ts`); `schema-snapshot.test.ts` runs under Vitest | `pnpm test:mutation`, `pnpm test:mutation:nightly`, `pnpm test:mutation:pr` |
-| `release/` | Release | Deno scripts | `deno run -A tests/release/scripts/run-release-tests.ts --mode=all` |
+| `release/` | Release | Node scripts | `pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=all --ref=<release tag>` |
 | `support/` | — | Shared setup, stubs and arbitraries; not a suite | — |
 
 `pnpm test` is `vitest run`, which collects `tests/**/*.test.ts` and `tests/**/*.steps.ts` and
@@ -115,7 +115,7 @@ and Netlify are not dependencies. Compose services, fixture course, port and URL
 the file-by-file map: [e2e-stack/README.md](./e2e-stack/README.md).
 
 ```bash
-pnpm e2e:stack:fixture     # needs Deno
+pnpm e2e:stack:fixture
 pnpm e2e:stack:up
 pnpm test:e2e:stack --project=chromium --project=webkit
 pnpm test:e2e:stack:ratchet
@@ -164,8 +164,8 @@ modules, thresholds high 85 / low 75 / break 90, with a floor per module in `mut
 
 ### `release/`
 
-Deno scripts that compare the candidate CLI's output for the reference course against the last
-published CLI, compare reader builds, benchmark and smoke-test a deployed preview, with the
+Node scripts (run with tsx) that compare the candidate generator's output for the reference course
+against the generator at the latest release tag, compare reader builds, benchmark and smoke-test a deployed preview, with the
 comparators in `comparators/`. They run on pushes to `rc/**`. Gates and the go/no-go rule:
 [release/RELEASE-TESTING.md](./release/RELEASE-TESTING.md).
 
@@ -173,13 +173,12 @@ comparators in `comparators/`. They run on pushes to `rc/**`. Gates and the go/n
 
 Not a suite. `no-network.ts` (setup file for the root and fuzz configs),
 `arbitraries/course-tree.ts` (the shared course arbitrary), `sveltekit-stubs.ts`,
-`vento-stub.ts`, `archiver-shim.ts`.
+and `std-assert.ts` (the `@std/assert` calls the scaffolder and tutors-lite tests were written with).
 
 ## Ratchets and quarantine
 
 Checks that found problems on day one hold them in a baseline text file beside the suite:
-`architecture/known-violations.txt`, `architecture/known-manifest-drift.txt`,
-`architecture/known-knip.txt`, `completeness/known-gaps.txt`, `suite-health/known-findings.txt`,
+`architecture/known-violations.txt`, `architecture/known-knip.txt`, `completeness/known-gaps.txt`, `suite-health/known-findings.txt`,
 `security/known-response-gaps.txt`, `fuzz/known-timezone-failures.txt`,
 `e2e-stack/a11y-known-violations.txt`, `e2e-stack/reduced-motion-known.txt`.
 

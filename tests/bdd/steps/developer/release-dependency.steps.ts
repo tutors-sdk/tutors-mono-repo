@@ -7,7 +7,7 @@ import { PART } from "../../../../scripts/release/static-reader-asset.mjs";
 const feature = await loadFeature("tests/bdd/features/developer/release-dependency.feature");
 
 type Part = { name: string; asset: string; target?: string; url: string; sha256: string };
-type Manifest = { tutors: string; prerelease: boolean; generator: string; website: string; deno: string; parts: Part[] };
+type Manifest = { tutors: string; prerelease: boolean; program: string; node: string; parts: Part[] };
 
 const targets: Record<string, string> = JSON.parse(readFileSync("packages/jsr/tutors-cli/targets.json", "utf8"));
 const hex = (n: number) => n.toString(16).padStart(64, "0");
@@ -37,7 +37,7 @@ describeFeature(feature, ({ Rule }) => {
     manifest = undefined;
     failure = "";
     try {
-      manifest = releaseManifest({ ...release, generator: "5.4.0", website: "5.4.0", deno: "2.9.6", sums, assets, targets }) as Manifest;
+      manifest = releaseManifest({ ...release, program: "5.4.0", node: "26.13.0", sums, assets, targets }) as Manifest;
     } catch (error) {
       failure = (error as Error).message;
     }
@@ -52,15 +52,15 @@ describeFeature(feature, ({ Rule }) => {
   };
 
   Rule(
-    "When a Tutors release is published, tutors shall attach tutors-release.json naming the release's version, tag and commit, the generator, tutors-lite and Deno it was made with, and every attached part with its download address and SHA-256.",
+    "When a Tutors release is published, tutors shall attach tutors-release.json naming the release's version, tag and commit, the tutors npm package and the Node it was made with, and every attached part with its download address and SHA-256.",
     ({ RuleScenario }) => {
       RuleScenario("The manifest names each part with its address and sum", ({ Given, And, When, Then }) => {
         Given("the release {string} at commit {string} of {string}", theRelease);
         And("it carries the static reader and the tutors program for every target, each with its sums file", carriesEverything);
         When("its manifest is written", written);
-        Then("the manifest names Tutors {string}, {string}, {string} and Deno {string}", (_ctx: unknown, tutors: string, generator: string, website: string, deno: string) => {
+        Then("the manifest names Tutors {string}, the program {string} and Node {string}", (_ctx: unknown, tutors: string, program: string, node: string) => {
           expect(failure).toBe("");
-          expect(manifest).toMatchObject({ tutors, generator, website, deno, prerelease: false, tag: release.tag, commit: release.commit });
+          expect(manifest).toMatchObject({ tutors, program, node, prerelease: false, tag: release.tag, commit: release.commit });
         });
         And("it lists the parts {string}, {string}, {string}, {string} and {string}", (_ctx: unknown, ...names: string[]) =>
           expect(manifest?.parts.map((p) => p.name)).toEqual(names)

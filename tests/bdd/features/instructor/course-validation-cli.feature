@@ -4,7 +4,7 @@ Feature: Validating a course from the command line
   I want one command that checks my course folder
   So that I, my CI and Tutors Studio see the same problems before I publish
 
-  The command is `deno run -A jsr:@tutors/tutors-create validate [folder]` (packages/jsr/create/src/validate-cli.ts),
+  The command is `npx tutors validate [folder]` (packages/jsr/create/src/validate-cli.ts),
   printing what @tutors/course-rules finds.
 
   @rule-0701 @ears-event-driven

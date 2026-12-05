@@ -83,8 +83,8 @@ Feature: tutors validate holds on real courses
       Then the SARIF 2.1.0 schema shall accept every report
 
   @rule-0762 @ears-ubiquitous
-  Rule: Tutors shall write a standard netlify.toml naming a tutors-create version range that admits the tutors-create version this repository publishes, so a course deploys with the validate that wrote it.
+  Rule: Tutors shall write a standard netlify.toml naming a tutors version range that admits the tutors npm package version this repository publishes, so a course deploys with the validate that wrote it.
 
     Scenario: The template and the package agree
       Given the netlify.toml that tutors writes
-      Then its tutors-create range shall admit the version in packages/jsr/create/deno.json
+      Then its tutors range shall admit the version in packages/npm/tutors/package.json

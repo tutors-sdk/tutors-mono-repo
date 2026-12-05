@@ -634,7 +634,7 @@ function generatePackagesConcepts(packages: PackageInfo[], timestamp: string): v
   }
 
   const indexLines = ["# Packages", "", "Workspace packages and applications in the Tutors monorepo.", ""];
-  const categoryLabels: Record<string, string> = { jsr: "JSR Packages (Deno-compatible)", svelte: "Svelte Packages", app: "Applications", service: "Services" };
+  const categoryLabels: Record<string, string> = { jsr: "Library packages", svelte: "Svelte Packages", app: "Applications", service: "Services" };
 
   for (const [cat, label] of Object.entries(categoryLabels)) {
     const group = byCategory.get(cat);
@@ -650,7 +650,6 @@ function generatePackagesConcepts(packages: PackageInfo[], timestamp: string): v
   // Individual package concepts
   for (const pkg of packages) {
     const tags = [pkg.category];
-    if (pkg.category === "jsr") tags.push("deno");
     if (pkg.category === "svelte") tags.push("svelte");
 
     const lines = [

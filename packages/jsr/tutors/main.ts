@@ -6,9 +6,9 @@ import {
 import * as fs from "node:fs";
 import process from "node:process";
 import { useCliOutput } from "@tutors/logger-core";
-import denoConfig from "./deno.json" with { type: "json" };
+import packageJson from "./package.json" with { type: "json" };
 
-const versionStr = `tutors: ${denoConfig.version}`;
+const versionStr = `tutors: ${packageJson.version}`;
 
 // What the generator reports reads as one short line a person can act on (Rule 0292).
 useCliOutput("tutors");

@@ -20,7 +20,7 @@
  * Keynote deck, a video) is written as a sparse placeholder of 256 KB: the rules read only text and the
  * size of images, so validate and the generator see the course as a full checkout would show it.
  *
- * Needs git and Deno: the generator runs under Deno (lib/gen-dropped-cli.ts), as it does for lecturers.
+ * Needs git. The generator runs in its own process (lib/gen-dropped-cli.mts).
  */
 import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, ftruncateSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -139,9 +139,10 @@ function materialise(course: CorpusCourse): string {
   return root.replaceAll("\\", "/");
 }
 
-/** The folders the generator leaves out of the course, from the generator itself under Deno. */
+/** The folders the generator leaves out of the course, from the generator itself (lib/gen-dropped-cli.mts). */
 function droppedByGen(root: string): string[] {
-  const out = execFileSync("deno", ["run", "-A", "--no-check", "--no-lock", "--node-modules-dir=none", "--quiet", join(REPO_ROOT, "scripts/checks/lib/gen-dropped-cli.ts"), root], {
+  const tsx = join(REPO_ROOT, "node_modules/tsx/dist/cli.mjs");
+  const out = execFileSync(process.execPath, [tsx, join(REPO_ROOT, "scripts/checks/lib/gen-dropped-cli.mts"), root], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
