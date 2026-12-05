@@ -3,6 +3,11 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 import { SUPPORTED_LOCALES, initLocaleFromCookie, locale, setLocale, t, type MessageKey, type SupportedLocale } from "../../../../packages/svelte/utils/i18n/src/index.ts";
 import de from "../../../../packages/svelte/utils/i18n/src/messages/de.ts";
+import en from "../../../../packages/svelte/utils/i18n/src/messages/en.ts";
+import es from "../../../../packages/svelte/utils/i18n/src/messages/es.ts";
+import fr from "../../../../packages/svelte/utils/i18n/src/messages/fr.ts";
+import ga from "../../../../packages/svelte/utils/i18n/src/messages/ga.ts";
+import it from "../../../../packages/svelte/utils/i18n/src/messages/it.ts";
 
 // `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
 vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
@@ -97,6 +102,23 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
         });
         for (const text of texts) expect(text).not.toBe(key);
         expect(new Set(texts).size).toBe(SUPPORTED_LOCALES.length);
+      });
+    });
+  });
+
+  Rule("Tutors shall carry its own translation of every English message in French, German, Italian, Spanish and Irish.", ({ RuleScenario }) => {
+    RuleScenario("No supported locale falls back to English for a message", ({ Given, Then }) => {
+      Given("the i18n module is loaded", () => {
+        expect(t).toBeTypeOf("function");
+      });
+      Then("every supported locale shall have its own entry for every English message", () => {
+        const translations: Record<Exclude<SupportedLocale, "en">, Record<string, string>> = { fr, de, it, es, ga };
+        const missing = Object.entries(translations).flatMap(([code, messages]) =>
+          Object.keys(en)
+            .filter((key) => !Object.hasOwn(messages, key))
+            .map((key) => `${code}: ${key}`),
+        );
+        expect(missing).toEqual([]);
       });
     });
   });
