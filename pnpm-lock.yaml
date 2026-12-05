@@ -623,6 +623,27 @@ importers:
         specifier: workspace:*
         version: link:../course-rules
 
+  packages/jsr/gen:
+    dependencies:
+      '@marp-team/marp-core':
+        specifier: ^4.3.1
+        version: 4.4.0
+      '@tutors/tutors-model-lib':
+        specifier: workspace:*
+        version: link:../model
+      archiver:
+        specifier: ^8.0.0
+        version: 8.0.0
+      front-matter:
+        specifier: ^4.0.2
+        version: 4.0.2
+      js-yaml:
+        specifier: ^4.3.2
+        version: 4.3.2
+      ventojs:
+        specifier: 1.14.0
+        version: 1.14.0
+
   packages/jsr/identity: {}
 
   packages/jsr/model:
@@ -668,6 +689,30 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.118.0
         version: 2.118.0(@opentelemetry/api@1.9.1)
+
+  packages/jsr/tutors:
+    dependencies:
+      '@tutors/tutors-gen-lib':
+        specifier: workspace:*
+        version: link:../gen
+
+  packages/jsr/tutors-cli:
+    dependencies:
+      '@tutors/tutors':
+        specifier: workspace:*
+        version: link:../tutors
+      '@tutors/tutors-create':
+        specifier: workspace:*
+        version: link:../create
+      '@tutors/tutors-lite':
+        specifier: workspace:*
+        version: link:../tutors-lite
+
+  packages/jsr/tutors-lite:
+    dependencies:
+      '@tutors/tutors-gen-lib':
+        specifier: workspace:*
+        version: link:../gen
 
   packages/jsr/types: {}
 

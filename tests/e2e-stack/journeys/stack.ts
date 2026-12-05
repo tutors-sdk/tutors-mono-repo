@@ -19,7 +19,7 @@ export const stack = {
   brokenCourseId: process.env.BROKEN_COURSE_ID ?? "localhost:8081"
 };
 
-/** The fixture course built by tests/e2e-stack/fixture-course/build.ts. Change both together. */
+/** The fixture course built by tests/e2e-stack/fixture-course/build.mts. Change both together. */
 export const fixture = {
   title: "Runway Fixture Course",
   topicTitle: "Topic 1",

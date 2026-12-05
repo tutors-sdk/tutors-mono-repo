@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { bundle, resolveImport } from "../../../../packages/npm/tutors/build.mjs";
+import { bundle } from "../../../../packages/npm/tutors/build.mjs";
+import { trackedFiles } from "../../../../scripts/checks/completeness.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/tutors-npm.feature");
 
@@ -29,10 +30,11 @@ describeFeature(feature, ({ Rule }) => {
   let workflow = "";
 
   // Bundled beside the package (dist/ is ignored), so the bundle's npm imports resolve from its node_modules.
-  const bundleFile = resolve("packages/npm/tutors/dist/bdd/tutors.mjs");
+  const bundleDir = resolve("packages/npm/tutors/dist/bdd");
+  const binFile = join(bundleDir, "bin.mjs");
   let bundling: Promise<Bundled> | undefined;
   const bundleOnce = async () => {
-    bundling ??= bundle(bundleFile) as Promise<Bundled>;
+    bundling ??= bundle(bundleDir) as Promise<Bundled>;
     bundled = await bundling;
   };
 
@@ -46,7 +48,7 @@ describeFeature(feature, ({ Rule }) => {
 
   Rule(
     "Tutors shall run the tutors program from its npm package under Node 22 or later, bundling the Tutors libraries it is made of and naming every other package the program imports as a dependency of that package.",
-    ({ RuleScenario, RuleScenarioOutline }) => {
+    ({ RuleScenario }) => {
       RuleScenario("The package is the tutors program, at the program's version", ({ Given, Then, And }) => {
         Given("the tutors npm package", () => {
           manifest = JSON.parse(readFileSync("packages/npm/tutors/package.json", "utf8")) as NpmManifest;
@@ -57,10 +59,10 @@ describeFeature(feature, ({ Rule }) => {
         });
         And("it needs Node {string} or later", (_ctx, major: string) => expect(manifest.engines.node).toBe(`>=${major}`));
         And("its version is the tutors program's version", () => {
-          const program = JSON.parse(readFileSync("packages/jsr/tutors-cli/deno.json", "utf8")) as { version: string };
+          const program = JSON.parse(readFileSync("packages/jsr/tutors-cli/package.json", "utf8")) as { version: string };
           expect(manifest.version).toBe(program.version);
         });
-        And("it ships only the bundled program", () => expect(manifest.files).toEqual(["dist/tutors.mjs"]));
+        And("it ships only the bundled program", () => expect(manifest.files).toEqual(["dist/tutors.mjs", "dist/bin.mjs"]));
       });
 
       RuleScenario("Every package the program imports is a dependency", ({ When, Then, And }) => {
@@ -79,7 +81,7 @@ describeFeature(feature, ({ Rule }) => {
         When('"tutors create" is run under Node in an empty folder with a course name and the default for every other answer', () => {
           folder = mkdtempSync(join(tmpdir(), "tutors-create-"));
           // The course name, then Enter for each later question: the default.
-          const run = spawnSync(process.execPath, [bundleFile, "create"], { cwd: folder, input: "Web Development\n" + "\n".repeat(12), encoding: "utf8" });
+          const run = spawnSync(process.execPath, [binFile, "create"], { cwd: folder, input: "Web Development\n" + "\n".repeat(12), encoding: "utf8" });
           expect(run.stderr).not.toMatch(/ReferenceError/);
           expect(run.status).toBe(0);
         });
@@ -88,11 +90,6 @@ describeFeature(feature, ({ Rule }) => {
           expect(existsSync(join(folder, "web-development", "course.md"))).toBe(true);
           rmSync(folder, { recursive: true, force: true });
         });
-      });
-
-      RuleScenarioOutline("Deno specifiers become their npm packages", ({ Given, Then }, variables) => {
-        Given("how the bundler resolves an import", () => expect(resolveImport("@tutors/tutors-gen-lib").bundle).toMatch(/gen[\\/]src[\\/]tutors\.ts$/));
-        Then("{string} is bundled as an import of {string}", () => expect(resolveImport(variables.specifier)).toEqual({ external: variables.npm }));
       });
 
       RuleScenario("CI packs the package, installs it with npm and builds a course as the generator does", ({ Given, Then, And }) => {
@@ -105,8 +102,8 @@ describeFeature(feature, ({ Rule }) => {
           expect(ci).toMatch(/tgz="\$RUNNER_TEMP\/pack\/tutors-/);
           expect(ci).toMatch(/npm install [^\n]*"\$tgz"/);
         });
-        And("it builds the corpus course with the installed tutors and with deno run of the generator, and compares them", () => {
-          expect(ci).toContain("packages/jsr/tutors/main.ts");
+        And("it builds the corpus course with the installed tutors and with the generator run from source, and compares them", () => {
+          expect(ci).toMatch(/tsx\/dist\/cli\.mjs" "\$repo\/packages\/jsr\/tutors\/main\.ts"/);
           expect(ci).toMatch(/\$tutors" build/);
           expect(ci).toContain("scripts/checks/platform-outputs.mjs compare");
         });
@@ -150,6 +147,47 @@ describeFeature(feature, ({ Rule }) => {
         And("after publishing it installs that version from the registry and runs it", () => {
           const after = workflow.slice(workflow.indexOf("npm publish"));
           expect(after).toMatch(/npx --yes "tutors@\$VERSION" --version/);
+        });
+      });
+    }
+  );
+  Rule(
+    "Tutors shall build, test and release its course tools with Node alone, with no Deno configuration, no npm: or jsr: import in their sources, and Deno set up only to publish the JSR forwarding packages.",
+    ({ RuleScenario }) => {
+      let files: string[] = [];
+      RuleScenario("No Deno configuration is left", ({ Given, Then }) => {
+        Given("the repository's tracked files", () => {
+          files = trackedFiles();
+        });
+        Then("none is a deno.json, deno.lock or .dvmrc outside packages/jsr-forward", () => {
+          const deno = files.filter((file) => /(^|\/)(deno\.jsonc?|deno\.lock|\.dvmrc)$/.test(file) && !file.startsWith("packages/jsr-forward/"));
+          expect(deno).toEqual([]);
+        });
+      });
+      RuleScenario("The course tools import packages by their npm names", ({ Given, Then }) => {
+        Given("the sources of the packages in packages/jsr", () => {
+          files = trackedFiles().filter((file) => file.startsWith("packages/jsr/") && /\.(ts|mts|js|mjs)$/.test(file));
+          expect(files.length).toBeGreaterThan(50);
+        });
+        Then('none imports an "npm:" or "jsr:" specifier', () => {
+          const offenders = files.filter((file) => /(?:from\s+|import\s*\(\s*)["'](?:npm|jsr):/.test(readFileSync(file, "utf8")));
+          expect(offenders).toEqual([]);
+        });
+      });
+      RuleScenario("Only the JSR forwarding job sets up Deno", ({ Given, Then }) => {
+        let texts: Record<string, string> = {};
+        Given("every workflow and action in the repository", () => {
+          const workflows = readdirSync(".github/workflows").map((name) => `.github/workflows/${name}`);
+          const actions = readdirSync(".github/actions").map((name) => `.github/actions/${name}/action.yml`).filter((file) => existsSync(file));
+          texts = Object.fromEntries([...workflows, ...actions].map((file) => [file, readFileSync(file, "utf8")]));
+        });
+        Then("only the npm publish workflow's JSR job sets up Deno", () => {
+          const using = Object.entries(texts)
+            .filter(([, text]) => text.includes("denoland/setup-deno"))
+            .map(([file]) => file);
+          expect(using).toEqual([".github/workflows/npm-publish.yml"]);
+          const npm = texts[".github/workflows/npm-publish.yml"]!;
+          expect(npm.indexOf("denoland/setup-deno")).toBeGreaterThan(npm.indexOf("\n  jsr-forward:\n"));
         });
       });
     }

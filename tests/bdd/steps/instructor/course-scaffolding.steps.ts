@@ -126,10 +126,10 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
           stderr = "";
           // The course name is the only required answer; every other prompt takes its default.
           let asked = 0;
-          vi.stubGlobal("prompt", () => (asked++ === 0 ? name : null));
+          const ask = () => (asked++ === 0 ? name : null);
           vi.spyOn(process.stdout, "write").mockImplementation((chunk) => ((stdout += String(chunk)), true));
           vi.spyOn(process.stderr, "write").mockImplementation((chunk) => ((stderr += String(chunk)), true));
-          runCli(out);
+          runCli(out, ask);
         });
         Then("the creator shall print an error naming the folder {string}", (_ctx, folder: string) => {
           expect(stderr).toContain(join(out, folder));

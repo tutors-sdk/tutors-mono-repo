@@ -2,9 +2,9 @@ name: Publish the tutors program to npm
 
 # Rule 0805: when a Tutors release is published, the one `tutors` program (packages/npm/tutors, which bundles
 # packages/jsr/tutors-cli, Rule 0804) is published to npm as `tutors`, unless npm already has that version.
-# Step 1 of the single-runtime plan in #574: lecturers, Netlify and CI run `npx tutors` with the Node they
-# already have, as JSR and Deno are retired. jsr-publish.yml keeps publishing to JSR meanwhile, so the
-# `deno run jsr:@tutors/...` commands in existing courses keep working.
+# Issue #640: lecturers, Netlify and CI run `npx tutors` with the Node they already have, as JSR and Deno are
+# retired. Then (Rule 0775) the JSR forwarding packages in packages/jsr-forward are published, so the
+# `deno run jsr:@tutors/...` commands in existing courses keep working by running this npm package (Rule 0807).
 #
 # npm trusted publishing: npm checks this workflow's GitHub OIDC token, so no npm token is stored, and records
 # provenance (a Sigstore attestation naming this repository, workflow and commit). Once, before the first run,
@@ -57,8 +57,9 @@ jobs:
             || { echo "::error title=npm::npm $version cannot publish through trusted publishing; it needs 11.5.1 or later"; exit 1; }
           echo "npm $version"
 
+      # The whole workspace: the bundle compiles in the Tutors libraries, which it finds through their workspace links.
       - name: Install
-        run: pnpm install --frozen-lockfile --filter tutors
+        run: pnpm install --frozen-lockfile
 
       - name: Is this version on npm already?
         id: plan
@@ -100,3 +101,65 @@ jobs:
           done
           echo "::error title=npm::tutors@$VERSION does not install from the registry"
           exit 1
+
+  # Rule 0775: JSR's forwarding packages, after the npm package they forward to. deno publish authenticates with
+  # GitHub's OIDC token, so no JSR token is stored, and JSR records provenance. Each package is already linked to
+  # this repository in its settings on jsr.io. This is the one place Deno is still used.
+  jsr-forward:
+    name: Publish the JSR forwarding packages
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # JSR's OIDC publish and provenance
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version: 2.9.6
+
+      - name: Plan
+        run: |
+          node scripts/release/jsr-publish.mjs plan | tee "$RUNNER_TEMP/plan.tsv"
+          {
+            echo "## JSR forwarding packages"
+            echo ""
+            if [ -s "$RUNNER_TEMP/plan.tsv" ]; then
+              cut -f2 "$RUNNER_TEMP/plan.tsv" | sed 's/^/- /'
+            else
+              echo "JSR already has every version; nothing to publish."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry run, then publish
+        run: |
+          while IFS=$'\t' read -r path spec; do
+            echo "::group::$spec"
+            (cd "$path" && deno publish --dry-run && deno publish)
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/plan.tsv"
+
+      - name: Resolve each from the registry
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir canary && cd canary
+          while IFS=$'\t' read -r path spec; do
+            for _ in $(seq 1 30); do
+              deno cache --no-config --reload "jsr:$spec" && continue 2
+              sleep 10
+            done
+            echo "::error title=JSR::jsr:$spec does not resolve from the registry"
+            exit 1
+          done < "$RUNNER_TEMP/plan.tsv"

@@ -4,11 +4,15 @@
   "description": "The Tutors program: build a Tutors course for the reader or as a website, and validate, import, rewire or create one",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": "./dist/tutors.mjs"
+  },
   "bin": {
-    "tutors": "./dist/tutors.mjs"
+    "tutors": "./dist/bin.mjs"
   },
   "files": [
-    "dist/tutors.mjs"
+    "dist/tutors.mjs",
+    "dist/bin.mjs"
   ],
   "engines": {
     "node": ">=22"

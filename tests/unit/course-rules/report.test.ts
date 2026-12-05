@@ -49,8 +49,8 @@ describe("reports", () => {
     expect(exitCodeFor([], true)).toBe(0);
   });
 
-  it("rulesVersion matches deno.json", () => {
-    expect(rulesVersion).toBe(JSON.parse(readFileSync("packages/jsr/course-rules/deno.json", "utf-8")).version);
+  it("rulesVersion matches package.json", () => {
+    expect(rulesVersion).toBe(JSON.parse(readFileSync("packages/jsr/course-rules/package.json", "utf-8")).version);
   });
 });
 

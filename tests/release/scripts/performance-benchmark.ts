@@ -2,73 +2,38 @@
  * Performance benchmark for CLI generation time, SvelteKit build time, and bundle sizes.
  * Fails on >20% regression in generation time.
  */
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
+import { fail, flags, run, tsx } from "./lib.ts";
 
-import { parseArgs } from "jsr:@std/cli/parse-args";
+const args = flags({ mode: "cli" });
+const REPO_ROOT = resolve(".");
+const COURSE_DIR = "./tests/release/.release-work/reference-course";
 
-const args = parseArgs(Deno.args, { string: ["mode"], default: { mode: "cli" } });
-
-const WORK_DIR = "./tests/release/.release-work";
-const COURSE_DIR = `${WORK_DIR}/reference-course`;
-
-async function benchmarkCli() {
+function benchmarkCli() {
   process.stdout.write("Benchmarking CLI generation time...\n");
-
-  // Clean any leftover json/ in course dir
-  try {
-    await Deno.remove(`${COURSE_DIR}/json`, { recursive: true });
-  } catch { /* may not exist */ }
-
+  rmSync(`${COURSE_DIR}/json`, { recursive: true, force: true });
+  const [node, cli] = tsx(REPO_ROOT);
   const start = performance.now();
-  const cmd = new Deno.Command("deno", {
-    args: ["run", "-A", "./packages/jsr/tutors/main.ts"],
-    cwd: COURSE_DIR,
-  });
-  const result = await cmd.output();
+  const result = run(node, [cli, `${REPO_ROOT}/packages/jsr/tutors/main.ts`], COURSE_DIR);
   const elapsed = performance.now() - start;
-
-  if (!result.success) {
-    process.stderr.write("CLI benchmark failed — generation error.\n");
-    Deno.exit(1);
-  }
-
-  // Clean up generated output
-  try {
-    await Deno.remove(`${COURSE_DIR}/json`, { recursive: true });
-  } catch { /* ok */ }
-
+  if (result.status !== 0) fail("CLI benchmark failed — generation error.");
+  rmSync(`${COURSE_DIR}/json`, { recursive: true, force: true });
   process.stdout.write(`CLI generation time: ${(elapsed / 1000).toFixed(2)}s\n`);
   return elapsed;
 }
 
-async function benchmarkBuild() {
+function benchmarkBuild() {
   process.stdout.write("Benchmarking SvelteKit build time...\n");
-
   const start = performance.now();
-  const cmd = new Deno.Command("pnpm", { args: ["build"] });
-  const result = await cmd.output();
+  const result = run("pnpm", ["build"]);
   const elapsed = performance.now() - start;
-
-  if (!result.success) {
-    process.stderr.write("Build benchmark failed.\n");
-    Deno.exit(1);
-  }
-
+  if (result.status !== 0) fail("Build benchmark failed.");
   process.stdout.write(`Build time: ${(elapsed / 1000).toFixed(2)}s\n`);
   return elapsed;
 }
 
-async function run() {
-  const results: Record<string, number> = {};
-
-  if (args.mode === "cli" || args.mode === "all") {
-    results.cliMs = await benchmarkCli();
-  }
-
-  if (args.mode === "build" || args.mode === "all") {
-    results.buildMs = await benchmarkBuild();
-  }
-
-  process.stdout.write("\nBenchmark Results:", JSON.stringify(results, null, 2) + "\n");
-}
-
-await run();
+const results: Record<string, number> = {};
+if (args.mode === "cli" || args.mode === "all") results.cliMs = benchmarkCli();
+if (args.mode === "build" || args.mode === "all") results.buildMs = benchmarkBuild();
+process.stdout.write(`\nBenchmark Results: ${JSON.stringify(results, null, 2)}\n`);

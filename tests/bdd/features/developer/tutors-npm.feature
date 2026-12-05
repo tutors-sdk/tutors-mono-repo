@@ -4,16 +4,17 @@ Feature: The tutors program on npm
   I want the one tutors program from npm, as `npx tutors`
   So that a course builds and validates with the tools that come with Node, as JSR and Deno are retired
 
-  Step 1 of the single-runtime plan proposed in #574 (section 7 of its REPO_STRUCTURE_PLAN.md). packages/npm/tutors bundles
-  packages/jsr/tutors-cli, the program Rule 0777 describes, with the Tutors libraries it is made of; every other
-  package it imports is an npm dependency. JSR and the compiled release assets keep working beside it.
+  Issue #640, the single-runtime move proposed in #574 (section 7 of its REPO_STRUCTURE_PLAN.md). packages/npm/tutors
+  bundles packages/jsr/tutors-cli, the program Rule 0777 describes, with the Tutors libraries it is made of; every
+  other package it imports is an npm dependency. The release's single executables (Rule 0778) are the same program,
+  and the JSR names forward to it (Rule 0807).
 
   @rule-0804 @ears-ubiquitous
   Rule: Tutors shall run the tutors program from its npm package under Node 22 or later, bundling the Tutors libraries it is made of and naming every other package the program imports as a dependency of that package.
 
     Scenario: The package is the tutors program, at the program's version
       Given the tutors npm package
-      Then its name is "tutors" and its "tutors" command runs "./dist/tutors.mjs"
+      Then its name is "tutors" and its "tutors" command runs "./dist/bin.mjs"
       And it needs Node "22" or later
       And its version is the tutors program's version
       And it ships only the bundled program
@@ -30,21 +31,10 @@ Feature: The tutors program on npm
       Then it makes the course in a folder named for the course
       And the folder has a course.md
 
-    Scenario Outline: Deno specifiers become their npm packages
-      Given how the bundler resolves an import
-      Then "<specifier>" is bundled as an import of "<npm>"
-
-      Examples:
-        | specifier                                    | npm                          |
-        | npm:js-yaml@^4                               | js-yaml                      |
-        | npm:@scope/name@^1/sub                       | @scope/name/sub              |
-        | @vento/vento                                 | ventojs                      |
-        | jsr:@vento/vento@1.14.0/plugins/auto_trim.ts | ventojs/plugins/auto_trim.js |
-
     Scenario: CI packs the package, installs it with npm and builds a course as the generator does
       Given the CI workflow
       Then a job packs the tutors npm package and installs the packed file with npm
-      And it builds the corpus course with the installed tutors and with deno run of the generator, and compares them
+      And it builds the corpus course with the installed tutors and with the generator run from source, and compares them
       And it runs on Linux and on Windows, under Node 22 and the repository's Node
 
   @rule-0805 @ears-event-driven
@@ -65,3 +55,18 @@ Feature: The tutors program on npm
       Given the npm publish workflow
       Then it asks npm for the package's version before publishing
       And after publishing it installs that version from the registry and runs it
+
+  @rule-0806 @ears-ubiquitous
+  Rule: Tutors shall build, test and release its course tools with Node alone, with no Deno configuration, no npm: or jsr: import in their sources, and Deno set up only to publish the JSR forwarding packages.
+
+    Scenario: No Deno configuration is left
+      Given the repository's tracked files
+      Then none is a deno.json, deno.lock or .dvmrc outside packages/jsr-forward
+
+    Scenario: The course tools import packages by their npm names
+      Given the sources of the packages in packages/jsr
+      Then none imports an "npm:" or "jsr:" specifier
+
+    Scenario: Only the JSR forwarding job sets up Deno
+      Given every workflow and action in the repository
+      Then only the npm publish workflow's JSR job sets up Deno
