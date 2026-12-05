@@ -520,6 +520,37 @@
         "*": 200
       },
       "why": "probes and build identity answer everyone: the platform and the release harness ask without a session"
+    },
+    {
+      "key": "reader POST /create/course.zip",
+      "request": {
+        "path": "/create/course.zip",
+        "body": {
+          "courseName": "Web Development",
+          "lecturerName": "",
+          "icon": "",
+          "topics": [
+            {
+              "title": "Getting started",
+              "summary": "",
+              "icon": "",
+              "items": [
+                {
+                  "kind": "slides",
+                  "title": "Welcome",
+                  "summary": "",
+                  "icon": "",
+                  "url": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the /create page builds a starter course for anyone, signed in or not: words in, a .zip out, nothing stored"
     }
   ]
 }

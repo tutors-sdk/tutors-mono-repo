@@ -208,14 +208,20 @@ describe("V001-V006 corners", () => {
     expect((await errorsOf(course({ "side/x.png": "" })))[0].message).toBe(messages.V003("side"));
   });
 
-  it("V004 talks: a videoid or a Marp deck stands in for a PDF; a talk with no .md is named", async () => {
+  it("V004 talks: a videoid or a Marp deck stands in for a PDF; a talk with no .md is named; no slides is a V023 warning", async () => {
     expect(await found({ "talk-1/t.md": "", "talk-1/videoid": "abc" })).toEqual([]);
     expect(await found({ "talk-1/t.md": "", "talk-1/deck.marp": "---\nmarp: true\n---\n" })).toEqual([]);
-    expect(await found({ "paneltalk-1/t.md": "" })).toEqual(["V004 paneltalk-1"]);
+    expect(await found({ "paneltalk-1/t.md": "" })).toEqual([]);
+    const warned = async (files: Record<string, string>) => (await validate(course(files))).filter((f) => f.rule === "V023").map((f) => `${f.severity} ${f.path}`);
+    expect(await warned({ "paneltalk-1/t.md": "" })).toEqual(["warn paneltalk-1"]);
+    expect(await warned({ "talk-1/t.md": "", "talk-1/videoid": "abc" })).toEqual([]);
+    expect(await warned({ "tutorial-1/t.md": "" })).toEqual(["warn tutorial-1"]);
+    expect(await warned({ "tutorial-1/t.md": "", "tutorial-1/sheet.pdf": "%PDF" })).toEqual([]);
+    expect((await validate(course({ "tutorial-1/t.md": "" }))).find((f) => f.rule === "V023")!.message).toBe(messages.tutorialNoPdf());
     expect(await found({ "talk-1/s.pdf": "" })).toEqual(["V004 talk-1"]);
     const two = await errorsOf(course({ "talk-1/t.md": "", "talk-1/a.pdf": "", "talk-1/b.pdf": "" }));
     expect(two.map((f) => f.message)).toEqual([messages.talkTwoPdfs(["a.pdf", "b.pdf"])]);
-    expect((await errorsOf(course({ "talk-1/t.md": "" })))[0].message).toBe(messages.talkNoSlides());
+    expect((await validate(course({ "talk-1/t.md": "" }))).find((f) => f.rule === "V023")!.message).toBe(messages.talkNoSlides());
     expect((await errorsOf(course({ "talk-1/s.pdf": "" })))[0].message).toBe(messages.talkMissingDescriptor());
   });
 
@@ -267,7 +273,7 @@ describe("V001-V006 corners", () => {
 
   it("V003 and V004 match extensions as the generator does, case and all", async () => {
     expect(await found({ "topic-1/topic.MD": "# T\n" })).toContain("V003 topic-1");
-    expect(await found({ "topic-1/topic.md": "# T\n", "topic-1/talk-1/talk.md": "# T\n", "topic-1/talk-1/slides.PDF": "%PDF" })).toContain("V004 topic-1/talk-1");
+    expect(await found({ "topic-1/topic.md": "# T\n", "topic-1/talk-1/talk.md": "# T\n", "topic-1/talk-1/slides.PDF": "%PDF" }).then(() => validate(course({ "topic-1/topic.md": "# T\n", "topic-1/talk-1/talk.md": "# T\n", "topic-1/talk-1/slides.PDF": "%PDF" }))).then((all) => all.map((f) => `${f.rule} ${f.path}`))).toContain("V023 topic-1/talk-1");
   });
 
   it("V006 accepts empty and comment-only files, names the line of a parse error, and checks the calendar has weeks", async () => {
@@ -299,9 +305,9 @@ describe("findings", () => {
     expect(checkTree(await buildCourseTree(new MemoryFileSystem({ "Week 3/a.pdf": "" }))).map((x) => x.rule)).toEqual(["V001", "V002"]);
   });
 
-  it("carry the catalogue's severity, and the catalogue lists V001-V021 once each, in id order", async () => {
-    expect(ruleCatalogue.map((r) => r.id)).toEqual(Array.from({ length: 21 }, (_, i) => `V${String(i + 1).padStart(3, "0")}`));
-    expect(ruleCatalogue.map((r) => r.severity)).toEqual([...Array(6).fill("error"), ...Array(5).fill("warn"), "info", "error", "warn", "error", "warn", "error", "warn", "warn", "error", "warn"]);
+  it("carry the catalogue's severity, and the catalogue lists V001-V021 and V023 once each, in id order", async () => {
+    expect(ruleCatalogue.map((r) => r.id)).toEqual([...Array.from({ length: 21 }, (_, i) => `V${String(i + 1).padStart(3, "0")}`), "V023"]);
+    expect(ruleCatalogue.map((r) => r.severity)).toEqual([...Array(6).fill("error"), ...Array(5).fill("warn"), "info", "error", "warn", "error", "warn", "error", "warn", "warn", "error", "warn", "warn"]);
     expect((await errorsOf(new MemoryFileSystem({}))).map((x) => x.severity)).toEqual(["error"]);
   });
 
