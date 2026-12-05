@@ -1,0 +1,58 @@
+{
+  "name": "tutors",
+  "version": "5.4.0",
+  "description": "The Tutors program: build a Tutors course for the reader or as a website, and validate, import, rewire or create one",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "tutors": "./dist/tutors.mjs"
+  },
+  "files": [
+    "dist/tutors.mjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tutors-sdk/tutors-mono-repo.git",
+    "directory": "packages/npm/tutors"
+  },
+  "homepage": "https://tutors.dev",
+  "bugs": "https://github.com/tutors-sdk/tutors-mono-repo/issues",
+  "keywords": [
+    "tutors",
+    "course",
+    "education",
+    "static-site-generator"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
+  },
+  "dependencies": {
+    "@marp-team/marp-core": "^4.3.1",
+    "@mdit/plugin-katex": "^1.1.0",
+    "archiver": "^8.0.0",
+    "front-matter": "^4.0.2",
+    "js-yaml": "^4.3.2",
+    "markdown-it": "^15.0.3",
+    "markdown-it-anchor": "^10.0.0",
+    "markdown-it-deflist": "^4.0.0",
+    "markdown-it-emoji": "^3.1.0",
+    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-mark": "^4.0.0",
+    "markdown-it-sub": "^2.0.0",
+    "markdown-it-sup": "^2.0.0",
+    "markdown-it-table-of-contents": "^1.2.0",
+    "shiki-transformer-copy-button": "^0.0.6",
+    "ventojs": "1.14.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}

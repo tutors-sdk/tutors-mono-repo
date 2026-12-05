@@ -1,5 +1,6 @@
 packages:
   - "packages/jsr/*"
+  - "packages/npm/*"
   - "packages/svelte/*"
   - "packages/svelte/utils/*"
   - "apps/*"

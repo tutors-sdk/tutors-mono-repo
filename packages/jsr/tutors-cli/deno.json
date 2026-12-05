@@ -1,6 +1,6 @@
 {
   "name": "@tutors/tutors-cli",
-  "version": "0.1.0",
+  "version": "5.4.0",
   "exports": "./main.ts",
   "license": "MIT",
   "tasks": {

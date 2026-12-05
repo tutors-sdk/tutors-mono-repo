@@ -815,12 +815,82 @@ jobs:
           (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" website > /dev/null && test -f html/index.html)
           (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" validate . --format json > validate.json || true; node -e "JSON.parse(require('fs').readFileSync('validate.json','utf8'))")
 
+  # Rule 0804: the tutors npm package, packed and installed with npm as a lecturer would get it, runs under Node 22
+  # (Netlify's and most laptops') and the repository's Node, on Linux and Windows, and builds the corpus course into
+  # the same json/ as deno run of the generator. Zips compare by their entries: Node's and Deno's zlib compress the
+  # same bytes differently.
+  tutors-npm:
+    name: tutors from npm on ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ["22", "repo"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Pack
+        run: |
+          pnpm install --frozen-lockfile --filter tutors
+          mkdir -p "$RUNNER_TEMP/pack"
+          (cd packages/npm/tutors && npm pack --pack-destination "$RUNNER_TEMP/pack")
+
+      # The lecturer's Node, after the build: the package must run on it, not only build on the repository's.
+      - name: Setup the Node it runs on
+        if: matrix.node != 'repo'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Install the packed file with npm, build the corpus course both ways and compare
+        env:
+          NO_COLOR: "1"
+        run: |
+          repo="$(pwd)"
+          mkdir -p "$RUNNER_TEMP/install" "$RUNNER_TEMP/run" "$RUNNER_TEMP/npm"
+          tgz="$RUNNER_TEMP/pack/tutors-$(node -p 'require("./packages/npm/tutors/package.json").version').tgz"
+          (cd "$RUNNER_TEMP/install" && npm init -y > /dev/null && npm install --no-audit --no-fund "$tgz")
+          tutors="$RUNNER_TEMP/install/node_modules/.bin/tutors"
+          node --version
+          "$tutors" --version
+          for way in run npm; do cp -r tests/generator/corpus/synthetic-course "$RUNNER_TEMP/$way/synthetic-course"; done
+          (cd "$RUNNER_TEMP/run/synthetic-course" && deno run -A --config "$repo/deno.json" "$repo/packages/jsr/tutors/main.ts" > /dev/null)
+          (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" build > /dev/null)
+          node scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/run/synthetic-course/json" > "$RUNNER_TEMP/run.json"
+          node scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/npm/synthetic-course/json" > "$RUNNER_TEMP/npm.json"
+          node scripts/checks/platform-outputs.mjs compare "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/npm.json"
+          (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" website > /dev/null && test -f html/index.html)
+          (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" validate . --format json > validate.json || true; node -e "JSON.parse(require('fs').readFileSync('validate.json','utf8'))")
+
   # The one check to mark as required in branch protection. A skipped or
   # cancelled job counts as a failure.
   ci-success:
     name: CI success
     if: always()
-    needs: [build-and-test, platform-conformance, container-smoke, container-smoke-fixtures, dependency-audit, bundle-budgets, generator-diff, validate-corpus, cli-tests, ears-audit, ui-contract, mutation-pr, static-reader, generator-platforms, generator-platforms-compare, tutors-cli]
+    needs: [build-and-test, platform-conformance, container-smoke, container-smoke-fixtures, dependency-audit, bundle-budgets, generator-diff, validate-corpus, cli-tests, ears-audit, ui-contract, mutation-pr, static-reader, generator-platforms, generator-platforms-compare, tutors-cli, tutors-npm]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

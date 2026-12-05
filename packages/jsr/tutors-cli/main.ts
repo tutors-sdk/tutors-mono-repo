@@ -11,7 +11,8 @@ import config from "./deno.json" with { type: "json" };
 // folder when their main module is loaded, exactly as `deno run jsr:@tutors/tutors` does, so they are imported
 // here only when asked for; the literal specifiers let `deno compile` carry them.
 const io = { out: (text: string) => process.stdout.write(text), err: (text: string) => process.stderr.write(text) };
-const command = commandFor(Deno.args);
+// process, not Deno: the same file runs under deno compile and, bundled, under Node from npm (Rule 0804).
+const command = commandFor(process.argv.slice(2));
 switch (command.kind) {
   case "build":
     await import("@tutors/tutors");
@@ -20,16 +21,16 @@ switch (command.kind) {
     await import("@tutors/tutors-lite");
     break;
   case "validate":
-    Deno.exitCode = await runValidate(command.args, io);
+    process.exitCode = await runValidate(command.args, io);
     break;
   case "import":
-    Deno.exitCode = await runImport(command.args, io);
+    process.exitCode = await runImport(command.args, io);
     break;
   case "rewire":
-    Deno.exitCode = await runRewire(command.args, io);
+    process.exitCode = await runRewire(command.args, io);
     break;
   case "create":
-    if (command.args.some((arg) => arg === "--pattern" || arg.startsWith("--pattern="))) Deno.exitCode = runPatternCreate(command.args, io);
+    if (command.args.some((arg) => arg === "--pattern" || arg.startsWith("--pattern="))) process.exitCode = runPatternCreate(command.args, io);
     else runCli();
     break;
   case "version":
@@ -38,6 +39,6 @@ switch (command.kind) {
   case "help":
     if (command.unknown) process.stderr.write(`tutors: no command "${command.unknown}"\n\n`);
     (command.unknown ? process.stderr : process.stdout).write(usage);
-    Deno.exitCode = command.unknown ? 2 : 0;
+    process.exitCode = command.unknown ? 2 : 0;
     break;
 }
