@@ -57,6 +57,9 @@ describeFeature(feature, ({ Rule }) => {
           expect(ties.length).toBeGreaterThan(0);
           expect(outcome()).toEqual({ added: [], stale: [] });
         });
+        And("the ties shall include {string} from a nested workspace package", (_ctx, tie: string) => {
+          expect(ties).toContain(tie);
+        });
         And("the CI workflow shall run {string}", (_ctx, command: string) => {
           const jobs = (yaml.load(readText(resolve(REPO_ROOT, ".github/workflows/ci.yml"))) as { jobs: Record<string, { steps?: { run?: string }[] }> }).jobs;
           const runs = Object.values(jobs).flatMap((job) => (job.steps ?? []).map((step) => step.run?.trim()));

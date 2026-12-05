@@ -15,7 +15,7 @@
  * counted. The static half of P08: the release harness's network capture is the runtime half.
  */
 import { existsSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describeRatchet, ratchet } from "./lib/ratchet.ts";
 import { REPO_ROOT, readBaseline, readText, toPosix, walk } from "./lib/repo.ts";
@@ -55,9 +55,9 @@ export function lineTies(path: string, text: string, patterns: readonly LinePatt
   return out;
 }
 
-/** Whether a repo-relative path is product code: source under an app's or a package's src. */
+/** Whether a repo-relative path is product code: source under a src folder of an app or a package, at any depth. */
 export function isProductSource(path: string): boolean {
-  return /^(apps\/[^/]+|packages\/[^/]+\/[^/]+)\/src\//.test(path) && SOURCE.test(path) && !NOT_PRODUCT.test(path);
+  return /^(apps|packages)\/(.+\/)?src\//.test(path) && SOURCE.test(path) && !NOT_PRODUCT.test(path);
 }
 
 function subdirs(dir: string): string[] {
@@ -70,13 +70,13 @@ function subdirs(dir: string): string[] {
 /** Every vendor tie in the repository's product code, sorted. */
 export function portabilityTies(root: string = REPO_ROOT): string[] {
   const apps = subdirs(join(root, "apps"));
-  const packages = subdirs(join(root, "packages")).flatMap(subdirs);
+  // Every workspace package (npm or Deno manifest), however deep (packages/svelte/utils/i18n as well as packages/jsr/model).
+  const packages = [...new Set(walk(join(root, "packages"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map(dirname))];
+  const files = new Set([...apps, ...packages].flatMap((dir) => walk(join(dir, "src"), (name) => SOURCE.test(name))));
   const ties: string[] = [];
-  for (const dir of [...apps, ...packages]) {
-    for (const file of walk(join(dir, "src"), (name) => SOURCE.test(name))) {
-      const path = toPosix(file, root);
-      if (isProductSource(path)) ties.push(...lineTies(path, readText(file)));
-    }
+  for (const file of [...files].sort()) {
+    const path = toPosix(file, root);
+    if (isProductSource(path)) ties.push(...lineTies(path, readText(file)));
   }
   for (const app of apps) {
     const name = toPosix(app, root);

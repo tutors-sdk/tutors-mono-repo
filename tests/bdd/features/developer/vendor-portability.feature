@@ -6,7 +6,7 @@ Feature: Vendor portability ratchet
 
   scripts/checks/portability.ts (pnpm check:portability) counts netlify.app and tutors.dev literals,
   @supabase/supabase-js imports, PUBLIC_SUPABASE_ references, adapter-auto imports, apps/*/netlify.toml
-  files and adapter-netlify dependencies in the apps' and packages' src folders. Tests, fixtures and
+  files and adapter-netlify dependencies in the src folders of every app and every workspace package, however deep. Tests, fixtures and
   comment lines are not product code. The baseline is tests/architecture/known-portability.txt (issue #345).
   This is the static half of P08 (no request to a supabase.co or netlify.app host); the release harness's
   network capture is the runtime half.
@@ -28,6 +28,7 @@ Feature: Vendor portability ratchet
     Scenario: The repository matches its baseline and CI runs the check
       Given the repository's product code
       Then every vendor tie in it shall be listed in the portability baseline
+      And the ties shall include "tutors.dev: packages/svelte/utils/i18n/src/messages/en.ts #1" from a nested workspace package
       And the CI workflow shall run "pnpm check:portability"
 
   @rule-0803 @ears-unwanted

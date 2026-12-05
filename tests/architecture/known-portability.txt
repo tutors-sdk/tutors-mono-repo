@@ -71,3 +71,9 @@ tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #2
 tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #3
 tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #4
 tutors.dev: packages/svelte/ui-primitives/src/utils/site-urls.ts #5
+tutors.dev: packages/svelte/utils/i18n/src/messages/de.ts #1
+tutors.dev: packages/svelte/utils/i18n/src/messages/en.ts #1
+tutors.dev: packages/svelte/utils/i18n/src/messages/es.ts #1
+tutors.dev: packages/svelte/utils/i18n/src/messages/fr.ts #1
+tutors.dev: packages/svelte/utils/i18n/src/messages/ga.ts #1
+tutors.dev: packages/svelte/utils/i18n/src/messages/it.ts #1
