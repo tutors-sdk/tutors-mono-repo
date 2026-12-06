@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "commit": "01fed22847aca72c1eee5b664b6cd2f3849e10b7",
   "base": "b146cca3900e27a2be21e99e873e731dfa6f9df8",
-  "generatedAt": "2026-12-05T13:09:30Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/47515925357",
+  "generatedAt": "2026-12-06T13:02:44Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/47645093219",
   "packages": [
     {
       "name": "@tutors/a11y",
@@ -31,7 +31,7 @@
     },
     {
       "name": "@tutors/course-rules",
-      "mutationScore": 98.15,
+      "mutationScore": 98.23,
       "changed": true,
       "path": "packages/jsr/course-rules"
     },
