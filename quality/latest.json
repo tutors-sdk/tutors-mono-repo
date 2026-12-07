@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "commit": "01fed22847aca72c1eee5b664b6cd2f3849e10b7",
+  "commit": "9ddf1758cba1c428f9e8087bf84dafbc1331b9d6",
   "base": "b146cca3900e27a2be21e99e873e731dfa6f9df8",
-  "generatedAt": "2026-12-06T13:02:44Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/47645093219",
+  "generatedAt": "2026-12-07T14:30:47Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/47826098804",
   "packages": [
     {
       "name": "@tutors/a11y",
-      "mutationScore": 0,
-      "changed": false,
+      "mutationScore": 81.74,
+      "changed": true,
       "path": "packages/svelte/utils/a11y"
     },
     {
@@ -31,7 +31,7 @@
     },
     {
       "name": "@tutors/course-rules",
-      "mutationScore": 98.23,
+      "mutationScore": 98.15,
       "changed": true,
       "path": "packages/jsr/course-rules"
     },
@@ -121,7 +121,7 @@
     },
     {
       "name": "@tutors/tutors-create",
-      "mutationScore": 90.39,
+      "mutationScore": 90.67,
       "changed": true,
       "path": "packages/jsr/create"
     },
