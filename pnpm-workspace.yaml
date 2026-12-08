@@ -63,10 +63,15 @@ overrides:
   # GHSA-238p-pmpm-9mq7 (@marp-team/marp-core > katex). marp-core 5.0.2 still asks for ^0.17.0;
   # 0.18 keeps renderToString, the one call marp makes.
   katex@>=0.11.0 <0.18.2: ">=0.18.2 <0.19"
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (eslint, stryker > execa > cross-spawn; dev only).
+  cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1 <8"
+  # GHSA-37g9-w4hg-h9qr (test runner > happy-dom > ws; dev only).
+  ws@>=8.0.0 <8.23.0: ">=8.23.0 <9"
   # GHSA-rj75-hqrm-r3gf (eslint-plugin-svelte, @marp-team/marpit > postcss-selector-parser).
   postcss-selector-parser@<7.1.6: ">=7.1.6 <8"
   # GHSA-g3hv-75wg-m249 (eslint, stryker, ts-morph, archiver > minimatch; dev only). The fix is
   # in the next major; 11 keeps the minimatch(), Minimatch and braceExpand surface these use.
-  minimatch@>=7.0.0 <11.0.1: ">=11.0.1 <12"
+  # GHSA-3924-r96c-gp9w (proto key bypasses the shared matcher cache) is fixed in 11.0.10.
+  minimatch@>=7.0.0 <11.0.10: ">=11.0.10 <12"
 patchedDependencies:
   '@stryker-mutator/vitest-runner@10.0.0': patches/@stryker-mutator__vitest-runner@10.0.0.patch
