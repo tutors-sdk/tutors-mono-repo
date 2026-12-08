@@ -10,6 +10,8 @@ import {
   type Pin
 } from "../../../../scripts/checks/deploy-pins.ts";
 import { REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
+import yaml from "js-yaml";
+import { archiveClaims, type ClaimsArchive } from "../../../../scripts/release-claims-archive.ts";
 import {
   CandidateRefused,
   planCandidate,
@@ -275,6 +277,83 @@ describeFeature(feature, ({ Rule }) => {
       Then("the check shall report nothing", () => {
         expect(findings).toEqual([]);
       });
+    });
+  });
+
+  const CLAIMS_HEADER = "# What this release meant to change, as the release harness will see it.\n#\n# Field reference: release/README.md.\n";
+  const claimsText = (count: number) =>
+    count === 0
+      ? `${CLAIMS_HEADER}claims: []\n`
+      : `${CLAIMS_HEADER}claims:\n` +
+        Array.from({ length: count }, (_, i) => `  - artefact: dom\n    scope: "reader:page-${i}"\n    reason: "Rule 0031: lab steps shall show estimated reading time"\n`).join("");
+  let claimsBefore = "";
+  let claimsOnMain: string | undefined;
+  let archiveExists = false;
+  let archived: ClaimsArchive | undefined;
+  const holdsClaims = (_ctx: unknown, count: number) => {
+    claimsBefore = claimsText(count);
+    claimsOnMain = undefined;
+    archiveExists = false;
+  };
+  const pinOn = (_ctx: unknown, version: string, at: string) => {
+    archived = archiveClaims(claimsOnMain ?? claimsBefore, version, new Date(at), archiveExists, claimsBefore);
+  };
+  const archivedOrFail = () => {
+    if (archived?.kind !== "archived") throw new Error(`expected an archive, got ${JSON.stringify(archived)}`);
+    return archived;
+  };
+
+  Rule("When production is pinned to a release, tutors shall move the claims that release's tag carries to release/claims/<version>.yaml under a dated header and leave release/claims.yaml with its header and only the claims added after the tag.", ({ RuleScenario }) => {
+    RuleScenario("Pinning production archives the release's claims", ({ Given, When, Then, And }) => {
+      Given("release/claims.yaml holds {int} claims under its header", holdsClaims);
+      When("production is pinned to {string} on {string}", pinOn);
+      Then("release/claims/17.2.0.yaml shall start {string}", (_ctx, start: string) => {
+        expect(archivedOrFail().archive.startsWith(start)).toBe(true);
+      });
+      And("release/claims/17.2.0.yaml shall hold the same {int} claims", (_ctx, count: number) => {
+        const claims = (yaml.load(archivedOrFail().archive) as { claims: unknown[] }).claims;
+        expect(claims).toHaveLength(count);
+        expect(claims).toEqual((yaml.load(claimsBefore) as { claims: unknown[] }).claims);
+      });
+      And("release/claims.yaml shall keep its header and hold {string}", (_ctx, list: string) => {
+        expect(archivedOrFail().reset).toBe(`${CLAIMS_HEADER}${list}\n`);
+      });
+    });
+    RuleScenario("Claims main added after the tag stay for the next release", ({ Given, And, When, Then }) => {
+      const later = { artefact: "network", scope: "GET /api/later", reason: "Rule 0032: a later change on main" };
+      Given("release/claims.yaml holds {int} claims under its header", holdsClaims);
+      And("main has added {int} claim since the release was tagged", (_ctx, count: number) => {
+        expect(count).toBe(1);
+        claimsOnMain = `${claimsBefore}  - artefact: ${later.artefact}\n    scope: "${later.scope}"\n    reason: "${later.reason}"\n`;
+      });
+      When("production is pinned to {string} on {string}", pinOn);
+      Then("release/claims/17.2.0.yaml shall hold the same {int} claims", (_ctx, count: number) => {
+        expect((yaml.load(archivedOrFail().archive) as { claims: unknown[] }).claims).toHaveLength(count);
+      });
+      And("release/claims.yaml shall keep its header and hold only the {int} claim added since", (_ctx, count: number) => {
+        const reset = archivedOrFail().reset;
+        expect(reset.startsWith(CLAIMS_HEADER)).toBe(true);
+        expect((yaml.load(reset) as { claims: unknown[] }).claims).toEqual([later].slice(0, count));
+      });
+    });
+  });
+
+  Rule("If release/claims.yaml holds no claims or release/claims/<version>.yaml already exists when production is pinned, then tutors shall write no archive and leave release/claims.yaml unchanged.", ({ RuleScenario }) => {
+    const nothingWritten = (_ctx: unknown, reason: string) => {
+      expect(archived).toEqual({ kind: "skipped", reason });
+    };
+    RuleScenario("An empty claims list is not archived", ({ Given, When, Then }) => {
+      Given("release/claims.yaml holds {int} claims under its header", holdsClaims);
+      When("production is pinned to {string} on {string}", pinOn);
+      Then("no archive shall be written, because {string}", nothingWritten);
+    });
+    RuleScenario("An archive that exists is not overwritten", ({ Given, And, When, Then }) => {
+      Given("release/claims.yaml holds {int} claims under its header", holdsClaims);
+      And("release/claims/17.2.0.yaml already exists", () => {
+        archiveExists = true;
+      });
+      When("production is pinned to {string} on {string}", pinOn);
+      Then("no archive shall be written, because {string}", nothingWritten);
     });
   });
 });

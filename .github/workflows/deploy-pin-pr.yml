@@ -11,7 +11,9 @@ name: Deploy Pin PR
 #   2. merges vX.Y.Z into it when main does not contain it yet, so the release's
 #      version bump, CHANGELOG and claims land with the pin (as #264 did for 16.2.2)
 #   3. runs pnpm deploy:pin X.Y.Z, which resolves each tag on quay.io, verifies the
-#      cosign signature by digest, and writes the overlays and release/deployed.json
+#      cosign signature by digest, and writes the overlays and release/deployed.json;
+#      it also moves release/claims.yaml's claims to release/claims/X.Y.Z.yaml and
+#      resets the list, since they now describe production (#494)
 #   4. opens the pull request
 #
 # It deploys nothing: merging the pull request is the deploy, and deploy.yml
@@ -146,7 +148,7 @@ jobs:
             exit 1
           fi
           pnpm --silent deploy:pin "$VERSION"
-          git add deploy/k8s/overlays release/deployed.json
+          git add deploy/k8s/overlays release/deployed.json release/claims.yaml release/claims
           git commit -m "deploy: pin production to $VERSION" -m "pnpm deploy:pin $VERSION, opened by deploy-pin-pr.yml after image-build.yml published v$VERSION."
 
       - name: Mint the release app token
@@ -181,6 +183,7 @@ jobs:
             "" \
             "- Merges \`v$VERSION\` into main when main did not contain it yet." \
             "- \`pnpm deploy:pin $VERSION\`: each overlay's \`newTag\` and \`digest\`, verified on quay.io and against image-build.yml's cosign identity, and \`release/deployed.json\`." \
+            "- The claims $VERSION shipped with move from \`release/claims.yaml\` to \`release/claims/$VERSION.yaml\`, and \`release/claims.yaml\` is reset to \`claims: []\`: once this merges they describe production." \
             "" \
             "**Merging this pull request is the deploy.** deploy.yml verifies the pins again and, after the \`production\` environment approval, tells the release harness, which judges main against $VERSION from then on.")"
           url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "Deploy $VERSION: pin production to it" --body "$body")"
