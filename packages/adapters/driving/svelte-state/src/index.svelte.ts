@@ -1,4 +1,5 @@
 import type { TutorsId } from "@tutors/tutors-model-lib";
+import type { ConsentChoice } from "@tutors/domain/privacy";
 import type { Course, Lo } from "@tutors/tutors-model-lib";
 
 export const rune = <T>(initialValue: T) => {
@@ -65,5 +66,8 @@ export const courseProtocol = {
 // Access checks may first read these inside a derived expression. Create their
 // state here so that expression subscribes to subsequent permission updates.
 export const isEducator = rune(false);
+
+/** The signed-in learner's privacy choices; null until they answer, which allows nothing optional. */
+export const consent = rune<ConsentChoice | null>(null);
 export const contentLocks = rune<Map<string, boolean>>(new Map());
 export const locksLoaded = rune(false);

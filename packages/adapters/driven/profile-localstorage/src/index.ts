@@ -4,7 +4,8 @@
  * (`courseVisits`, `sentiment`, `share`), so nothing a learner stored is lost.
  */
 import { parseSentiment, parseSharing, type CourseVisit } from "@tutors/domain/presence";
-import type { ProfilePort } from "@tutors/application/ports";
+import { parseConsent } from "@tutors/domain/privacy";
+import type { ConsentStore, ProfilePort } from "@tutors/application/ports";
 
 /** The subset of Storage this adapter uses, so tests can pass a plain object. */
 export type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -47,6 +48,30 @@ export function localStorageProfile(storage: () => KeyValueStorage | null = brow
     },
     async setSharing(_learnerId, sharing) {
       storage()?.setItem("share", String(sharing));
+    }
+  };
+}
+
+/**
+ * A learner's privacy choices in this browser, one key per GitHub login (`tutors-consent:<login>`), so a
+ * second person signing in here starts with nothing allowed. A missing or unreadable entry reads as null.
+ */
+export function localStorageConsent(storage: () => KeyValueStorage | null = browserStorage): ConsentStore {
+  const key = (login: string) => `tutors-consent:${login}`;
+  return {
+    read(login) {
+      try {
+        return parseConsent(JSON.parse(storage()?.getItem(key(login)) ?? "null"));
+      } catch {
+        return null;
+      }
+    },
+    save(login, choice) {
+      try {
+        storage()?.setItem(key(login), JSON.stringify(choice));
+      } catch {
+        // A full or blocked store keeps the choice for this page only; the caller holds it in memory.
+      }
     }
   };
 }

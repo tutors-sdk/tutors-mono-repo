@@ -144,6 +144,20 @@
       "why": "only the course's educators sync Moodle (Rules 0633-0634); the stack's Moodle is the persistence stub"
     },
     {
+      "key": "reader GET /api/privacy",
+      "request": {
+        "path": "/api/privacy"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 200,
+        "enrolled": 200,
+        "lecturer": 200
+      },
+      "why": "any signed-in reader downloads their own records; the login comes from the session, never the query"
+    },
+    {
       "key": "reader GET /healthz",
       "request": {
         "path": "/healthz"

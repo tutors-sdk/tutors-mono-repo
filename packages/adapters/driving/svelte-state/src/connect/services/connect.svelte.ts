@@ -12,10 +12,11 @@ import { courseAdmission, forgetCourseVisit, setFavouriteCourse, visitCourse } f
 import type { ProfilePort } from "@tutors/application/ports";
 import { whitelistAdmits } from "@tutors/domain/access";
 import { parseSentiment } from "@tutors/domain/presence";
+import { allowsAnalytics, allowsPresence, decide } from "@tutors/domain/privacy";
 
 import { adapters } from "../../adapters.ts";
 import { analyticsService, presenceService } from "../../community/index.ts";
-import { currentCourse, currentLo, tutorsId } from "../../index.svelte.ts";
+import { consent, currentCourse, currentLo, tutorsId } from "../../index.svelte.ts";
 import { rbacService } from "../../rbac/index.ts";
 import { type ConnectUser, type CourseVisit, type TutorsConnectService } from "../types.ts";
 import log from "@tutors/logger";
@@ -60,17 +61,17 @@ export const tutorsConnectService: TutorsConnectService = {
   async reconnect(user: ConnectUser) {
     if (this.anonMode) return;
     if (user) {
-      tutorsId.value = { ...user, share: "true", sentiment: "neutral" };
+      // Presence and analytics follow the learner's own privacy choices (reimagined #152): until they
+      // answer the dialog, and for anyone else who signs in on this browser, nothing optional is on.
+      const choice = adapters().consent.read(user.login);
+      consent.value = choice;
+      tutorsId.value = { ...user, share: allowsPresence(choice) ? "true" : "false", sentiment: "neutral" };
       const stored = profile();
       tutorsId.value.sentiment! = (await stored.getSentiment(user.login)) ?? "neutral";
-      const sharing = await stored.getSharing(user.login);
-      tutorsId.value.share = sharing === null ? "online" : String(sharing);
       analyticsService.updateLogin("", { user: tutorsId.value }).catch((err) => log.error("Failed to update student record:", err));
+      // The stored online status follows the choice on every sign-in, so one left from an earlier session never lingers.
+      void stored.setSharing(user.login, allowsPresence(choice)).catch((err) => log.error("Failed to update online status:", err));
       if (browser) {
-        if (!localStorage.share) {
-          localStorage.share = true;
-        }
-        tutorsId.value.share = localStorage.share;
         if (localStorage.loginCourse) {
           const courseId = localStorage.loginCourse;
           localStorage.removeItem("loginCourse");
@@ -93,28 +94,31 @@ export const tutorsConnectService: TutorsConnectService = {
     return client.signOut(redirectStr);
   },
 
-  /**
-   * Toggles user's content sharing preference
-   * Updates both local storage and current session
-   */
+  /** Flips presence sharing, keeping the analytics choice as it is. */
   toggleShare() {
-    if (tutorsId.value && browser) {
-      if (tutorsId.value.share === "true") {
-        localStorage.share = tutorsId.value.share = "false";
-      } else {
-        localStorage.share = tutorsId.value.share = "true";
-      }
-      const login = tutorsId.value.login;
-      if (tutorsId.value.share === "true" && login && currentCourse.value) {
-        void presenceService.startCourseRoster(currentCourse.value.courseId);
-      } else {
-        presenceService.stopPresenceListener();
-      }
-      if (login && !this.anonMode) {
-        void profile()
-          .setSharing(login, tutorsId.value.share === "true")
-          .catch((err) => log.error("Failed to update online status:", err));
-      }
+    this.setConsent({ analytics: allowsAnalytics(consent.value), presence: tutorsId.value?.share !== "true" });
+  },
+
+  /**
+   * Records the signed-in learner's privacy choices under their login and acts on them at once:
+   * presence joins or leaves the open course's roster, and analytics stops or starts with the next event.
+   */
+  setConsent(switches: { analytics: boolean; presence: boolean }) {
+    const login = tutorsId.value?.login;
+    if (!login || !browser) return;
+    const choice = decide(switches, adapters().clock.now());
+    adapters().consent.save(login, choice);
+    consent.value = choice;
+    tutorsId.value!.share = choice.presence ? "true" : "false";
+    if (choice.presence && currentCourse.value) {
+      void presenceService.startCourseRoster(currentCourse.value.courseId);
+    } else {
+      presenceService.stopPresenceListener();
+    }
+    if (!this.anonMode) {
+      void profile()
+        .setSharing(login, choice.presence)
+        .catch((err) => log.error("Failed to update online status:", err));
     }
   },
 
@@ -244,7 +248,7 @@ export const tutorsConnectService: TutorsConnectService = {
       this.pendingNavigation = false;
       this.lastLearningEvent = identity;
 
-      if (analyticsEnabled) analyticsService.learningEvent(currentCourse.value, params, currentLo.value, tutorsId.value);
+      if (analyticsEnabled && allowsAnalytics(consent.value)) analyticsService.learningEvent(currentCourse.value, params, currentLo.value, tutorsId.value);
       if (tutorsId.value.share === "true" && !currentCourse.value.isPrivate) {
         presenceService.sendLoEvent(currentCourse.value, currentLo.value, tutorsId.value);
       }
@@ -260,7 +264,7 @@ export const tutorsConnectService: TutorsConnectService = {
     if (this.anonMode || this.intervalId !== null) return;
     this.intervalId = setInterval(() => {
       if (!document.hidden && currentCourse.value && currentLo.value && tutorsId.value) {
-        if (analyticsEnabled) analyticsService.updatePageCount(currentCourse.value, currentLo.value, tutorsId.value);
+        if (analyticsEnabled && allowsAnalytics(consent.value)) analyticsService.updatePageCount(currentCourse.value, currentLo.value, tutorsId.value);
       }
     }, 30 * 1000);
   },

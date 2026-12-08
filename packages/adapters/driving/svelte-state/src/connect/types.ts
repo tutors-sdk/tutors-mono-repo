@@ -19,6 +19,8 @@ export interface TutorsConnectService {
   reconnect(user: ConnectUser): Promise<void>;
   disconnect(redirectStr: string): Promise<void>;
   toggleShare(): void;
+  /** Saves the signed-in learner's privacy choices and acts on them at once. */
+  setConsent(choice: { analytics: boolean; presence: boolean }): void;
   /** Persists sentiment locally and, when signed in, in the learner's record. */
   updateSentiment(sentiment: string): Promise<void>;
 

@@ -7,6 +7,7 @@
 import type {
   AccessStore,
   Clock,
+  ConsentStore,
   CourseCatalogue,
   ContentRenderer,
   CourseSource,
@@ -20,6 +21,7 @@ import type {
 } from "@tutors/application/ports";
 import {
   InMemoryAccessStore,
+  InMemoryConsent,
   InMemoryCourseSource,
   InMemoryLearningEventSink,
   InMemoryPresence,
@@ -49,6 +51,8 @@ export type Adapters = {
   whiteboardRelay: { url: string; key: string } | null;
   /** The signed-in learner's home page: progress, teaching and bookmarks; null where nothing is kept. */
   home: HomeStore | null;
+  /** Where the signed-in learner's privacy choices are kept (one per login). */
+  consent: ConsentStore;
 };
 
 const systemClock: Clock = { now: () => new Date(), nowMs: () => Date.now() };
@@ -71,6 +75,7 @@ export function anonymousAdapters(overrides: Partial<Adapters> = {}): Adapters {
     whiteboard: null,
     whiteboardRelay: null,
     home: null,
+    consent: new InMemoryConsent(),
     ...overrides
   };
 }

@@ -6,7 +6,8 @@
 export * from "./learner-store.ts";
 export { readTimeRows } from "./time-rows.ts";
 export { addBookmark, learningRecordsIn, listBookmarks, removeBookmark } from "./home.ts";
+export { personalRecords } from "./privacy.ts";
 export { getLastCompletedSync, getLastSyncedAt, recordCompletedSync, syncScope, upsertAssignments, upsertSubmissions } from "./moodle-submissions.ts";
 export { courseVisitorLogins, fullNamesOf } from "./enrolment.ts";
 export { createServiceClient, type ServiceDb } from "./service-client.ts";
-export { useServerClock } from "./clock.ts";
+export { serverNow, useServerClock } from "./clock.ts";

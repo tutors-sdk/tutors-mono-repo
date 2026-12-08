@@ -23,6 +23,7 @@ export const workspaceAliases: Record<string, string> = {
   // Rings. Subpaths come before their package so the longer alias matches first.
   "@tutors/domain/input": resolve(root, "packages/domain/src/input.ts"),
   "@tutors/domain/home": resolve(root, "packages/domain/src/home.ts"),
+  "@tutors/domain/privacy": resolve(root, "packages/domain/src/privacy.ts"),
   "@tutors/domain/whiteboard": resolve(root, "packages/domain/src/whiteboard.ts"),
   "@tutors/domain/course/address": resolve(root, "packages/domain/src/course/address.ts"),
   "@tutors/domain/course/vocabulary": resolve(root, "packages/domain/src/course/vocabulary.ts"),

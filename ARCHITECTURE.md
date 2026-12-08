@@ -364,6 +364,7 @@ classDiagram
 | `AccessStore` | The content locks lecturers set | `store-supabase` (`supabaseLockReader`, reads) and `data-api` (`dataApiLockWriter`, writes) | `InMemoryAccessStore` | `accessStoreContract` |
 | `WhiteboardStore` | Keep and load a whiteboard's drawing | `data-api` (`dataApiWhiteboard`) | `InMemoryWhiteboard` | none |
 | `HomeStore` | A signed-in learner's progress, the courses they teach, and their bookmarks | `data-api` (`dataApiHome`) | `InMemoryHome` | none |
+| `ConsentStore` | A signed-in learner's privacy choices, one per GitHub login | `profile-localstorage` (`localStorageConsent`) | `InMemoryConsent` | none |
 | `EventPublisher` | Tell the rest of the application something happened | `bus-inprocess` | `RecordingPublisher` | `eventPublisherContract` |
 | `Clock` | The instant, so time can be frozen | `clock` | `FixedClock` | none |
 | `AssignmentSource` | Assignments and submissions from the VLE | `moodle` | `InMemoryAssignmentSource` | none |

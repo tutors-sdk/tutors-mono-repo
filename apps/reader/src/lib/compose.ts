@@ -13,7 +13,7 @@ import { anonymousAdapters, type Adapters } from "@tutors/svelte-state/adapters"
 import { clock } from "@tutors/clock";
 import { shikiRenderer } from "@tutors/render-markdown/shiki";
 import { httpCourseSource } from "@tutors/course-http";
-import { localStorageProfile } from "@tutors/profile-localstorage";
+import { localStorageConsent, localStorageProfile } from "@tutors/profile-localstorage";
 import { inProcessPublisher } from "@tutors/bus-inprocess";
 import { dataApiCourseCatalogue, dataApiHome, dataApiLearningEventSink, dataApiLockWriter, dataApiPresencePublisher, dataApiProfile, dataApiWhiteboard } from "@tutors/data-api";
 import { configureSupabase, createSupabaseClient, supabaseLockReader } from "@tutors/store-supabase";
@@ -38,6 +38,7 @@ export function composeReader(env: ReaderEnv, options: { identityClient?: Identi
     renderer: shikiRenderer,
     courseSource: httpCourseSource(),
     profile: { local: localStorageProfile(), signedIn: null },
+    consent: localStorageConsent(),
     publisher,
     identityClient: options.identityClient ?? null
   };

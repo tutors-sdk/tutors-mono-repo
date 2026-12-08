@@ -5,10 +5,11 @@ import type { LoRecord } from "../../../packages/adapters/driving/svelte-state/s
 import { liveService } from "../../../packages/adapters/driving/svelte-state/src/community/services/live.svelte.ts";
 import { presenceService } from "../../../packages/adapters/driving/svelte-state/src/community/services/presence.svelte.ts";
 import { tutorsConnectService } from "../../../packages/adapters/driving/svelte-state/src/connect/services/connect.svelte.ts";
-import { configureAdapters } from "../../../packages/adapters/driving/svelte-state/src/adapters.ts";
+import { adapters, configureAdapters } from "../../../packages/adapters/driving/svelte-state/src/adapters.ts";
+import { decide, type ConsentSwitches } from "../../../packages/domain/src/privacy.ts";
 import { recordingFunctions } from "../../../packages/adapters/driven/store-supabase/src/server/learner-store.ts";
 import { composeReader } from "../../../apps/reader/src/lib/compose.ts";
-import { currentCourse, currentLo, tutorsId } from "../../../packages/adapters/driving/svelte-state/src/index.svelte.ts";
+import { consent, currentCourse, currentLo, tutorsId } from "../../../packages/adapters/driving/svelte-state/src/index.svelte.ts";
 import { materialiseCourse } from "../../support/arbitraries/course-tree.ts";
 import { labShape, shape } from "./course.ts";
 import { installReaderFetch, resetReaderApi, serveCourseJson, setReaderSession } from "./reader-api.ts";
@@ -77,6 +78,7 @@ export function freshBrowser(): void {
   readerServer.posts = [];
 
   tutorsId.value = null;
+  consent.value = null;
   currentCourse.value = null;
   currentLo.value = null;
   // The reader's composition root, with the signed-in environment the recorder describes and the
@@ -124,8 +126,12 @@ export function labsOf(course: Course): Lo[] {
   return [...new Set(course.loIndex.values())].filter((lo) => lo.type === "lab");
 }
 
-/** What the reader's root layout does once the identity adapter reports a session. */
-export async function signIn(user: TutorsId): Promise<void> {
+/**
+ * What the reader's root layout does once the identity adapter reports a session, after the person
+ * answered the privacy dialog with `choice` (both on unless a scenario says otherwise); null leaves them undecided.
+ */
+export async function signIn(user: TutorsId, choice: ConsentSwitches | null = { analytics: true, presence: true }): Promise<void> {
+  if (choice) adapters().consent.save(user.login, decide(choice, new Date()));
   setReaderSession(user);
   await tutorsConnectService.reconnect(user);
   await settle();

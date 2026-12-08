@@ -16,6 +16,7 @@
     "./catalogue": "./src/catalogue/index.ts",
     "./input": "./src/input.ts",
     "./whiteboard": "./src/whiteboard.ts",
-    "./home": "./src/home.ts"
+    "./home": "./src/home.ts",
+    "./privacy": "./src/privacy.ts"
   }
 }

@@ -21,6 +21,8 @@ import type { CourseFactsLookup, CourseFactsSource } from "../ports/course-facts
 import type { WhiteboardRoom, WhiteboardScene, WhiteboardStore } from "../ports/whiteboard.ts";
 import type { HomeStore } from "../ports/home.ts";
 import type { Bookmark, Home } from "@tutors/domain/home";
+import type { ConsentStore } from "../ports/consent.ts";
+import type { ConsentChoice } from "@tutors/domain/privacy";
 import type { AssignmentSource, MoodleAssignSubmissionsResponse, MoodleCourseSection } from "../ports/assignment-source.ts";
 import type { Actor } from "@tutors/domain/access";
 
@@ -291,5 +293,16 @@ export class InMemoryHome implements HomeStore {
     const at = this.saved.findIndex((b) => b.courseId === courseId && b.loRoute === loRoute);
     if (at >= 0) this.saved.splice(at, 1);
     return true;
+  }
+}
+
+/** Privacy choices in memory, one per login. */
+export class InMemoryConsent implements ConsentStore {
+  readonly choices = new Map<string, ConsentChoice>();
+  read(login: string): ConsentChoice | null {
+    return this.choices.get(login) ?? null;
+  }
+  save(login: string, choice: ConsentChoice): void {
+    this.choices.set(login, choice);
   }
 }
