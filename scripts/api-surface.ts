@@ -519,7 +519,7 @@ function extractExportsFromFile(
   const varPattern = /export\s+(const|let|var)\s+(\w+)/g;
   let varMatch;
   while ((varMatch = varPattern.exec(cleaned)) !== null) {
-    const kind = varMatch[1] as "const" | "let";
+    const kind = varMatch[1] as "const" | "let" | "var";
     const name = varMatch[2];
     // Extract just the declaration part (type annotation)
     // Only the declaration's own line: an unannotated `const X = [` must not borrow a later declaration's type.
