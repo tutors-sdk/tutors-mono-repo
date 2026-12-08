@@ -1,4 +1,5 @@
-import ts from "typescript";
+import type { CallExpression } from "oxc-parser";
+import { identifierName, lineOf, memberName, parseModule, plainStringValue, textOf, walk, type Node } from "./lib/syntax.ts";
 import yaml from "js-yaml";
 import { z } from "zod";
 import { CORE_LOG_KEYS, DEFAULT_LOG_EVENT, LOG_EVENT_FIELDS } from "../../packages/platform/logger/src/index.ts";
@@ -267,25 +268,19 @@ const LOG_LEVEL_METHODS = new Set(["debug", "info", "warn", "error"]);
  * Returns `line N: <call>` for each offender.
  */
 export function unstableLogMessageFindings(source: string, fileName = "source.ts"): string[] {
-  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
   const findings: string[] = [];
-  const visit = (node: ts.Node) => {
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      ts.isIdentifier(node.expression.expression) &&
-      LOG_RECEIVERS.has(node.expression.expression.text) &&
-      LOG_LEVEL_METHODS.has(node.expression.name.text)
-    ) {
-      const first = node.arguments[0];
-      if (first && !ts.isStringLiteral(first) && !ts.isNoSubstitutionTemplateLiteral(first)) {
-        const { line } = file.getLineAndCharacterOfPosition(node.getStart(file));
-        findings.push(`line ${line + 1}: ${node.getText(file).split("\n")[0].slice(0, 80)}`);
+  walk(parseModule(fileName, source), (node) => {
+    if (node.type !== "CallExpression") return;
+    const callee = node.callee as Node;
+    const receiver = callee.type === "MemberExpression" ? identifierName(callee.object as Node) : undefined;
+    const level = memberName(callee);
+    if (receiver && level && LOG_RECEIVERS.has(receiver) && LOG_LEVEL_METHODS.has(level)) {
+      const first = node.arguments[0] as Node | undefined;
+      if (first && plainStringValue(first) === undefined && !(first.type === "TemplateLiteral" && first.expressions.length === 0)) {
+        findings.push(`line ${lineOf(source, node.start)}: ${textOf(source, node).split("\n")[0].slice(0, 80)}`);
       }
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
+  });
   return findings;
 }
 
@@ -322,28 +317,30 @@ export function failedRequestFindings(lines: LogLine[], requestId: string): stri
  * app names itself in logs.
  */
 export function hookWiringFindings(app: string, source: string): string[] {
-  const file = ts.createSourceFile("hooks.server.ts", source, ts.ScriptTarget.Latest, true);
   const findings: string[] = [];
   const loggerVariables = new Set<string>();
-  let sequenceArgs: ts.NodeArray<ts.Expression> | undefined;
+  let sequenceArgs: Node[] | undefined;
   let handleErrorBody: string | undefined;
   let appName: string | undefined;
 
-  const isCall = (node: ts.Node, name: string): node is ts.CallExpression =>
-    ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === name;
+  const isCall = (node: Node | null | undefined, name: string): node is CallExpression =>
+    node?.type === "CallExpression" && identifierName(node.callee as Node) === name;
 
-  const visit = (node: ts.Node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
-      if (isCall(node.initializer, "createRequestLogger")) loggerVariables.add(node.name.text);
-      if (node.name.text === "handle" && isCall(node.initializer, "sequence")) sequenceArgs = node.initializer.arguments;
-      if (node.name.text === "handleError") handleErrorBody = node.initializer.getText(file);
+  walk(parseModule("hooks.server.ts", source), (node) => {
+    if (node.type === "VariableDeclarator" && node.init) {
+      const variable = identifierName(node.id as Node);
+      const init = node.init as Node;
+      if (variable !== undefined) {
+        if (isCall(init, "createRequestLogger")) loggerVariables.add(variable);
+        if (variable === "handle" && isCall(init, "sequence")) sequenceArgs = init.arguments as Node[];
+        if (variable === "handleError") handleErrorBody = textOf(source, init);
+      }
     }
-    if (isCall(node, "setAppName") && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) {
-      appName = node.arguments[0].text;
+    if (isCall(node, "setAppName")) {
+      const name = plainStringValue(node.arguments[0] as Node | undefined);
+      if (name !== undefined) appName = name;
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
+  });
 
   if (!sequenceArgs) {
     findings.push(`${app}: handle is not built with sequence(...)`);
@@ -351,9 +348,9 @@ export function hookWiringFindings(app: string, source: string): string[] {
     const first = sequenceArgs[0];
     const firstIsLogger =
       first !== undefined &&
-      (isCall(first, "createRequestLogger") || (ts.isIdentifier(first) && loggerVariables.has(first.text)));
+      (isCall(first, "createRequestLogger") || loggerVariables.has(identifierName(first) ?? ""));
     if (!firstIsLogger) findings.push(`${app}: the request logger is not the first handle in sequence(...)`);
-    if (!sequenceArgs.some((arg) => ts.isIdentifier(arg) && arg.text === "metricsHandle")) {
+    if (!sequenceArgs.some((arg) => identifierName(arg) === "metricsHandle")) {
       findings.push(`${app}: metricsHandle is missing from sequence(...)`);
     }
   }

@@ -1,5 +1,7 @@
-import { resolve } from "node:path";
-import ts from "typescript";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SENTIMENT,
@@ -79,27 +81,40 @@ describe("@tutors/tutors-types presence sharing", () => {
 
 describe("@tutors/tutors-types type checks", () => {
   it("compiles strictly, without DOM types, and matches the shapes model-lib, time-lib and connect use today", () => {
-    const fixture = resolve(REPO_ROOT, "tests/unit/types/fixtures/compat.ts");
-    const program = ts.createProgram([resolve(REPO_ROOT, "packages/jsr/types/src/index.ts"), fixture], {
-      strict: true,
-      noEmit: true,
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      allowImportingTsExtensions: true,
-      lib: ["lib.es2022.d.ts"],
-      types: [],
-      skipLibCheck: true,
-      // connect's types import model-lib by name; point it at the type files, not the markdown runtime.
-      paths: { "@tutors/tutors-model-lib": [resolve(REPO_ROOT, "packages/domain/src/course/types/index.ts")] }
-    });
-    // connect's types reach the application ring, whose runtime modules do use timers and URL; the
-    // claim is about the types package and the shapes compared in the fixture.
-    const owned = (file?: string) => !file || file.includes("/packages/jsr/types/") || file === fixture.replaceAll("\\", "/");
-    const diagnostics = ts
-      .getPreEmitDiagnostics(program)
-      .filter((d) => owned(d.file?.fileName))
-      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
-    expect(diagnostics).toEqual([]);
+    // Run the installed `tsc` on a throwaway project rather than calling the compiler's JS API, which
+    // TypeScript 7 does not have: the check then holds on whichever TypeScript the repository installs.
+    const dir = mkdtempSync(join(tmpdir(), "tutors-types-"));
+    try {
+      const tsconfig = join(dir, "tsconfig.json");
+      writeFileSync(
+        tsconfig,
+        JSON.stringify({
+          compilerOptions: {
+            strict: true,
+            noEmit: true,
+            target: "ES2022",
+            module: "ESNext",
+            moduleResolution: "Bundler",
+            allowImportingTsExtensions: true,
+            lib: ["ES2022"],
+            types: [],
+            skipLibCheck: true,
+            // connect's types import model-lib by name; point it at the type files, not the markdown runtime.
+            paths: { "@tutors/tutors-model-lib": [resolve(REPO_ROOT, "packages/domain/src/course/types/index.ts")] }
+          },
+          files: [resolve(REPO_ROOT, "packages/jsr/types/src/index.ts"), resolve(REPO_ROOT, "tests/unit/types/fixtures/compat.ts")]
+        })
+      );
+      const tsc = spawnSync(process.execPath, [resolve(REPO_ROOT, "node_modules/typescript/bin/tsc"), "-p", tsconfig, "--pretty", "false"], {
+        encoding: "utf8"
+      });
+      // connect's types reach the application ring, whose runtime modules do use timers and URL; the
+      // claim is about the types package and the shapes compared in the fixture.
+      const owned = (line: string) => line.replaceAll("\\", "/").includes("packages/jsr/types/") || line.includes("fixtures/compat.ts");
+      const diagnostics = `${tsc.stdout}${tsc.stderr}`.split("\n").filter((line) => /error TS\d+/.test(line) && owned(line));
+      expect(diagnostics).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 60_000);
 });

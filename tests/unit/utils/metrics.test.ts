@@ -23,7 +23,7 @@ const respond = (status = 200) => async () => new Response("body", { status });
 
 // The middleware is typed against SvelteKit's RequestEvent; the tests only
 // need the fields it reads.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 const handle = metricsHandle as unknown as (input: { event: any; resolve: any }) => Promise<Response>;
 
 async function counterValue(labels: Record<string, string>): Promise<number> {
