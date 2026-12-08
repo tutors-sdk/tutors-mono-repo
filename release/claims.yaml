@@ -34,8 +34,8 @@
 # Each CHANGELOG line names the artefacts it expects to move, e.g. "(axe, dom)":
 # one claim per artefact, reason "CHANGELOG <version>: <the entry>" (CONTRIBUTING.md).
 #
-# Reset to `claims: []` when the next release branch is cut, archiving the old list as
-# release/claims/<version>.yaml (17.0.0's is there). Field reference:
+# pnpm deploy:pin resets this to `claims: []` in the pin pull request for a release, moving
+# the old list to release/claims/<version>.yaml (Rule 0799). Field reference:
 # release/README.md here, claims/README.md in the harness repository.
 claims:
   - artefact: migration
