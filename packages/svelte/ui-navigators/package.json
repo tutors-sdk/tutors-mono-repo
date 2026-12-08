@@ -15,10 +15,6 @@
       "default": "./src/*"
     }
   },
-  "scripts": {
-    "build": "svelte-package -i src -o dist",
-    "clean": "rm -rf dist"
-  },
   "dependencies": {
     "@tutors/a11y": "workspace:*",
     "@tutors/community": "workspace:*",
@@ -36,10 +32,8 @@
   "devDependencies": {
     "@skeletonlabs/skeleton-svelte": "^5.0.0",
     "@sveltejs/kit": "^3.0.1",
-    "@sveltejs/package": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "svelte": "5.57.2",
-    "typescript": "^6.0.3",
     "vite": "^8.3.0"
   },
   "peerDependencies": {
