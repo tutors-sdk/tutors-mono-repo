@@ -19,9 +19,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
-import ts from "typescript";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { MIGRATIONS_DIR } from "./migrations.ts";
+import { identifierName, memberName, parseModule, propertyKeyName, stringValue, walk as walkSyntax, type Node } from "./lib/syntax.ts";
 
 export const SCHEMA_FIXTURES_DIR = "tests/data/schema";
 export const SCHEMA_GAPS_PATH = `${SCHEMA_FIXTURES_DIR}/known-gaps.txt`;
@@ -114,29 +114,23 @@ const NOT_TABLES = new Set(["Array", "Buffer", "Uint8Array"]);
 
 /** The tables and functions one source file uses. */
 export function dataAccessIn(file: string, text: string, into: DataAccess = { tables: {}, functions: {} }): DataAccess {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const visit = (node: ts.Node) => {
-    if (ts.isCallExpression(node) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
-      const name = node.arguments[0].text;
-      const callee = node.expression;
-      const method = ts.isPropertyAccessExpression(callee) ? callee.name.text : ts.isIdentifier(callee) ? callee.text : "";
-      const receiver = ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) ? callee.expression.text : "";
-      if (method === "from" && ts.isPropertyAccessExpression(callee) && !NOT_TABLES.has(receiver)) {
-        (into.tables[name] ??= []).includes(file) || into.tables[name].push(file);
-      }
-      // callRecordingFunction(fn, args) is declared with `fn` as a parameter; only literal names are calls of one.
-      if (RPC_CALLEES.has(method)) {
-        const args = node.arguments[1];
-        const names =
-          args && ts.isObjectLiteralExpression(args)
-            ? args.properties.map((p) => (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : "?"))
-            : [];
-        (into.functions[name] ??= []).push({ args: names.sort(), file });
-      }
+  walkSyntax(parseModule(file, text), (node) => {
+    if (node.type !== "CallExpression") return;
+    const name = stringValue(node.arguments[0] as Node | undefined);
+    if (name === undefined) return;
+    const callee = node.callee as Node;
+    const method = memberName(callee) ?? identifierName(callee) ?? "";
+    const receiver = callee.type === "MemberExpression" && !callee.computed ? (identifierName(callee.object as Node) ?? "") : "";
+    if (method === "from" && callee.type === "MemberExpression" && !callee.computed && !NOT_TABLES.has(receiver)) {
+      (into.tables[name] ??= []).includes(file) || into.tables[name].push(file);
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+    // callRecordingFunction(fn, args) is declared with `fn` as a parameter; only literal names are calls of one.
+    if (RPC_CALLEES.has(method)) {
+      const args = node.arguments[1] as Node | undefined;
+      const names = args?.type === "ObjectExpression" ? args.properties.map(propertyKeyName) : [];
+      (into.functions[name] ??= []).push({ args: names.sort(), file });
+    }
+  });
   return into;
 }
 
