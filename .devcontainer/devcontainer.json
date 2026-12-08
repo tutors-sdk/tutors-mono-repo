@@ -23,11 +23,7 @@
 
   "customizations": {
     "vscode": {
-      "extensions": [
-        "svelte.svelte-vscode",
-        "dbaeumer.vscode-eslint",
-        "bradlc.vscode-tailwindcss"
-      ],
+      "extensions": ["svelte.svelte-vscode", "dbaeumer.vscode-eslint", "oxc.oxc-vscode", "bradlc.vscode-tailwindcss"],
       "settings": {
         "editor.formatOnSave": false,
         "typescript.tsdk": "node_modules/typescript/lib"

@@ -1,97 +1,116 @@
+// ESLint now runs one pass: the Svelte rules (eslint-plugin-svelte), plus the
+// core JavaScript rules for .svelte files, where only svelte-eslint-parser sees
+// the template and both script blocks together. Everything else — the core
+// rules for .ts/.js and every TypeScript rule — runs in oxlint (.oxlintrc.json).
+//
+// No pass loads the `typescript` package: .svelte scripts and .ts files are
+// parsed by scripts/lint/strip-types-parser.mjs (types stripped by amaro,
+// parsed by espree), so linting does not hold TypeScript back a major version.
 import js from "@eslint/js";
-import tseslint from "typescript-eslint";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
+import * as stripTypesParser from "./scripts/lint/strip-types-parser.mjs";
+import svelteTypescript from "./scripts/lint/svelte-typescript-plugin.mjs";
 
-export default tseslint.config(
-  // Base JS recommended rules
-  js.configs.recommended,
+const svelteWarnings = {
+  "svelte/require-each-key": "warn",
+  "svelte/no-at-html-tags": "warn",
+  "svelte/no-navigation-without-resolve": "warn",
+  "svelte/prefer-svelte-reactivity": "warn",
+  "svelte/prefer-writable-derived": "warn",
+  "svelte/no-useless-mustaches": "warn",
+  "svelte/no-unused-svelte-ignore": "warn",
+  "svelte/no-dom-manipulating": "warn"
+};
 
-  // TypeScript recommended rules (type-checked rules are not used here
-  // because each workspace has its own tsconfig)
-  ...tseslint.configs.recommended,
+// The same core-rule downgrades oxlint applies (.oxlintrc.json), for .svelte files.
+const coreWarnings = {
+  "no-case-declarations": "warn",
+  "no-useless-assignment": "warn",
+  "no-empty": "warn",
+  "no-fallthrough": "warn",
+  "getter-return": "warn",
+  "no-control-regex": "warn",
+  "no-cond-assign": "warn",
+  "no-useless-escape": "warn",
+  "no-unused-private-class-members": "warn",
+  "no-redeclare": "warn",
+  "prefer-const": "warn",
+  "preserve-caught-error": "warn",
+  "no-undef": "warn",
+  "no-unassigned-vars": "warn",
+  "no-unused-vars": "warn",
+  "no-unused-expressions": "warn",
+  // issue #211: console.* belongs to @tutors/logger
+  "no-console": "error"
+};
 
-  // Svelte recommended rules
+export default [
   ...svelte.configs.recommended,
 
-  // Global settings
   {
     languageOptions: {
       globals: {
         ...globals.browser,
-        ...globals.node,
-      },
-    },
+        ...globals.node
+      }
+    }
   },
 
-  // Svelte file overrides — use the TypeScript parser inside Svelte files
+  // .svelte and .svelte.ts/.svelte.js: svelte-eslint-parser, with TypeScript
+  // script blocks handed to the strip-types parser.
   {
     files: ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
     languageOptions: {
       parserOptions: {
-        parser: tseslint.parser,
-      },
-    },
+        parser: { ts: stripTypesParser.typescript, typescript: stripTypesParser.typescript, js: stripTypesParser }
+      }
+    }
   },
 
-  // Relax rules that produce too many errors in this codebase.
-  // These are downgraded to warnings so the lint run exits cleanly
-  // while still surfacing issues. Teams can tighten these over time.
+  // Plain .ts/.js files only carry the Svelte rules (e.g. navigation without
+  // resolve() in a load function); oxlint lints the rest of them.
   {
-    rules: {
-      // TypeScript rules
-      "@typescript-eslint/no-unused-expressions": "warn",
-      "@typescript-eslint/no-unused-vars": "warn",
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-this-alias": "warn",
-      "@typescript-eslint/ban-ts-comment": "warn",
-      "@typescript-eslint/no-non-null-asserted-optional-chain": "warn",
-
-      // Core JS rules
-      "no-case-declarations": "warn",
-      "no-useless-assignment": "warn",
-      "no-empty": "warn",
-      "no-fallthrough": "warn",
-      "getter-return": "warn",
-      "no-control-regex": "warn",
-      "no-cond-assign": "warn",
-      "no-useless-escape": "warn",
-      "no-unused-private-class-members": "warn",
-      "no-redeclare": "warn",
-      "prefer-const": "warn",
-
-      // Core JS rules (cont.)
-      "preserve-caught-error": "warn",
-      "no-undef": "warn",
-      "no-unassigned-vars": "warn",
-
-      // Svelte rules
-      "svelte/require-each-key": "warn",
-      "svelte/no-at-html-tags": "warn",
-      "svelte/no-navigation-without-resolve": "warn",
-      "svelte/prefer-svelte-reactivity": "warn",
-      "svelte/prefer-writable-derived": "warn",
-      "svelte/no-useless-mustaches": "warn",
-      "svelte/no-unused-svelte-ignore": "warn",
-      "svelte/no-dom-manipulating": "warn",
-    },
+    files: ["**/*.ts", "**/*.mts", "**/*.cts", "**/*.js", "**/*.mjs", "**/*.cjs"],
+    ignores: ["**/*.svelte.ts", "**/*.svelte.js"],
+    languageOptions: {
+      parser: stripTypesParser
+    }
   },
 
-  // no-console rule (issue #211) — ban console.* across the codebase
-  // except in the @tutors/logger package, which owns the console surface
+  // Core JavaScript rules for .svelte files (oxlint only sees their scripts one
+  // block at a time, without the template), plus the TypeScript rules oxlint
+  // cannot apply to template expressions.
   {
+    files: ["**/*.svelte"],
+    plugins: { "tutors-ts": svelteTypescript },
     rules: {
-      "no-console": "error",
-    },
+      ...js.configs.recommended.rules,
+      ...coreWarnings,
+      "tutors-ts/type-usage": "error",
+      "tutors-ts/no-non-null-asserted-optional-chain": "warn",
+      "tutors-ts/no-explicit-any": "warn"
+    }
   },
+
+  { rules: svelteWarnings },
+
   {
     files: ["packages/svelte/utils/logger/**"],
     rules: {
-      "no-console": "off",
-    },
+      "no-console": "off"
+    }
   },
 
-  // Ignored paths
+  {
+    linterOptions: {
+      // Directives for rules that moved to oxlint (typescript/*, core rules in
+      // .ts files) are read by oxlint; ESLint must not call them unused.
+      reportUnusedDisableDirectives: "off"
+    }
+  },
+
+  // Ignored paths (mirrored in .oxlintrc.json ignorePatterns)
   {
     ignores: [
       "**/node_modules/**",
@@ -105,7 +124,7 @@ export default tseslint.config(
       "services/**",
       ".claude/**",
       ".generator-diff/**",
-      ".validate-corpus/**",
-    ],
-  },
-);
+      ".validate-corpus/**"
+    ]
+  }
+];

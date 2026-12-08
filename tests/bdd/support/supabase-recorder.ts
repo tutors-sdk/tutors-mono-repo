@@ -66,13 +66,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
     return this;
   }
 
-  range(from: number) {
-    this.from = from;
-    return this;
-  }
-
-  private from = 0;
-
   eq(column: string, value: unknown) {
     this.call.filters.push({ column, value, op: "eq" });
     return this;
@@ -157,7 +150,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
       rows.splice(0, rows.length, ...kept);
       return { data: null, error: null };
     }
-    if (this.from > 0) return { data: [], error: null };
 
     const found = rows.filter((r) => this.matches(r));
     this.call.returned = found.length;
@@ -313,7 +305,16 @@ export class RecordingSupabase {
     if (fn === "record_page_view") {
       const lr = record(args.p_course_id, args.p_student_id, args.p_lo_id);
       if (lr) Object.assign(lr, { duration: Number(lr.duration ?? 0) + 1, count: Number(lr.count ?? 0) + 1, date_last_accessed: new Date().toISOString(), type: args.p_lo_type });
-      else this.rows("learning_records").push({ course_id: args.p_course_id, student_id: args.p_student_id, lo_id: args.p_lo_id, duration: 1, count: 1, date_last_accessed: new Date().toISOString(), type: args.p_lo_type });
+      else
+        this.rows("learning_records").push({
+          course_id: args.p_course_id,
+          student_id: args.p_student_id,
+          lo_id: args.p_lo_id,
+          duration: 1,
+          count: 1,
+          date_last_accessed: new Date().toISOString(),
+          type: args.p_lo_type
+        });
       const cal = day(args.p_day, args.p_student_id, args.p_course_id);
       if (cal) Object.assign(cal, { timeactive: Number(cal.timeactive ?? 0) + 1, pageloads: Number(cal.pageloads ?? 0) + 1 });
       else this.rows("calendar").push({ id: args.p_day, studentid: args.p_student_id, courseid: args.p_course_id, timeactive: 1, pageloads: 1 });
