@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Window } from "happy-dom";
 import type { Course, Notebook } from "@tutors/tutors-model-lib";
-import { currentLo } from "../../../packages/svelte/runes/src/index.svelte.ts";
-import { addTransport, removeTransport, type LogEntry } from "../../../packages/svelte/utils/logger/src/index.ts";
-import { COURSE_FETCH_TIMEOUT_MS, CourseNotFoundError, courseService, setCourseNotFoundHandler, setCourseTimedOutHandler, setCourseUnreachableHandler } from "../../../packages/svelte/course/src/course/services/course.svelte.ts";
+import { currentLo } from "../../../packages/adapters/driving/svelte-state/src/index.svelte.ts";
+import { addTransport, removeTransport, type LogEntry } from "../../../packages/platform/logger/src/index.ts";
+import { COURSE_FETCH_TIMEOUT_MS, CourseNotFoundError, courseService, setCourseNotFoundHandler, setCourseTimedOutHandler, setCourseUnreachableHandler } from "../../../packages/adapters/driving/svelte-state/src/course/services/course.svelte.ts";
+import { anonymousReader } from "../../support/reader-adapters.ts";
 
 // `rune()` wraps a value in `$state`, which needs the Svelte compiler; the service only reads and writes `.value`.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../packages/adapters/driving/svelte-state/src/index.svelte.ts", () => {
   const rune = <T>(value: T) => ({ value });
   return { rune, courseProtocol: rune("https://"), currentCourse: rune(null), currentLo: rune(null), isEducator: rune(false) };
 });
+
+// The reader's own anonymous wiring: real course fetching and rendering, nothing recorded.
+anonymousReader();
 
 const answering = (status: number) => (async () => new Response("", { status })) as unknown as typeof fetch;
 /** What a browser does for a host that does not exist, or a 404 sent without CORS headers. */
@@ -139,10 +143,15 @@ describe("courseService: a course host that never answers (Rule 0614)", () => {
   });
 
   it("lets the TimeoutError through when no app handler is set", async () => {
-    const failure = await failureOf(courseService.readCourse("stalled-course", neverAnswers));
+    // This file's afterEach sets a handler, so the service as an app finds it (nothing set) is a fresh copy of the module.
+    vi.resetModules();
+    (await import("../../support/reader-adapters.ts")).anonymousReader();
+    const { courseService: untouched } = await import("../../../packages/adapters/driving/svelte-state/src/course/services/course.svelte.ts");
+
+    const failure = await failureOf(untouched.readCourse("stalled-course", neverAnswers));
     expect(failure).toBeInstanceOf(DOMException);
     expect((failure as DOMException).name).toBe("TimeoutError");
-    expect(courseService.courses.has("stalled-course")).toBe(false);
+    expect(untouched.courses.has("stalled-course")).toBe(false);
   });
 
   it("hands a timed-out request to the app's handler", async () => {
