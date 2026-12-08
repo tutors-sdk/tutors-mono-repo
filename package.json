@@ -18,6 +18,7 @@
     "test:coverage": "vitest run --coverage",
     "test:bdd": "vitest run --config vitest.config.ts tests/bdd/",
     "test:ears:audit": "tsx scripts/checks/ears-audit.ts --baseline tests/bdd/ears-audit-baseline.txt",
+    "community:first-response": "tsx scripts/community-first-response.ts",
     "ears:dashboard": "tsx scripts/ears-dashboard.ts",
     "test:contract": "vitest run tests/contract/",
     "test:fuzz": "vitest run --config vitest.config.fuzz.ts",
