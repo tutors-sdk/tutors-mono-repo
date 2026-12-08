@@ -6,8 +6,8 @@
   "packageManager": "pnpm@11.24.0",
   "description": "Tutors monorepo - educational course reader platform",
   "scripts": {
-    "dev": "pnpm --filter @tutors/ui-primitives build && pnpm --filter @tutors/ui-navigators build && pnpm --filter @tutors/ui-components build && pnpm --filter tutors-reader dev",
-    "dev:reader": "pnpm --filter @tutors/ui-primitives build && pnpm --filter @tutors/ui-navigators build && pnpm --filter @tutors/ui-components build && pnpm --filter tutors-reader dev",
+    "dev": "pnpm --filter tutors-reader dev",
+    "dev:reader": "pnpm --filter tutors-reader dev",
     "build": "pnpm --filter tutors-reader... build",
     "check": "pnpm --filter tutors-reader --filter tutors-catalogue --filter tutors-live --filter tutors-time --filter tutors-validator check",
     "generate:okf": "tsx scripts/generate-okf.ts",
