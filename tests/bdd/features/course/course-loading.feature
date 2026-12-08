@@ -135,4 +135,4 @@ Feature: Course Loading
       Given the first lab shows a fenced "java" code block
       When a student opens the course at "web-dev-101"
       Then the reader shall have downloaded the code highlighter
-      And the first lab shall show the code block highlighted in the code style "ayu-dark"
+      And the first lab shall show the code block highlighted in the code style "auto"

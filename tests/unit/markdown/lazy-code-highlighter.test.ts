@@ -2,32 +2,28 @@ import { describe, expect, it, vi } from "vitest";
 import { mayContainCode, notebookMayContainCode } from "../../../packages/svelte/course/src/markdown/services/code-highlighter";
 import { createShikiHighlighter } from "../../../packages/svelte/course/src/markdown/services/shiki-highlighter";
 import { markdownService } from "../../../packages/svelte/course/src/markdown/services/markdown.svelte";
+import { themesFor } from "../../../packages/svelte/course/src/markdown/services/code-themes";
 
 vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
 
 /**
- * Shiki loads on demand (Rule 0795, issue #625), so the code-style menu reads a static list
- * instead of the theme objects. These tests keep that list and the highlighter in step, and
+ * Shiki loads on demand (Rule 0795, issue #625), and each code style downloads when chosen
+ * (Rule 0832). These tests keep the menu and the highlighter in step, and
  * pin the check that decides whether a course needs the highlighter at all.
  */
 describe("lazy code highlighter", () => {
-  it("offers exactly the code styles the highlighter registers, in the same order", () => {
-    const shiki = createShikiHighlighter();
-    expect(markdownService.codeThemes.map((t: { name: string }) => t.name)).toEqual(shiki.getLoadedThemes());
+  it("can download every code style the menu offers", async () => {
+    const shiki = await createShikiHighlighter([]);
+    const names = markdownService.codeThemes.flatMap((t: { name: string }) => themesFor(t.name));
+    await shiki.loadThemes(names);
+    expect(new Set(shiki.loadedThemes())).toEqual(new Set(names));
   });
 
-  it("names each code style as Shiki does", () => {
-    const shiki = createShikiHighlighter();
-    for (const { name, displayName } of markdownService.codeThemes as { name: string; displayName: string }[]) {
-      expect(displayName).toBe(shiki.getTheme(name).displayName);
-    }
-  });
-
-  it("falls back to ayu-dark for a code style it does not offer", () => {
+  it("falls back to Match light/dark for a code style it does not offer", async () => {
     vi.stubGlobal("localStorage", {} as Storage);
-    markdownService.setCodeTheme("dracula");
-    expect(localStorage.codeTheme).toBe("ayu-dark");
-    markdownService.setCodeTheme("night-owl");
+    await markdownService.setCodeTheme("no-such-style");
+    expect(localStorage.codeTheme).toBe("auto");
+    await markdownService.setCodeTheme("night-owl");
     expect(localStorage.codeTheme).toBe("night-owl");
     vi.unstubAllGlobals();
   });

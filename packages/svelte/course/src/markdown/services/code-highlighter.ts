@@ -1,6 +1,8 @@
 import { initHighlighter } from "@tutors/tutors-model-lib";
+import type { CodeHighlighter } from "./shiki-highlighter.ts";
+import { currentCodeTheme, themesFor } from "./code-themes.ts";
 
-let loading: Promise<void> | undefined;
+let loading: Promise<CodeHighlighter> | undefined;
 
 /**
  * Loads Shiki and registers it with the markdown renderer (Rule 0795). Shiki is imported on
@@ -8,11 +10,28 @@ let loading: Promise<void> | undefined;
  * fenced block renders as plain escaped code. Await this before converting markdown that may
  * hold code: every conversion after it is synchronous. Safe to call repeatedly.
  */
-export function loadCodeHighlighter(): Promise<void> {
-  loading ??= import("./shiki-highlighter.ts").then(({ createShikiHighlighter }) => {
-    initHighlighter(createShikiHighlighter());
+export async function loadCodeHighlighter(): Promise<void> {
+  loading ??= import("./shiki-highlighter.ts").then(async ({ createShikiHighlighter }) => {
+    const highlighter = await createShikiHighlighter(themesFor(currentCodeTheme.value));
+    initHighlighter(highlighter);
+    return highlighter;
   });
-  return loading;
+  await loading;
+}
+
+/**
+ * Downloads a code style's colours before the reader draws code in it (Rule 0832). Before a page
+ * has asked for the highlighter there is nothing to do: it downloads the current style when it loads.
+ */
+export async function prepareCodeTheme(name: string): Promise<void> {
+  if (!loading) return;
+  const highlighter = await loading;
+  await highlighter.loadThemes(themesFor(name));
+}
+
+/** The Shiki themes the highlighter has downloaded so far, none before a page asks for it. */
+export async function loadedCodeThemes(): Promise<string[]> {
+  return loading ? (await loading).loadedThemes() : [];
 }
 
 /** True once a page has asked for the highlighter. */
