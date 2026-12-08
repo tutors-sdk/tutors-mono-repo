@@ -39,6 +39,13 @@ Feature: Internationalisation and Localisation
       Then the supported locales shall be "en, fr, de, it, es, ga"
       And every supported locale shall translate "nav.search" into its own distinct text
 
+  @rule-0798 @ears-ubiquitous
+  Rule: Tutors shall carry its own translation of every English message in French, German, Italian, Spanish and Irish.
+
+    Scenario: No supported locale falls back to English for a message
+      Given the i18n module is loaded
+      Then every supported locale shall have its own entry for every English message
+
   @rule-0494 @ears-event-driven
   Rule: When a request carries a locale cookie, tutors shall use that locale if it is supported and English if it is not.
 
