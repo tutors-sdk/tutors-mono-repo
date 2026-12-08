@@ -51,6 +51,16 @@ describe("runTutors", () => {
     expect(JSON.parse(out)).toBeTypeOf("object");
   });
 
+  it("sends import and rewire to their commands, which explain what they need when it is missing", async () => {
+    for (const command of ["import", "rewire"]) {
+      out = "";
+      err = "";
+      const status = await runTutors([command]);
+      expect(status, command).not.toBe(0);
+      expect(err, command).not.toBe("");
+    }
+  });
+
   it("sends create with a pattern to the pattern command, which refuses a pattern it does not know", async () => {
     const status = await runTutors(["create", join(folder, "course"), "--pattern", "no-such-pattern"]);
     expect(status).not.toBe(0);
