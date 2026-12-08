@@ -41,4 +41,20 @@ describe("courseService.refreshAllLabs", () => {
     expect(note.contentHtml).toContain('src="https://example.invalid/topic/note-1/img/diagram.png"');
     expect(cell.sourceHtml).toContain('src="https://example.invalid/nb/img/diagram.png"');
   });
+
+  it("redraws a notebook against its own course after the reader has moved to another", async () => {
+    const picture = "![diagram](img/diagram.png)";
+    const notebook = { type: "notebook", route: "/notebook/course-a/nb", cells: [{ cellType: "markdown", source: picture, outputs: [] }] } as unknown as Notebook;
+    const courseA = { courseId: "course-a", courseUrl: "course-a.example.invalid", loIndex: new Map([[notebook.route, notebook]]) } as unknown as Course;
+    const courseB = { courseId: "course-b", courseUrl: "course-b.example.invalid", loIndex: new Map() } as unknown as Course;
+    courseService.courses.set(courseA.courseId, courseA);
+    courseService.courses.set(courseB.courseId, courseB);
+    await courseService.readNotebook(courseA.courseId, notebook.route, unreachable);
+    currentCourse.value = courseB;
+
+    courseService.refreshAllLabs();
+
+    const cell = (notebook as unknown as { cells: { sourceHtml: string }[] }).cells[0];
+    expect(cell.sourceHtml).toContain('src="https://course-a.example.invalid/nb/img/diagram.png"');
+  });
 });
