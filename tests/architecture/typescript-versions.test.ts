@@ -32,6 +32,13 @@ describe("TypeScript versions", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("type-checks every app and scripts/ with TypeScript 7 through the root tsconfig.json", () => {
+    const solution = JSON.parse(readFileSync(join(REPO_ROOT, "tsconfig.json"), "utf8"));
+    const referenced = (solution.references as { path: string }[]).map((ref) => ref.path).sort();
+    const apps = [...new Set(tracked(["apps/*/tsconfig.json"]).map((file) => file.replace(/\/tsconfig\.json$/, "")))];
+    expect(referenced).toEqual([...apps, "scripts"].sort());
+  });
+
   it("has no code that loads TypeScript as a library", () => {
     const offenders = tracked(["*.ts", "*.mts", "*.cts", "*.js", "*.mjs", "*.cjs", "*.svelte"])
       .filter((file) => !file.includes("/fixtures/") && file !== "tests/architecture/typescript-versions.test.ts")

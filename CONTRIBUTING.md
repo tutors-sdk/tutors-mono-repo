@@ -146,7 +146,7 @@ The repository has several test tiers. You are expected to run three things befo
 pnpm lint                        # oxlint, then ESLint for the Svelte rules
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
 pnpm check                       # svelte-check on the reader, catalogue, live and time apps
-pnpm typecheck                   # TypeScript 7 (tsc) over every app
+pnpm typecheck                   # TypeScript 7 (tsc -b) over every app and scripts/
 ```
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
