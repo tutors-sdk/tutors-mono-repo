@@ -121,6 +121,8 @@
     "packages/svelte/ui-primitives/src/utils/sanitize.ts": 45,
     "packages/svelte/ui-primitives/src/utils/site-urls.ts": 0,
     "packages/svelte/ui-primitives/src/utils/toaster.ts": 0,
+    "packages/svelte/utils/a11y/src/announce.ts": 92,
+    "packages/svelte/utils/a11y/src/focus-trap.ts": 91,
     "packages/svelte/utils/a11y/src/reduced-motion.svelte.ts": 0,
     "packages/svelte/utils/i18n/src/index.ts": 72,
     "packages/svelte/utils/i18n/src/messages/de.ts": 100,
