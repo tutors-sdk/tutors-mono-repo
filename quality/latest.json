@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "commit": "9ddf1758cba1c428f9e8087bf84dafbc1331b9d6",
+  "commit": "63a4f189e25da0d52bf4b1cd803e0790b623cda5",
   "base": "b146cca3900e27a2be21e99e873e731dfa6f9df8",
-  "generatedAt": "2026-12-07T14:30:47Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/47826098804",
+  "generatedAt": "2026-12-08T15:07:39Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/48078338022",
   "packages": [
     {
       "name": "@tutors/a11y",
@@ -121,13 +121,13 @@
     },
     {
       "name": "@tutors/tutors-create",
-      "mutationScore": 90.67,
+      "mutationScore": 90.19,
       "changed": true,
       "path": "packages/jsr/create"
     },
     {
       "name": "@tutors/tutors-model-lib",
-      "mutationScore": 90.95,
+      "mutationScore": 91.33,
       "changed": false,
       "path": "packages/jsr/model"
     },
