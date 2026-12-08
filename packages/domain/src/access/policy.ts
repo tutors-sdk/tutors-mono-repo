@@ -7,6 +7,7 @@
 import type { CourseId } from "../course/address.ts";
 import type { Actor } from "./actor.ts";
 import { listsLogin } from "./login.ts";
+import { publishedPages, type PublishedLo } from "../home.ts";
 import { roleHasPermission, type Permission, type Role } from "./roles.ts";
 
 /** What a course publishes about itself that access decisions and the catalogue need. */
@@ -17,6 +18,8 @@ export interface CourseFacts {
   readonly educators: readonly string[];
   readonly isPrivate: boolean;
   readonly credits: string | null;
+  /** The pages the reader opens for the course, in course order (the home page counts progress against them). */
+  readonly learningObjects: readonly PublishedLo[];
 }
 
 function stringList(value: unknown): string[] {
@@ -29,6 +32,7 @@ export function courseFactsFrom(courseId: CourseId, json: unknown): CourseFacts 
     title?: unknown;
     properties?: { private?: unknown; credits?: unknown };
     enrollment?: { educators?: unknown };
+    los?: unknown;
   };
   const credits = course.properties?.credits;
   return {
@@ -36,7 +40,8 @@ export function courseFactsFrom(courseId: CourseId, json: unknown): CourseFacts 
     title: typeof course.title === "string" ? course.title : null,
     educators: stringList(course.enrollment?.educators),
     isPrivate: Number(course.properties?.private) === 1,
-    credits: typeof credits === "string" || typeof credits === "number" ? String(credits) : null
+    credits: typeof credits === "string" || typeof credits === "number" ? String(credits) : null,
+    learningObjects: publishedPages(courseId, course.los)
   };
 }
 

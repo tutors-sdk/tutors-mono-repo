@@ -15,7 +15,7 @@ import { shikiRenderer } from "@tutors/render-markdown/shiki";
 import { httpCourseSource } from "@tutors/course-http";
 import { localStorageProfile } from "@tutors/profile-localstorage";
 import { inProcessPublisher } from "@tutors/bus-inprocess";
-import { dataApiCourseCatalogue, dataApiLearningEventSink, dataApiLockWriter, dataApiPresencePublisher, dataApiProfile, dataApiWhiteboard } from "@tutors/data-api";
+import { dataApiCourseCatalogue, dataApiHome, dataApiLearningEventSink, dataApiLockWriter, dataApiPresencePublisher, dataApiProfile, dataApiWhiteboard } from "@tutors/data-api";
 import { configureSupabase, createSupabaseClient, supabaseLockReader } from "@tutors/store-supabase";
 import { realtimeClientOptions, supabasePresence } from "@tutors/realtime-supabase";
 import log, { withRequestId, withTimeout } from "@tutors/logger";
@@ -60,7 +60,8 @@ export function composeReader(env: ReaderEnv, options: { identityClient?: Identi
     learningEvents: dataApiLearningEventSink(),
     profile: { local: localStorageProfile(), signedIn: dataApiProfile() },
     catalogue,
-    whiteboard: dataApiWhiteboard()
+    whiteboard: dataApiWhiteboard(),
+    home: dataApiHome()
   };
 
   const url = env.PUBLIC_SUPABASE_URL;

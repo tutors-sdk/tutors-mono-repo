@@ -363,6 +363,7 @@ classDiagram
 | `IdentityClient` | Sign in and out from the browser | `identity-better-auth/client` | `RecordingIdentityClient` | none |
 | `AccessStore` | The content locks lecturers set | `store-supabase` (`supabaseLockReader`, reads) and `data-api` (`dataApiLockWriter`, writes) | `InMemoryAccessStore` | `accessStoreContract` |
 | `WhiteboardStore` | Keep and load a whiteboard's drawing | `data-api` (`dataApiWhiteboard`) | `InMemoryWhiteboard` | none |
+| `HomeStore` | A signed-in learner's progress, the courses they teach, and their bookmarks | `data-api` (`dataApiHome`) | `InMemoryHome` | none |
 | `EventPublisher` | Tell the rest of the application something happened | `bus-inprocess` | `RecordingPublisher` | `eventPublisherContract` |
 | `Clock` | The instant, so time can be frozen | `clock` | `FixedClock` | none |
 | `AssignmentSource` | Assignments and submissions from the VLE | `moodle` | `InMemoryAssignmentSource` | none |
@@ -379,7 +380,7 @@ Application events (`AppEvent`) are `learning` (a learner's page load or tick), 
 
 | Package | Technology (the only package that imports it) | Ports | Also exports |
 |---|---|---|---|
-| `@tutors/data-api` | The reader's own `/api` routes over `fetch` | `LearningEventSink`, `PresencePublisher`, `ProfilePort`, `CourseCatalogue`, `WhiteboardStore`, `AccessStore` (writes) | The typed contract of the routes and the one client (`dataApi`) |
+| `@tutors/data-api` | The reader's own `/api` routes over `fetch` | `LearningEventSink`, `PresencePublisher`, `ProfilePort`, `CourseCatalogue`, `WhiteboardStore`, `HomeStore`, `AccessStore` (writes) | The typed contract of the routes and the one client (`dataApi`) |
 | `@tutors/store-supabase` | `@supabase/supabase-js` (shared with realtime-supabase), anon key | `AccessStore` (reads) | The client seam (`createSupabaseClient`, `configureSupabase`), the catalogue reads, presence rows, the error transport, the health check |
 | `@tutors/store-supabase/server` | The same client with the service key; server only | none: the reader's routes call its functions after they have authorised the request | `createServiceClient`, the learner store, `readTimeRows`, the Moodle cache writes, enrolment reads, `useServerClock` |
 | `@tutors/realtime-supabase` | `@supabase/supabase-js` Realtime | `PresenceFeed`, `RealtimeAdapter` | `watchLiveFeed`; `/live-activity.server` publishes a learner's activity within the day's budget |
@@ -454,7 +455,7 @@ C4Component
     Component(application, "@tutors/application", "TypeScript", "loadCourse, recordLearningEvent, sharePresence, courseRoster, visitCourse, countCourseVisit, courseAdmission, loadContentLocks, setContentLock, createAuthorization")
     Component(domain, "@tutors/domain", "TypeScript", "course, learning, presence, access, quiz, catalogue, input")
 
-    Component(dataApi, "data-api", "LearningEventSink, ProfilePort, PresencePublisher, CourseCatalogue, WhiteboardStore, lock writes", "fetch to the reader's own /api")
+    Component(dataApi, "data-api", "LearningEventSink, ProfilePort, PresencePublisher, CourseCatalogue, WhiteboardStore, HomeStore, lock writes", "fetch to the reader's own /api")
     Component(courseHttp, "course-http", "CourseSource, CourseFactsSource", "GET tutors.json")
     Component(renderMarkdown, "render-markdown", "ContentRenderer", "markdown-it, Shiki, KaTeX")
     Component(storeSupabase, "store-supabase", "Lock reads, presence rows", "PostgREST, anon key")
@@ -831,6 +832,7 @@ Every Supabase table, database function and channel is named in exactly one of t
 | `tutors_content_locks` | `store-supabase/server` (write), `store-supabase` access store (read) | `AccessStore` | service to write, anon to read | Reader server, for an educator of the course | Reader |
 | `tutors-connect-courses` | `store-supabase/server` (write), `store-supabase` catalogue (read) | `CourseCatalogue` → `/api/courses/visit` | service to write, anon to read | Reader server, on a course visit (through the `course-visit` event) | Catalogue; the health check; Time rows |
 | `whiteboard_scenes` | `store-supabase/server` (learner store) | `WhiteboardStore` → `/api/whiteboard` | service | Reader server, for the room's owner or an educator of a shared room | Reader server |
+| `tutors_bookmarks` | `store-supabase/server` (home) | `HomeStore` → `/api/bookmarks`; `/api/home` | service | Reader server, for the signed-in learner, on a learning object the course publishes | Reader server, for that learner |
 | `assignments` | `store-supabase/server` (Moodle submissions, time rows) | the Moodle sync route; `/api/time` | service | Reader server, when an educator syncs Moodle | Reader server for Time |
 | `assignments_submissions` | `store-supabase/server` (Moodle submissions, time rows) | the Moodle sync route; `/api/time` | service | Reader server, when an educator syncs Moodle | Reader server for Time |
 | `moodle_syncs` | `store-supabase/server` (Moodle submissions) | the Moodle sync route | service | Reader server, after every write of an educator's Moodle sync succeeded | Reader server, to skip a repeat inside SYNC_INTERVAL_MINUTES |

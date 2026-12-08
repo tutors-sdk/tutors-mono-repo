@@ -19,6 +19,8 @@ import type { Clock } from "../ports/clock.ts";
 import type { CourseCatalogue } from "../ports/course-catalogue.ts";
 import type { CourseFactsLookup, CourseFactsSource } from "../ports/course-facts.ts";
 import type { WhiteboardRoom, WhiteboardScene, WhiteboardStore } from "../ports/whiteboard.ts";
+import type { HomeStore } from "../ports/home.ts";
+import type { Bookmark, Home } from "@tutors/domain/home";
 import type { AssignmentSource, MoodleAssignSubmissionsResponse, MoodleCourseSection } from "../ports/assignment-source.ts";
 import type { Actor } from "@tutors/domain/access";
 
@@ -266,5 +268,28 @@ export class InMemoryCourseFacts implements CourseFactsSource {
     if (this.unreachable) return { kind: "unavailable" };
     if (!(courseId in this.published)) return { kind: "missing" };
     return { kind: "found", facts: courseFactsFrom(courseId, this.published[courseId]) };
+  }
+}
+
+/** A learner's home in memory: no courses read, bookmarks kept in a list (newest first). */
+export class InMemoryHome implements HomeStore {
+  readonly saved: Bookmark[] = [];
+  constructor(private readonly progress: Home = { courses: {}, teaching: [] }) {}
+  async home(): Promise<Home | null> {
+    return structuredClone(this.progress);
+  }
+  async bookmarks(): Promise<Bookmark[] | null> {
+    return structuredClone(this.saved);
+  }
+  async addBookmark(courseId: string, loRoute: string): Promise<boolean> {
+    if (!this.saved.some((b) => b.courseId === courseId && b.loRoute === loRoute)) {
+      this.saved.unshift({ courseId, loRoute, title: loRoute, loType: "page", createdAt: new Date(0).toISOString() });
+    }
+    return true;
+  }
+  async removeBookmark(courseId: string, loRoute: string): Promise<boolean> {
+    const at = this.saved.findIndex((b) => b.courseId === courseId && b.loRoute === loRoute);
+    if (at >= 0) this.saved.splice(at, 1);
+    return true;
   }
 }

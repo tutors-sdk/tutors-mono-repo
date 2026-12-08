@@ -4,7 +4,7 @@
  * may do. No function here takes or sends a learner's identity; the `learnerId` arguments of the
  * ports are ignored on purpose, so a browser cannot write as someone else (Rule 0072).
  */
-import type { AccessStore, CourseCatalogue, LearningEventSink, PresencePort, ProfilePort, WhiteboardStore } from "@tutors/application/ports";
+import type { AccessStore, CourseCatalogue, HomeStore, LearningEventSink, PresencePort, ProfilePort, WhiteboardStore } from "@tutors/application/ports";
 import type { LockWrite } from "@tutors/domain/access";
 import { parseSentiment, parseSharing, onlineStatusFor, type CourseVisit } from "@tutors/domain/presence";
 import log from "@tutors/logger";
@@ -118,6 +118,24 @@ export function dataApiCourseCatalogue(): CourseCatalogue {
   return {
     async recordVisit(courseId, record) {
       await dataApi.reportCourseVisit({ courseId, courseRecord: record as unknown as Record<string, unknown> });
+    }
+  };
+}
+
+/** The signed-in learner's home page through GET /api/home and GET, PUT and DELETE /api/bookmarks. */
+export function dataApiHome(): HomeStore {
+  return {
+    async home() {
+      return dataApi.getHome();
+    },
+    async bookmarks() {
+      return (await dataApi.getBookmarks())?.bookmarks ?? null;
+    },
+    async addBookmark(courseId, loRoute) {
+      return (await dataApi.addBookmark({ courseId, loRoute }))?.ok ?? false;
+    },
+    async removeBookmark(courseId, loRoute) {
+      return (await dataApi.removeBookmark({ courseId, loRoute }))?.ok ?? false;
     }
   };
 }

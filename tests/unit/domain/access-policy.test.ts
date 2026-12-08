@@ -96,10 +96,11 @@ describe("a course's published facts", () => {
       title: "C",
       educators: ["eve", "bob"],
       isPrivate: true,
-      credits: "5"
+      credits: "5",
+      learningObjects: []
     });
-    expect(courseFactsFrom("c", { title: 7, properties: { private: 0, credits: {} }, enrollment: { educators: "eve" } })).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null });
-    expect(courseFactsFrom("c", undefined)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null });
+    expect(courseFactsFrom("c", { title: 7, properties: { private: 0, credits: {} }, enrollment: { educators: "eve" } })).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, learningObjects: [] });
+    expect(courseFactsFrom("c", undefined)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, learningObjects: [] });
     expect(courseFactsFrom("c", {}).isPrivate).toBe(false);
   });
 });

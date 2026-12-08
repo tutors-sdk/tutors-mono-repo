@@ -5,4 +5,4 @@
  */
 export { dataApi, LIVE_ACTIVITY_ROUTE } from "./client.ts";
 export type * from "./contract.ts";
-export { dataApiCourseCatalogue, dataApiLearningEventSink, dataApiLockWriter, dataApiPresencePublisher, dataApiProfile, dataApiWhiteboard } from "./ports.ts";
+export { dataApiCourseCatalogue, dataApiHome, dataApiLearningEventSink, dataApiLockWriter, dataApiPresencePublisher, dataApiProfile, dataApiWhiteboard } from "./ports.ts";

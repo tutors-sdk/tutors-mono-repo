@@ -15,6 +15,7 @@
     "./quiz": "./src/quiz/index.ts",
     "./catalogue": "./src/catalogue/index.ts",
     "./input": "./src/input.ts",
-    "./whiteboard": "./src/whiteboard.ts"
+    "./whiteboard": "./src/whiteboard.ts",
+    "./home": "./src/home.ts"
   }
 }

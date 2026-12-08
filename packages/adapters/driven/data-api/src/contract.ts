@@ -8,6 +8,7 @@
  * Every route identifies the caller from the session; nothing here carries a student id.
  */
 import type { TutorsTimeRows } from "@tutors/tutors-time-lib";
+import type { Bookmark, CourseProgress, Home } from "@tutors/domain/home";
 
 /** POST /api/analytics: a page load, or the 30-second "still reading" tick, for the signed-in student. */
 export type AnalyticsEvent =
@@ -79,3 +80,12 @@ export interface WhiteboardSave extends WhiteboardRoom {
 
 /** GET /api/time/[courseId]: a course's time rows as the viewer may see them (read by the time library). */
 export type TimeRows = TutorsTimeRows;
+
+/** GET /api/home: progress in each course of the signed-in learner's profile, and the courses they teach. */
+export type { Bookmark, CourseProgress, Home };
+
+/** PUT and DELETE /api/bookmarks: which learning object. The server copies its title and type from the course. */
+export interface BookmarkChange {
+  courseId: string;
+  loRoute: string;
+}

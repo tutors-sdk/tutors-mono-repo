@@ -11,6 +11,7 @@ import type {
   ContentRenderer,
   CourseSource,
   EventPublisher,
+  HomeStore,
   IdentityClient,
   LearningEventSink,
   PresencePort,
@@ -46,6 +47,8 @@ export type Adapters = {
   whiteboard: WhiteboardStore | null;
   /** The realtime service a shared whiteboard's editors meet on, handed to the editor frame; null where there is none. */
   whiteboardRelay: { url: string; key: string } | null;
+  /** The signed-in learner's home page: progress, teaching and bookmarks; null where nothing is kept. */
+  home: HomeStore | null;
 };
 
 const systemClock: Clock = { now: () => new Date(), nowMs: () => Date.now() };
@@ -67,6 +70,7 @@ export function anonymousAdapters(overrides: Partial<Adapters> = {}): Adapters {
     catalogue: null,
     whiteboard: null,
     whiteboardRelay: null,
+    home: null,
     ...overrides
   };
 }
