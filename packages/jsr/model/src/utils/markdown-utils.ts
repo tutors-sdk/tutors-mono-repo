@@ -43,8 +43,8 @@ export const markdownIt: MarkdownItInstance = new MarkdownIt({
   quotes: "“”‘’",
   // attrs is the fence's info string after the language, such as `title="app.js" {2}`; Shiki
   // hands it to transformers as meta.__raw.
-  highlight: function (str: string, lang: string, attrs?: string) {
-    const meta = { __raw: attrs ?? "" };
+  highlight: function (str: string, lang: string, attrs: string) {
+    const meta = { __raw: attrs };
     try {
       return customHighlighter?.codeToHtml(str, { lang, theme: currentTheme, meta, transformers: [addCopyButton(options)] });
     } catch (e) {
