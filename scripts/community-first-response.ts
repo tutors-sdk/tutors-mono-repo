@@ -7,6 +7,11 @@
  * CONTRIBUTING.md promises initial review feedback within 5 business days; this measures it. Read only: it
  * lists pull requests with `gh api` and prints a report, and never comments, labels or replies.
  *
+ * Two clocks, deliberately. The median and the longest wait are wall-clock hours, because that is what the
+ * contributor actually experienced. The promise is kept against business hours, with Saturday and Sunday
+ * removed, because that is what CONTRIBUTING.md commits to: a pull request opened on Friday evening and
+ * answered on Monday morning has waited one business day, not three calendar ones.
+ *
  * An outside pull request is one whose author is not a bot and whose `author_association` is not OWNER,
  * MEMBER or COLLABORATOR (so CODEOWNERS' @tutors-sdk/maintainers count as maintainers without reading the
  * team, which needs an org token). The first response is the earliest review, review comment or
@@ -18,7 +23,9 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 export const MAINTAINER_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-export const TARGET_HOURS = 48;
+/** CONTRIBUTING.md: "We aim to provide initial review feedback within 5 business days". */
+export const TARGET_BUSINESS_DAYS = 5;
+export const TARGET_BUSINESS_HOURS = TARGET_BUSINESS_DAYS * 24;
 
 export interface Actor {
   login: string;
@@ -49,7 +56,10 @@ export interface Wait {
   number: number;
   title: string;
   author: string;
+  /** Wall-clock hours, what the contributor experienced. Used for the median and the longest wait. */
   hours: number;
+  /** The same span with Saturday and Sunday removed. Used to judge the 5-business-day promise. */
+  businessHours: number;
   answered: boolean;
   /** Closed or merged without a maintainer's reply. */
   closed: boolean;
@@ -84,6 +94,26 @@ export function publishedReviewComments(reviews: Response[], comments: Response[
   });
 }
 
+/**
+ * Hours between two instants with whole weekend days removed, so Saturday and Sunday contribute nothing.
+ * Partial days at each end are counted in full, which keeps a span inside one weekday exact.
+ */
+export function businessHoursBetween(start: number, end: number): number {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+  const DAY = 86_400_000;
+  let total = 0;
+  let cursor = start;
+  while (cursor < end) {
+    const at = new Date(cursor);
+    const dayStart = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate());
+    const sliceEnd = Math.min(dayStart + DAY, end);
+    const weekday = new Date(dayStart).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) total += (sliceEnd - cursor) / 3_600_000;
+    cursor = sliceEnd;
+  }
+  return total;
+}
+
 /** Hours from opening to the first maintainer response; to closing, or to `now`, when nobody answered. */
 export function firstResponse(pr: PullRequest, responses: Response[], now: Date): Wait {
   const opened = Date.parse(pr.created_at);
@@ -95,7 +125,15 @@ export function firstResponse(pr: PullRequest, responses: Response[], now: Date)
   const closedAt = pr.closed_at ? Date.parse(pr.closed_at) : NaN;
   const closed = !answered && Number.isFinite(closedAt);
   const until = answered ? Math.min(...times) : closed ? closedAt : now.getTime();
-  return { number: pr.number, title: pr.title, author: pr.user.login, hours: (until - opened) / 3_600_000, answered, closed };
+  return {
+    number: pr.number,
+    title: pr.title,
+    author: pr.user.login,
+    hours: (until - opened) / 3_600_000,
+    businessHours: businessHoursBetween(opened, until),
+    answered,
+    closed
+  };
 }
 
 export function median(values: number[]): number | null {
@@ -105,7 +143,10 @@ export function median(values: number[]): number | null {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-/** The median is over answered pull requests; the maximum includes those still waiting. */
+/**
+ * The median is over answered pull requests; the maximum includes those still waiting. Both are wall-clock.
+ * `withinTarget` is business hours, against the promise CONTRIBUTING.md actually makes.
+ */
 export function summarise(waits: Wait[]): Summary {
   const answered = waits.filter((w) => w.answered);
   return {
@@ -115,7 +156,7 @@ export function summarise(waits: Wait[]): Summary {
     closedUnanswered: waits.filter((w) => w.closed).length,
     medianHours: median(answered.map((w) => w.hours)),
     maxHours: waits.length ? Math.max(...waits.map((w) => w.hours)) : null,
-    withinTarget: answered.filter((w) => w.hours <= TARGET_HOURS).length
+    withinTarget: answered.filter((w) => w.businessHours <= TARGET_BUSINESS_HOURS).length
   };
 }
 
@@ -130,7 +171,7 @@ export function renderReport(summary: Summary, waits: Wait[], days: number, repo
     `| Outside pull requests | ${summary.count} (${summary.answered} answered, ${summary.waiting} waiting, ${summary.closedUnanswered} closed with no reply) |`,
     `| Median first response | ${hours(summary.medianHours)} |`,
     `| Longest wait | ${hours(summary.maxHours)} |`,
-    `| Answered within ${TARGET_HOURS} h | ${summary.withinTarget} of ${summary.answered} |`
+    `| Answered within ${TARGET_BUSINESS_DAYS} business days | ${summary.withinTarget} of ${summary.answered} |`
   ];
   if (waits.length) {
     lines.push("", "| PR | Author | First response |", "| --- | --- | --- |");
