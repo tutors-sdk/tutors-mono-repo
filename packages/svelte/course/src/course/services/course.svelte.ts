@@ -287,7 +287,9 @@ export const courseService: CourseService = {
       markdownService.convertNoteToHtml(currentCourse.value!, note, true);
     }
     for (const liveNotebook of this.notebooks.values()) {
-      markdownService.convertNotebookToHtml(currentCourse.value!, liveNotebook.notebook, true);
+      // A notebook's cells keep the course's own relative links (only their HTML has the host written in), so unlike
+      // a lab or note it is converted in full again; converting it as a refresh would leave its pictures relative.
+      markdownService.convertNotebookToHtml(currentCourse.value!, liveNotebook.notebook);
       liveNotebook.refreshNav();
     }
   }
