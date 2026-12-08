@@ -21,7 +21,9 @@ vi.mock("../../../packages/adapters/driving/svelte-state/src/index.svelte.ts", (
     currentCourse: rune({ courseId: "cs101" }),
     currentLo: rune({ route: "/lab/cs101/lab-01" }),
     tutorsId: rune({ login: "alice" }),
-    isEducator: rune(false)
+    isEducator: rune(false),
+    // The learner allowed analytics, so the heartbeat runs (Rule 0834).
+    consent: rune({ analytics: true, presence: false, decidedAt: "" })
   };
 });
 vi.mock("../../../packages/adapters/driving/svelte-state/src/rbac/index.ts", () => ({ rbacService: {} }));

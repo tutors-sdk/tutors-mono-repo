@@ -33,7 +33,7 @@ describe("createAuthorization", () => {
 
   it("gives a course's facts, and null for a course its host does not have", async () => {
     const access = createAuthorization({ source: published() });
-    expect(await access.course("cs101")).toEqual({ courseId: "cs101", title: "CS101", educators: ["Eve"], isPrivate: true, credits: null });
+    expect(await access.course("cs101")).toEqual({ courseId: "cs101", title: "CS101", educators: ["Eve"], isPrivate: true, credits: null, learningObjects: [] });
     expect(await access.course("nowhere")).toBeNull();
   });
 

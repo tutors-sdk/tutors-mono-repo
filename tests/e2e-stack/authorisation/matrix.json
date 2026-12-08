@@ -144,6 +144,70 @@
       "why": "only the course's educators sync Moodle (Rules 0633-0634); the stack's Moodle is the persistence stub"
     },
     {
+      "key": "reader GET /api/home",
+      "request": {
+        "path": "/api/home"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 200,
+        "enrolled": 200,
+        "lecturer": 200
+      },
+      "why": "Signed-in callers read only their own progress and teaching; the login comes from the session."
+    },
+    {
+      "key": "reader GET /api/bookmarks",
+      "request": {
+        "path": "/api/bookmarks"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 200,
+        "enrolled": 200,
+        "lecturer": 200
+      },
+      "why": "Signed-in callers read only their own bookmarks."
+    },
+    {
+      "key": "reader PUT /api/bookmarks",
+      "request": {
+        "path": "/api/bookmarks",
+        "body": {
+          "courseId": "harness-rules",
+          "loRoute": "/lab/harness-rules/no-such-lab"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 404,
+        "enrolled": 404,
+        "lecturer": 404
+      },
+      "why": "Signed-in callers bookmark only a learning object the course publishes, under their own login (Rules 0152, 0153); the route here is not published, so every signed-in role gets 404."
+    },
+    {
+      "key": "reader DELETE /api/bookmarks",
+      "request": {
+        "path": "/api/bookmarks",
+        "body": {
+          "courseId": "harness-rules",
+          "loRoute": "/lab/harness-rules/no-such-lab"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 204,
+        "enrolled": 204,
+        "lecturer": 204
+      },
+      "why": "Signed-in callers forget only their own bookmarks (Rule 0151)."
+    },
+    {
       "key": "reader GET /api/privacy",
       "request": {
         "path": "/api/privacy"

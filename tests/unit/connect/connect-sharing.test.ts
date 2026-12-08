@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The learner's sharing choice and what follows from it: the browser's stored choice, the roster of
- * who is on the course, and the learner's record. The roster and the record are spies; the choice is
- * read back from the same places the reader reads it.
+ * The learner's privacy choices and what follows from them (Rules 0834-0836): the choice kept per login
+ * in the ConsentStore, the roster of who is on the course, and the learner's record. The roster and the
+ * record are spies; the choice is read back from the same store the reader reads it from.
  */
 const seams = vi.hoisted(() => ({
   goto: vi.fn(),
@@ -13,7 +13,8 @@ const seams = vi.hoisted(() => ({
   logError: vi.fn(),
   currentCourse: { value: null as { courseId: string } | null },
   currentLo: { value: null as unknown },
-  tutorsId: { value: null as Record<string, unknown> | null }
+  tutorsId: { value: null as Record<string, unknown> | null },
+  consent: { value: null as { analytics: boolean; presence: boolean; decidedAt: string } | null }
 }));
 
 // Both names resolve to one stub module under the unit config, so each mock carries both exports.
@@ -28,17 +29,19 @@ vi.mock("../../../packages/adapters/driving/svelte-state/src/index.svelte.ts", (
   currentCourse: seams.currentCourse,
   currentLo: seams.currentLo,
   tutorsId: seams.tutorsId,
-  isEducator: { value: false }
+  isEducator: { value: false },
+  consent: seams.consent
 }));
 vi.mock("../../../packages/adapters/driving/svelte-state/src/rbac/index.ts", () => ({ rbacService: {} }));
 
-import { InMemoryProfile } from "../../../packages/application/src/testing/index.ts";
+import { InMemoryConsent, InMemoryProfile } from "../../../packages/application/src/testing/index.ts";
 import { anonymousAdapters, configureAdapters } from "../../../packages/adapters/driving/svelte-state/src/adapters.ts";
 import { tutorsConnectService } from "../../../packages/adapters/driving/svelte-state/src/connect/services/connect.svelte.ts";
 
 let stored: Record<string, unknown> & { removeItem(key: string): void };
 let record: InMemoryProfile;
 let setSharing: ReturnType<typeof vi.spyOn>;
+let choices: InMemoryConsent;
 
 function signedIn(share: string, login = "alice") {
   seams.tutorsId.value = { login, share };
@@ -54,9 +57,11 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", stored);
   record = new InMemoryProfile();
   setSharing = vi.spyOn(record, "setSharing");
-  configureAdapters({ ...anonymousAdapters(), anonymous: false, profile: { local: new InMemoryProfile(), signedIn: record } });
+  choices = new InMemoryConsent();
+  configureAdapters({ ...anonymousAdapters(), anonymous: false, profile: { local: new InMemoryProfile(), signedIn: record }, consent: choices });
   seams.currentCourse.value = { courseId: "cs101" };
   seams.tutorsId.value = null;
+  seams.consent.value = null;
 });
 
 describe("toggleShare", () => {
@@ -64,7 +69,7 @@ describe("toggleShare", () => {
     signedIn("true");
     tutorsConnectService.toggleShare();
     expect(seams.tutorsId.value?.share).toBe("false");
-    expect(stored.share).toBe("false");
+    expect(choices.read("alice")).toMatchObject({ analytics: false, presence: false });
     expect(seams.stopPresenceListener).toHaveBeenCalledTimes(1);
     expect(seams.startCourseRoster).not.toHaveBeenCalled();
     expect(setSharing).toHaveBeenCalledWith("alice", false);
@@ -74,7 +79,7 @@ describe("toggleShare", () => {
     signedIn("false");
     tutorsConnectService.toggleShare();
     expect(seams.tutorsId.value?.share).toBe("true");
-    expect(stored.share).toBe("true");
+    expect(choices.read("alice")).toMatchObject({ analytics: false, presence: true });
     expect(seams.startCourseRoster).toHaveBeenCalledWith("cs101");
     expect(seams.stopPresenceListener).not.toHaveBeenCalled();
     expect(setSharing).toHaveBeenCalledWith("alice", true);
@@ -89,26 +94,33 @@ describe("toggleShare", () => {
     expect(setSharing).toHaveBeenCalledWith("alice", true);
   });
 
-  it("starts no roster and writes no record for a visitor with no login", () => {
+  it("keeps no choice, starts no roster and writes no record for a visitor with no login", () => {
     signedIn("false", "");
     tutorsConnectService.toggleShare();
-    expect(stored.share).toBe("true");
+    expect(choices.choices.size).toBe(0);
     expect(seams.startCourseRoster).not.toHaveBeenCalled();
-    expect(seams.stopPresenceListener).toHaveBeenCalledTimes(1);
+    expect(seams.stopPresenceListener).not.toHaveBeenCalled();
     expect(setSharing).not.toHaveBeenCalled();
+  });
+
+  it("keeps the analytics choice when presence is flipped", () => {
+    signedIn("true");
+    seams.consent.value = { analytics: true, presence: true, decidedAt: "" };
+    tutorsConnectService.toggleShare();
+    expect(choices.read("alice")).toMatchObject({ analytics: true, presence: false });
   });
 
   it("writes no record in an anonymous deployment", () => {
     configureAdapters({ anonymous: true });
     signedIn("true");
     tutorsConnectService.toggleShare();
-    expect(stored.share).toBe("false");
+    expect(choices.read("alice")).toMatchObject({ presence: false });
     expect(setSharing).not.toHaveBeenCalled();
   });
 
   it("does nothing when nobody is there", () => {
     tutorsConnectService.toggleShare();
-    expect(stored.share).toBeUndefined();
+    expect(choices.choices.size).toBe(0);
     expect(seams.stopPresenceListener).not.toHaveBeenCalled();
     expect(setSharing).not.toHaveBeenCalled();
   });
@@ -136,22 +148,24 @@ describe("reconnect in the browser", () => {
     expect(seams.goto).toHaveBeenCalledTimes(1);
   });
 
-  it("starts the course's roster for a learner who shares, and not for one who does not", async () => {
+  it("starts the course's roster only for a learner whose own choice allows presence", async () => {
     await tutorsConnectService.reconnect(user);
-    expect(stored.share).toBe(true);
+    expect(seams.consent.value).toBeNull();
+    expect(seams.tutorsId.value?.share).toBe("false");
     expect(seams.startCourseRoster).not.toHaveBeenCalled();
+    expect(setSharing).toHaveBeenCalledWith("alice", false);
 
-    stored.share = "true";
+    choices.save("alice", { analytics: false, presence: true, decidedAt: "2026-12-08T00:00:00.000Z" });
     await tutorsConnectService.reconnect(user);
+    expect(seams.tutorsId.value?.share).toBe("true");
     expect(seams.startCourseRoster).toHaveBeenCalledWith("cs101");
 
     seams.startCourseRoster.mockClear();
-    stored.share = "false";
-    await tutorsConnectService.reconnect(user);
+    await tutorsConnectService.reconnect({ login: "bob", name: "Bob" } as never);
+    expect(seams.consent.value).toBeNull();
     expect(seams.tutorsId.value?.share).toBe("false");
     expect(seams.startCourseRoster).not.toHaveBeenCalled();
 
-    stored.share = "true";
     seams.currentCourse.value = null;
     await tutorsConnectService.reconnect(user);
     expect(seams.startCourseRoster).not.toHaveBeenCalled();

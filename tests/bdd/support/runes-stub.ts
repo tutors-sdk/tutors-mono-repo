@@ -22,5 +22,6 @@ export const currentCourse = rune<unknown>(null);
 export const tutorsId = rune<unknown>(null);
 export const courseProtocol = rune("https://");
 export const isEducator = rune(false);
+export const consent = rune<unknown>(null);
 export const contentLocks = rune(new Map<string, boolean>());
 export const locksLoaded = rune(false);

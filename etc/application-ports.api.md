@@ -21,6 +21,9 @@ export interface AssignmentSource;
 // (from src/ports/clock.ts)
 export interface Clock;
 
+// (from src/ports/consent.ts)
+export interface ConsentStore;
+
 // (from src/ports/content-renderer.ts)
 export interface ContentRenderer;
 
@@ -38,6 +41,9 @@ export interface CourseSource;
 
 // (from src/ports/event-publisher.ts)
 export interface EventPublisher;
+
+// (from src/ports/home.ts)
+export interface HomeStore;
 
 // (from src/ports/session.ts)
 export interface IdentityClient;
@@ -158,6 +164,6 @@ export const COURSE_FETCH_TIMEOUT_MS;
 |------|-------|
 | class | 3 |
 | const | 1 |
-| interface | 29 |
+| interface | 31 |
 | type | 11 |
-| **Total** | **44** |
+| **Total** | **46** |
