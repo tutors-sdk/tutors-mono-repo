@@ -11,7 +11,7 @@ vi.mock("../../../packages/adapters/driving/svelte-state/src/index.svelte.ts", (
   return { rune, courseProtocol: rune("https://"), currentCourse: rune(null), currentLo: rune(null), isEducator: rune(false) };
 });
 
-anonymousReader();
+const adapters = anonymousReader();
 
 /** A course host that must not be asked: every course here is already in the cache. */
 const unreachable = (async () => {
@@ -86,6 +86,27 @@ describe("courseService.readLo", () => {
     expect(courseService.notebooks.get(route)).toBe(live);
   });
 
+  it("loads the code highlighter for a notebook with any cell of code, and not for one without", async () => {
+    const loadHighlighter = vi.spyOn(adapters.renderer, "loadCodeHighlighter");
+    try {
+      const prose = { cellType: "markdown", source: "Plain words.", outputs: [] };
+      const code = { cellType: "code", source: "print(1)", outputs: [] };
+      const mixed = { type: "notebook", route: "/notebook/content-course/mixed", cells: [prose, code] } as unknown as Notebook;
+      const plain = { type: "notebook", route: "/notebook/content-course/plain", cells: [prose] } as unknown as Notebook;
+      const empty = { type: "notebook", route: "/notebook/content-course/empty" } as unknown as Notebook;
+      cached([mixed, plain, empty]);
+
+      await courseService.readLo(COURSE_ID, plain.route, unreachable);
+      await courseService.readLo(COURSE_ID, empty.route, unreachable);
+      expect(loadHighlighter).not.toHaveBeenCalled();
+
+      await courseService.readLo(COURSE_ID, mixed.route, unreachable);
+      expect(loadHighlighter).toHaveBeenCalledTimes(1);
+    } finally {
+      loadHighlighter.mockRestore();
+    }
+  });
+
   it("answers with the course, which stays the current learning object, for an address the course does not have", async () => {
     const talk = { type: "talk", route: "/talk/content-course/t1" } as Lo;
     const course = cached([talk]);
@@ -142,6 +163,27 @@ describe("courseService.readLab", () => {
     expect(note.contentHtml).toContain("note one, edited");
     expect(notebook.cells[0].sourceHtml).toContain("Part, edited");
     expect(liveNotebook.notebook).toBe(notebook);
+    // The notebook's outline is drawn again too, so the course navigation names the edited heading.
+    expect(liveNotebook.navbarHtml).toContain("Part, edited");
+  });
+
+  it("refreshAllLabs keeps every picture pointing once at the course host", async () => {
+    const picture = "![diagram](img/diagram.png)";
+    const theLab = { type: "lab", route: labRoute, los: [{ shortTitle: "01", title: "# One", contentMd: picture }] } as unknown as Lab;
+    const note = { type: "note", route: "/note/content-course/topic/note-1", contentMd: picture } as Note;
+    const notebook = { type: "notebook", route: "/notebook/content-course/nb", cells: [{ cellType: "markdown", source: picture, outputs: [] }] } as unknown as Notebook;
+    currentCourse.value = cached([theLab, note, notebook]);
+    await courseService.readLab(COURSE_ID, labRoute, unreachable);
+    await courseService.readLo(COURSE_ID, note.route, unreachable);
+    await courseService.readNotebook(COURSE_ID, notebook.route, unreachable);
+
+    courseService.refreshAllLabs();
+
+    // A lab or note keeps its markdown with the host already written in, so a refresh must not write it in again;
+    // a notebook keeps its cells as the course has them, so a refresh must write it in again.
+    expect(theLab.los[0].contentHtml).toContain('src="https://example.invalid/topic/book-1/img/diagram.png"');
+    expect(note.contentHtml).toContain('src="https://example.invalid/topic/note-1/img/diagram.png"');
+    expect(notebook.cells[0].sourceHtml).toContain('src="https://example.invalid/nb/img/diagram.png"');
   });
 });
 

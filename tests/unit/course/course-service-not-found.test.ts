@@ -143,10 +143,15 @@ describe("courseService: a course host that never answers (Rule 0614)", () => {
   });
 
   it("lets the TimeoutError through when no app handler is set", async () => {
-    const failure = await failureOf(courseService.readCourse("stalled-course", neverAnswers));
+    // This file's afterEach sets a handler, so the service as an app finds it (nothing set) is a fresh copy of the module.
+    vi.resetModules();
+    (await import("../../support/reader-adapters.ts")).anonymousReader();
+    const { courseService: untouched } = await import("../../../packages/adapters/driving/svelte-state/src/course/services/course.svelte.ts");
+
+    const failure = await failureOf(untouched.readCourse("stalled-course", neverAnswers));
     expect(failure).toBeInstanceOf(DOMException);
     expect((failure as DOMException).name).toBe("TimeoutError");
-    expect(courseService.courses.has("stalled-course")).toBe(false);
+    expect(untouched.courses.has("stalled-course")).toBe(false);
   });
 
   it("hands a timed-out request to the app's handler", async () => {

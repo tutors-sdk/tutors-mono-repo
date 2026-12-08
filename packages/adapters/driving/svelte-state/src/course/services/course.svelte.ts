@@ -20,8 +20,8 @@ export { CourseNotFoundError, COURSE_FETCH_TIMEOUT_MS };
 /** A notebook's code cells are rendered as fenced blocks, so one with code needs the highlighter before it is converted (Rule 0795). */
 async function loadHighlighterFor(notebook: Notebook): Promise<void> {
   const { renderer } = adapters();
-  const cells = (notebook as unknown as { cells?: { cellType?: string; source?: string }[] }).cells ?? [];
-  if (cells.some((cell) => cell.cellType === "code" || (cell.cellType === "markdown" && renderer.mayContainCode(cell.source ?? "")))) await renderer.loadCodeHighlighter();
+  const cells = (notebook as unknown as { cells?: { cellType?: string; source?: string }[] }).cells;
+  if (cells?.some((cell) => cell.cellType === "code" || (cell.cellType === "markdown" && renderer.mayContainCode(cell.source ?? "")))) await renderer.loadCodeHighlighter();
 }
 
 let courseNotFound: (error: CourseNotFoundError) => never = (error) => {
@@ -262,7 +262,9 @@ export const courseService: CourseService = {
       markdownService.convertNoteToHtml(currentCourse.value!, note, true);
     }
     for (const liveNotebook of this.notebooks.values()) {
-      markdownService.convertNotebookToHtml(currentCourse.value!, liveNotebook.notebook, true);
+      // A notebook's cells keep the course's own relative links (only their HTML has the host written in), so unlike
+      // a lab or note it is converted in full again; converting it as a refresh would leave its pictures relative.
+      markdownService.convertNotebookToHtml(currentCourse.value!, liveNotebook.notebook);
       liveNotebook.refreshNav();
     }
   }
