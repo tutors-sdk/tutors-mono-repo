@@ -167,6 +167,17 @@ describe("courseService.readLab", () => {
     expect(liveNotebook.navbarHtml).toContain("Part, edited");
   });
 
+  it("refreshAllLabs redraws a notebook against its own course after the reader has moved to another", async () => {
+    const notebook = { type: "notebook", route: "/notebook/content-course/nb", cells: [{ cellType: "markdown", source: "![diagram](img/diagram.png)", outputs: [] }] } as unknown as Notebook;
+    cached([notebook]);
+    await courseService.readNotebook(COURSE_ID, notebook.route, unreachable);
+    currentCourse.value = { courseId: "other-course", courseUrl: "other.example.invalid", loIndex: new Map() } as unknown as Course;
+
+    courseService.refreshAllLabs();
+
+    expect(notebook.cells[0].sourceHtml).toContain('src="https://example.invalid/nb/img/diagram.png"');
+  });
+
   it("refreshAllLabs keeps every picture pointing once at the course host", async () => {
     const picture = "![diagram](img/diagram.png)";
     const theLab = { type: "lab", route: labRoute, los: [{ shortTitle: "01", title: "# One", contentMd: picture }] } as unknown as Lab;
