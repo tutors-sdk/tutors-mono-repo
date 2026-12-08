@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import ts from "typescript";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 import {
@@ -16,6 +15,7 @@ import {
 import { addTransport, removeTransport } from "@tutors/logger";
 import { copyFile, readWholeFile } from "../../../../packages/jsr/gen/src/utils/file-utils.ts";
 import { REPO_ROOT, toPosix } from "../../../../scripts/checks/lib/repo.ts";
+import { identifierName, lineOf, parseModule, plainStringValue, textOf, walk, type Node } from "../../../../scripts/checks/lib/syntax.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/shared-logger.feature");
 
@@ -36,38 +36,34 @@ function sourceFiles(dir: string): string[] {
 
 /** Every module specifier a file names: static imports, re-exports, `import type`, dynamic `import()` and `require()`. */
 function importsOf(file: string): string[] {
-  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
   const found: string[] = [];
-  const visit = (node: ts.Node) => {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-      found.push(node.moduleSpecifier.text);
-    } else if (ts.isCallExpression(node) && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) {
-      const callee = node.expression;
-      if (callee.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(callee) && callee.text === "require")) found.push(node.arguments[0].text);
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
-      found.push(node.argument.literal.text);
+  walk(parseModule(file, readFileSync(file, "utf8")), (node) => {
+    if ((node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") && node.source) {
+      const specifier = plainStringValue(node.source as Node);
+      if (specifier !== undefined) found.push(specifier);
+    } else if (node.type === "ImportExpression") {
+      const specifier = plainStringValue(node.source as Node);
+      if (specifier !== undefined) found.push(specifier);
+    } else if (node.type === "CallExpression" && identifierName(node.callee as Node) === "require") {
+      const specifier = plainStringValue(node.arguments[0] as Node | undefined);
+      if (specifier !== undefined) found.push(specifier);
+    } else if (node.type === "TSImportType") {
+      found.push(node.source.value);
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+  });
   return found;
 }
 
 /** `console.<method>(...)` and `process.stderr.<anything>` in a file, as `line: text`. */
 function bypassesOf(file: string): string[] {
-  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+  const text = readFileSync(file, "utf8");
   const found: string[] = [];
-  const visit = (node: ts.Node) => {
-    if (ts.isPropertyAccessExpression(node)) {
-      const text = node.expression.getText(source);
-      if (text === "console" || text === "process.stderr") {
-        const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-        found.push(`${line + 1}: ${node.getText(source)}`);
-      }
+  walk(parseModule(file, text), (node) => {
+    if (node.type === "MemberExpression" && !node.computed) {
+      const object = textOf(text, node.object as Node);
+      if (object === "console" || object === "process.stderr") found.push(`${lineOf(text, node.start)}: ${textOf(text, node)}`);
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+  });
   return found;
 }
 

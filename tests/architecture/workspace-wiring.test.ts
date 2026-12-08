@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { REPO_ROOT, toPosix } from "../../scripts/checks/lib/repo.ts";
+import { parseModule, plainStringValue, walk, type Node } from "../../scripts/checks/lib/syntax.ts";
 import { workspaceAliases } from "../../vitest.aliases.ts";
 
 /**
@@ -25,14 +25,16 @@ function sourceFiles(dir: string): string[] {
 
 /** Every module specifier a file names: imports, re-exports and dynamic `import()`. */
 export function specifiersOf(file: string, text = readFileSync(file, "utf8")): string[] {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const found: string[] = [];
-  const visit = (node: ts.Node) => {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) found.push(node.moduleSpecifier.text);
-    else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) found.push(node.arguments[0].text);
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+  walk(parseModule(file, text), (node) => {
+    if ((node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") && node.source) {
+      const specifier = plainStringValue(node.source as Node);
+      if (specifier !== undefined) found.push(specifier);
+    } else if (node.type === "ImportExpression") {
+      const specifier = plainStringValue(node.source as Node);
+      if (specifier !== undefined) found.push(specifier);
+    }
+  });
   return found;
 }
 

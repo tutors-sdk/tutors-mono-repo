@@ -25,7 +25,7 @@ export function flattenLos(los: Lo[]): Lo[] {
   los.forEach((lo) => {
     result.push(lo);
     if ("los" in lo) {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // oxlint-disable-next-line typescript/ban-ts-comment
       // @ts-ignore
       result = result.concat(flattenLos(lo.los));
     }
@@ -165,10 +165,10 @@ export function sortLos(los: Array<Lo>): Lo[] {
 export function loadIcon(lo: Lo): IconType | undefined {
   if (lo.frontMatter && lo.frontMatter.icon) {
     return {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // oxlint-disable-next-line typescript/ban-ts-comment
       // @ts-ignore
       type: lo.frontMatter.icon["type"],
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // oxlint-disable-next-line typescript/ban-ts-comment
       // @ts-ignore
       color: lo.frontMatter.icon["color"],
     };
