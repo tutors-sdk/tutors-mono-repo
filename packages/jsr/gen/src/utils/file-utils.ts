@@ -289,7 +289,11 @@ export async function compressToZip(files: string[], outputPath: string) {
   // Rule 0833: the same PDFs give the same zip. A stream is added in the order given (archive.file adds each file when
   // its stat returns, which varies), and every entry carries one date and one mode, not the file's own.
   for (const [index, file] of files.entries()) {
-    if (fs.existsSync(file)) archive.append(fs.createReadStream(file), { name: zipEntryName(file, index), date: ZIP_ENTRY_DATE, mode: 0o644 });
+    if (!fs.existsSync(file)) continue;
+    const name = zipEntryName(file, index);
+    // A talk with no PDF (a Marp talk) gives its folder, which the zip has always listed as an empty folder.
+    if (fs.statSync(file).isDirectory()) archive.append(Buffer.alloc(0), { name: `${name}/`, type: "directory", date: ZIP_ENTRY_DATE, mode: 0o755 });
+    else archive.append(fs.createReadStream(file), { name, date: ZIP_ENTRY_DATE, mode: 0o644 });
   }
   await archive.finalize();
   await written;
