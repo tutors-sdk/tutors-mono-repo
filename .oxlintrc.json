@@ -238,7 +238,6 @@
     "**/.netlify/**",
     "**/coverage/**",
     "**/static/**",
-    "packages/jsr/**",
     "services/**",
     ".claude/**",
     ".generator-diff/**",
