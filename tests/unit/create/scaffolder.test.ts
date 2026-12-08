@@ -391,3 +391,29 @@ test("runCli - reports an existing destination, skips the next steps and exits u
     assertEquals(snapshot(path.join(dir, minimalSpec.courseId)), before);
   });
 });
+
+test("runCli - asks again for a blank course name and a number out of range, then creates the course", () => {
+  withTempDir((dir) => {
+    let stdout = "";
+    let stderr = "";
+    const originalOut = process.stdout.write;
+    const originalErr = process.stderr.write;
+    // Course name blank then given; no lecturer; 99 units (out of range) then 2; everything else takes its default.
+    const answers = ["  ", "Retry Course", "", "99", "2"];
+    const ask = () => (answers.length > 0 ? answers.shift()! : null);
+    process.stdout.write = ((chunk: string) => ((stdout += chunk), true)) as typeof process.stdout.write;
+    process.stderr.write = ((chunk: string) => ((stderr += chunk), true)) as typeof process.stderr.write;
+    try {
+      runCli(dir, ask);
+      assertEquals(process.exitCode ?? 0, 0);
+    } finally {
+      process.stdout.write = originalOut;
+      process.stderr.write = originalErr;
+      process.exitCode = 0;
+    }
+    assertEquals(stderr, "This field is required.\nPlease enter a number between 1 and 12.\n");
+    assert(stdout.includes("Next steps:"), stdout);
+    const units = fs.readdirSync(path.join(dir, "retry-course")).filter((name) => name.startsWith("unit-"));
+    assertEquals(units.length, 2);
+  });
+});
