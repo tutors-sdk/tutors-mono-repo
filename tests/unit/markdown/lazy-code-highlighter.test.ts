@@ -19,6 +19,13 @@ describe("lazy code highlighter", () => {
     expect(new Set(shiki.loadedThemes())).toEqual(new Set(names));
   });
 
+  it("draws a code style it has not downloaded as Match light/dark instead of failing", async () => {
+    const shiki = await createShikiHighlighter(themesFor("auto"));
+    const html = shiki.codeToHtml("const a = 1;", { lang: "js", theme: "dracula" });
+    expect(html).toContain('<pre class="shiki shiki-themes github-light ayu-dark"');
+    expect(shiki.codeToHtml("const a = 1;", { lang: "js", theme: "ayu-dark" })).toContain('<pre class="shiki ayu-dark"');
+  });
+
   it("falls back to Match light/dark for a code style it does not offer", async () => {
     vi.stubGlobal("localStorage", {} as Storage);
     await markdownService.setCodeTheme("no-such-style");

@@ -145,8 +145,10 @@ export async function createShikiHighlighter(themes: string[]): Promise<CodeHigh
     loadThemes,
     loadedThemes: () => shiki.getLoadedThemes(),
     codeToHtml(code, { lang, theme, transformers = [], meta }) {
+      // A style not downloaded yet draws as Match light/dark rather than failing the page.
+      const usable = theme === AUTO_CODE_THEME || shiki.getLoadedThemes().includes(theme);
       const style =
-        theme === AUTO_CODE_THEME
+        !usable || theme === AUTO_CODE_THEME
           ? { themes: { light: AUTO_CODE_THEME_PAIR.light, dark: AUTO_CODE_THEME_PAIR.dark }, defaultColor: "light-dark()" as const }
           : { theme };
       // markdown-it hands over a fence's code with its final newline, which Shiki would draw as one more (numbered) line.

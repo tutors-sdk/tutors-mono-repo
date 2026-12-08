@@ -1,6 +1,6 @@
 import { initHighlighter } from "@tutors/tutors-model-lib";
 import type { CodeHighlighter } from "./shiki-highlighter.ts";
-import { currentCodeTheme, themesFor } from "./code-themes.ts";
+import { AUTO_CODE_THEME, currentCodeTheme, themesFor } from "./code-themes.ts";
 
 let loading: Promise<CodeHighlighter> | undefined;
 
@@ -12,7 +12,9 @@ let loading: Promise<CodeHighlighter> | undefined;
  */
 export async function loadCodeHighlighter(): Promise<void> {
   loading ??= import("./shiki-highlighter.ts").then(async ({ createShikiHighlighter }) => {
-    const highlighter = await createShikiHighlighter(themesFor(currentCodeTheme.value));
+    // Match light/dark's pair always loads too: the model renders some text (course and topic
+    // summaries) with its default ayu-dark, whatever style a student chose.
+    const highlighter = await createShikiHighlighter([...themesFor(AUTO_CODE_THEME), ...themesFor(currentCodeTheme.value)]);
     initHighlighter(highlighter);
     return highlighter;
   });
