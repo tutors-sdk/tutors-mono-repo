@@ -1,10 +1,10 @@
 /**
- * The code styles the reader offers (Rules 0829-0832). The list is Shiki's own catalogue of
- * bundled themes: a small table of names, with each theme's colours behind a dynamic import, so
- * nothing here downloads a theme. code-highlighter.ts downloads a style when a page needs it.
+ * The code styles the reader offers (Rules 0829-0832). The list copies Shiki's own catalogue of
+ * bundled themes, names only, so an app that never highlights code does not take Shiki's theme
+ * table (and its 65 theme chunks) into its build. lazy-code-highlighter.test.ts keeps the copy
+ * equal to Shiki's. code-highlighter.ts downloads a style when a page needs it.
  */
 
-import { bundledThemesInfo } from "shiki/themes";
 import { browser } from "$app/env";
 import { rune } from "@tutors/runes";
 
@@ -21,9 +21,76 @@ export interface CodeTheme {
   type: "auto" | "light" | "dark";
 }
 
-const bundled: CodeTheme[] = bundledThemesInfo
-  .map(({ id, displayName, type }) => ({ name: id, displayName, type }))
-  .sort((a, b) => a.displayName.localeCompare(b.displayName));
+/** Shiki's bundledThemesInfo for the shiki version this package pins, without the imports. */
+export const shikiThemes: CodeTheme[] = [
+  { name: "andromeeda", displayName: "Andromeeda", type: "dark" },
+  { name: "aurora-x", displayName: "Aurora X", type: "dark" },
+  { name: "ayu-dark", displayName: "Ayu Dark", type: "dark" },
+  { name: "ayu-light", displayName: "Ayu Light", type: "light" },
+  { name: "ayu-mirage", displayName: "Ayu Mirage", type: "dark" },
+  { name: "catppuccin-frappe", displayName: "Catppuccin Frappé", type: "dark" },
+  { name: "catppuccin-latte", displayName: "Catppuccin Latte", type: "light" },
+  { name: "catppuccin-macchiato", displayName: "Catppuccin Macchiato", type: "dark" },
+  { name: "catppuccin-mocha", displayName: "Catppuccin Mocha", type: "dark" },
+  { name: "dark-plus", displayName: "Dark Plus", type: "dark" },
+  { name: "dracula", displayName: "Dracula Theme", type: "dark" },
+  { name: "dracula-soft", displayName: "Dracula Theme Soft", type: "dark" },
+  { name: "everforest-dark", displayName: "Everforest Dark", type: "dark" },
+  { name: "everforest-light", displayName: "Everforest Light", type: "light" },
+  { name: "github-dark", displayName: "GitHub Dark", type: "dark" },
+  { name: "github-dark-default", displayName: "GitHub Dark Default", type: "dark" },
+  { name: "github-dark-dimmed", displayName: "GitHub Dark Dimmed", type: "dark" },
+  { name: "github-dark-high-contrast", displayName: "GitHub Dark High Contrast", type: "dark" },
+  { name: "github-light", displayName: "GitHub Light", type: "light" },
+  { name: "github-light-default", displayName: "GitHub Light Default", type: "light" },
+  { name: "github-light-high-contrast", displayName: "GitHub Light High Contrast", type: "light" },
+  { name: "gruvbox-dark-hard", displayName: "Gruvbox Dark Hard", type: "dark" },
+  { name: "gruvbox-dark-medium", displayName: "Gruvbox Dark Medium", type: "dark" },
+  { name: "gruvbox-dark-soft", displayName: "Gruvbox Dark Soft", type: "dark" },
+  { name: "gruvbox-light-hard", displayName: "Gruvbox Light Hard", type: "light" },
+  { name: "gruvbox-light-medium", displayName: "Gruvbox Light Medium", type: "light" },
+  { name: "gruvbox-light-soft", displayName: "Gruvbox Light Soft", type: "light" },
+  { name: "horizon", displayName: "Horizon", type: "dark" },
+  { name: "horizon-bright", displayName: "Horizon Bright", type: "light" },
+  { name: "houston", displayName: "Houston", type: "dark" },
+  { name: "kanagawa-dragon", displayName: "Kanagawa Dragon", type: "dark" },
+  { name: "kanagawa-lotus", displayName: "Kanagawa Lotus", type: "light" },
+  { name: "kanagawa-wave", displayName: "Kanagawa Wave", type: "dark" },
+  { name: "laserwave", displayName: "LaserWave", type: "dark" },
+  { name: "light-plus", displayName: "Light Plus", type: "light" },
+  { name: "material-theme", displayName: "Material Theme", type: "dark" },
+  { name: "material-theme-darker", displayName: "Material Theme Darker", type: "dark" },
+  { name: "material-theme-lighter", displayName: "Material Theme Lighter", type: "light" },
+  { name: "material-theme-ocean", displayName: "Material Theme Ocean", type: "dark" },
+  { name: "material-theme-palenight", displayName: "Material Theme Palenight", type: "dark" },
+  { name: "min-dark", displayName: "Min Dark", type: "dark" },
+  { name: "min-light", displayName: "Min Light", type: "light" },
+  { name: "monokai", displayName: "Monokai", type: "dark" },
+  { name: "night-owl", displayName: "Night Owl", type: "dark" },
+  { name: "night-owl-light", displayName: "Night Owl Light", type: "light" },
+  { name: "nord", displayName: "Nord", type: "dark" },
+  { name: "one-dark-pro", displayName: "One Dark Pro", type: "dark" },
+  { name: "one-light", displayName: "One Light", type: "light" },
+  { name: "plastic", displayName: "Plastic", type: "dark" },
+  { name: "poimandres", displayName: "Poimandres", type: "dark" },
+  { name: "red", displayName: "Red", type: "dark" },
+  { name: "rose-pine", displayName: "Rosé Pine", type: "dark" },
+  { name: "rose-pine-dawn", displayName: "Rosé Pine Dawn", type: "light" },
+  { name: "rose-pine-moon", displayName: "Rosé Pine Moon", type: "dark" },
+  { name: "slack-dark", displayName: "Slack Dark", type: "dark" },
+  { name: "slack-ochin", displayName: "Slack Ochin", type: "light" },
+  { name: "snazzy-light", displayName: "Snazzy Light", type: "light" },
+  { name: "solarized-dark", displayName: "Solarized Dark", type: "dark" },
+  { name: "solarized-light", displayName: "Solarized Light", type: "light" },
+  { name: "synthwave-84", displayName: "Synthwave '84", type: "dark" },
+  { name: "tokyo-night", displayName: "Tokyo Night", type: "dark" },
+  { name: "vesper", displayName: "Vesper", type: "dark" },
+  { name: "vitesse-black", displayName: "Vitesse Black", type: "dark" },
+  { name: "vitesse-dark", displayName: "Vitesse Dark", type: "dark" },
+  { name: "vitesse-light", displayName: "Vitesse Light", type: "light" }
+];
+
+const bundled = [...shikiThemes].sort((a, b) => a.displayName.localeCompare(b.displayName));
 
 /** Every code style, in menu order: Match light/dark, then the light styles, then the dark. */
 export const codeThemes: CodeTheme[] = [

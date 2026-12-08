@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { mayContainCode, notebookMayContainCode } from "../../../packages/svelte/course/src/markdown/services/code-highlighter";
 import { createShikiHighlighter } from "../../../packages/svelte/course/src/markdown/services/shiki-highlighter";
 import { markdownService } from "../../../packages/svelte/course/src/markdown/services/markdown.svelte";
-import { themesFor } from "../../../packages/svelte/course/src/markdown/services/code-themes";
+import { shikiThemes, themesFor } from "../../../packages/svelte/course/src/markdown/services/code-themes";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
 
@@ -12,6 +15,12 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../.
  * pin the check that decides whether a course needs the highlighter at all.
  */
 describe("lazy code highlighter", () => {
+  it("lists exactly the themes the installed Shiki bundles, with Shiki's names and types", async () => {
+    const shiki = createRequire(join(process.cwd(), "packages/svelte/course/package.json")).resolve("shiki/themes");
+    const { bundledThemesInfo } = (await import(/* @vite-ignore */ pathToFileURL(shiki).href)) as { bundledThemesInfo: { id: string; displayName: string; type: string }[] };
+    expect(shikiThemes).toEqual(bundledThemesInfo.map(({ id, displayName, type }) => ({ name: id, displayName, type })));
+  });
+
   it("can download every code style the menu offers", async () => {
     const shiki = await createShikiHighlighter([]);
     const names = markdownService.codeThemes.flatMap((t: { name: string }) => themesFor(t.name));
