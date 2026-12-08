@@ -81,8 +81,8 @@ describe("@tutors/tutors-types presence sharing", () => {
 
 describe("@tutors/tutors-types type checks", () => {
   it("compiles strictly, without DOM types, and matches the shapes model-lib, time-lib and connect use today", () => {
-    // Run the installed `tsc` on a throwaway project rather than calling the compiler's JS API, which
-    // TypeScript 7 does not have: the check then holds on whichever TypeScript the repository installs.
+    // Run TypeScript 7's `tsc` on a throwaway project: TypeScript 7 has no JS API to call, and the
+    // `typescript` package here is TypeScript 6, kept only for svelte-check (#655).
     const dir = mkdtempSync(join(tmpdir(), "tutors-types-"));
     try {
       const tsconfig = join(dir, "tsconfig.json");
@@ -105,7 +105,7 @@ describe("@tutors/tutors-types type checks", () => {
           files: [resolve(REPO_ROOT, "packages/jsr/types/src/index.ts"), resolve(REPO_ROOT, "tests/unit/types/fixtures/compat.ts")]
         })
       );
-      const tsc = spawnSync(process.execPath, [resolve(REPO_ROOT, "node_modules/typescript/bin/tsc"), "-p", tsconfig, "--pretty", "false"], {
+      const tsc = spawnSync(process.execPath, [resolve(REPO_ROOT, "node_modules/@typescript/native/bin/tsc"), "-p", tsconfig, "--pretty", "false"], {
         encoding: "utf8"
       });
       const diagnostics = `${tsc.stdout}${tsc.stderr}`.split("\n").filter((line) => /error TS\d+/.test(line));

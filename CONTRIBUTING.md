@@ -143,6 +143,7 @@ The repository has several test tiers. You are expected to run three things befo
 pnpm lint                        # oxlint, then ESLint for the Svelte rules
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
 pnpm check                       # svelte-check on the reader, catalogue, live and time apps
+pnpm typecheck                   # TypeScript 7 (tsc) over every app
 ```
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
@@ -157,7 +158,7 @@ A pull request merges with one approving review and a green **CI success** check
 
 | Job | What fails it | Run it locally |
 | --- | --- | --- |
-| Build & Test | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz` |
+| Build & Test | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm typecheck`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz` |
 | Platform conformance | a Kubernetes overlay that does not render or breaks policy | `pnpm check:k8s` (needs `kubectl` or `kustomize`) |
 | Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t tutors/reader:ci . && pnpm check:container --image tutors/reader:ci --app reader` (any of the four apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
 | Dependency audit | a new advisory your dependency change introduces | `pnpm check:audit` |
