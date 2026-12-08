@@ -14,7 +14,6 @@ function db() {
 }
 
 export const upsertAssignments = (modules: MoodleModule[], courseId: string) => store.upsertAssignments(db(), modules, courseId);
-export const getLastSyncedAt = (courseId: string) => store.getLastSyncedAt(db(), courseId);
 export const upsertSubmissions = (submissions: MoodleAssignSubmission[], assignmentId: number, module: MoodleModule | undefined) =>
   store.upsertSubmissions(db(), submissions, assignmentId, module);
 export const syncScope = store.syncScope;
