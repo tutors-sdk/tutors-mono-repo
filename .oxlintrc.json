@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript"],
+  "plugins": [
+    "eslint",
+    "typescript"
+  ],
   "categories": {},
   "env": {
     "browser": true,
@@ -98,11 +101,35 @@
     "preserve-caught-error": "warn",
     "require-yield": "error",
     "use-isnan": "error",
-    "valid-typeof": "error"
+    "valid-typeof": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "typescript",
+            "message": "`typescript` is TypeScript 6, kept only for svelte-check (#655). Parse code with scripts/checks/lib/syntax.ts, or run TypeScript 7's `tsc`."
+          },
+          {
+            "name": "@typescript/typescript6",
+            "message": "TypeScript 6 is kept only for svelte-check (#655)."
+          },
+          {
+            "name": "@typescript/native",
+            "message": "TypeScript 7 has no JS API; run its `tsc` instead (#655)."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
-      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+      "files": [
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.mts",
+        "**/*.cts"
+      ],
       "rules": {
         "constructor-super": "off",
         "no-class-assign": "off",
@@ -124,7 +151,9 @@
       }
     },
     {
-      "files": ["**/*.svelte"],
+      "files": [
+        "**/*.svelte"
+      ],
       "rules": {
         "constructor-super": "off",
         "for-direction": "off",
@@ -194,7 +223,10 @@
       }
     },
     {
-      "files": ["**/*.svelte.ts", "**/*.svelte.js"],
+      "files": [
+        "**/*.svelte.ts",
+        "**/*.svelte.js"
+      ],
       "globals": {
         "$state": "readonly",
         "$derived": "readonly",
@@ -212,19 +244,27 @@
       }
     },
     {
-      "files": ["apps/**"],
+      "files": [
+        "apps/**"
+      ],
       "globals": {
         "APP_VERSION": "readonly"
       }
     },
     {
-      "files": ["tests/performance/k6/**"],
+      "files": [
+        "tests/performance/k6/**"
+      ],
       "globals": {
         "__ENV": "readonly"
       }
     },
     {
-      "files": ["tests/e2e-stack/fixture-course/build.ts", "tests/e2e-stack/fixture-course/build-signed-in.ts", "tests/fixtures/tutors-json-history/build.ts"],
+      "files": [
+        "tests/e2e-stack/fixture-course/build.ts",
+        "tests/e2e-stack/fixture-course/build-signed-in.ts",
+        "tests/fixtures/tutors-json-history/build.ts"
+      ],
       "globals": {
         "Deno": "readonly"
       }

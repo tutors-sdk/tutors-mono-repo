@@ -3,10 +3,11 @@ import { courseService } from "@tutors/svelte-state/course";
 import { rbacService } from "@tutors/svelte-state/rbac";
 import type { Lo } from "@tutors/tutors-model-lib";
 import { generateLlms } from "./llms";
+import type { PageLoadEvent } from "./$types";
 
 export const ssr = false;
 
-export const load = async ({ params, fetch }) => {
+export const load = async ({ params, fetch }: PageLoadEvent) => {
   const course = await courseService.readCourse(params.courseid, fetch);
   currentCourse.value = course;
 
