@@ -1,16 +1,16 @@
 /**
  * The code a copy button copies: the block as shown, less any line marked removed (Rule 0828),
- * so a diff copies as the code after the change. Line numbers are CSS, never text.
+ * so a diff copies as the code after the change. Line numbers are CSS, never text, and inside
+ * a pre the text content is the code as shown.
  */
-export function codeToCopy(code: HTMLElement): string {
-  if (!code.querySelector(".line.diff.remove")) return code.innerText;
+function codeToCopy(code: HTMLElement): string {
   const clone = code.cloneNode(true) as HTMLElement;
   clone.querySelectorAll(".line.diff.remove").forEach((line) => {
     // Shiki separates lines with a newline text node: drop the one after the removed line too.
-    if (line.nextSibling?.nodeType === 3 && line.nextSibling.textContent === "\n") line.nextSibling.remove();
+    if (line.nextSibling?.textContent === "\n") line.nextSibling.remove();
     line.remove();
   });
-  return clone.textContent ?? "";
+  return clone.textContent as string;
 }
 
 /** Copy controls are emitted by the markdown renderer, then sanitized before mounting. */

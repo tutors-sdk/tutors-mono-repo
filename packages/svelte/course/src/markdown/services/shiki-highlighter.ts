@@ -87,7 +87,7 @@ const languages = [
 interface CodeToHtmlOptions {
   lang: string;
   theme: string;
-  transformers?: ShikiTransformer[];
+  transformers: ShikiTransformer[];
   meta?: { __raw?: string };
 }
 
@@ -102,9 +102,8 @@ function lineNumbers(): ShikiTransformer {
       const match = LINE_NUMBERS.exec(this.options.meta?.__raw ?? "");
       if (!match) return;
       this.addClassToHast(node, "line-numbers");
-      const start = match[1] ? Number(match[1]) : 1;
-      const style = typeof node.properties.style === "string" ? node.properties.style : "";
-      node.properties.style = `${style}${style && !style.endsWith(";") ? ";" : ""}--line-start:${start - 1}`;
+      // Shiki always styles the pre with its colours; the counter starts one below the first number.
+      node.properties.style = `${node.properties.style};--line-start:${Number(match[1] ?? 1) - 1}`;
     }
   };
 }
@@ -133,22 +132,22 @@ export interface CodeHighlighter {
  * change of mode needs no new HTML (Rule 0829).
  */
 export async function createShikiHighlighter(themes: string[]): Promise<CodeHighlighter> {
-  const shiki: HighlighterCore = await createHighlighterCore({ themes: [], langs: languages, engine: createJavaScriptRegexEngine() });
+  const shiki: HighlighterCore = await createHighlighterCore({ langs: languages, engine: createJavaScriptRegexEngine() });
 
   async function loadThemes(names: string[]) {
-    const missing = names.filter((name) => !shiki.getLoadedThemes().includes(name) && name in bundledThemes);
-    await Promise.all(missing.map((name) => shiki.loadTheme(bundledThemes[name as keyof typeof bundledThemes])));
+    // Loading a theme twice only registers it again; a name Shiki does not bundle is skipped.
+    const known = names.filter((name) => name in bundledThemes);
+    await Promise.all(known.map((name) => shiki.loadTheme(bundledThemes[name as keyof typeof bundledThemes])));
   }
   await loadThemes(themes);
 
   return {
     loadThemes,
     loadedThemes: () => shiki.getLoadedThemes(),
-    codeToHtml(code, { lang, theme, transformers = [], meta }) {
+    codeToHtml(code, { lang, theme, transformers, meta }) {
       // A style not downloaded yet draws as Match light/dark rather than failing the page.
-      const usable = theme === AUTO_CODE_THEME || shiki.getLoadedThemes().includes(theme);
       const style =
-        !usable || theme === AUTO_CODE_THEME
+        !shiki.getLoadedThemes().includes(theme)
           ? { themes: { light: AUTO_CODE_THEME_PAIR.light, dark: AUTO_CODE_THEME_PAIR.dark }, defaultColor: "light-dark()" as const }
           : { theme };
       // markdown-it hands over a fence's code with its final newline, which Shiki would draw as one more (numbered) line.

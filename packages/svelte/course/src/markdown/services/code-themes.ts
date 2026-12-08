@@ -90,7 +90,8 @@ export const shikiThemes: CodeTheme[] = [
   { name: "vitesse-light", displayName: "Vitesse Light", type: "light" }
 ];
 
-const bundled = [...shikiThemes].sort((a, b) => a.displayName.localeCompare(b.displayName));
+// Shiki lists its themes by id, which already puts their names in order.
+const bundled = shikiThemes;
 
 /** Every code style, in menu order: Match light/dark, then the light styles, then the dark. */
 export const codeThemes: CodeTheme[] = [

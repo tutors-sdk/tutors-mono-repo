@@ -30,9 +30,9 @@ describe("lazy code highlighter", () => {
 
   it("draws a code style it has not downloaded as Match light/dark instead of failing", async () => {
     const shiki = await createShikiHighlighter(themesFor("auto"));
-    const html = shiki.codeToHtml("const a = 1;", { lang: "js", theme: "dracula" });
+    const html = shiki.codeToHtml("const a = 1;", { lang: "js", theme: "dracula", transformers: [] });
     expect(html).toContain('<pre class="shiki shiki-themes github-light ayu-dark"');
-    expect(shiki.codeToHtml("const a = 1;", { lang: "js", theme: "ayu-dark" })).toContain('<pre class="shiki ayu-dark"');
+    expect(shiki.codeToHtml("const a = 1;", { lang: "js", theme: "ayu-dark", transformers: [] })).toContain('<pre class="shiki ayu-dark"');
   });
 
   it("falls back to Match light/dark for a code style it does not offer", async () => {
