@@ -186,6 +186,8 @@
     "packages/domain/src/presence/learner.ts": 100,
     "packages/domain/src/presence/roster.ts": 95,
     "packages/jsr/model/src/tutors.ts": 100,
-    "packages/adapters/driven/render-markdown/src/shiki-highlighter.ts": 100
+    "packages/adapters/driven/render-markdown/src/shiki-highlighter.ts": 100,
+    "packages/adapters/driving/a11y/src/announce.ts": 92,
+    "packages/adapters/driving/a11y/src/focus-trap.ts": 91
   }
 }
