@@ -107,8 +107,8 @@ export function dataApiWhiteboard(): WhiteboardStore {
     async load(room) {
       return (await dataApi.getWhiteboard(room))?.scene ?? null;
     },
-    async save(room, elements) {
-      return (await dataApi.saveWhiteboard({ ...room, elements }))?.ok ?? false;
+    async save(room, elements, files = {}) {
+      return (await dataApi.saveWhiteboard({ ...room, elements, files }))?.ok ?? false;
     }
   };
 }

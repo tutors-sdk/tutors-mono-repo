@@ -22,6 +22,7 @@ const jsYaml = require.resolve("js-yaml");
 export const workspaceAliases: Record<string, string> = {
   // Rings. Subpaths come before their package so the longer alias matches first.
   "@tutors/domain/input": resolve(root, "packages/domain/src/input.ts"),
+  "@tutors/domain/whiteboard": resolve(root, "packages/domain/src/whiteboard.ts"),
   "@tutors/domain/course/address": resolve(root, "packages/domain/src/course/address.ts"),
   "@tutors/domain/course/vocabulary": resolve(root, "packages/domain/src/course/vocabulary.ts"),
   "@tutors/domain/course": resolve(root, "packages/domain/src/course/index.ts"),

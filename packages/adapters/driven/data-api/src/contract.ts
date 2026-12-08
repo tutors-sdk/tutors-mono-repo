@@ -73,6 +73,8 @@ export interface WhiteboardScene {
 /** PUT /api/whiteboard. */
 export interface WhiteboardSave extends WhiteboardRoom {
   elements: unknown[];
+  /** The image files the elements reference, by file id (Excalidraw's BinaryFileData). */
+  files?: Record<string, unknown>;
 }
 
 /** GET /api/time/[courseId]: a course's time rows as the viewer may see them (read by the time library). */

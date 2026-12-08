@@ -10,3 +10,4 @@ export * as presence from "./presence/index.ts";
 export * as access from "./access/index.ts";
 export * as quiz from "./quiz/index.ts";
 export * as catalogue from "./catalogue/index.ts";
+export * as whiteboard from "./whiteboard.ts";

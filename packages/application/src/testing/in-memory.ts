@@ -228,16 +228,20 @@ export class InMemoryCourseCatalogue implements CourseCatalogue {
 
 /** Keeps each room's elements; a shared board and a personal one on the same page are two rooms. */
 export class InMemoryWhiteboard implements WhiteboardStore {
-  private readonly scenes = new Map<string, unknown[]>();
+  private readonly scenes = new Map<string, { elements: unknown[]; files: Record<string, unknown> }>();
   private key(room: WhiteboardRoom): string {
     return `${room.courseId}\t${room.route}\t${room.shared ? "shared" : "own"}`;
   }
   async load(room: WhiteboardRoom): Promise<WhiteboardScene | null> {
-    const elements = this.scenes.get(this.key(room));
-    return elements ? { elements: structuredClone(elements), appState: {}, files: {} } : null;
+    const scene = this.scenes.get(this.key(room));
+    return scene ? { elements: structuredClone(scene.elements), appState: {}, files: structuredClone(scene.files) } : null;
   }
-  async save(room: WhiteboardRoom, elements: unknown[]): Promise<boolean> {
-    this.scenes.set(this.key(room), structuredClone(elements));
+  async save(room: WhiteboardRoom, elements: unknown[], files: Record<string, unknown> = {}): Promise<boolean> {
+    // Like the database's save: stored files first, then the sent ones, kept only while an element references them.
+    const available = { ...(this.scenes.get(this.key(room))?.files ?? {}), ...files };
+    const referenced = new Set(elements.map((el) => (el as { fileId?: unknown })?.fileId).filter((id): id is string => typeof id === "string"));
+    const kept = Object.fromEntries(Object.entries(available).filter(([id]) => referenced.has(id)));
+    this.scenes.set(this.key(room), { elements: structuredClone(elements), files: structuredClone(kept) });
     return true;
   }
 }

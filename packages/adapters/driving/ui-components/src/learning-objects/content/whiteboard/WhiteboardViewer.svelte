@@ -7,6 +7,7 @@
   import log from "@tutors/logger";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
   import { themeService } from "@tutors/themes";
+  import { saveWhiteboardScene } from "./whiteboard-scene";
 
   // Scenes are kept by whichever WhiteboardStore the app composed (none in an anonymous reader), and
   // a shared board's editors meet on the relay it composed. This component reads no environment.
@@ -30,6 +31,8 @@
   let saveStatus = $state("");
   const anonymousId = `anon-${Math.random().toString(36).slice(2, 8)}`;
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  // The files of the scene the editor was opened with, kept for every save of that room (Rule 0653).
+  let openedFiles: unknown = {};
 
   function getUserId(): string {
     return tutorsId.value?.login || anonymousId;
@@ -55,13 +58,13 @@
     return store.load(sceneRoom());
   }
 
-  function saveSceneToDb(elements: any[]) {
-    if (!canSave()) { saveStatus = "Sign in to save your edits. Use the export menu to keep a copy."; return; }
+  function saveSceneToDb(scene: { elements: unknown; files?: unknown }) {
+    if (!canSave() || !store) { saveStatus = "Sign in to save your edits. Use the export menu to keep a copy."; return; }
     if (saveTimer) clearTimeout(saveTimer);
     saveStatus = "Saving…";
+    const room = sceneRoom();
     saveTimer = setTimeout(async () => {
-      const saved = (await store?.save(sceneRoom(), elements)) ?? false;
-      saveStatus = saved ? "Drawing changes saved" : "Changes could not be saved. Keep this whiteboard open and export your work.";
+      saveStatus = await saveWhiteboardScene(store, room, scene, openedFiles);
     }, 2000);
   }
 
@@ -114,6 +117,7 @@
     } else if (type === "editor-ready" && isEditing) {
       const roomId = getWhiteboardRoomId();
       const savedScene = await loadSceneFromDb();
+      openedFiles = (savedScene || cachedScene)?.files || {};
       iframe?.contentWindow?.postMessage({
         type: "init-editor",
         supabaseUrl: isShared ? relay?.url : undefined,
@@ -129,7 +133,7 @@
       }, window.location.origin);
       loading = false;
     } else if (type === "scene-changed" && isEditing) {
-      saveSceneToDb(event.data.elements);
+      saveSceneToDb({ elements: event.data.elements, files: event.data.files });
     }
   }
 
