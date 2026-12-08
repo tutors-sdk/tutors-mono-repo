@@ -16,6 +16,11 @@ vi.mock("../../../../apps/reader/src/lib/server/supabase-service.ts", async () =
 
 import { POST } from "../../../../apps/reader/src/routes/api/courses/[courseid]/moodle-sync/+server.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
+import { clock } from "../../../../packages/adapters/driven/clock/src/index.ts";
+import { useServerClock } from "../../../../packages/adapters/driven/store-supabase/src/server/index.ts";
+
+// The reader's hooks install the HARNESS_NOW clock for the server stores; these call the route directly, so install it here.
+useServerClock(clock);
 
 const feature = await loadFeature("tests/bdd/features/instructor/moodle-sync.feature");
 
@@ -65,7 +70,7 @@ describeFeature(feature, ({ Background, Rule }) => {
   const submissionSaved = (_ctx: unknown, userId: number, assignmentId: number) => {
     expect(recorder.rows("assignments_submissions")).toContainEqual(expect.objectContaining({ external_userid: userId, assignmentId }));
   };
-  // The sync service reads the time through the @tutors/runtime clock seam, which HARNESS_NOW freezes.
+  // The sync service and the store read the time through the @tutors/clock seam, which HARNESS_NOW freezes.
   const syncsAt = (_ctx: unknown, login: string, id: string, instant: string) => {
     vi.stubEnv("HARNESS_NOW", instant);
     return sync(login, id);

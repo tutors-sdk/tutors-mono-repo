@@ -20,6 +20,11 @@ vi.mock("../../../apps/reader/src/lib/server/moodle/assignments-service.ts", () 
 
 import { AssignmentsSyncService } from "../../../apps/reader/src/lib/server/moodle/assignments-sync-service.ts";
 import { recorder } from "../../bdd/support/supabase-recorder.ts";
+import { clock } from "../../../packages/adapters/driven/clock/src/index.ts";
+import { useServerClock } from "../../../packages/adapters/driven/store-supabase/src/server/index.ts";
+
+// The reader's hooks install the HARNESS_NOW clock for the server stores; these call the route directly, so install it here.
+useServerClock(clock);
 
 const lab = { id: 7, instance: 11, name: "Lab report", modname: "assign" };
 const submissions = { assignments: [{ assignmentid: 11, submissions: [{ id: 901, userid: 42, status: "submitted" }] }], warnings: [] };

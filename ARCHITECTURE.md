@@ -833,6 +833,7 @@ Every Supabase table, database function and channel is named in exactly one of t
 | `whiteboard_scenes` | `store-supabase/server` (learner store) | `WhiteboardStore` → `/api/whiteboard` | service | Reader server, for the room's owner or an educator of a shared room | Reader server |
 | `assignments` | `store-supabase/server` (Moodle submissions, time rows) | the Moodle sync route; `/api/time` | service | Reader server, when an educator syncs Moodle | Reader server for Time |
 | `assignments_submissions` | `store-supabase/server` (Moodle submissions, time rows) | the Moodle sync route; `/api/time` | service | Reader server, when an educator syncs Moodle | Reader server for Time |
+| `moodle_syncs` | `store-supabase/server` (Moodle submissions) | the Moodle sync route | service | Reader server, after every write of an educator's Moodle sync succeeded | Reader server, to skip a repeat inside SYNC_INTERVAL_MINUTES |
 | `app_errors` | `store-supabase` (error transport, health check) | the logger's transport | anon (insert only) | Every app's logger | Operators; `get_error_counts` |
 | Realtime channel `<courseId>` | `realtime-supabase` | `PresencePublisher` → `/api/live/activity`; `PresenceFeed` | service to send, anon to subscribe | Reader server (HTTP send within the day's budget, never joined) | Live course page |
 | Realtime channel `tutors-all-course-access` | `realtime-supabase` | `PresencePublisher` → `/api/live/activity`; `PresenceFeed` | service to send, anon to subscribe | Reader server (HTTP send) | Live landing page |
