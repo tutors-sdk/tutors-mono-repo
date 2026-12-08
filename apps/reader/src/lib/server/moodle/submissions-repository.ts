@@ -17,3 +17,6 @@ export const upsertAssignments = (modules: MoodleModule[], courseId: string) => 
 export const getLastSyncedAt = (courseId: string) => store.getLastSyncedAt(db(), courseId);
 export const upsertSubmissions = (submissions: MoodleAssignSubmission[], assignmentId: number, module: MoodleModule | undefined) =>
   store.upsertSubmissions(db(), submissions, assignmentId, module);
+export const syncScope = store.syncScope;
+export const getLastCompletedSync = (courseId: string, scope: string) => store.getLastCompletedSync(db(), courseId, scope);
+export const recordCompletedSync = (courseId: string, scope: string) => store.recordCompletedSync(db(), courseId, scope);

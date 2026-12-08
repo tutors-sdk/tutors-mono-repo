@@ -119,3 +119,31 @@ export async function upsertSubmissions(
     throw new Error(`Failed to upsert submissions for assignment ${assignmentId}: ${error.message}`);
   }
 }
+
+/**
+ * The sync scope a completion is recorded under: the Moodle course, narrowed to one section when the
+ * educator synced a section, so a section sync never stands in for the whole course.
+ */
+export function syncScope(moodleCourseId: number, moodleSectionId?: number): string {
+  return moodleSectionId === undefined ? String(moodleCourseId) : `${moodleCourseId}/${moodleSectionId}`;
+}
+
+/**
+ * When the last sync of this course and scope completed, from moodle_syncs. The rows' own last_synced_at
+ * columns are not used: they are written part way through a sync that may still fail.
+ */
+export async function getLastCompletedSync(db: ServiceDb, courseId: string, scope: string): Promise<string | null> {
+  const { data, error } = await db.from("moodle_syncs").select("synced_at").eq("courseid", courseId).eq("scope", scope).maybeSingle();
+
+  if (error || !data) return null;
+  return data.synced_at;
+}
+
+/** Records a completed sync. Called only after every assignment and submission write has succeeded. */
+export async function recordCompletedSync(db: ServiceDb, courseId: string, scope: string): Promise<void> {
+  const { error } = await db.from("moodle_syncs").upsert({ courseid: courseId, scope, synced_at: now().toISOString() }, { onConflict: "courseid,scope" });
+
+  if (error) {
+    throw new Error(`Failed to record the Moodle sync of course ${courseId}: ${error.message}`);
+  }
+}

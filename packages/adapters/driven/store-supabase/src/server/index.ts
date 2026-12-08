@@ -5,7 +5,7 @@
  */
 export * from "./learner-store.ts";
 export { readTimeRows } from "./time-rows.ts";
-export { getLastSyncedAt, upsertAssignments, upsertSubmissions } from "./moodle-submissions.ts";
+export { getLastCompletedSync, getLastSyncedAt, recordCompletedSync, syncScope, upsertAssignments, upsertSubmissions } from "./moodle-submissions.ts";
 export { courseVisitorLogins, fullNamesOf } from "./enrolment.ts";
 export { createServiceClient, type ServiceDb } from "./service-client.ts";
 export { useServerClock } from "./clock.ts";
