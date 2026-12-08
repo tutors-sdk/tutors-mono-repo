@@ -13,6 +13,7 @@
     "allowJs": true
   },
   "include": ["**/*.ts", "**/*.mts"],
-  // gen-dropped imports packages/jsr/gen, which still resolves through Deno import maps until #641 moves it to npm.
-  "exclude": ["checks/lib/gen-dropped.ts", "checks/lib/gen-dropped-cli.ts"]
+  // gen-dropped imports packages/jsr/gen. #641 renamed these to .mts and resolves gen through npm, but gen itself
+  // does not yet pass this strict check (front-matter's default import, no @types/archiver), so they stay out.
+  "exclude": ["checks/lib/gen-dropped.mts", "checks/lib/gen-dropped-cli.mts"]
 }
