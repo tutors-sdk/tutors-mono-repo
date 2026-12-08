@@ -237,7 +237,7 @@ export function readmeFindings(
 
 export function workspacePackageNames(root: string = REPO_ROOT): Set<string> {
   const names = new Set<string>();
-  for (const file of trackedFiles(root).filter((f) => /^(apps|packages)\/.*package\.json$/.test(f) || /^packages\/jsr\/[^/]+\/deno\.json$/.test(f))) {
+  for (const file of trackedFiles(root).filter((f) => /^(apps|packages)\/.*package\.json$/.test(f))) {
     if (file.includes("/node_modules/") || file.includes("/fixtures/")) continue;
     const name = JSON.parse(readText(join(root, file))).name;
     if (typeof name === "string") names.add(name);

@@ -2,6 +2,7 @@
   "name": "@tutors/tutors-types",
   "version": "0.1.0",
   "license": "MIT",
+  "private": true,
   "description": "Shared TypeScript vocabulary for Tutors, re-exported from the domain: learning-object kinds, learner fields, events, stored rows and the tutors.json schema",
   "type": "module",
   "exports": {

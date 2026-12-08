@@ -12,9 +12,8 @@ Feature: Shared logger
   Rule: Tutors shall keep its logger core package free of runtime dependencies, with every import inside the package's own files.
 
     Scenario: The logger core declares no dependencies
-      Given the manifests of the logger core package
+      Given the manifest of the logger core package
       Then its package.json declares no "dependencies, peerDependencies, optionalDependencies"
-      And its deno.json declares no imports
 
     Scenario: The logger core imports only its own files
       Given the source files of the logger core package

@@ -151,7 +151,7 @@ UI is **appearance**: components, layout, themes, tokens.
 
 ## Authoring and published API
 
-- **Owns:** `@tutors/course-rules`, `@tutors/tutors-create`, the facades `@tutors/tutors-model-lib`, `@tutors/tutors-time-lib` and `@tutors/tutors-types`, and the Deno toolchain (`@tutors/tutors-gen-lib`, `@tutors/tutors`, `@tutors/tutors-cli`, `@tutors/tutors-lite`).
+- **Owns:** `@tutors/course-rules`, `@tutors/tutors-create`, the facades `@tutors/tutors-model-lib`, `@tutors/tutors-time-lib` and `@tutors/tutors-types`, and the authoring toolchain (`@tutors/tutors-gen-lib`, `@tutors/tutors`, `@tutors/tutors-cli`, `@tutors/tutors-lite`), which ships to lecturers as the npm package `tutors`.
 - **The promise:** what is published keeps its surface through a major version. `etc/*.api.md` is that surface, reviewed like code.
 - **Must not:** let a facade import anything but the rings (`facades-import-rings-only`); let the course rules read a file directly (`course-rules-no-file-system`), because Studio, the CLI and the browser all run them; write a second message for a finding the course rules already word.
 

@@ -1,76 +1,43 @@
 /**
- * Generates JSON artifacts using the published production CLI from JSR.
+ * Generates JSON artifacts with the production generator: the one at a release tag (default: the latest release,
+ * which the workflow resolves and fetches), built from that tag's source by scripts/release/tutors-at.mjs.
  * These serve as the baseline for artifact regression comparison.
  *
- * The CLI requires course.md in the CWD and outputs to ./json/.
- * We run from the reference course directory, then move output to .release-work/baseline/.
+ *   tsx tests/release/scripts/generate-baseline.ts --ref=v17.1.0
+ *
+ * The generator requires course.md in the CWD and writes ./json/; the output moves to .release-work/baseline/.
  */
+import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+import { fail, flags, run } from "./lib.ts";
 
-import { parseArgs } from "jsr:@std/cli/parse-args";
-import { resolve } from "jsr:@std/path";
-
-const args = parseArgs(Deno.args, {
-  string: ["version"],
-  default: { version: "latest" },
-});
-
+const args = flags({ ref: "" });
+const REPO_ROOT = resolve(".");
 const WORK_DIR = resolve("./tests/release/.release-work");
 const COURSE_DIR = resolve(`${WORK_DIR}/reference-course`);
 const OUTPUT_DIR = resolve(`${WORK_DIR}/baseline`);
+const TREE = resolve(`${WORK_DIR}/baseline-tree`);
 
-async function run() {
-  const version = args.version;
-  const jsrPackage = version === "latest"
-    ? "jsr:@tutors/tutors"
-    : `jsr:@tutors/tutors@${version}`;
+if (!args.ref) fail("[baseline] Pass --ref=<release tag> (the workflow resolves the latest release).");
+process.stdout.write(`[baseline] Generating with the generator at ${args.ref}\n`);
+if (!existsSync(`${COURSE_DIR}/course.md`)) fail("[baseline] Reference course not found. Run fetch-reference-course.ts first.");
 
-  process.stdout.write(`[baseline] Generating with CLI version: ${version}\n`);
-  process.stdout.write(`[baseline] Package: ${jsrPackage}\n`);
+rmSync(TREE, { recursive: true, force: true });
+mkdirSync(TREE, { recursive: true });
+const archive = run("git", ["archive", "--format=tar", "-o", `${TREE}.tar`, args.ref, "packages/jsr"], REPO_ROOT);
+if (archive.status !== 0) fail(`[baseline] git archive ${args.ref} failed: ${archive.stderr}`);
+if (run("tar", ["-xf", `../baseline-tree.tar`], TREE).status !== 0) fail("[baseline] Could not unpack the tree.");
+rmSync(`${TREE}.tar`, { force: true });
 
-  // Verify reference course exists
-  try {
-    await Deno.stat(`${COURSE_DIR}/course.md`);
-  } catch {
-    process.stderr.write("[baseline] Reference course not found. Run fetch-reference-course.ts first.\n");
-    Deno.exit(1);
-  }
+const program = `${TREE}/tutors.mjs`;
+const bundled = run(process.execPath, [`${REPO_ROOT}/scripts/release/tutors-at.mjs`, TREE, "packages/jsr/tutors/main.ts", program], REPO_ROOT);
+if (bundled.status !== 0) fail(`[baseline] Could not build the generator at ${args.ref}: ${bundled.stderr}`);
 
-  // Clean previous baseline
-  try {
-    await Deno.remove(OUTPUT_DIR, { recursive: true });
-  } catch { /* may not exist */ }
-
-  // Clean any leftover json/ in course dir
-  const courseJsonDir = `${COURSE_DIR}/json`;
-  try {
-    await Deno.remove(courseJsonDir, { recursive: true });
-  } catch { /* may not exist */ }
-
-  // Run the published CLI from the course directory
-  const cmd = new Deno.Command("deno", {
-    args: ["run", "-A", jsrPackage],
-    cwd: COURSE_DIR,
-  });
-
-  process.stdout.write(`[baseline] Running CLI in ${COURSE_DIR}...\n`);
-  const result = await cmd.output();
-
-  if (!result.success) {
-    const stderr = new TextDecoder().decode(result.stderr);
-    process.stderr.write(`[baseline] Generation failed: ${stderr}\n`);
-    Deno.exit(1);
-  }
-
-  // Move json/ output to baseline/
-  try {
-    await Deno.stat(courseJsonDir);
-  } catch {
-    process.stderr.write("[baseline] No json/ directory produced by CLI.\n");
-    Deno.exit(1);
-  }
-
-  await Deno.rename(courseJsonDir, OUTPUT_DIR);
-  process.stdout.write(`[baseline] Artifacts moved to ${OUTPUT_DIR}\n`);
-}
-
-await run();
+rmSync(OUTPUT_DIR, { recursive: true, force: true });
+rmSync(`${COURSE_DIR}/json`, { recursive: true, force: true });
+process.stdout.write(`[baseline] Running the generator in ${COURSE_DIR}...\n`);
+const result = run(process.execPath, [program], COURSE_DIR);
+if (result.status !== 0) fail(`[baseline] Generation failed: ${result.stderr}`);
+if (!existsSync(`${COURSE_DIR}/json`)) fail("[baseline] No json/ directory produced by the generator.");
+renameSync(`${COURSE_DIR}/json`, OUTPUT_DIR);
+process.stdout.write(`[baseline] Artifacts moved to ${OUTPUT_DIR}\n`);

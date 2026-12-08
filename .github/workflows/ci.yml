@@ -28,7 +28,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -105,7 +105,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -159,7 +159,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -209,7 +209,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -257,7 +257,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -296,7 +296,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -356,17 +356,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "$EVENT" = "pull_request" ] && git diff --name-only "origin/${BASE_REF}...HEAD"             | grep -qE '^(packages/jsr/(gen|tutors|tutors-lite|model|types)/|deno\.(json|lock)$|tests/generator/|scripts/checks/generator-|scripts/checks/lib/tutors-json\.ts)'; then
+          if [ "$EVENT" = "pull_request" ] && git diff --name-only "origin/${BASE_REF}...HEAD"             | grep -qE '^(packages/jsr/(gen|tutors|tutors-lite|model|types)/|scripts/release/(tutors-at|archiver7)\.mjs$|tests/generator/|scripts/checks/generator-|scripts/checks/lib/tutors-json\.ts)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Setup Deno
-        if: steps.gen.outputs.run == 'true'
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
 
       - name: Setup pnpm
         if: steps.gen.outputs.run == 'true'
@@ -374,7 +368,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.gen.outputs.run == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -437,19 +431,13 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Setup Deno
-        if: steps.rules.outputs.run == 'true'
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
-
       - name: Setup pnpm
         if: steps.rules.outputs.run == 'true'
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
         if: steps.rules.outputs.run == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -482,7 +470,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -526,7 +514,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -578,7 +566,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -614,33 +602,6 @@ jobs:
           path: reports/mutation-pr/
           retention-days: 14
 
-  # Deno tests have no runner config, so this step is what collects them:
-  # tier O (scripts/checks/suite-health.ts) reads `deno test` steps as runners.
-  cli-tests:
-    name: CLI tests (Deno)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Setup Deno
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
-
-      # --no-check: `tutors validate` loads @tutors/course-rules, whose kinds come from the model lib, which does
-      # not type-check under Deno's markdown-it types (the same reason the tutors-lite tests skip it).
-      - name: Run create scaffolder tests
-        run: cd packages/jsr/create && deno test --no-check test/ --allow-all
-
-      # --no-check: these tests load the generator, whose model lib does not type-check under
-      # Deno's markdown-it types; `deno run` (how tutors-lite ships) never type-checks either.
-      - name: Run tutors-lite CLI tests
-        run: cd packages/jsr/tutors-lite && deno test --no-check test/ --allow-all
-
   # Rule 0773 (issue #600): the reader built with SvelteKit's static adapter and sign-in off, as Tutors Studio
   # bundles it, opens a course from plain file servers with no request to a server route.
   static-reader:
@@ -657,7 +618,7 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -709,36 +670,35 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          package-manager-cache: false
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Run create and tutors-lite CLI tests
-        run: |
-          (cd packages/jsr/create && deno test --no-check test/ --allow-all)
-          (cd packages/jsr/tutors-lite && deno test --no-check test/ --allow-all)
+        run: pnpm exec vitest run tests/unit/create tests/unit/tutors-lite
 
       - name: Build the corpus courses
         env:
           NO_COLOR: "1"
-          DENO_NO_UPDATE_CHECK: "1"
         run: |
           repo="$(pwd)"
+          tsx="$repo/node_modules/tsx/dist/cli.mjs"
           work="$RUNNER_TEMP/Seán Ó Módúl - OneDrive"
           mkdir -p "$work"
           for course in synthetic-course synthetic-portfolio; do
             cp -r "tests/generator/corpus/$course" "$work/$course"
-            (cd "$work/$course" && deno run -A --config "$repo/deno.json" "$repo/packages/jsr/tutors/main.ts")
+            (cd "$work/$course" && node "$tsx" "$repo/packages/jsr/tutors/main.ts")
           done
           cp -r tests/generator/corpus/synthetic-course "$work/lite"
-          (cd "$work/lite" && deno run -A --config "$repo/deno.json" "$repo/packages/jsr/tutors-lite/main.ts")
+          (cd "$work/lite" && node "$tsx" "$repo/packages/jsr/tutors-lite/main.ts")
           node scripts/checks/platform-outputs.mjs write \
             "synthetic-course/json=$work/synthetic-course/json" \
             "synthetic-portfolio/json=$work/synthetic-portfolio/json" \
@@ -769,8 +729,9 @@ jobs:
       - name: Compare what each platform wrote
         run: node scripts/checks/platform-outputs.mjs compare outputs-Linux.json outputs-Windows.json
 
-  # Rule 0777 (issue #603): the one tutors program, compiled with deno compile on Linux and on Windows, builds the
-  # corpus course into the same json/ as deno run of the generator, and validates it as tutors-create does.
+  # Rule 0777 (issue #603): the one tutors program, built as a single executable (Rule 0778) on Linux, Windows and
+  # macOS, builds the corpus course into the same json/ as the generator run from source, and validates it as
+  # tutors-create does.
   tutors-cli:
     name: tutors program on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -778,7 +739,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run:
         shell: bash
@@ -788,15 +749,26 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
-      - name: Compile
-        working-directory: packages/jsr/tutors-cli
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The release builds into the official Node for each target (--official-node); here the runner's own Node,
+      # which is that same release of Node, is enough.
+      - name: Build the single executable
         run: |
-          deno compile -A --no-check --output dist/tutors main.ts
+          exe="$(node scripts/release/tutors-program.mjs dist | tail -n 1)"
+          if [ "$RUNNER_OS" = "macOS" ]; then codesign --sign - --force "$exe"; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then exe="$(cygpath -u "$exe")"; fi
+          echo "EXE=$exe" >> "$GITHUB_ENV"
           ls -l dist
 
       - name: Build the corpus course both ways and compare
@@ -804,25 +776,90 @@ jobs:
           NO_COLOR: "1"
         run: |
           repo="$(pwd)"
-          exe="$repo/packages/jsr/tutors-cli/dist/tutors"
-          [ -f "$exe.exe" ] && exe="$exe.exe"
-          "$exe" --version
+          "$EXE" --version
           for way in run compiled; do
             mkdir -p "$RUNNER_TEMP/$way"
             cp -r tests/generator/corpus/synthetic-course "$RUNNER_TEMP/$way/synthetic-course"
           done
-          (cd "$RUNNER_TEMP/run/synthetic-course" && deno run -A --config "$repo/deno.json" "$repo/packages/jsr/tutors/main.ts" > /dev/null)
-          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" build > /dev/null)
+          (cd "$RUNNER_TEMP/run/synthetic-course" && node "$repo/node_modules/tsx/dist/cli.mjs" "$repo/packages/jsr/tutors/main.ts" > /dev/null)
+          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$EXE" build > /dev/null)
           diff -r "$RUNNER_TEMP/run/synthetic-course/json" "$RUNNER_TEMP/compiled/synthetic-course/json"
-          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" website > /dev/null && test -f html/index.html)
-          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" validate . --format json > validate.json || true; node -e "JSON.parse(require('fs').readFileSync('validate.json','utf8'))")
+          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$EXE" website > /dev/null && test -f html/index.html)
+          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$EXE" validate . --format json > validate.json || true; node -e "JSON.parse(require('fs').readFileSync('validate.json','utf8'))")
+
+  # Rule 0804: the tutors npm package, packed and installed with npm as a lecturer would get it, runs under Node 22
+  # (Netlify's and most laptops') and the repository's Node, on Linux and Windows, and builds the corpus course into
+  # the same json/ as the generator run from source with the lockfile's packages. Zips compare by their entries, so a
+  # different zlib in the lecturer's Node does not count as a difference.
+  tutors-npm:
+    name: tutors from npm on ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ["22", "repo"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Pack
+        run: |
+          pnpm install --frozen-lockfile
+          mkdir -p "$RUNNER_TEMP/pack"
+          (cd packages/npm/tutors && npm pack --pack-destination "$RUNNER_TEMP/pack")
+
+      # The lecturer's Node, after the build: the package must run on it, not only build on the repository's.
+      - name: Setup the Node it runs on
+        if: matrix.node != 'repo'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Install the packed file with npm, build the corpus course both ways and compare
+        env:
+          NO_COLOR: "1"
+        run: |
+          repo="$(pwd)"
+          mkdir -p "$RUNNER_TEMP/install" "$RUNNER_TEMP/run" "$RUNNER_TEMP/npm"
+          tgz="$RUNNER_TEMP/pack/tutors-$(node -p 'require("./packages/npm/tutors/package.json").version').tgz"
+          # Deliberately outside the lockfile: this is the install a lecturer's npx does, from the packed file and the
+          # ranges in its package.json, and is what the job exists to prove.
+          (cd "$RUNNER_TEMP/install" && npm init -y > /dev/null && npm install --no-audit --no-fund "$tgz")
+          tutors="$RUNNER_TEMP/install/node_modules/.bin/tutors"
+          node --version
+          "$tutors" --version
+          for way in run npm; do cp -r tests/generator/corpus/synthetic-course "$RUNNER_TEMP/$way/synthetic-course"; done
+          (cd "$RUNNER_TEMP/run/synthetic-course" && node "$repo/node_modules/tsx/dist/cli.mjs" "$repo/packages/jsr/tutors/main.ts" > /dev/null)
+          (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" build > /dev/null)
+          node scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/run/synthetic-course/json" > "$RUNNER_TEMP/run.json"
+          node scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/npm/synthetic-course/json" > "$RUNNER_TEMP/npm.json"
+          node scripts/checks/platform-outputs.mjs compare "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/npm.json"
+          (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" website > /dev/null && test -f html/index.html)
+          (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" validate . --format json > validate.json || true; node -e "JSON.parse(require('fs').readFileSync('validate.json','utf8'))")
 
   # The one check to mark as required in branch protection. A skipped or
   # cancelled job counts as a failure.
   ci-success:
     name: CI success
     if: always()
-    needs: [build-and-test, platform-conformance, container-smoke, container-smoke-fixtures, dependency-audit, bundle-budgets, generator-diff, validate-corpus, cli-tests, ears-audit, ui-contract, mutation-pr, static-reader, generator-platforms, generator-platforms-compare, tutors-cli]
+    needs: [build-and-test, platform-conformance, container-smoke, container-smoke-fixtures, dependency-audit, bundle-budgets, generator-diff, validate-corpus, ears-audit, ui-contract, mutation-pr, static-reader, generator-platforms, generator-platforms-compare, tutors-cli, tutors-npm]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

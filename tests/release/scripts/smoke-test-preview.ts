@@ -3,12 +3,9 @@
  * Validates that the deployed app loads and renders core content.
  */
 
-import { parseArgs } from "jsr:@std/cli/parse-args";
+import { fail, flags } from "./lib.ts";
 
-const args = parseArgs(Deno.args, {
-  string: ["url"],
-  default: { url: "https://tutors.dev/course/deploy-preview-2--reference-course" }
-});
+const args = flags({ url: "https://tutors.dev/course/deploy-preview-2--reference-course" });
 
 async function run() {
   const url = args.url;
@@ -17,8 +14,7 @@ async function run() {
   process.stdout.write("\n1. Checking page loads...\n");
   const response = await fetch(url);
   if (!response.ok) {
-    process.stderr.write(`FAIL: Page returned ${response.status}\n`);
-    Deno.exit(1);
+    fail(`FAIL: Page returned ${response.status}`);
   }
   process.stdout.write(`   OK: ${response.status}\n`);
 
@@ -26,8 +22,7 @@ async function run() {
 
   process.stdout.write("2. Checking HTML content...\n");
   if (!html.includes("<!DOCTYPE html>") && !html.includes("<!doctype html>")) {
-    process.stderr.write("FAIL: Response is not valid HTML\n");
-    Deno.exit(1);
+    fail("FAIL: Response is not valid HTML");
   }
   process.stdout.write("   OK: Valid HTML document\n");
 
@@ -41,4 +36,4 @@ async function run() {
   process.stdout.write("\nAll smoke tests passed.\n");
 }
 
-await run();
+run().catch((error: unknown) => fail(String(error)));

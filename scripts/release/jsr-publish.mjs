@@ -1,47 +1,33 @@
-// Rule 0775 (issue #602): on a Tutors release, publish to JSR every library whose deno.json version JSR does
-// not have yet, each library before the libraries that import it. Plain Node and Deno, no install.
+// Rule 0775 (issues #602, #640): on a Tutors release, after the tutors npm package is published, publish to JSR
+// each forwarding package (packages/jsr-forward, Rule 0807) whose version JSR does not have yet. Plain Node, no
+// install. The libraries Tutors once published to JSR get no new versions: npm and Node replaced JSR and Deno.
 //
-//   node scripts/release/jsr-publish.mjs plan       print the paths to publish, in order, one per line
+//   node scripts/release/jsr-publish.mjs plan       print the folders to publish, one per line, with name@version
 //
-// The workflow (.github/workflows/jsr-publish.yml) runs `deno publish` in each printed path. When release-please
-// (#472) lands, its config should list packages/jsr/course-rules before packages/jsr/create.
-import { readFileSync } from "node:fs";
+// npm-publish.yml runs `deno publish` in each printed folder.
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** The libraries Tutors publishes to JSR. types, identity and realtime are used only inside this repository. */
-export const PUBLISHED = ["packages/jsr/model", "packages/jsr/time", "packages/jsr/gen", "packages/jsr/course-rules", "packages/jsr/create", "packages/jsr/tutors-lite", "packages/jsr/tutors"];
+export const FORWARD_ROOT = "packages/jsr-forward";
 
-/** name, version and the @tutors packages a library imports from JSR, read from its deno.json. */
-export function libraryAt(root, path) {
-  const config = JSON.parse(readFileSync(join(root, path, "deno.json"), "utf8"));
-  const imports = Object.values(config.imports ?? {})
-    .map((spec) => /^jsr:(@tutors\/[^@]+)@/.exec(String(spec))?.[1])
-    .filter(Boolean);
-  return { path, name: config.name, version: config.version, imports };
+/** The forwarding packages, each as { path, name, version, forwardsTo } read from its deno.json and mod.ts. */
+export function forwardersAt(root) {
+  return readdirSync(join(root, FORWARD_ROOT), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => {
+      const path = `${FORWARD_ROOT}/${entry.name}`;
+      const config = JSON.parse(readFileSync(join(root, path, "deno.json"), "utf8"));
+      const source = readFileSync(join(root, path, "mod.ts"), "utf8");
+      const forwardsTo = [...source.matchAll(/from\s+"([^"]+)"/g)].map((match) => match[1]);
+      return { path, name: config.name, version: config.version, forwardsTo };
+    })
+    .sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/**
- * The libraries to publish, in an order where each comes after every @tutors library it imports. `has(name,
- * version)` says whether JSR already serves that version; those are left out. Throws on an import cycle.
- */
-export async function publishPlan(libraries, has) {
-  const byName = new Map(libraries.map((library) => [library.name, library]));
-  const ordered = [];
-  const state = new Map();
-  const visit = (library, trail) => {
-    if (state.get(library.name) === "done") return;
-    if (state.get(library.name) === "visiting") throw new Error(`import cycle: ${[...trail, library.name].join(" -> ")}`);
-    state.set(library.name, "visiting");
-    for (const name of library.imports) {
-      const dependency = byName.get(name);
-      if (dependency) visit(dependency, [...trail, library.name]);
-    }
-    state.set(library.name, "done");
-    ordered.push(library);
-  };
-  for (const library of libraries) visit(library, []);
+/** The forwarders JSR does not serve yet. `has(name, version)` says whether it does. */
+export async function publishPlan(forwarders, has) {
   const missing = [];
-  for (const library of ordered) if (!(await has(library.name, library.version))) missing.push(library);
+  for (const forwarder of forwarders) if (!(await has(forwarder.name, forwarder.version))) missing.push(forwarder);
   return missing;
 }
 
@@ -60,6 +46,6 @@ if (process.argv[1]?.endsWith("jsr-publish.mjs")) {
     process.stderr.write("usage: jsr-publish.mjs plan\n");
     process.exit(2);
   }
-  const plan = await publishPlan(PUBLISHED.map((path) => libraryAt(process.cwd(), path)), jsrHas);
-  for (const library of plan) process.stdout.write(`${library.path}\t${library.name}@${library.version}\n`);
+  const plan = await publishPlan(forwardersAt(process.cwd()), jsrHas);
+  for (const forwarder of plan) process.stdout.write(`${forwarder.path}\t${forwarder.name}@${forwarder.version}\n`);
 }

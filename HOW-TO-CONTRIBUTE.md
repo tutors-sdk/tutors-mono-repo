@@ -39,7 +39,7 @@ The consequence for you: **find your port or your boundary, and everything on th
 | An **operator or SRE** | Operations | `packages/platform/*`, `packages/adapters/driven/clock`; `Dockerfile`, `deploy/k8s`, `.github/workflows`, `release/` | Product behaviour | A metric, a log field, an overlay, a pipeline step |
 | A **tester** | Testing | `tests/`; `packages/application/src/testing` | Nothing, but you never need a real database | A contract case, a property test, an EARS Rule for unspecified behaviour |
 | An **integrator** (Moodle, another VLE, another host) | Integration | `packages/adapters/driven/moodle`, `course-http`, or a new adapter | Everything inside the port | A second `AssignmentSource`, a `CourseSource` for another host |
-| A **course tooling author** | Authoring and published API | `packages/jsr/*` (Deno) | The apps | A generator option, a CLI command, a template |
+| A **course tooling author** | Authoring and published API | `packages/jsr/*`, `packages/npm/tutors` | The apps | A generator option, a CLI command, a template |
 
 The boundaries are defined in [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md), each with what may and may not cross it.
 

@@ -1,0 +1,20 @@
+{
+  "name": "@tutors/tutors-gen-lib",
+  "version": "5.3.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "The Tutors generator library: a course folder becomes tutors.json, or a website of its own",
+  "exports": {
+    ".": "./src/tutors.ts"
+  },
+  "dependencies": {
+    "@marp-team/marp-core": "^4.3.1",
+    "@tutors/logger-core": "workspace:*",
+    "@tutors/tutors-model-lib": "workspace:*",
+    "archiver": "^8.0.0",
+    "front-matter": "^4.0.2",
+    "js-yaml": "^4.3.2",
+    "ventojs": "1.14.0"
+  }
+}

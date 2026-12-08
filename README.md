@@ -105,9 +105,9 @@ The UI packages keep their strict one-directional dependency: `ui-components →
 | `metrics` | `@tutors/metrics` | Prometheus registry, request middleware and `/metrics` endpoint |
 | `app-config` | `@tutors/app-config` | Shared Vite and SvelteKit build options supplied through each app's `vite.config.ts` |
 
-### JSR packages (`packages/jsr/`)
+### Course tools and facades (`packages/jsr/`)
 
-These carry a `deno.json` and are run and published with Deno; some also carry a `package.json` so the pnpm apps can import them. If you are inside `packages/jsr/`, you are in Deno-land; everywhere else is pnpm. The three libraries are facades over the domain for one major version, so courses and tools built on them keep working.
+Plain TypeScript workspace packages; the folder keeps its name from when they were published to JSR with Deno. The course tools among them ship as one npm package, `tutors` (`packages/npm/tutors`, `npx tutors`), and as single executables on each release; `packages/jsr-forward/` keeps the old `jsr:@tutors/...` build commands working (issue #640). The three libraries are facades over the domain for one major version, so courses and tools built on them keep working.
 
 | Directory | Package | What it is |
 |---|---|---|
@@ -128,7 +128,6 @@ These carry a `deno.json` and are run and published with Deno; some also carry a
 - Node.js >= 26.13.0 (`.nvmrc` pins the version CI uses)
 - pnpm 11.24.0 (the quick start installs the version `package.json` pins)
 - `kubectl` or `kustomize` on your `PATH`, for the platform conformance tests in `pnpm test`
-- [Deno](https://deno.com/) at the version in `.dvmrc`, only if you work in `packages/jsr/`
 
 ### Installation
 
@@ -210,7 +209,7 @@ Docs live in five places. This is the index.
 - **Framework:** SvelteKit 3 with Svelte 5
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS 4.x + Skeleton UI
-- **Package Manager:** pnpm workspaces (Deno for the JSR packages)
+- **Package Manager:** pnpm workspaces
 - **Code Formatting:** Mermaid, Shiki syntax highlighting
 - **Markdown:** markdown-it with KaTeX support
 

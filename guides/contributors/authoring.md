@@ -1,6 +1,6 @@
 # Contributing to the course tooling
 
-You know command-line tools, static site generation, Deno or publishing packages. You do not need the apps. The tooling a lecturer runs, and the packages people outside this repository import, live in one folder and are published to JSR.
+You know command-line tools, static site generation, Node or publishing packages. You do not need the apps. The tooling a lecturer runs, and the packages people outside this repository import, live in one folder and ship as one npm package, `tutors`.
 
 Back to the [index of contributor guides](README.md).
 
@@ -9,7 +9,7 @@ Back to the [index of contributor guides](README.md).
 ```mermaid
 flowchart LR
   folder["A course folder<br/>markdown, slides, labs"] --> cli
-  subgraph jsr["packages/jsr  ·  published to JSR"]
+  subgraph jsr["packages/jsr  ·  bundled into the tutors npm package"]
     cli["tutors · tutors-cli · tutors-lite<br/>the commands"]
     gen["gen<br/>folder → tutors.json or a static site"]
     rules["course-rules<br/>what a course must satisfy"]
@@ -27,12 +27,12 @@ flowchart LR
 
 | To find | Run |
 |---|---|
-| The packages and what each publishes | `ls packages/jsr`, then `cat packages/jsr/<name>/deno.json` |
+| The packages and what each publishes | `ls packages/jsr`, then `cat packages/jsr/<name>/package.json` |
 | Every command of the CLI | `cat packages/jsr/tutors-cli/src/commands.ts` |
 | How a folder becomes a course | `ls packages/jsr/gen/src/services` |
 | Every course rule and its message | `cat packages/jsr/course-rules/src/messages.ts` |
 | The published surface, as reviewed | `ls etc/*.api.md` |
-| The Deno workspace and its members | `cat deno.json` |
+| What goes into the `tutors` npm package | `cat packages/npm/tutors/build.mjs packages/npm/tutors/package.json` |
 | The courses the generator is checked against every night | `ls tests/generator tests/validate-corpus` |
 
 ## Ports
@@ -82,7 +82,8 @@ Suppose the generator should warn when a link file has more than one line.
 ```bash
 pnpm exec vitest run tests/unit/gen tests/unit/course-rules tests/unit/create tests/unit/tutors-cli
 pnpm api-report:check
-pnpm check:generator-diff      # needs Deno
+pnpm check:generator-diff
+node packages/npm/tutors/build.mjs && node packages/npm/tutors/dist/bin.mjs --version
 ```
 
 ## Read more, only if you need it

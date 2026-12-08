@@ -80,7 +80,7 @@ async function emitComposite(lo: Topic, path: string) {
   await publishTemplate(topicPath, "index.html", "Composite", lo);
 }
 
-export async function emitWalls(path: string, lo: Course) {
+async function emitWalls(path: string, lo: Course) {
   if (lo.walls) {
     for (const los of lo.walls) {
       await publishTemplate(path, `${los[0].type}.html`, "Wall", { course: lo, los: los });

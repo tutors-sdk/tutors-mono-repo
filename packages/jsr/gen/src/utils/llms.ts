@@ -54,7 +54,7 @@ function generatePdfs(pdfs: Talk[], folder: string) {
   compressToZip(pdfFiles, folder);
 }
 
-export function generateLlmsByTopic(course: Course, folder: string) {
+function generateLlmsByTopic(course: Course, folder: string) {
   const topicLos = filterByType(course.los, "topic");
   const visibleLos = new Set(flattenVisibleLos(course.los));
   topicLos.forEach((lo: Lo, index) => {

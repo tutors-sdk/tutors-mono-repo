@@ -5,6 +5,7 @@ packages:
   - "packages/adapters/driving/*"
   - "packages/platform/*"
   - "packages/jsr/*"
+  - "packages/npm/*"
   - "apps/*"
 allowBuilds:
   esbuild: true

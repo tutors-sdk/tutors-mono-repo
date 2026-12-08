@@ -1,3 +1,4 @@
+import { readdir, readFile } from "node:fs/promises";
 /**
  * Deep semantic JSON comparator for artifact regression testing.
  * Normalises keys, ignores timestamps, and classifies differences by severity.
@@ -80,15 +81,15 @@ export async function compareDirectoryContents(baselineDir: string, candidateDir
   const results: ComparisonResult[] = [];
 
   const baselineFiles = new Set<string>();
-  for await (const entry of Deno.readDir(baselineDir)) {
-    if (entry.isFile && entry.name.endsWith(".json")) {
+  for (const entry of await readdir(baselineDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".json")) {
       baselineFiles.add(entry.name);
     }
   }
 
   const candidateFiles = new Set<string>();
-  for await (const entry of Deno.readDir(candidateDir)) {
-    if (entry.isFile && entry.name.endsWith(".json")) {
+  for (const entry of await readdir(candidateDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".json")) {
       candidateFiles.add(entry.name);
     }
   }
@@ -109,8 +110,8 @@ export async function compareDirectoryContents(baselineDir: string, candidateDir
     if (!candidateFiles.has(file)) continue;
 
     try {
-      const baselineContent = JSON.parse(await Deno.readTextFile(`${baselineDir}/${file}`));
-      const candidateContent = JSON.parse(await Deno.readTextFile(`${candidateDir}/${file}`));
+      const baselineContent = JSON.parse(await readFile(`${baselineDir}/${file}`, "utf8"));
+      const candidateContent = JSON.parse(await readFile(`${candidateDir}/${file}`, "utf8"));
 
       const normBaseline = normaliseJson(baselineContent);
       const normCandidate = normaliseJson(candidateContent);
