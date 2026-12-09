@@ -33,7 +33,7 @@ Feature: One tutors program
       And the usage lists build, website, validate, import and create
 
   @rule-0778 @ears-event-driven
-  Rule: When a Tutors release is published, tutors shall attach the tutors program compiled for each target in packages/jsr/tutors-cli/targets.json, with a SHA256SUMS of every file it attaches.
+  Rule: When a Tutors release is published, tutors shall attach the tutors program compiled for each target in packages/jsr/tutors-cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.
 
     Scenario: Windows x64 is a target, with an .exe name
       Given the targets the tutors program is compiled for
@@ -43,5 +43,5 @@ Feature: One tutors program
     Scenario: The release workflow compiles each target and sums the files
       Given the tutors program release workflow
       Then it compiles every key of targets.json with deno compile
-      And it writes and checks a SHA256SUMS before attaching the files
-      And the release candidate dispatch calls it for the candidate's tag
+      And it writes and checks its sums file, named for the version, before attaching the files
+      And the release assets workflow calls it for the release's tag

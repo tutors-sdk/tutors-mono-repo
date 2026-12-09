@@ -10,7 +10,10 @@
       "types": "./src/search/*.ts",
       "default": "./src/search/*.ts"
     },
-    "./*": "./src/*"
+    "./*": {
+      "svelte": "./src/*",
+      "default": "./src/*"
+    }
   },
   "scripts": {
     "build": "svelte-package -i src -o dist",
@@ -32,6 +35,7 @@
   },
   "devDependencies": {
     "@skeletonlabs/skeleton-svelte": "^5.0.0",
+    "@sveltejs/kit": "^3.0.1",
     "@sveltejs/package": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "svelte": "5.57.2",
@@ -39,6 +43,7 @@
     "vite": "^8.3.0"
   },
   "peerDependencies": {
+    "@sveltejs/kit": "^3.0.1",
     "svelte": "^5.57.2"
   }
 }
