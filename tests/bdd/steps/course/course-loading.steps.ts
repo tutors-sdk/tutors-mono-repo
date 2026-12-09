@@ -3,6 +3,7 @@ import { expect, vi } from "vitest";
 import type { Composite, Course, Lab, Lo } from "../../../../packages/jsr/model/src/tutors.ts";
 import { courseService } from "../../../../packages/svelte/course/src/course/services/course.svelte.ts";
 import { markdownService } from "../../../../packages/svelte/course/src/markdown/index.ts";
+import { codeHighlighterRequested } from "../../../../packages/svelte/course/src/markdown/services/code-highlighter.ts";
 import { courseProtocol } from "../../../../packages/svelte/runes/src/index.svelte.ts";
 import type { LeafType, LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { indexedLos, labShape, loadCourse, shape } from "../../support/course.ts";
@@ -218,6 +219,30 @@ describeFeature(feature, ({ Background, BeforeEachScenario, Rule }) => {
       });
       And("every image in the first lab shall be served from {string}", labImagesServedFrom);
       And("the reader shall link the course's downloads over {string}", downloadsOver);
+    });
+  });
+
+  Rule("Where a course contains a fenced code block, the reader shall download the code highlighter before showing that course.", ({ RuleScenario }) => {
+    const highlighterDownloaded = (expected: boolean) => () => expect(codeHighlighterRequested()).toBe(expected);
+
+    RuleScenario("A course with no code block does not download the code highlighter", ({ When, Then }) => {
+      When("a student opens the course at {string}", open);
+      Then("the reader shall not have downloaded the code highlighter", highlighterDownloaded(false));
+    });
+
+    RuleScenario("A course with a code block shows it highlighted", ({ Given, When, Then, And }) => {
+      Given("the first lab shows a fenced {string} code block", (_ctx, lang: string) => {
+        topics[0].children[0].steps[0].contentMd += `\n\n\`\`\`${lang}\nclass Greeting {}\n\`\`\`\n`;
+      });
+      When("a student opens the course at {string}", open);
+      Then("the reader shall have downloaded the code highlighter", highlighterDownloaded(true));
+      And("the first lab shall show the code block highlighted in the code style {string}", (_ctx, style: string) => {
+        const lab = firstTopic().los.find((lo) => lo.type === "lab") as Lab;
+        markdownService.convertLabToHtml(course as never, lab as never);
+        const html = lab.los.map((step) => step.contentHtml).join("");
+        expect(html).toContain(`<pre class="shiki ${style}"`);
+        expect(html).toMatch(/<span style="color:#[0-9A-Fa-f]{6}">class<\/span>/);
+      });
     });
   });
 });

@@ -118,3 +118,21 @@ Feature: Course Loading
       Then the reader shall have requested 2 URLs
       And every image in the first lab shall be served from "https://web-dev-101.netlify.app/"
       And the reader shall link the course's downloads over "https://"
+
+  # Issue #625. The code highlighter (Shiki's grammars and themes) is the reader's largest download a
+  # course page needs, so it is fetched only for a course whose text holds a fenced code block. The
+  # inactive scenario comes first: once loaded, the highlighter stays loaded for the session.
+  @rule-0795 @ears-optional
+  Rule: Where a course contains a fenced code block, the reader shall download the code highlighter before showing that course.
+
+    @inactive
+    Scenario: A course with no code block does not download the code highlighter
+      When a student opens the course at "web-dev-101"
+      Then the reader shall not have downloaded the code highlighter
+
+    @active
+    Scenario: A course with a code block shows it highlighted
+      Given the first lab shows a fenced "java" code block
+      When a student opens the course at "web-dev-101"
+      Then the reader shall have downloaded the code highlighter
+      And the first lab shall show the code block highlighted in the code style "ayu-dark"
