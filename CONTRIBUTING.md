@@ -66,7 +66,7 @@ What just happened:
 - `pnpm install` resolves the whole workspace. It is large (over 800 MB of `node_modules`); the devcontainer in `.devcontainer/` avoids the local install. A warning that it cannot create the `vitest-cucumber` bin is harmless: nothing calls that bin.
 - The copied `.env` sits at the repository root and every app reads it: each app's Vite config calls `createViteConfig` from `@tutors/app-config/vite`, which sets Vite's `envDir` there and the SvelteKit plugin's `env.dir` to match, so `$app/env/public` and `$app/env/private` resolve from the same file. It has `PUBLIC_ANON_MODE=TRUE`, which turns off authentication, presence and analytics. No Supabase project or GitHub OAuth app is needed. The other values in the file are placeholders and are ignored in anon mode.
 - If you set up Tutors before the root `.env` change, delete any leftover per-app files such as `apps/reader/.env`. No app reads them, so editing one has no effect.
-- `pnpm dev` builds `ui-primitives`, `ui-navigators` and `ui-components` in that order and then starts the reader. The order follows their dependencies: the apps import `ui-primitives` and `ui-components` from their built `dist/`. Styles come from source (`@tutors/ui-components/styles.css`), so the `Unknown at rule: @source` warnings the `ui-components` build prints do not affect what you see.
+- `pnpm dev` starts the reader. The UI packages (`ui-primitives`, `ui-navigators`, `ui-components`) have no build step: they export their `src/` files and the apps compile them with the rest of their own code, so an edit to a component shows up straight away.
 - `reference-course` is a published Tutors course. The reader fetches `https://reference-course.netlify.app/tutors.json` and renders it. Any published course id works in the same URL.
 
 ### If the course does not load
@@ -104,15 +104,9 @@ Package names differ from directory names. The tables in [README.md](README.md#s
 
 In anonymous mode the catalogue, live and time apps start but show no courses or students: their data comes from a backend that anon mode turns off. An empty page is expected, not a broken setup.
 
-### Rebuilding after a UI package change
+### Editing a UI package
 
-`pnpm dev` builds the UI packages once, at startup. If you edit anything under `packages/svelte/ui-primitives`, `ui-navigators` or `ui-components`, rebuild them (or restart `pnpm dev`):
-
-```bash
-pnpm --filter @tutors/ui-primitives build
-pnpm --filter @tutors/ui-navigators build
-pnpm --filter @tutors/ui-components build
-```
+`packages/svelte/ui-primitives`, `ui-navigators` and `ui-components` export their source, so `pnpm dev` picks up an edit there like an edit in the app itself. There is nothing to rebuild.
 
 ### Building
 
@@ -146,9 +140,10 @@ Types: `feature/`, `fix/`, `docs/`, `test/`, `refactor/`, `chore/`
 The repository has several test tiers. You are expected to run three things before opening a PR:
 
 ```bash
-pnpm lint                        # ESLint
+pnpm lint                        # oxlint, then ESLint for the Svelte rules
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
 pnpm check                       # svelte-check on the reader, catalogue, live and time apps
+pnpm typecheck                   # TypeScript 7 (tsc) over every app
 ```
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
@@ -163,7 +158,7 @@ A pull request merges with one approving review and a green **CI success** check
 
 | Job | What fails it | Run it locally |
 | --- | --- | --- |
-| Build & Test | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz` |
+| Build & Test | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm typecheck`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz` |
 | Platform conformance | a Kubernetes overlay that does not render or breaks policy | `pnpm check:k8s` (needs `kubectl` or `kustomize`) |
 | Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t tutors/reader:ci . && pnpm check:container --image tutors/reader:ci --app reader` (any of the four apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
 | Dependency audit | a new advisory your dependency change introduces | `pnpm check:audit` |

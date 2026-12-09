@@ -1,5 +1,7 @@
-import { resolve } from "node:path";
-import ts from "typescript";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SENTIMENT,
@@ -79,21 +81,38 @@ describe("@tutors/tutors-types presence sharing", () => {
 
 describe("@tutors/tutors-types type checks", () => {
   it("compiles strictly, without DOM types, and matches the shapes model-lib, time-lib and connect use today", () => {
-    const fixture = resolve(REPO_ROOT, "tests/unit/types/fixtures/compat.ts");
-    const program = ts.createProgram([resolve(REPO_ROOT, "packages/jsr/types/src/index.ts"), fixture], {
-      strict: true,
-      noEmit: true,
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      allowImportingTsExtensions: true,
-      lib: ["lib.es2022.d.ts"],
-      types: [],
-      skipLibCheck: true,
-      // connect's types import model-lib by name; point it at the type files, not the markdown runtime.
-      paths: { "@tutors/tutors-model-lib": [resolve(REPO_ROOT, "packages/jsr/model/src/types/index.ts")] }
-    });
-    const diagnostics = ts.getPreEmitDiagnostics(program).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
-    expect(diagnostics).toEqual([]);
+    // Run TypeScript 7's `tsc` on a throwaway project: TypeScript 7 has no JS API to call, and the
+    // `typescript` package here is TypeScript 6, kept only for svelte-check (#655).
+    const dir = mkdtempSync(join(tmpdir(), "tutors-types-"));
+    try {
+      const tsconfig = join(dir, "tsconfig.json");
+      writeFileSync(
+        tsconfig,
+        JSON.stringify({
+          compilerOptions: {
+            strict: true,
+            noEmit: true,
+            target: "ES2022",
+            module: "ESNext",
+            moduleResolution: "Bundler",
+            allowImportingTsExtensions: true,
+            lib: ["ES2022"],
+            types: [],
+            skipLibCheck: true,
+            // connect's types import model-lib by name; point it at the type files, not the markdown runtime.
+            paths: { "@tutors/tutors-model-lib": [resolve(REPO_ROOT, "packages/jsr/model/src/types/index.ts")] }
+          },
+          files: [resolve(REPO_ROOT, "packages/jsr/types/src/index.ts"), resolve(REPO_ROOT, "tests/unit/types/fixtures/compat.ts")]
+        })
+      );
+      const tsc = spawnSync(process.execPath, [resolve(REPO_ROOT, "node_modules/@typescript/native/bin/tsc"), "-p", tsconfig, "--pretty", "false"], {
+        encoding: "utf8"
+      });
+      const diagnostics = `${tsc.stdout}${tsc.stderr}`.split("\n").filter((line) => /error TS\d+/.test(line));
+      expect(diagnostics).toEqual([]);
+      expect(tsc.status).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 60_000);
 });

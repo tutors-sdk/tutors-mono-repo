@@ -107,15 +107,15 @@ export interface UserStatus {
 }
 
 export async function upsertUser(db: SupabaseClient, user: SessionUser, status: Partial<UserStatus>): Promise<void> {
-  const row: Record<string, string | null> = {
+  const row = {
     github_id: user.login,
     avatar_url: user.image,
     full_name: user.name?.trim() || user.login,
     email: user.email,
-    date_last_accessed: now().toISOString()
+    date_last_accessed: now().toISOString(),
+    ...(status.sentiment ? { sentiment: status.sentiment } : {}),
+    ...(status.online_status ? { online_status: status.online_status } : {})
   };
-  if (status.sentiment) row.sentiment = status.sentiment;
-  if (status.online_status) row.online_status = status.online_status;
   const { error } = await db.from("tutors-connect-users").upsert(row);
   if (error) fail("tutors-connect-users upsert", error);
 }

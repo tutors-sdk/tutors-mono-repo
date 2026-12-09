@@ -34,7 +34,7 @@
     return [...grouped].map(([path, items]) => ({ path, items, errors: items.filter((f) => f.severity === "error").length }));
   });
   $effect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions -- track replacement reports to reset their filter.
+    // eslint-disable-next-line no-unused-expressions -- track replacement reports to reset their filter.
     findings;
     filter = "all";
   });
