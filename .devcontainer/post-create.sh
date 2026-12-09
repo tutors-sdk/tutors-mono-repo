@@ -13,8 +13,3 @@ if [ ! -f .env ]; then
   cp .env.example .env
   sed -i 's/^PUBLIC_ANON_MODE=.*/PUBLIC_ANON_MODE=TRUE/' .env
 fi
-
-# Pre-build the three UI packages so the first `pnpm dev` is fast.
-pnpm --filter @tutors/ui-primitives build
-pnpm --filter @tutors/ui-navigators build
-pnpm --filter @tutors/ui-components build

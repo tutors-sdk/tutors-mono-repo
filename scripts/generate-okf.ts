@@ -638,7 +638,7 @@ function generatePackagesConcepts(packages: PackageInfo[], timestamp: string): v
 
   // Individual package concepts
   for (const pkg of packages) {
-    const tags = [pkg.category];
+    const tags: string[] = [pkg.category];
     if (pkg.category === "jsr") tags.push("deno");
     if (pkg.category === "svelte") tags.push("svelte");
 

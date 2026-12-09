@@ -1,7 +1,7 @@
-import ts from "typescript";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
+import { identifierName, parseModule, plainStringValue, propertyKeyName, type Node, type Program } from "./lib/syntax.ts";
 
 /**
  * Security contracts (runway tier M): response headers, cookie flags, CSRF
@@ -114,34 +114,38 @@ export function routeIdFromFile(relativeToRoutes: string): string {
   return `/${segments.join("/")}`;
 }
 
-function exportedNames(source: ts.SourceFile): string[] {
+function exportedNames(program: Program): string[] {
   const names: string[] = [];
-  const isExported = (node: ts.Node) =>
-    ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
-  for (const statement of source.statements) {
-    if (ts.isFunctionDeclaration(statement) && statement.name && isExported(statement)) names.push(statement.name.text);
-    if (ts.isVariableStatement(statement) && isExported(statement)) {
-      for (const declaration of statement.declarationList.declarations) {
-        if (ts.isIdentifier(declaration.name)) names.push(declaration.name.text);
+  for (const statement of program.body as Node[]) {
+    const declaration = statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration" ? (statement.declaration as Node | null) : null;
+    if (declaration && (declaration.type === "FunctionDeclaration" || declaration.type === "TSDeclareFunction") && declaration.id) {
+      names.push(declaration.id.name);
+    }
+    if (statement.type === "ExportNamedDeclaration" && declaration?.type === "VariableDeclaration") {
+      for (const variable of declaration.declarations) {
+        const name = identifierName(variable.id as Node);
+        if (name !== undefined) names.push(name);
       }
     }
-    if (ts.isExportDeclaration(statement) && statement.exportClause && ts.isNamedExports(statement.exportClause)) {
-      for (const element of statement.exportClause.elements) names.push(element.name.text);
+    if (statement.type === "ExportNamedDeclaration") {
+      for (const specifier of statement.specifiers) {
+        const exported = specifier.exported as Node;
+        names.push(identifierName(exported) ?? plainStringValue(exported) ?? "?");
+      }
     }
   }
   return names;
 }
 
-function actionNames(source: ts.SourceFile): string[] {
-  for (const statement of source.statements) {
-    if (!ts.isVariableStatement(statement)) continue;
-    for (const declaration of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== "actions") continue;
-      let init = declaration.initializer;
-      while (init && (ts.isSatisfiesExpression(init) || ts.isAsExpression(init))) init = init.expression;
-      if (init && ts.isObjectLiteralExpression(init)) {
-        return init.properties.map((p) => (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : "?"));
-      }
+function actionNames(program: Program): string[] {
+  for (const statement of program.body as Node[]) {
+    const declaration = statement.type === "ExportNamedDeclaration" ? (statement.declaration as Node | null) : statement;
+    if (declaration?.type !== "VariableDeclaration") continue;
+    for (const variable of declaration.declarations) {
+      if (identifierName(variable.id as Node) !== "actions") continue;
+      let init = variable.init as Node | null;
+      while (init && (init.type === "TSSatisfiesExpression" || init.type === "TSAsExpression")) init = init.expression as Node;
+      if (init?.type === "ObjectExpression") return init.properties.map(propertyKeyName);
       return ["?"];
     }
   }
@@ -152,7 +156,7 @@ const HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "
 
 /** Every endpoint (any method, `fallback` included) and form action declared in one route file. */
 export function endpointsIn(app: string, fileRelativeToRoutes: string, text: string): MutatingRoute[] {
-  const source = ts.createSourceFile(fileRelativeToRoutes, text, ts.ScriptTarget.Latest, true);
+  const source = parseModule(fileRelativeToRoutes, text);
   const route = routeIdFromFile(fileRelativeToRoutes);
   const file = `apps/${app}/src/routes/${fileRelativeToRoutes}`;
   if (fileRelativeToRoutes.endsWith("+server.ts") || fileRelativeToRoutes.endsWith("+server.js")) {

@@ -66,6 +66,11 @@ jobs:
       - name: Type check (validator)
         run: pnpm --filter tutors-validator check
 
+      # TypeScript 7 build mode checks every app's .ts files and scripts/ (root tsconfig.json references them);
+      # svelte-check above still runs on TypeScript 6 until it supports 7.1 (#655).
+      - name: Type check with TypeScript 7 (apps and scripts)
+        run: pnpm typecheck
+
       - name: Build validator
         run: pnpm --filter tutors-validator... build
 

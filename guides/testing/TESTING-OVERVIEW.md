@@ -48,7 +48,8 @@ Every command below exists in the root `package.json`.
 
 | Command | What it runs |
 |---|---|
-| `pnpm lint` | ESLint over the repo |
+| `pnpm lint` | oxlint over the repo (core and TypeScript rules), then ESLint for the Svelte rules; neither loads the `typescript` package |
+| `pnpm typecheck` | TypeScript 7's `tsc -b` over the projects the root `tsconfig.json` references: every app's `.ts` files and `scripts/` (`pnpm check` runs svelte-check, which still loads TypeScript 6, see #655) |
 | `pnpm test` | `vitest run` — everything under `tests/` except `e2e`, `e2e-stack`, `release` and `fuzz` |
 | `pnpm test:coverage` | The same run with v8 coverage over every source file, against the floors in `tests/suite-health/coverage-floors.json` |
 | `pnpm test:bdd` | The executable features: `tests/bdd/steps/` bound to `tests/bdd/features/` |

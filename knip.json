@@ -29,6 +29,7 @@
       ],
       "project": [
         "scripts/**/*.ts",
+        "scripts/lint/*.mjs",
         "tests/**/*.ts"
       ],
       "ignoreDependencies": [
