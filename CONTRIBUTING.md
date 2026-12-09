@@ -276,6 +276,7 @@ A [pull request template](.github/PULL_REQUEST_TEMPLATE.md) is filled in for you
 - We aim to provide initial review feedback within **5 business days**
 - Simple fixes (typos, docs) are typically merged within **2 business days**
 - Larger changes may require multiple review rounds
+- Maintainers check this with `pnpm community:first-response` (read only): the median and longest wait for a first maintainer reply on pull requests from outside contributors over the last 90 days, and how many of those replies arrived within the 5 business days above (weekends excluded)
 
 ### What We Look For
 
