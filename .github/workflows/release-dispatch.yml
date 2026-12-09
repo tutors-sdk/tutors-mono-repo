@@ -305,7 +305,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           package-manager-cache: false
 
       - name: Install root dependencies
@@ -335,6 +335,19 @@ jobs:
           echo "rules_url=$url" >> "$GITHUB_OUTPUT"
           echo "Rules: $url" >> "$GITHUB_STEP_SUMMARY"
           cat changelog.md >> "$GITHUB_STEP_SUMMARY"
+
+  # Rules 0776, 0778 and 0790: the candidate's prerelease carries the static reader, the compiled tutors program
+  # and tutors-release.json, for Tutors Studio. The prerelease was made with GITHUB_TOKEN, which starts no
+  # workflow, so release-assets.yml is called here. The harness dispatch does not wait for it.
+  assets:
+    name: Attach the release assets
+    needs: [candidate, rules]
+    if: needs.candidate.outputs.ready == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-assets.yml
+    with:
+      tag: v${{ needs.candidate.outputs.candidate }}
 
   dispatch:
     name: Dispatch the release harness

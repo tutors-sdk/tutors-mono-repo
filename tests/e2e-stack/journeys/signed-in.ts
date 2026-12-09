@@ -17,8 +17,8 @@ export const signedIn = {
   /** The persistence stub as the test runner reaches it; the apps and the browser call it persistence.e2e.test:8090. */
   persistence: process.env.PERSISTENCE_URL ?? "http://localhost:8090",
   /** The public fixture course (stack.ts `fixture`) and the signed-in course (fixture-course/build-signed-in.ts). */
-  publicCourseId: process.env.COURSE_ID ?? "localhost:8080",
-  courseId: process.env.SIGNED_IN_COURSE_ID ?? "localhost:8082",
+  publicCourseId: "harness-public",
+  courseId: "harness-rules",
   /** A course whose host accepts the request for tutors.json and never answers (course-stalled). */
   stalledCourseId: process.env.STALLED_COURSE_ID ?? "localhost:8083"
 };
@@ -42,21 +42,35 @@ export const people: Record<Role, { login: string; name: string }> = {
 export const VISIBLE = { timeout: 15_000 };
 
 /**
+ * The instant the signed-in apps run at: compose.yaml's HARNESS_NOW, which the servers read through the clock seam
+ * (@tutors/runtime `now()`). Since #556 the reader stamps what it stores, and checks the browser's day, by that seam,
+ * so a browser on the real calendar sends a day the reader refuses (400) and reads every stamp as months old. The
+ * browsers start at the same instant (and their clocks then run, so timers and back-offs behave). Change both together.
+ */
+export const stackNow = new Date(process.env.HARNESS_NOW ?? "2026-09-16T09:05:00.000Z");
+
+/**
  * A browser context whose GitHub OAuth hops go to the identity stub, signing in as `role` (GitHub's own `login_hint`,
  * which the stub reads), and whose requests for the signed-in course by its Netlify name (the time dashboard's PIN, and
  * the reader opening it as `harness-rules`, which the educator-checked routes need) are answered by the course server.
  */
 export async function contextFor(browser: Browser, role: Role): Promise<BrowserContext> {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, timezoneId: "Europe/Dublin", locale: "en-IE" });
+  await context.clock.setSystemTime(stackNow);
   await context.route(/^https:\/\/(api\.)?github\.com\//, async (route) => {
     const original = new URL(route.request().url());
     if (original.pathname === "/login/oauth/authorize") original.searchParams.set("login_hint", role);
     await route.fulfill({ response: await route.fetch({ url: `${signedIn.identity}${original.pathname}${original.search}`, maxRedirects: 0 }) });
   });
-  await context.route(`https://${signedInCourse.timeId}.netlify.app/**`, async (route) => {
-    const original = new URL(route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: `http://${signedIn.courseId}${original.pathname}${original.search}` }) });
-  });
+  for (const [id, origin] of [
+    [signedIn.publicCourseId, process.env.COURSE_ID ?? "localhost:8080"],
+    [signedIn.courseId, process.env.SIGNED_IN_COURSE_ID ?? "localhost:8082"]
+  ]) {
+    await context.route(`https://${id}.netlify.app/**`, async (route) => {
+      const original = new URL(route.request().url());
+      await route.fulfill({ response: await route.fetch({ url: `http://${origin}${original.pathname}${original.search}` }) });
+    });
+  }
   return context;
 }
 
@@ -88,8 +102,10 @@ export async function startSignIn(page: Page, courseId: string): Promise<void> {
 /** Sign in from a course and wait until the reader has brought the student back to it, signed in. */
 export async function signInToCourse(page: Page, courseId: string, title: string): Promise<void> {
   // The reader reconnects the student in the background once the course renders, ending with their online status:
-  // waiting for that read keeps the next step from racing the reconnect's own navigation.
-  const reconnected = page.waitForResponse((r) => /\/rest\/v1\/tutors-connect-users\?select=online_status\b/.test(r.url()), { timeout: 30_000 });
+  // waiting for that read keeps the next step from racing the reconnect's own navigation. The reconnect reads GET
+  // /api/me twice, the sentiment and then the online status (connect.svelte.ts), so the second read is the one.
+  let meReads = 0;
+  const reconnected = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/me" && r.request().method() === "GET" && ++meReads === 2, { timeout: 30_000 });
   reconnected.catch(() => undefined);
   await startSignIn(page, courseId);
   await page.waitForURL(new RegExp(`/course/${escapeRegExp(courseId)}`), { timeout: 30_000 });
