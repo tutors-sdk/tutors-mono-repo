@@ -60,7 +60,18 @@ export const ENV_CONTRACT = {
   MOODLE_WS_URL: { apps: { reader: 'optional' } },
   MOODLE_WS_TOKEN: { secret: true, apps: { reader: 'optional' } },
   MOODLE_WS_REST_FORMAT: { apps: { reader: 'optional' } },
-  SYNC_INTERVAL_MINUTES: { apps: { reader: 'optional' } }
+  SYNC_INTERVAL_MINUTES: { apps: { reader: 'optional' } },
+  // Tutors Live: the reader posts anonymous events here; unset, the emitter stays off (docs/LIVE-PIPELINE.md).
+  PUBLIC_LIVE_EVENTS_URL: { public: true, apps: everyApp('optional') },
+  // The live pipeline: each defaults to the in-memory driver, so the dashboard runs with none set.
+  LIVE_BUS: { apps: { live: 'optional' } },
+  LIVE_HOT_STORE: { apps: { live: 'optional' } },
+  LIVE_WAREHOUSE: { apps: { live: 'optional' } },
+  LIVE_REDIS_URL: { secret: true, apps: { live: 'optional' } },
+  LIVE_DATABASE_URL: { secret: true, apps: { live: 'optional' } },
+  LIVE_INGEST_IN_PROCESS: { apps: { live: 'optional' } },
+  LIVE_RETENTION_DAYS: { apps: { live: 'optional' } },
+  LIVE_TERMS: { apps: { live: 'optional' } }
 };
 
 /** @param {string | undefined} value */

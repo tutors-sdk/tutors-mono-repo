@@ -24,3 +24,4 @@ reader POST /api/auth/update-user | hook | who: session holder; Better Auth veri
 reader PUT /api/courses/[courseid]/locks | who: signed-in educators of the published course (requireEducator; Rules 0630-0632); locked_by comes from the session
 reader POST /api/live/activity | who: anyone, as the anon key it replaces allowed; the body is validated (4 KB, LoRecord shape) and published only to watched topics within the day's Live budget
 reader POST /api/courses/[courseid]/moodle-sync | who: signed-in educators of the published course (requireEducator, checked before Moodle is contacted)
+live POST /api/live/events | who: anyone; the Tutors Live ingest endpoint is anonymous by design, so validation and a 64KB body limit are the only controls (tier F must add a rate limit)

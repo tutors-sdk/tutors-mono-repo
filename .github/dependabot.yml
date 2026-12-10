@@ -93,3 +93,12 @@ updates:
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
+  # The Tutors Live ingest consumer pins the same Node image as the root Dockerfile.
+  - package-ecosystem: "docker"
+    directory: "/services/live-ingest"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    labels:
+      - "dependencies"

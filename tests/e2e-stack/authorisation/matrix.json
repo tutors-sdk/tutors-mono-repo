@@ -84,6 +84,104 @@
       "why": "probes and build identity answer everyone: the platform and the release harness ask without a session"
     },
     {
+      "key": "live POST /api/live/events",
+      "request": {
+        "path": "/api/live/events",
+        "body": [
+          {
+            "type": "course.opened",
+            "ts": "2026-09-17T10:15:42.500Z",
+            "sid": "harness-session",
+            "course": "harness-rules"
+          }
+        ]
+      },
+      "expect": {
+        "*": 202
+      },
+      "why": "anyone may post anonymous events, as a reader with no sign-in does; the batch is validated and size-capped, and carries no identity (tests/security/mutating-routes.txt)"
+    },
+    {
+      "key": "live OPTIONS /api/live/events",
+      "request": {
+        "path": "/api/live/events"
+      },
+      "expect": {
+        "*": 204
+      },
+      "why": "the CORS preflight for the reader's event posts answers everyone"
+    },
+    {
+      "key": "live GET /api/live/now",
+      "request": {
+        "path": "/api/live/now"
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the live dashboard is public by design: every answer is an aggregate with no identity in it (docs/LIVE-PIPELINE.md), so no role is asked for"
+    },
+    {
+      "key": "live GET /api/live/stats",
+      "request": {
+        "path": "/api/live/stats?range=today"
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the live dashboard is public by design: every answer is an aggregate with no identity in it (docs/LIVE-PIPELINE.md), so no role is asked for"
+    },
+    {
+      "key": "live GET /api/live/activity",
+      "request": {
+        "path": "/api/live/activity?range=today"
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the live dashboard is public by design: every answer is an aggregate with no identity in it (docs/LIVE-PIPELINE.md), so no role is asked for"
+    },
+    {
+      "key": "live GET /api/live/heatmap",
+      "request": {
+        "path": "/api/live/heatmap?kind=service&range=today"
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the live dashboard is public by design: every answer is an aggregate with no identity in it (docs/LIVE-PIPELINE.md), so no role is asked for"
+    },
+    {
+      "key": "live GET /api/live/observations",
+      "request": {
+        "path": "/api/live/observations?range=today"
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the live dashboard is public by design: every answer is an aggregate with no identity in it (docs/LIVE-PIPELINE.md), so no role is asked for"
+    },
+    {
+      "key": "live GET /api/live/courses",
+      "request": {
+        "path": "/api/live/courses"
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the live dashboard is public by design: every answer is an aggregate with no identity in it (docs/LIVE-PIPELINE.md), so no role is asked for"
+    },
+    {
+      "key": "live GET /api/live/stream",
+      "request": {
+        "path": "/api/live/stream"
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the live dashboard is public by design: every answer is an aggregate with no identity in it (docs/LIVE-PIPELINE.md), so no role is asked for; the stream sends the same aggregates as they change"
+    },
+    {
       "key": "reader GET /api/auth/get-session",
       "hook": true,
       "request": {

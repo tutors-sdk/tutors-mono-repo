@@ -9,6 +9,7 @@ import { goto } from "$app/navigation";
 import type { Course } from "@tutors/tutors-model-lib";
 
 import { analyticsService, presenceService } from "@tutors/community";
+import { optInToLiveEvents, optOutOfLiveEvents, reportCourseOpened, reportLoViewed, startLiveEvents } from "./live-events.ts";
 import * as env from "$app/env/public";
 
 import { currentCourse, currentLo, tutorsId, isEducator } from "@tutors/runes";
@@ -32,6 +33,9 @@ let anonMode = false;
 
 /** Global flag to disable analytics in case of database issues*/
 export let analyticsEnabled = true;
+
+/** Stops the Tutors Live heartbeat. Module scope because the service is a literal. */
+let stopLiveEvents: (() => void) | null = null;
 
 if (env.PUBLIC_ANON_MODE === "TRUE") {
   anonMode = true;
@@ -69,6 +73,9 @@ export const tutorsConnectService: TutorsConnectService = {
       tutorsId.value = { ...user, share: "true", sentiment: "neutral" };
       tutorsId.value.sentiment! = (await getTutorsConnectUserSentiment(user.login)) ?? "neutral";
       tutorsId.value.share = (await getTutorsConnectUserOnlineStatus(user.login)) ?? "online";
+      // Sharing is the same consent Tutors Live needs, and it is the only thing
+      // that ever puts an identifier - a hash, never a login - on an event.
+      if (tutorsId.value.share === "online") void optInToLiveEvents(user.login);
       addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
       if (browser) {
         if (!localStorage.share) {
@@ -104,8 +111,10 @@ export const tutorsConnectService: TutorsConnectService = {
     if (tutorsId.value && browser) {
       if (tutorsId.value.share === "true") {
         localStorage.share = tutorsId.value.share = "false";
+        optOutOfLiveEvents();
       } else {
         localStorage.share = tutorsId.value.share = "true";
+        if (tutorsId.value.login) void optInToLiveEvents(tutorsId.value.login);
       }
       const login = tutorsId.value.login;
       if (tutorsId.value.share === "true" && login && currentCourse.value) {
@@ -141,6 +150,9 @@ export const tutorsConnectService: TutorsConnectService = {
    * @param course - Course being visited
    */
   courseVisit(course: Course) {
+    // Tutors Live is counted in anonymous mode too: the event carries a rotating
+    // token and a course id, and nothing that could identify anyone.
+    reportCourseOpened(course.courseId);
     // Locks gate what students can see, so they must load even in anonymous mode -
     // otherwise `locksLoaded` never becomes true and the course renders empty.
     if (course.hasEnrollment) {
@@ -253,7 +265,11 @@ export const tutorsConnectService: TutorsConnectService = {
    * @param params - Event parameters to record
    */
   learningEvent(params: Record<string, string>): void {
-    if (anonMode || this.navigationInFlight) return;
+    if (this.navigationInFlight) return;
+    if (currentCourse.value && currentLo.value) {
+      reportLoViewed(currentCourse.value.courseId, currentLo.value.route, currentLo.value.type);
+    }
+    if (anonMode) return;
     if (currentCourse.value && currentLo.value && tutorsId.value) {
       const identity = [params.loid ?? "", currentLo.value.route, tutorsId.value.login ?? "", tutorsId.value.sentiment ?? "", tutorsId.value.share ?? ""].join("|");
       if (!this.pendingNavigation && identity === this.lastLearningEvent) return;
@@ -273,6 +289,10 @@ export const tutorsConnectService: TutorsConnectService = {
    * One timer per tab: a start while one is running keeps it, so repeated starts never stack heartbeats.
    */
   startTimer() {
+    stopLiveEvents ??= startLiveEvents(
+      () => currentCourse.value?.courseId,
+      () => currentLo.value?.route
+    );
     if (anonMode || this.intervalId !== null) return;
     this.intervalId = setInterval(() => {
       if (!document.hidden && currentCourse.value && currentLo.value && tutorsId.value) {
@@ -285,6 +305,8 @@ export const tutorsConnectService: TutorsConnectService = {
    * Stops analytics update timer
    */
   stopTimer() {
+    stopLiveEvents?.();
+    stopLiveEvents = null;
     if (this.intervalId !== null) {
       clearInterval(this.intervalId);
       this.intervalId = null;

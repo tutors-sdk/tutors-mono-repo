@@ -38,6 +38,8 @@ export const workspaceAliases: Record<string, string> = {
   "@tutors/identity-sveltekit/client": resolve(root, "packages/svelte/identity-sveltekit/src/client.ts"),
   "@tutors/logger": resolve(root, "packages/svelte/utils/logger/src/index.ts"),
   "@tutors/metrics": resolve(root, "packages/svelte/utils/metrics/src/index.ts"),
+  "@tutors/live-events": resolve(root, "packages/svelte/utils/live-events/src/index.ts"),
+  "@tutors/live-store": resolve(root, "packages/svelte/utils/live-store/src/index.ts"),
   "@tutors/runtime": resolve(root, "packages/svelte/utils/runtime/src/index.ts"),
   "$app/env/public": resolve(root, "tests/support/public-env-stub.ts"),
   "$app/env/private": resolve(root, "tests/support/private-env-stub.ts"),
