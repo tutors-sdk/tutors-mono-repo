@@ -17,10 +17,11 @@
     "./learning-objects/content/*": "./src/learning-objects/content/*",
     "./learning-objects/structure/*": "./src/learning-objects/structure/*",
     "./time/*": "./src/time/*",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./validation/*": "./src/validation/*"
   },
   "scripts": {
-    "build": "svelte-package -i src -o dist && vite build --config vite.config.ts",
+    "build": "svelte-package -i src -o dist",
     "clean": "rm -rf dist"
   },
   "dependencies": {
@@ -45,18 +46,17 @@
     "@tutors/tutors-time-lib": "workspace:*",
     "@tutors/ui-navigators": "workspace:*",
     "@tutors/ui-primitives": "workspace:*",
-    "codemirror": "^6.0.2",
-    "isomorphic-dompurify": "^4.5.0",
     "file-saver": "^2.0.5",
     "jheat.js": "^5.2.0",
-    "pdfjs-dist": "^6.4.299"
+    "pdfjs-dist": "^6.4.299",
+    "@tutors/data-api": "workspace:*",
+    "@tutors/course-rules": "workspace:*"
   },
   "devDependencies": {
     "@skeletonlabs/skeleton": "^5.0.0",
     "@skeletonlabs/skeleton-svelte": "^5.0.0",
     "@sveltejs/package": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
-    "@tailwindcss/vite": "^4.3.3",
     "svelte": "5.57.2",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",

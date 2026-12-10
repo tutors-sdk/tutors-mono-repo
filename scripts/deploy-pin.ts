@@ -11,6 +11,8 @@
  * It also writes release/deployed.json (tag, the commit v<version> names, the time
  * of the pin, the four digests): what the release harness reads as production
  * (`--baseline prod`), and what pnpm check:deploy-pins holds to the overlays.
+ * Last, it moves release/claims.yaml's claims to release/claims/<version>.yaml and
+ * resets the list (scripts/release-claims-archive.ts), since they now describe production.
  * Then open a pull request; deploy.yml verifies the same pins again and, once the
  * pull request is merged and the rollout confirmed, tells the release harness.
  *
@@ -22,6 +24,7 @@ import { join } from "node:path";
 import { DEPLOYED_FILE, deployedFindings, deployedRecord, overlayPinFindings, pinOverlayText, readDeployed, readOverlays, renderDeployed } from "./checks/deploy-pins.ts";
 import { resolveDigest, verifySignature } from "./checks/lib/registry.ts";
 import { REPO_ROOT } from "./checks/lib/repo.ts";
+import { archiveClaimsIn } from "./release-claims-archive.ts";
 
 const args = process.argv.slice(2);
 const version = args.find((arg) => !arg.startsWith("-"))?.replace(/^v/, "");
@@ -86,4 +89,5 @@ if (findings.length > 0) {
   for (const finding of findings) process.stderr.write(`  ${finding}\n`);
   process.exit(1);
 }
+process.stdout.write(`${archiveClaimsIn(REPO_ROOT, version)}\n`);
 process.stdout.write(`\nPinned ${overlays.length} overlays to ${version} and wrote ${DEPLOYED_FILE}. Next: pnpm check:k8s, commit, open a pull request.\n`);

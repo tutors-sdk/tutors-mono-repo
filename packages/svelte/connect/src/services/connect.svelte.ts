@@ -149,7 +149,8 @@ export const tutorsConnectService: TutorsConnectService = {
       rbacService.clear();
     }
     if (anonMode) return;
-    if (analyticsEnabled) {
+    // A course that turns the person away is not one they visited, so it stays out of their Recently accessed.
+    if (analyticsEnabled && !turnsAway(course)) {
       updateCourseList(course);
       this.profile.logCourseVisit(course);
     }
@@ -268,10 +269,11 @@ export const tutorsConnectService: TutorsConnectService = {
 
   /**
    * Starts periodic analytics update timer
-   * Updates page counts every 30 seconds when page is visible
+   * Updates page counts every 30 seconds when page is visible.
+   * One timer per tab: a start while one is running keeps it, so repeated starts never stack heartbeats.
    */
   startTimer() {
-    if (anonMode) return;
+    if (anonMode || this.intervalId !== null) return;
     this.intervalId = setInterval(() => {
       if (!document.hidden && currentCourse.value && currentLo.value && tutorsId.value) {
         if (analyticsEnabled) analyticsService.updatePageCount(currentCourse.value, currentLo.value, tutorsId.value);
@@ -283,7 +285,7 @@ export const tutorsConnectService: TutorsConnectService = {
    * Stops analytics update timer
    */
   stopTimer() {
-    if (this.intervalId) {
+    if (this.intervalId !== null) {
       clearInterval(this.intervalId);
       this.intervalId = null;
     }
@@ -291,18 +293,19 @@ export const tutorsConnectService: TutorsConnectService = {
 
   checkWhiteList(): void {
     const course = currentCourse.value;
-    if (!course?.authLevel || course.authLevel < 1) return;
-    const enrollment = course.enrollment;
-    if (enrollment?.whitelist && enrollment.whitelist.length > 0) {
-      if (!tutorsId.value?.login) {
-        goto(`/`);
-      } else {
-        const login = tutorsId.value.login;
-        const isEducator = enrollment.educators?.includes(login) ?? false;
-        if (!isEducator && !enrollment.whitelist.includes(login)) {
-          goto(`/`);
-        }
-      }
-    }
+    if (course && turnsAway(course)) goto(`/`);
   }
 };
+
+/**
+ * A course that needs a sign-in and has a whitelist turns away everyone not on the whitelist or among its
+ * educators, including someone not yet signed in.
+ */
+function turnsAway(course: Course): boolean {
+  if (!course.authLevel || course.authLevel < 1) return false;
+  const whitelist = course.enrollment?.whitelist;
+  if (!whitelist || whitelist.length === 0) return false;
+  const login = tutorsId.value?.login;
+  if (!login) return true;
+  return !(course.enrollment?.educators?.includes(login) ?? false) && !whitelist.includes(login);
+}
