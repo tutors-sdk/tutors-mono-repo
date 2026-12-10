@@ -1,14 +1,30 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
+
+// The seams: Supabase (by the path product code resolves, and by name; the reader's server builds its service client from it), the public and
+// private env, and SvelteKit. The whiteboard's save helpers, the data API, the /api/whiteboard route and
+// the store are product code.
+vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
+vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
+vi.mock("$app/env/public", async () => (await import("../../support/supabase-recorder.ts")).publicEnv);
+vi.mock("$app/env/private", async () => (await import("../../support/supabase-recorder.ts")).privateEnv);
+vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
+
 import { recorder } from "../../support/supabase-recorder.ts";
+import { installReaderFetch, resetReaderApi, setReaderSession } from "../../support/reader-api.ts";
 import { mountWhiteboardEditor } from "../../support/whiteboard-editor.ts";
-import { loadWhiteboardScene, SAVED_STATUS, saveWhiteboardScene } from "../../../../packages/svelte/ui-components/src/learning-objects/content/whiteboard/whiteboard-scene.ts";
+import { dataApi } from "../../../../packages/svelte/data-api/src/index.ts";
+import { saveStatusOf, sceneToSave } from "../../../../packages/svelte/ui-components/src/learning-objects/content/whiteboard/whiteboard-scene.ts";
+import { saveWhiteboardScene, whiteboardRoomId } from "../../../../apps/reader/src/lib/server/api/store.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/whiteboard-saving.feature");
 
-// The room ids WhiteboardViewer derives for a whiteboard's personal and shared copies.
-const PERSONAL = "wb-web-dev-101-topic-01-whiteboard-design-alice";
-const SHARED = "wb-web-dev-101-topic-01-whiteboard-design";
+// The whiteboard, and the room ids the reader's server stores its personal (alice's) and shared copies under.
+const COURSE = "web-dev-101";
+const ROUTE = "/whiteboard/web-dev-101/topic-01/whiteboard-design";
+const PERSONAL = whiteboardRoomId(COURSE, ROUTE, "alice");
+const SHARED = whiteboardRoomId(COURSE, ROUTE, null);
+const ALICE = { login: "alice", name: "Alice", email: null, image: null } as never;
 
 type Element = { id: string; version: number; type: string; fileId?: string };
 type Scene = { elements: Element[]; appState?: unknown; files?: Record<string, unknown> };
@@ -79,9 +95,20 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     };
     recorder.seed("whiteboard_scenes", [structuredClone(seeded)]);
   };
+  // The editor's batching runs on fake timers; a call to the reader's server runs on real ones, as its
+  // fetch does in a browser.
+  const FAKE_TIMERS = { toFake: ["setTimeout", "clearTimeout", "Date"] as ("setTimeout" | "clearTimeout" | "Date")[], now: new Date("2026-10-19T10:00:00Z") };
+  async function onRealTimers<T>(call: () => Promise<T>): Promise<T> {
+    vi.useRealTimers();
+    try {
+      return await call();
+    } finally {
+      vi.useFakeTimers(FAKE_TIMERS);
+    }
+  }
   const open = async (roomId: string) => {
     room = roomId;
-    opened = await loadWhiteboardScene(db, roomId);
+    opened = ((await onRealTimers(() => dataApi.getWhiteboard({ courseId: COURSE, route: ROUTE, shared: roomId === SHARED })))?.scene as Scene | null) ?? null;
     editor = mountWhiteboardEditor({ roomId, initialScene: opened ?? undefined });
     editor.status("SUBSCRIBED");
     editor.participants(1);
@@ -103,9 +130,11 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     canvas.files = { ...canvas.files, [fileId]: file(fileId) };
     editorSends();
   };
+  // What WhiteboardViewer does with a scene-changed message: the referenced files, then PUT /api/whiteboard.
   const save = async () => {
     expect(sent, "the editor sent a scene to the parent").toBeDefined();
-    status = await saveWhiteboardScene(db, room, sent!, opened?.files);
+    const body = sceneToSave(sent!, opened?.files);
+    status = "status" in body ? body.status : saveStatusOf(await onRealTimers(() => dataApi.saveWhiteboard({ courseId: COURSE, route: ROUTE, shared: room === SHARED, ...body })));
   };
   const holdsImage = (roomId: string) => (_ctx: unknown, fileId: string) => {
     const row = stored(roomId)!;
@@ -128,13 +157,17 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     sent = undefined;
     status = "";
     recorder.reset();
+    resetReaderApi();
     vi.useRealTimers();
   });
 
   Background(({ Given }) => {
     Given("a whiteboard store that accepts writes", () => {
       recorder.reset();
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: new Date("2026-10-19T10:00:00Z") });
+      resetReaderApi();
+      installReaderFetch();
+      setReaderSession(ALICE);
+      vi.useFakeTimers(FAKE_TIMERS);
     });
   });
 
@@ -190,15 +223,15 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       Then("the stored shared board holds the image {string} with its original bytes", holdsImage(SHARED));
     });
     RuleScenario("A save that references an image it did not send keeps the bytes another save stored in between", ({ Given, When, And, Then }) => {
-      let peerSave: ((between: () => Promise<unknown>) => Promise<string>) | undefined;
+      let peerSave: ((between: () => Promise<unknown>) => Promise<void>) | undefined;
       Given("the shared board is empty", () => expect(stored(SHARED)).toBeUndefined());
       When("a peer whose editor has the image {string} but not its file starts saving the scene", (_ctx, fileId: string) => {
         // A broadcast gave the peer the element; the bytes are only in the student's editor and the store.
-        peerSave = (between) => saveWhiteboardScene(interleaved(between), SHARED, { elements: [shape(), imageElement(fileId)], files: {} });
+        peerSave = (between) => saveWhiteboardScene(interleaved(between), SHARED, [shape(), imageElement(fileId)], {});
       });
       And("the student's save of the image {string} with its file lands before the peer's save finishes", async (_ctx, fileId: string) => {
-        const studentSave = () => saveWhiteboardScene(db, SHARED, { elements: [shape(), imageElement(fileId)], files: { [fileId]: file(fileId) } });
-        expect(await peerSave!(studentSave)).toBe(SAVED_STATUS);
+        const studentSave = () => saveWhiteboardScene(db, SHARED, [shape(), imageElement(fileId)], { [fileId]: file(fileId) });
+        await expect(peerSave!(studentSave)).resolves.toBeUndefined();
       });
       Then("the stored shared board holds the image {string} with its original bytes", holdsImage(SHARED));
     });

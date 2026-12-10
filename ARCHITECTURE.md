@@ -130,7 +130,7 @@ The monorepo follows a **layered architecture** with clear dependency boundaries
 
 **Runtime Environments**:
 - **Deno**: For JSR packages and CLI tools
-- **Node.js 22.17+**: For Svelte packages and applications (`engines.node` in `package.json`)
+- **Node.js 26.13+**: For Svelte packages and applications (`engines.node` in `package.json`)
 - **Browser**: For client-side applications
 
 **Frontend Framework**:
@@ -461,7 +461,8 @@ packages/jsr/gen/src/
 │   └── course-emitter.ts   # Output generation
 └── templates/
     ├── template-engine.ts  # Vento integration
-    ├── template-downloader.ts
+    ├── template-writer.ts  # Writes the bundled templates for a static build
+    ├── vento-templates.ts  # Generated from vento/ (pnpm generate:vento-templates)
     ├── styles.ts           # CSS injection
     ├── utils.ts
     └── vento/              # HTML templates
@@ -593,7 +594,9 @@ deno run -A packages/jsr/tutors-lite/main.ts
 ```
 packages/jsr/tutors-lite/
 ├── deno.json              # JSR package configuration
-└── main.ts                # CLI entry point
+├── main.ts                # CLI entry point; sets the exit status runTutorsLite returns
+├── src/run.ts             # runTutorsLite: build html/, exit 1 on missing course.md or failed generation
+└── test/                  # Deno tests of the CLI exit status (CI job cli-tests)
 ```
 
 ### JSR Publishing Workflow
@@ -1235,6 +1238,7 @@ PRIVATE_AUTH_SECRET=...
 - `/[courseid]/lab` — Lab views (by step, by lab, learning records)
 - `/[courseid]/[studentid]` — Individual student calendar view
 - `/[courseid]/assignments` — Moodle assignment data
+- Every course route takes an optional reporting period, `?start=YYYY-MM-DD&end=YYYY-MM-DD` (inclusive, either bound optional), read and validated by `src/lib/dateRange.ts`; navigation, drill-down links and redirects keep it, and a malformed or reversed period is a 400
 
 **Notes**:
 - Runs with `ssr = false` — all rendering is client-side (Supabase client is browser-only)

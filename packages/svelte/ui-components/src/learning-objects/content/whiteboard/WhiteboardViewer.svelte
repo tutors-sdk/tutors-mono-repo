@@ -3,11 +3,11 @@
   import * as env from "$app/env/public";
   import type { Whiteboard } from "@tutors/tutors-model-lib";
   import { tutorsId } from "@tutors/runes";
-  import { supabase } from "@tutors/community/utils/supabase-client";
+  import { dataApi, type WhiteboardRoom } from "@tutors/data-api";
   import log from "@tutors/logger";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
   import { themeService } from "@tutors/themes";
-  import { loadWhiteboardScene, saveWhiteboardScene } from "./whiteboard-scene";
+  import { saveStatusOf, sceneToSave } from "./whiteboard-scene";
 
   interface Props {
     lo: Whiteboard;
@@ -40,20 +40,29 @@
     return `wb-${courseId}-${route}-${getUserId()}`;
   }
 
+  function sceneRoom(): WhiteboardRoom {
+    return { courseId: lo.parentCourse?.courseId || "unknown", route: lo.route, shared: isShared };
+  }
+
+  const canSave = () => env.PUBLIC_ANON_MODE !== "TRUE" && !!tutorsId.value?.login;
+
   // The files of the scene the editor was opened with, kept for every save of that room.
   let openedFiles: unknown = {};
 
-  async function loadSceneFromDb(roomId: string): Promise<any | null> {
-    if (env.PUBLIC_ANON_MODE === "TRUE" || !supabase) return null;
-    return loadWhiteboardScene(supabase, roomId);
+  async function loadSceneFromDb(): Promise<any | null> {
+    if (env.PUBLIC_ANON_MODE === "TRUE" || (!isShared && !tutorsId.value?.login)) return null;
+    const saved = await dataApi.getWhiteboard(sceneRoom());
+    return saved?.scene ?? null;
   }
 
-  function saveSceneToDb(roomId: string, scene: { elements: unknown; files?: unknown }) {
-    if (env.PUBLIC_ANON_MODE === "TRUE" || !supabase) { saveStatus = "Edits are not saved in this session."; return; }
+  function saveSceneToDb(scene: { elements: unknown; files?: unknown }) {
+    if (!canSave()) { saveStatus = "Sign in to save your edits. Use the export menu to keep a copy."; return; }
     if (saveTimer) clearTimeout(saveTimer);
     saveStatus = "Saving…";
     saveTimer = setTimeout(async () => {
-      saveStatus = await saveWhiteboardScene(supabase, roomId, scene, openedFiles);
+      const save = sceneToSave(scene, openedFiles);
+      if ("status" in save) { saveStatus = save.status; return; }
+      saveStatus = saveStatusOf(await dataApi.saveWhiteboard({ ...sceneRoom(), ...save }));
     }, 2000);
   }
 
@@ -105,12 +114,12 @@
       postViewerScene();
     } else if (type === "editor-ready" && isEditing) {
       const roomId = getWhiteboardRoomId();
-      const savedScene = await loadSceneFromDb(roomId);
+      const savedScene = await loadSceneFromDb();
       openedFiles = (savedScene || cachedScene)?.files || {};
       iframe?.contentWindow?.postMessage({
         type: "init-editor",
-        supabaseUrl: env.PUBLIC_SUPABASE_URL,
-        supabaseAnonKey: env.PUBLIC_SUPABASE_ANON_KEY,
+        supabaseUrl: isShared ? env.PUBLIC_SUPABASE_URL : undefined,
+        supabaseAnonKey: isShared ? env.PUBLIC_SUPABASE_ANON_KEY : undefined,
         roomId,
         user: {
           name: tutorsId.value?.name || "Anonymous",
@@ -122,7 +131,7 @@
       }, window.location.origin);
       loading = false;
     } else if (type === "scene-changed" && isEditing) {
-      saveSceneToDb(getWhiteboardRoomId(), { elements: event.data.elements, files: event.data.files });
+      saveSceneToDb({ elements: event.data.elements, files: event.data.files });
     }
   }
 
@@ -179,7 +188,7 @@
       {/if}
       <button class="ui-button fullscreen" aria-pressed={isFullscreen} onclick={toggleFullscreen}><Icon icon={isFullscreen ? "lucide:minimize-2" : "lucide:maximize-2"} height="16" />{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</button>
     </div>
-    {#if isEditing}<p class="whiteboard-status ui-muted" role="status">{saveStatus || (env.PUBLIC_ANON_MODE === "TRUE" || !supabase ? "Edits are not saved in this session." : "Use the whiteboard export menu to keep a copy of your work.")}</p>{/if}
+    {#if isEditing}<p class="whiteboard-status ui-muted" role="status">{saveStatus || (canSave() ? "Use the whiteboard export menu to keep a copy of your work." : "Sign in to save your edits. Use the export menu to keep a copy.")}</p>{/if}
     <div class="whiteboard-canvas" class:editing={isEditing}>
       {#if loading}<p class="whiteboard-loading ui-muted" role="status">Loading whiteboard…</p>{/if}
       {#if cachedScene}

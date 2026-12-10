@@ -1,12 +1,14 @@
-import type { supabase } from "@tutors/community/utils/supabase-client";
-
-type Db = typeof supabase;
+/**
+ * What the whiteboard sends to PUT /api/whiteboard on each editor change (Rules 0653, 0654). The
+ * reader's server writes it in one statement (save_whiteboard_scene) that also keeps the files already
+ * stored, so an editor that never received an image's bytes (a peer in a shared room) does not erase them.
+ */
 type SceneElement = { id: string; fileId?: string | null };
 /** Excalidraw's BinaryFileData: an image's bytes, kept apart from the image element that shows it. */
 type SceneFile = { id: string; mimeType: string; dataURL: string };
 type SceneFiles = Record<string, SceneFile>;
 
-/** The largest scene a save writes, measured as the JSON sent to save_whiteboard_scene (which checks the stored total too). Excalidraw caps one image at 2 MiB. */
+/** The largest scene a save sends, measured as its JSON (the server checks the stored total too). Excalidraw caps one image at 2 MiB. */
 export const MAX_WHITEBOARD_SCENE_BYTES = 4 * 1024 * 1024;
 
 export const SAVED_STATUS = "Drawing changes saved";
@@ -28,51 +30,27 @@ function validFiles(files: unknown): SceneFiles {
   return Object.fromEntries(Object.entries(files).filter(([id, file]) => isFile(id, file)));
 }
 
-export async function loadWhiteboardScene(db: Db, roomId: string): Promise<any | null> {
-  try {
-    const { data } = await db.from("whiteboard_scenes").select("elements, app_state, files").eq("room_id", roomId).single();
-    if (data) {
-      return { elements: data.elements, appState: data.app_state, files: data.files };
-    }
-  } catch {
-    // fall through to static file
-  }
-  return null;
-}
-
-/** SQLSTATE that save_whiteboard_scene raises when the stored scene would pass MAX_WHITEBOARD_SCENE_BYTES. */
-const SCENE_TOO_LARGE = "54000";
-
 /**
- * Write a scene-changed message from the editor to the room's row and return the status to show.
- * The files written are every image the elements reference, taken from the editor's file map, then the
- * files the editor was opened with, then the files already stored: an editor that never received an
- * image's bytes (a peer in a shared room) does not erase them. The merge with the stored files happens
- * in the database, in the same statement as the write (save_whiteboard_scene, in
- * supabase/migrations/20261019100000_save_whiteboard_scene.sql), so a save that lands between this one's
- * read and write cannot be overwritten. A malformed or oversize scene is not written, so the last saved
- * scene stays as it was.
+ * The elements and every image file they reference, taken from the editor's file map and then the files
+ * the editor was opened with; or a status to show instead of saving, when the scene is malformed or
+ * larger than MAX_WHITEBOARD_SCENE_BYTES.
  */
-export async function saveWhiteboardScene(db: Db, roomId: string, scene: { elements: unknown; files?: unknown }, knownFiles: unknown = {}): Promise<string> {
+export function sceneToSave(scene: { elements: unknown; files?: unknown }, knownFiles: unknown = {}): { elements: SceneElement[]; files: SceneFiles } | { status: string } {
   const { elements, files } = scene;
-  if (!Array.isArray(elements) || !elements.every(isElement)) return FAILED_STATUS;
+  if (!Array.isArray(elements) || !elements.every(isElement)) return { status: FAILED_STATUS };
   const sent = typeof files === "object" && files !== null ? files : {};
-  if (Object.entries(sent).some(([id, file]) => !isFile(id, file))) return FAILED_STATUS;
+  if (Object.entries(sent).some(([id, file]) => !isFile(id, file))) return { status: FAILED_STATUS };
   const available: SceneFiles = { ...validFiles(knownFiles), ...(sent as SceneFiles) };
   const referenced: SceneFiles = {};
   for (const element of elements) {
     if (element.fileId && available[element.fileId]) referenced[element.fileId] = available[element.fileId];
   }
-  // The database checks the stored total too, since stored files it adds can push a scene over the limit.
-  const sentJson = JSON.stringify({ p_room_id: roomId, p_elements: elements, p_files: referenced });
-  if (new TextEncoder().encode(sentJson).length > MAX_WHITEBOARD_SCENE_BYTES) return TOO_LARGE_STATUS;
-  try {
-    // The arguments stay inline so the schema check (scripts/checks/data-schema.ts) can read their names.
-    const { error } = await db.rpc("save_whiteboard_scene", { p_room_id: roomId, p_elements: elements, p_files: referenced });
-    if (error?.code === SCENE_TOO_LARGE) return TOO_LARGE_STATUS;
-    if (error) throw error;
-    return SAVED_STATUS;
-  } catch {
-    return FAILED_STATUS;
-  }
+  if (new TextEncoder().encode(JSON.stringify({ elements, files: referenced })).length > MAX_WHITEBOARD_SCENE_BYTES) return { status: TOO_LARGE_STATUS };
+  return { elements, files: referenced };
+}
+
+/** The status line for the server's answer to a save: 413 when the stored scene would pass 4 MiB. */
+export function saveStatusOf(response: Response | null): string {
+  if (response?.ok) return SAVED_STATUS;
+  return response?.status === 413 ? TOO_LARGE_STATUS : FAILED_STATUS;
 }

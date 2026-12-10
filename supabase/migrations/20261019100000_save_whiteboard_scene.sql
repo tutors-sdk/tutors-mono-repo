@@ -12,7 +12,7 @@
 -- elements and files come to more than 4 MiB of JSON raises SQLSTATE 54000 and writes nothing.
 --
 -- Expand only: one new function; the previous release keeps its two requests. SECURITY INVOKER, so the
--- policies on whiteboard_scenes (packages/svelte/utils/rbac/sql/003_whiteboard_scenes.sql) apply as they
+-- policies on whiteboard_scenes (supabase/migrations/20261017000000_create_whiteboard_scenes.sql) apply as they
 -- do to the upsert it replaces. plpgsql, because the release harness rehearses on a database without
 -- whiteboard_scenes and a plpgsql body is not resolved at create time.
 

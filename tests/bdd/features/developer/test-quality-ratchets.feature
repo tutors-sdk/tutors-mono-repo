@@ -19,7 +19,7 @@ Feature: Test quality ratchets
 
     Scenario: Test files and generated files stay out of the measure
       Given the repository's coverage configuration
-      Then the test file "packages/svelte/course/src/course/services/__tests__/lo-tree.test.ts" shall not be measured
+      Then the test file "packages/jsr/create/test/scaffolder.test.ts" shall not be measured
       And the generated file "apps/reader/.svelte-kit/types/src/routes/proxy+layout.ts" shall not be measured
       And the declaration file "packages/jsr/model/src/types/ambient.d.ts" shall not be measured
 
@@ -217,4 +217,4 @@ Feature: Test quality ratchets
 
     Scenario: No Playwright configuration retries a failed test
       Given the repository's Playwright configurations
-      Then each of "apps/reader/playwright.config.ts", "apps/catalogue/playwright.config.ts", "apps/live/playwright.config.ts" and "playwright.e2e-stack.config.ts" shall set retries to 0
+      Then each of "apps/reader/playwright.config.ts", "apps/reader/playwright.static.config.ts", "apps/catalogue/playwright.config.ts", "apps/live/playwright.config.ts", "apps/validator/playwright.config.ts" and "playwright.e2e-stack.config.ts" shall set retries to 0

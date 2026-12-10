@@ -105,7 +105,9 @@
       }, []);
 
       useEffect(() => {
-        if (!config.supabaseUrl || !config.supabaseAnonKey) return;
+        if (!config.supabaseUrl || !config.supabaseAnonKey) {
+          return () => clearTimeout(debounceTimerRef.current);
+        }
         const supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, { realtime: REALTIME_OPTIONS });
         const myColor = CURSOR_COLORS[hashCode(config.user.id) % CURSOR_COLORS.length];
         const channelName = `wb:${config.roomId}`;
@@ -242,7 +244,7 @@
           latestElementsRef.current = null;
           latestFilesRef.current = null;
           const channel = channelRef.current;
-          if (!channel || !elements) return;
+          if (!elements) return;
 
           const versionMap = lastVersionsRef.current;
           const changed = elements.filter(el => {
@@ -259,13 +261,13 @@
           }
           for (const id of newFileIds) sentFileIdsRef.current.add(id);
 
-          if (changed.length > 0 && hasPeersRef.current) {
+          if (channel && changed.length > 0 && hasPeersRef.current) {
             channel.send({
               type: "broadcast",
               event: "scene-update",
               payload: { elements: changed },
             });
-          } else {
+          } else if (channel) {
             for (const el of changed) pendingSceneRef.current.set(el.id, el);
           }
 
