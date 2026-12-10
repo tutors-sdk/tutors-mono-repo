@@ -15,6 +15,9 @@ export type CourseTree = LearningResource;
 // (from src/types/types.ts)
 export type LearningResource = { courseRoot: string; route: string; id: string; lrs: LearningResource[]; files: Array<string>; type: string; };
 
+// (from src/tutors.ts)
+export type { ScormExportOptions };
+
 
 // --- functions ---
 
@@ -26,6 +29,9 @@ export function decorateCourse(course: Course);
 
 // (from src/tutors.ts)
 export function generateDynamicCourse(lo: Lo, folder: string) : boolean;
+
+// (from src/scorm/emitter.ts)
+export async function generateScormCourse(course: Course, srcHtmlFolder: string, destFolder: string, options: ScormExportOptions) : Promise<string>;
 
 // (from src/tutors.ts)
 export async function generateStaticCourse(course: Course, destFolder: string, srcVentoFolder: string) : Promise<boolean>;
@@ -45,6 +51,6 @@ export function readCourseTree(folder: string) : CourseTree;
 
 | Kind | Count |
 |------|-------|
-| function | 7 |
-| type | 2 |
-| **Total** | **9** |
+| function | 8 |
+| type | 3 |
+| **Total** | **11** |
