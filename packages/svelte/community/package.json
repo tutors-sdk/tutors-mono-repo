@@ -11,6 +11,8 @@
       "default": "./src/index.ts"
     },
     "./services/*": "./src/services/*",
+    "./assistance": "./src/assistance/index.ts",
+    "./assistance/server": "./src/assistance/supabase.server.ts",
     "./utils/supabase-client": "./src/utils/supabase-client.ts",
     "./utils/error-transport": "./src/utils/error-transport.ts",
     "./utils/health-check": "./src/utils/health-check.ts"
