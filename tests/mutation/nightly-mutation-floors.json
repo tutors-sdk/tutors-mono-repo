@@ -152,6 +152,18 @@
     "packages/svelte/data-api/src/client.ts": 90,
     "packages/svelte/community/src/services/live-activity.server.ts": 95,
     "packages/svelte/ui-components/src/time/heatmap-layout.ts": 50,
-    "packages/svelte/course/src/validation/check.ts": 82
+    "packages/svelte/course/src/validation/check.ts": 82,
+    "packages/svelte/utils/badges/src/credential.ts": 100,
+    "packages/svelte/utils/badges/src/criteria.ts": 89,
+    "packages/svelte/utils/badges/src/definitions.ts": 50,
+    "packages/svelte/utils/badges/src/image.ts": 90,
+    "packages/svelte/utils/badges/src/issue.ts": 100,
+    "packages/svelte/utils/badges/src/share.ts": 100,
+    "packages/svelte/utils/badges/src/signing-client.ts": 83,
+    "packages/svelte/utils/badges/src/slashes.ts": 90,
+    "packages/svelte/utils/xapi/src/lrs-client.ts": 81,
+    "packages/svelte/utils/xapi/src/recorder.ts": 100,
+    "packages/svelte/utils/xapi/src/slashes.ts": 95,
+    "packages/svelte/utils/xapi/src/statement.ts": 100
   }
 }
