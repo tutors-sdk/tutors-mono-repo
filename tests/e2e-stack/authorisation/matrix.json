@@ -144,6 +144,24 @@
       "why": "only the course's educators sync Moodle (Rules 0633-0634); the stack's Moodle is the persistence stub"
     },
     {
+      "key": "reader POST /api/courses/[courseid]/notices",
+      "request": {
+        "path": "/api/courses/harness-rules/notices",
+        "body": {
+          "title": "Quiz is open",
+          "description": "Head to the second lab."
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 403,
+        "enrolled": 403,
+        "lecturer": 202
+      },
+      "why": "only the course's educators send its readers a notice (issue #78); the reader's server publishes it"
+    },
+    {
       "key": "reader GET /healthz",
       "request": {
         "path": "/healthz"
@@ -260,6 +278,49 @@
         "lecturer": 204
       },
       "why": "Only a verified session records its own activity; the journey supplies today's calendar day (Rules 0071-0072)."
+    },
+    {
+      "key": "reader GET /api/gists",
+      "request": {
+        "path": "/api/gists?courseId=harness-rules"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 403,
+        "enrolled": 403,
+        "lecturer": 200
+      },
+      "why": "only the course's educators read the snippets its students shared (issue #155)"
+    },
+    {
+      "key": "reader POST /api/gists",
+      "request": {
+        "path": "/api/gists",
+        "body": {
+          "courseId": "harness-rules",
+          "filename": "error.txt",
+          "content": "TypeError at step 3"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 201,
+        "enrolled": 201,
+        "lecturer": 201
+      },
+      "why": "every signed-in reader may share a snippet with the course; it is stored under the session's login for 48 hours"
+    },
+    {
+      "key": "reader OPTIONS /api/gists",
+      "request": {
+        "path": "/api/gists"
+      },
+      "expect": {
+        "*": 204
+      },
+      "why": "The same-origin preflight contains no personal data."
     },
     {
       "key": "reader GET /actor",

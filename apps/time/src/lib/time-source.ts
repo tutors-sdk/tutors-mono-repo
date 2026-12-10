@@ -1,7 +1,7 @@
 import * as env from "$app/env/public";
 import { readerTimeSource, setTutorsTimeSource, TutorsTimeSourceError, withoutTrailingSlashes } from "@tutors/tutors-time-lib";
 
-function readerUrl(): string {
+export function readerUrl(): string {
   return withoutTrailingSlashes(env.PUBLIC_READER_URL?.trim() || "https://tutors.dev");
 }
 

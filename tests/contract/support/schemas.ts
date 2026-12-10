@@ -95,6 +95,59 @@ export const RealtimeChannelSchema = z.object({
   type: z.enum(["global", "course"]),
 });
 
+/**
+ * An educator's notice to everyone reading a course (issue #78), as the reader's server publishes it
+ * (packages/svelte/community/src/services/course-signals.server.ts). Strict, so a new field is a
+ * deliberate change to this contract.
+ */
+export const CourseNoticeSchema = z
+  .object({
+    id: z.string().min(1),
+    courseId: z.string().min(1),
+    title: z.string().min(1).max(80),
+    description: z.string().min(1).max(280),
+    actionUrl: z.string().optional(),
+    actionLabel: z.string().max(24).optional(),
+    senderName: z.string(),
+    sentAt: z.number()
+  })
+  .strict();
+
+// ---------------------------------------------------------------------------
+// Snippet sharing (issue #155)
+// ---------------------------------------------------------------------------
+
+/**
+ * A row in the `course_gists` table. The table is closed to the anon role: only the reader's
+ * server (POST and GET /api/gists) reads and writes it, with the service key.
+ */
+export const CourseGistSchema = z.object({
+  id: z.string().uuid(),
+  created_at: z.string(),
+  expires_at: z.string(),
+  course_id: z.string().min(1),
+  // GitHub login of the creator.
+  student_id: z.string().min(1),
+  student_name: z.string().nullish(),
+  filename: z.string().nullish(),
+  content: z.string().min(1),
+  title: z.string().nullish(),
+  lo_route: z.string().nullish(),
+  lo_title: z.string().nullish(),
+});
+
+/**
+ * The snippet ping. Anyone who joins the course's snippets topic can read it, so `.strict()` makes
+ * re-adding an identifying field (a login, a title, the body) fail this contract rather than leak.
+ */
+export const SnippetSharedSchema = z
+  .object({
+    id: z.string().min(1),
+    courseId: z.string().min(1),
+    sentAt: z.number(),
+  })
+  .strict();
+
 // tutors.json is not described here: its contract is TUTORS_JSON_SCHEMA in @tutors/tutors-types
 // (packages/jsr/types/src/tutors-json.ts), checked against real generator output in
 // tests/contract/course/course-json.contract.test.ts.

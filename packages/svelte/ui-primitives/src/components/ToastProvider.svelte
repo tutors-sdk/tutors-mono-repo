@@ -21,7 +21,12 @@
               class="ui-button ui-button-primary"
               onclick={() => {
                 toaster.dismiss(toast.id);
-                goto(toast.meta.actionUrl);
+                const url = String(toast.meta.actionUrl);
+                if (/^https?:\/\//i.test(url)) {
+                  window.location.href = url;
+                } else {
+                  goto(url);
+                }
               }}
             >
               {toast.meta.actionLabel ?? "Go"}

@@ -11,7 +11,11 @@ export const topics = {
   /** One course's activity feed; Tutors Live's course page is its subscriber. */
   courseActivity: (courseId: string) => courseId as Topic,
   /** Activity across every course; Tutors Live's landing page is its subscriber. */
-  platformActivity: () => "tutors-all-course-access" as Topic
+  platformActivity: () => "tutors-all-course-access" as Topic,
+  /** Notices an educator sends to everyone reading one course; only the reader's server publishes them. */
+  courseNotices: (courseId: string) => `notices:${courseId}` as Topic,
+  /** Content-free pings that a student shared a snippet with one course; only the reader's server publishes them. */
+  courseSnippets: (courseId: string) => `snippets:${courseId}` as Topic
 };
 
 /** What a broker reports about a joined channel. */
