@@ -7,9 +7,10 @@ import { loadMath, mayContainMath, type Lo, type Course, type Lab, type Note, ty
 import { LiveLab } from "./live-lab.ts";
 import { LiveNotebook } from "./live-notebook.ts";
 import { markdownService } from "../../markdown/index.ts";
+import { loadCodeHighlighter, mayContainCode, notebookMayContainCode } from "../../markdown/services/code-highlighter.ts";
 import { courseProtocol, currentCourse, currentLo, rune, isEducator } from "@tutors/runes";
 import type { CourseService, LabService, NotebookService } from "../types.ts";
-import { decorateCourseTree, determineCourseUrl } from "./lo-tree.ts";
+import { courseProtocolOf, decorateCourseTree, determineCourseUrl } from "./lo-tree.ts";
 import log, { serializeError, withTimeout } from "@tutors/logger";
 
 /** A course whose tutors.json is not there: the host answered 404. */
@@ -74,10 +75,10 @@ const isTimeout = (cause: unknown): cause is DOMException => cause instanceof DO
  * harness) group and diff lines by message, so the course and URL must not be baked into it.
  * `error` and `stack` are always present so the line's key set does not depend on the cause.
  */
-function logCourseFetchFailure(courseId: string, courseUrl: string, cause?: unknown): void {
+function logCourseFetchFailure(courseId: string, url: string, cause?: unknown): void {
   log.error("Error fetching course", {
     courseId,
-    url: `https://${courseUrl}/tutors.json`,
+    url,
     ...(cause === undefined ? { error: null, stack: null } : serializeError(cause))
   });
 }
@@ -101,20 +102,21 @@ export const courseService: CourseService = {
    * @returns Promise resolving to the loaded Course
    */
   async getOrLoadCourse(courseId: string, fetchFunction: typeof fetch): Promise<Course> {
+    // Normalize before the cache lookup, so every form of one course's address shares one entry.
+    const { courseId: normalizedCourseId, courseUrl, protocol } = determineCourseUrl(courseId);
+    courseId = normalizedCourseId;
     let course = this.courses.get(courseId);
 
     if (!course) {
-      const { courseId: normalizedCourseId, courseUrl } = determineCourseUrl(courseId);
-      courseId = normalizedCourseId;
-
-      const response = await withTimeout(fetchFunction, COURSE_FETCH_TIMEOUT_MS)(`${courseProtocol.value}${courseUrl}/tutors.json`).catch((cause: unknown) => {
-        logCourseFetchFailure(courseId, courseUrl, cause);
+      const url = `${protocol}${courseUrl}/tutors.json`;
+      const response = await withTimeout(fetchFunction, COURSE_FETCH_TIMEOUT_MS)(url).catch((cause: unknown) => {
+        logCourseFetchFailure(courseId, url, cause);
         if (isTimeout(cause)) courseTimedOut(cause);
         if (cause instanceof TypeError) courseUnreachable(cause);
         throw cause;
       });
       if (response.status === 404) {
-        logCourseFetchFailure(courseId, courseUrl);
+        logCourseFetchFailure(courseId, url);
         return courseNotFound(new CourseNotFoundError(courseId, courseUrl));
       }
 
@@ -129,11 +131,13 @@ export const courseService: CourseService = {
         });
         // KaTeX is loaded on demand; every later conversion of this course is synchronous, so load it before any.
         if (mayContainMath(text)) await loadMath();
+        // Shiki likewise, for a course with a fenced code block (Rule 0795).
+        if (mayContainCode(text)) await loadCodeHighlighter();
         course = JSON.parse(text) as Course;
-        decorateCourseTree(course, courseId, courseUrl);
+        decorateCourseTree(course, courseId, courseUrl, protocol);
         this.courses.set(courseId, course);
       } catch (error) {
-        logCourseFetchFailure(courseId, courseUrl, error);
+        logCourseFetchFailure(courseId, url, error);
         throw error;
       }
     }
@@ -150,6 +154,8 @@ export const courseService: CourseService = {
   async readCourse(courseId: string, fetchFunction: typeof fetch): Promise<Course> {
     const course = await this.getOrLoadCourse(courseId, fetchFunction);
     this.courseUrl.value = course.courseUrl;
+    // Set on every selection, cache hits included, so a course viewed earlier cannot leave its protocol behind.
+    courseProtocol.value = courseProtocolOf(course);
     currentCourse.value = course;
     currentLo.value = course;
     return course;
@@ -211,6 +217,8 @@ export const courseService: CourseService = {
     let liveNotebook = this.notebooks.get(notebookId);
     if (!liveNotebook) {
       const notebook = course.loIndex.get(notebookId) as Notebook;
+      // A notebook's code cells are rendered as fenced blocks.
+      if (notebookMayContainCode(notebook as never)) await loadCodeHighlighter();
       markdownService.convertNotebookToHtml(course, notebook);
       liveNotebook = new LiveNotebook(course, notebook, notebookId);
       this.notebooks.set(notebookId, liveNotebook);
@@ -254,6 +262,8 @@ export const courseService: CourseService = {
     }
     if (lo?.type === "notebook") {
       if (!this.notebooks.has(loId)) {
+        // A notebook's code cells are rendered as fenced blocks.
+        if (notebookMayContainCode(lo as never)) await loadCodeHighlighter();
         markdownService.convertNotebookToHtml(course, lo);
         const liveNotebook = new LiveNotebook(course, lo as Notebook, loId);
         this.notebooks.set(loId, liveNotebook);

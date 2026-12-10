@@ -14,13 +14,15 @@ docker build --build-arg APP_NAME=live -t tutors/live .
 docker build --build-arg APP_NAME=time -t tutors/time .
 ```
 
-Optional build args: `NODE_VERSION` (default `22`), `VERSION`, `GIT_SHA` and
+Optional build args: `VERSION`, `GIT_SHA` and
 `BUILD_DATE` for the OCI labels and `GET /version`, and `SOURCE_DATE_EPOCH` for
 reproducible static-file headers (see [Deterministic responses](#deterministic-responses)).
 The build needs BuildKit (default in Docker 23+). Base images are fully
 qualified (`docker.io/library/node`), so the same file builds under
 Podman/Buildah and Quay's builders; `NODE_IMAGE` overrides the base for a
-mirror.
+mirror. The default base, `node:26.13.0-bookworm-slim`, is pinned by digest, so the
+same commit always builds on the same Node and Debian; Dependabot moves the
+digest in its own pull request.
 
 ```bash
 docker build --build-arg APP_NAME=reader \
@@ -253,8 +255,11 @@ Runtime configuration and overlay metadata:
 | `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` | Supabase project; omit both to run without it |
 | `PUBLIC_ANON_MODE` | `TRUE` disables authentication and analytics |
 | `PRIVATE_AUTH_GITHUB_ID`, `PRIVATE_AUTH_GITHUB_SECRET`, `PRIVATE_AUTH_SECRET` | GitHub OAuth for the reader app |
-| `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` | Reader only, server only: writes content locks after the educator check and keeps lecturer feedback on lab steps (`feedback_annotations`); unset makes lock changes answer 503 and turns feedback off |
-| `MOODLE_WS_URL`, `MOODLE_WS_TOKEN`, `MOODLE_WS_REST_FORMAT`, `SYNC_INTERVAL_MINUTES` | Reader only, server only: the educator-only Moodle sync in Educator Control; unset makes the sync answer 503 |
+| `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` | Reader only: the Supabase service_role key the reader's `/api` routes and educator-only Moodle sync use, and that keeps lecturer feedback on lab steps (`feedback_annotations`; unset turns feedback off). It bypasses Row-Level Security; a Secret only ([guides/SERVER-WRITES.md](../guides/SERVER-WRITES.md)) |
+| `PRIVATE_API_ALLOWED_ORIGINS` | Reader: origins (the time app) allowed to read `/api/time` with the reader's session cookie |
+| `PRIVATE_TUTORS_ADMINS`, `PRIVATE_COURSE_HOSTS` | Reader: logins that are educators of every course; hosts besides `*.netlify.app` that serve courses |
+| `PUBLIC_READER_URL` | Time: the reader it reads course time data from |
+| `MOODLE_WS_URL`, `MOODLE_WS_TOKEN`, `MOODLE_WS_REST_FORMAT`, `SYNC_INTERVAL_MINUTES` | Reader only: the educator-only Moodle sync in Educator Control |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` |
 | `METRICS_TOKEN` | When set, `GET /metrics` requires `Authorization: Bearer <token>`; unset leaves it open |
 | `HARNESS_NOW` | **Release harness only.** An ISO 8601 instant that freezes the clock the server stamps into responses and records. Never set it in a deployment |
@@ -441,9 +446,32 @@ and otherwise generates a UUID. It stores the id on `event.locals.requestId`,
 sets it exactly once on the response, and runs the rest of the request inside
 an `AsyncLocalStorage` context, so every line logged while serving the request
 carries the id, including lines from workspace packages that know nothing
-about requests. Server-side Supabase calls made during a request forward the
-id in `x-request-id` (`withRequestId`). `/healthz` probes get the header but no
-log line.
+about requests. Supabase calls made through `@tutors/community`'s client
+forward the id in `x-request-id` (`withRequestId`); the time library's own
+client and the time app's Moodle calls do not yet. `/healthz` probes and
+`/metrics` scrapes get the header but no log line unless they answer 4xx or
+5xx (a scraper with a stale `METRICS_TOKEN` gets a 401 line).
+
+## Environment variables
+
+`packages/svelte/app-config/src/env-contract.js` lists every variable the apps read and, for each app,
+whether a deployment needs it: `required`, `signed-in` (needed unless `PUBLIC_ANON_MODE=TRUE`) or
+`optional`. Release 17.1.0 went out with two reader variables production lacked, and nothing noticed
+until students did. A missing variable, or a reader service key Supabase refuses, now shows up before that:
+
+| Where | What happens | Rule |
+| --- | --- | --- |
+| Startup | One error log, `Environment incomplete`, with the missing names in `missing` | 0683 |
+| `GET /healthz` | 503, `status: "misconfigured"`, `checks.environment.missing` lists the names (never values). Kubernetes keeps the old pods: readiness never passes | 0684 |
+| Netlify build | `pnpm check:env --app <app>` runs before the build. A production build fails, so Netlify keeps the previous deploy; previews warn. Give the site's variables the Builds scope | 0686 |
+| Reader key value | `/healthz` and the reader's Netlify build check `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` itself: it must be a service_role JWT or an `sb_secret_` key, and Supabase must accept it (one HEAD request, `limit=0`). A refused key is 503 and a failed production build; Supabase being unreachable only degrades `/healthz` and warns the build. After 17.1.0 the key was set but refused, and `/api/me` answered 500 | 0690, 0691 |
+| Pull request | `pnpm check:env` (CI, Platform conformance) fails when code reads an undeclared variable, or a variable is missing from `.env.example`, `deploy/staging/.env.example` or an app's overlay | 0687-0689 |
+
+To add a variable: add it to the contract with the apps that read it, then to both `.env.example`
+files and, unless it is optional, to the app's overlay (a ConfigMap patch, or a key in its
+`secrets.yaml.example` when it is a secret). Then set it on the Netlify site and in the Secret
+before the release that needs it. `pnpm check:env --app reader` checks a shell's environment the
+same way the Netlify build does.
 
 ## Kubernetes / OpenShift
 
