@@ -31,17 +31,20 @@
 [[headers]]
   for = "/runtimes/pyodide/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    # Not content-hashed: a version bump reuses these URLs, so a day, not immutable.
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/runtimes/typescript/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    # Not content-hashed: a version bump reuses these URLs, so a day, not immutable.
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/runtimes/katex/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    # Not content-hashed: a version bump reuses these URLs, so a day, not immutable.
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/_app/immutable/*"

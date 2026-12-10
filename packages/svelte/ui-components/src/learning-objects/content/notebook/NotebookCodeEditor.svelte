@@ -29,6 +29,8 @@
   let executionCount = $state<number | null>(null);
   let failed = $state(false);
 
+  // Named as a reader would write it: the output's accessible name is "Python output".
+  const languageName = $derived(({ python: "Python", javascript: "JavaScript", typescript: "TypeScript" } as Record<string, string>)[language] ?? language);
   const editorLanguage = $derived(language === "javascript" || language === "typescript" ? language : "python");
   const runnable = $derived(notebookKernel?.runtime !== null && notebookKernel?.runtime !== undefined);
 
@@ -103,7 +105,7 @@
 </div>
 
 {#if hasRun && output}
-  <div class="notebook-outputs exercise-output" class:failed role="status" aria-label={`${language} output`}>
+  <div class="notebook-outputs exercise-output" class:failed role="status" aria-label={`${languageName} output`}>
     <pre class="text-sm font-mono whitespace-pre-wrap">{output}</pre>
   </div>
 {/if}
