@@ -32,7 +32,9 @@
         "tests/**/*.ts"
       ],
       "ignoreDependencies": [
-        "archiver"
+        "archiver",
+        "katex",
+        "pyodide"
       ]
     },
     "apps/*": {

@@ -28,7 +28,7 @@ export type Calendar = { title: string; year?: number; weeks: WeekType[]; curren
 export type Composite = Lo & { toc: Lo[]; los: Lo[]; panels: Panels; units: Units; };
 
 // (from src/types/learning-objects.ts)
-export type Course = Composite & { type: "course"; courseId: string; courseUrl: string; topicIndex: Map<string, Topic>; loIndex: Map<string, Lo>; walls?: Lo[][]; wallMap?: Map<string, Lo[]>; properties: Properties; calendar?: Properties; enrollment?: Enrollment; courseCalendar?: Calendar; authLevel: number; isPortfolio: boolean; isPrivate: boolean; llm: number; pdfOrientation: string; areVideosHidden: boolean; areLabStepsAutoNumbered: boolean; hasEnrollment: boolean; hasCalendar: boolean; hasWhiteboard: boolean; defaultPdfReader: string; footer: string; ignorePin: string; companions: IconNavBar; wallBar: IconNavBar; };
+export type Course = Composite & { type: "course"; courseId: string; courseUrl: string; topicIndex: Map<string, Topic>; loIndex: Map<string, Lo>; walls?: Lo[][]; wallMap?: Map<string, Lo[]>; properties: Properties; calendar?: Properties; enrollment?: Enrollment; courseCalendar?: Calendar; authLevel: number; isPortfolio: boolean; isPrivate: boolean; llm: number; pdfOrientation: string; areVideosHidden: boolean; areLabStepsAutoNumbered: boolean; hasEnrollment: boolean; hasCalendar: boolean; hasWhiteboard: boolean; defaultPdfReader: string; footer: string; ignorePin: string; scormVersions: ScormVersion[]; scormIdentifier?: string; companions: IconNavBar; wallBar: IconNavBar; };
 
 // (from src/types/tutors-id-types.ts)
 export type CourseSentimentId = (typeof COURSE_SENTIMENT_IDS)[number];
@@ -85,6 +85,15 @@ export type PanelTalk = Talk & { type: "paneltalk"; };
 export type PanelVideo = Lo & { type: "panelvideo"; };
 
 // (from src/types/learning-objects.ts)
+export type Playground = Lo & { type: "playground"; runtime: PlaygroundRuntime; entry: string; files: PlaygroundFile[]; packages: string[]; tests?: PlaygroundFile; };
+
+// (from src/types/learning-objects.ts)
+export type PlaygroundFile = { path: string; content: string; readOnly?: boolean; };
+
+// (from src/types/learning-objects.ts)
+export type PlaygroundRuntime = "python" | "javascript" | "typescript";
+
+// (from src/types/learning-objects.ts)
 export type Podcast = Lo & { type: "podcast"; episode: PodcastEpisodeIdentifier; };
 
 // (from src/types/media-types.ts)
@@ -92,6 +101,12 @@ export type PodcastEpisodeIdentifier = { service: string; id: string; };
 
 // (from src/services/search.ts)
 export type ResultType = { fenced: boolean; language: string; contentMd: string; lab: Lo; html: string; title: string; link: string; };
+
+// (from src/types/learning-objects.ts)
+export type Scorm = Lo & { type: "scorm"; scorm: string; scormFile: string; scormVersion: ScormVersion; masteryScore?: number; };
+
+// (from src/types/learning-objects.ts)
+export type ScormVersion = "1.2" | "2004";
 
 // (from src/types/learning-objects.ts)
 export type Side = Composite & { type: "side"; };
@@ -286,5 +301,5 @@ export const simpleTypes;
 | const | 8 |
 | function | 36 |
 | interface | 1 |
-| type | 39 |
-| **Total** | **85** |
+| type | 44 |
+| **Total** | **90** |

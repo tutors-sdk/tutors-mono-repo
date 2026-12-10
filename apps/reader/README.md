@@ -44,6 +44,7 @@ The Playwright specs live in `tests/e2e/`. Run them from the root with `pnpm tes
 - `@tutors/themes`, `@tutors/i18n` provide themes and interface text
 - `@tutors/tutors-create`, `@tutors/tutors-time-lib` support course creation and the time views
 - `@tutors/course-rules` checks a course on the /create check page, the same rules as `tutors validate` and Tutors Studio
+- `@tutors/code-runtime` runs student code for playgrounds and notebooks in a sandboxed frame (Pyodide and the TypeScript compiler, copied into `static/runtimes/` by the build; see [guides/WASM-RUNTIME.md](../../guides/WASM-RUNTIME.md))
 - `@tutors/logger`, `@tutors/metrics`, `@tutors/runtime` provide logging, `/metrics`, `/version` and the server clock seam
 - `@tutors/app-config` provides the shared Vite-based SvelteKit configuration (build time only)
 

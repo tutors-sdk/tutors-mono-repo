@@ -75,3 +75,9 @@ observability/grafana/PRODUCTION-SETUP.md
 
 # Validate corpus work area (scripts/checks/validate-corpus.ts)
 .validate-corpus/
+
+# In-browser run-times, copied out of node_modules by scripts/sync-runtimes.mts
+apps/reader/static/runtimes/pyodide/
+apps/reader/static/runtimes/typescript/
+apps/reader/static/runtimes/katex/
+apps/reader/static/runtimes/config.json

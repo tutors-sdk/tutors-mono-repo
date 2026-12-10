@@ -75,5 +75,40 @@ export interface WhiteboardSave extends WhiteboardRoom {
   elements: unknown[];
 }
 
+/** One file of a playground workspace. */
+export interface PlaygroundFile {
+  path: string;
+  content: string;
+  readOnly?: boolean;
+}
+
+/** PUT /api/courses/[courseId]/playground: the signed-in student hands in their workspace. */
+export interface PlaygroundHandIn {
+  courseId: string;
+  loRoute: string;
+  runtime: "python" | "javascript" | "typescript";
+  entry: string;
+  files: PlaygroundFile[];
+  lastOutput: string;
+  lastOk: boolean | null;
+  /** True while the student lets their lecturer watch as they type. */
+  live: boolean;
+}
+
+/** A handed-in workspace, as the student and the course's educators read it. */
+export interface PlaygroundSnapshot {
+  studentId: string;
+  studentName: string;
+  courseId: string;
+  loRoute: string;
+  runtime: string;
+  entry: string;
+  files: PlaygroundFile[];
+  lastOutput: string;
+  lastOk: boolean | null;
+  live: boolean;
+  updatedAt: string;
+}
+
 /** GET /api/time/[courseId]: a course's time rows as the viewer may see them (read by the time library). */
 export type TimeRows = TutorsTimeRows;

@@ -211,6 +211,25 @@
         }
       }
     },
+    "playgroundFile": {
+      "type": "object",
+      "required": [
+        "path",
+        "content"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "readOnly": {
+          "type": "boolean"
+        }
+      }
+    },
     "lo": {
       "allOf": [
         {
@@ -235,6 +254,8 @@
                 "notebook",
                 "whiteboard",
                 "quiz",
+                "scorm",
+                "playground",
                 "unit",
                 "side",
                 "topic"
@@ -414,6 +435,85 @@
               },
               "excalidrawFile": {
                 "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "scorm"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scorm",
+              "scormFile",
+              "scormVersion"
+            ],
+            "properties": {
+              "scorm": {
+                "type": "string"
+              },
+              "scormFile": {
+                "type": "string"
+              },
+              "scormVersion": {
+                "enum": [
+                  "1.2",
+                  "2004"
+                ]
+              },
+              "masteryScore": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "playground"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "runtime",
+              "entry",
+              "files",
+              "packages"
+            ],
+            "properties": {
+              "runtime": {
+                "enum": [
+                  "python",
+                  "javascript",
+                  "typescript"
+                ]
+              },
+              "entry": {
+                "type": "string"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/playgroundFile"
+                }
+              },
+              "packages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "tests": {
+                "$ref": "#/$defs/playgroundFile"
               }
             }
           }

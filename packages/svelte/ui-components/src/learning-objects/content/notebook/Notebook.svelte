@@ -1,5 +1,7 @@
 <script lang="ts">
   import { afterNavigate } from "$app/navigation";
+  import { onDestroy } from "svelte";
+  import { t } from "@tutors/i18n";
   import { prefersReducedMotion } from "@tutors/a11y";
   import { currentNotebookCellIndex } from "@tutors/runes";
   import type { NotebookService } from "@tutors/course/course";
@@ -7,12 +9,20 @@
   import { sanitizeHtml } from "@tutors/ui-primitives/utils/sanitize";
   import { copyCode } from "@tutors/course/markdown";
   import NotebookCell from "./cells/NotebookCell.svelte";
+  import { createNotebookKernel, setNotebookKernel } from "./notebook-kernel.svelte.ts";
   import "./notebook-styles.css";
 
   interface Props {
     notebook: NotebookService;
   }
   let { notebook }: Props = $props();
+
+  // One kernel for the notebook, handed to the cells through context. Nothing is
+  // downloaded until a cell is actually run.
+  // svelte-ignore state_referenced_locally
+  const kernel = createNotebookKernel(notebook.notebook.kernelLanguage);
+  setNotebookKernel(kernel);
+  onDestroy(() => kernel.dispose());
 
   /** How far below the top of the view a cell still counts as the one being read, in pixels. */
   const HEADING_REACHED_TOP = 120;
@@ -98,10 +108,12 @@
 </script>
 
 <svelte:head>
-  <link
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/katex@0.18.1/dist/katex.min.css"
-  />
+  <!--
+    Served from the reader rather than a CDN, like the code run-times: the reader's content
+    security policy allows stylesheets from itself, and a maths-heavy notebook should not
+    depend on a third-party host. The reader's build copies it there (scripts/sync-runtimes.mts).
+  -->
+  <link rel="stylesheet" href="/runtimes/katex/katex.min.css" />
 </svelte:head>
 
 <div class="notebook-content w-full">
@@ -109,6 +121,13 @@
     <!-- The outline is in the course navigation (CourseNavigation.svelte), beside a lab's steps. -->
     <!-- Main content area -->
     <div class="min-w-0 flex-1 reading-panel" use:copyCode>
+      {#if kernel.runtime}
+        <div class="ui-actions notebook-kernel-bar">
+          <button class="ui-button" onclick={() => kernel.runAll()} disabled={kernel.busy}>{t("notebook.runAll")}</button>
+          <button class="ui-button" onclick={() => kernel.restart()}>{t("notebook.restartKernel")}</button>
+          <span class="ui-muted kernel-status" aria-live="polite">{kernel.detail || kernel.phase}</span>
+        </div>
+      {/if}
       <div id="notebook-panel" class="notebook-cells mt-[-60px] block pt-[60px]">
         {#key currentCodeTheme.value}
           {#each notebook.cells as cell, i}
@@ -139,4 +158,6 @@
 <style>
   .notebook-cells { max-width: min(88ch, calc(var(--reading-width) + 16ch)); margin-inline: auto; }
   .cell-count { font-size: var(--font-label); }
+  .notebook-kernel-bar { max-width: min(88ch, calc(var(--reading-width) + 16ch)); margin: 0 auto var(--space-2, 0.5rem); align-items: center; }
+  .kernel-status { margin-left: auto; font-size: var(--font-label); }
 </style>

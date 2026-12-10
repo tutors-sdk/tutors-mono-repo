@@ -16,6 +16,8 @@ reader POST /api/presence | who: a signed-in student who shares presence; stored
 reader PUT /api/locks | who: a signed-in educator of the course (enrollment.yaml educators or PRIVATE_TUTORS_ADMINS), else 403 (Rule 0065)
 reader DELETE /api/locks | who: a signed-in educator of the course, else 403 (Rule 0065)
 reader PUT /api/whiteboard | who: a signed-in user; a personal room is always the session's own (Rule 0068)
+reader PUT /api/courses/[courseid]/playground | who: a signed-in user, handing in their own playground workspace; the student is the session's login, never the body's
+reader DELETE /api/courses/[courseid]/playground | who: a signed-in user, withdrawing their own hand-in
 reader POST /api/auth/sign-in/social | hook | who: anyone; GitHub only, Better Auth verifies origin and return URL
 reader POST /api/auth/callback/github | hook | who: OAuth callback holder; Better Auth verifies signed state (GitHub normally uses GET)
 reader POST /api/auth/sign-out | hook | who: session holder; Better Auth verifies origin and deletes browser cookies

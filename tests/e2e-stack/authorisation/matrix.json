@@ -481,6 +481,65 @@
       "why": "The same-origin preflight contains no personal data."
     },
     {
+      "key": "reader GET /api/courses/[courseid]/playground",
+      "request": {
+        "path": "/api/courses/harness-rules/playground?route=%2Ftopic%2Fharness-rules%2Ftopic-02&all=true"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 403,
+        "enrolled": 403,
+        "lecturer": 200
+      },
+      "why": "Only the course's educators read every student's handed-in playground; students read only their own (without all=true)."
+    },
+    {
+      "key": "reader PUT /api/courses/[courseid]/playground",
+      "request": {
+        "path": "/api/courses/harness-rules/playground",
+        "body": {
+          "loRoute": "/topic/harness-rules/topic-02",
+          "runtime": "python",
+          "entry": "main.py",
+          "files": [
+            {
+              "path": "main.py",
+              "content": "print(1)"
+            }
+          ],
+          "lastOutput": "",
+          "lastOk": null,
+          "live": false
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 204,
+        "enrolled": 204,
+        "lecturer": 204
+      },
+      "why": "Every signed-in role hands in only its own workspace; the student is the verified session."
+    },
+    {
+      "key": "reader DELETE /api/courses/[courseid]/playground",
+      "request": {
+        "path": "/api/courses/harness-rules/playground",
+        "body": {
+          "loRoute": "/topic/harness-rules/topic-02"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 204,
+        "enrolled": 204,
+        "lecturer": 204
+      },
+      "why": "Signed-in callers withdraw only their own hand-in."
+    },
+    {
       "key": "validator GET /healthz",
       "request": {
         "path": "/healthz"

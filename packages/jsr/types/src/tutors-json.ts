@@ -78,7 +78,19 @@ export type TutorsJsonLo = TutorsJsonLoBase & {
   kernelName?: string;
   excalidraw?: string;
   excalidrawFile?: string;
+  scorm?: string;
+  scormFile?: string;
+  scormVersion?: "1.2" | "2004";
+  masteryScore?: number;
+  runtime?: "python" | "javascript" | "typescript";
+  entry?: string;
+  files?: TutorsJsonPlaygroundFile[];
+  packages?: string[];
+  tests?: TutorsJsonPlaygroundFile;
 };
+
+/** One file of a playground's workspace, carried inline in tutors.json. */
+export type TutorsJsonPlaygroundFile = { path: string; content: string; readOnly?: boolean };
 
 /** The root of tutors.json. */
 export type TutorsJsonCourse = TutorsJsonLoBase & {
@@ -167,6 +179,12 @@ export const TUTORS_JSON_SCHEMA = {
         id: string
       }
     },
+    playgroundFile: {
+      type: "object",
+      required: ["path", "content"],
+      additionalProperties: false,
+      properties: { path: string, content: string, readOnly: { type: "boolean" } }
+    },
     lo: {
       allOf: [
         { $ref: "#/$defs/loBase" },
@@ -201,6 +219,26 @@ export const TUTORS_JSON_SCHEMA = {
         {
           if: { properties: { type: { const: "whiteboard" } } },
           then: { properties: stringFields("excalidraw", "excalidrawFile") }
+        },
+        {
+          if: { properties: { type: { const: "scorm" } } },
+          then: {
+            required: ["scorm", "scormFile", "scormVersion"],
+            properties: { ...stringFields("scorm", "scormFile"), scormVersion: { enum: ["1.2", "2004"] }, masteryScore: { type: "number", minimum: 0, maximum: 100 } }
+          }
+        },
+        {
+          if: { properties: { type: { const: "playground" } } },
+          then: {
+            required: ["runtime", "entry", "files", "packages"],
+            properties: {
+              runtime: { enum: ["python", "javascript", "typescript"] },
+              entry: string,
+              files: { type: "array", items: { $ref: "#/$defs/playgroundFile" } },
+              packages: { type: "array", items: string },
+              tests: { $ref: "#/$defs/playgroundFile" }
+            }
+          }
         }
       ],
       unevaluatedProperties: false

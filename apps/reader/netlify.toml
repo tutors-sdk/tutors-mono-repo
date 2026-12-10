@@ -13,7 +13,38 @@
     X-Frame-Options = "SAMEORIGIN"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh; style-src 'self' 'unsafe-inline' https://esm.sh; img-src 'self' data: https:; font-src 'self' data: https://esm.sh; connect-src 'self' https://esm.sh https://*.supabase.co wss://*.supabase.co; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://esm.sh; img-src 'self' data: https:; font-src 'self' data: https://esm.sh; connect-src 'self' https://esm.sh https://*.supabase.co wss://*.supabase.co; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+
+# The sandboxed code run-time (guides/WASM-RUNTIME.md). The frame is sandboxed with
+# allow-scripts only, so it has an opaque origin: it fetches its own assets cross-origin,
+# 'self' matches nothing inside it, and running student code is the point. It has no
+# cookies, no storage and no route back into the reader, which is what keeps that safe.
+# Netlify also applies the "/*" rule above to these paths; check the playground on a
+# deploy preview, since two policies on one response are both enforced.
+[[headers]]
+  for = "/runtimes/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cross-Origin-Resource-Policy = "cross-origin"
+    Content-Security-Policy = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https:; worker-src blob:; connect-src blob: data: https:; style-src 'unsafe-inline'; img-src data: blob:"
+
+[[headers]]
+  for = "/runtimes/pyodide/*"
+  [headers.values]
+    # Not content-hashed: a version bump reuses these URLs, so a day, not immutable.
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/runtimes/typescript/*"
+  [headers.values]
+    # Not content-hashed: a version bump reuses these URLs, so a day, not immutable.
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/runtimes/katex/*"
+  [headers.values]
+    # Not content-hashed: a version bump reuses these URLs, so a day, not immutable.
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/_app/immutable/*"

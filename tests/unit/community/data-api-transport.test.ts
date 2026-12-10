@@ -25,3 +25,26 @@ it.each([new Error("offline"), "offline"])("returns null and reports a network f
   expect(await dataApi.changeMyStatus({ sentiment: "happy" })).toBeNull();
   expect(warn).toHaveBeenCalledExactlyOnceWith("Data API unreachable", { method: "PATCH", path: "/api/me", error: "offline" });
 });
+
+it("hands in, reads, lists and withdraws a playground through the course's playground route", async () => {
+  const calls: { url: string; method: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      calls.push({ url, method: init.method ?? "GET", body: init.body === undefined ? undefined : JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ snapshot: null, snapshots: [] }), { status: 200 });
+    })
+  );
+  const handIn = { courseId: "web dev", loRoute: "/playground/web/p1", runtime: "python" as const, entry: "main.py", files: [{ path: "main.py", content: "1" }], lastOutput: "", lastOk: null, live: false };
+  await dataApi.handInPlayground(handIn);
+  await dataApi.withdrawPlayground("web dev", "/playground/web/p1");
+  expect(await dataApi.getPlaygroundSnapshot("web dev", "/playground/web/p1")).toEqual({ snapshot: null, snapshots: [] });
+  await dataApi.listPlaygroundSnapshots("web dev", "/playground/web/p1");
+  const { courseId: _courseId, ...body } = handIn;
+  expect(calls).toEqual([
+    { url: "/api/courses/web%20dev/playground", method: "PUT", body },
+    { url: "/api/courses/web%20dev/playground", method: "DELETE", body: { loRoute: "/playground/web/p1" } },
+    { url: "/api/courses/web%20dev/playground?route=%2Fplayground%2Fweb%2Fp1", method: "GET", body: undefined },
+    { url: "/api/courses/web%20dev/playground?route=%2Fplayground%2Fweb%2Fp1&all=true", method: "GET", body: undefined }
+  ]);
+});
