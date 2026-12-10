@@ -1,9 +1,11 @@
+# check:env fails a production build that lacks a variable this app needs (Rule 0686), so Netlify keeps
+# serving the previous deploy. It reads the site's environment variables, so give them the Builds scope.
 [build]
   base = "/"
-  command = "pnpm install --frozen-lockfile && pnpm --filter tutors-reader... build"
+  command = "pnpm install --frozen-lockfile && pnpm check:env --app reader && pnpm --filter tutors-reader... build"
 
 [build.environment]
-  NODE_VERSION = "22"
+  NODE_VERSION = "26.13.0"
 
 [[headers]]
   for = "/*"
@@ -11,16 +13,14 @@
     X-Frame-Options = "SAMEORIGIN"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    # 'wasm-unsafe-eval' is what lets the reader compile WebAssembly at all; without it the
-    # code run-time cannot start. It permits WebAssembly and nothing else — plain eval is
-    # still refused on this origin. The run-time's own frame has a separate policy below.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://esm.sh; img-src 'self' data: https:; font-src 'self' data: https://esm.sh; connect-src 'self' https://esm.sh https://*.supabase.co wss://*.supabase.co; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
 
-# The sandboxed code run-time. See the note in apps/reader/vite.config.ts, which carries
-# the same rules for local development: this frame has an opaque origin, so it fetches its
-# own assets cross-origin, `'self'` cannot match anything inside it, and executing
-# arbitrary code is the point. It has no cookies, no storage and no route back into the
-# reader, which is what keeps that acceptable.
+# The sandboxed code run-time (guides/WASM-RUNTIME.md). The frame is sandboxed with
+# allow-scripts only, so it has an opaque origin: it fetches its own assets cross-origin,
+# 'self' matches nothing inside it, and running student code is the point. It has no
+# cookies, no storage and no route back into the reader, which is what keeps that safe.
+# Netlify also applies the "/*" rule above to these paths; check the playground on a
+# deploy preview, since two policies on one response are both enforced.
 [[headers]]
   for = "/runtimes/*"
   [headers.values]
@@ -44,6 +44,6 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
-  for = "/build/*"
+  for = "/_app/immutable/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"

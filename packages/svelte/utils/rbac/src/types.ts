@@ -5,8 +5,7 @@ export type Permission =
   | "quiz:manage"
   | "analytics:view"
   | "content:lock"
-  // Reading the playground work students have handed in. Enforced in the database by the
-  // policies on `playground_snapshots`; this is the same rule stated where the UI can ask.
+  // Reading the playground work students have handed in (GET /api/courses/[courseid]/playground?all=true).
   | "playground:view";
 
 export interface ContentLock {

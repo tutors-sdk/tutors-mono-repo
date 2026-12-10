@@ -8,7 +8,7 @@
  */
 
 import { getContext, setContext } from "svelte";
-import { Kernel, type ExecutionPhase, type RuntimeId } from "@tutors/runtime";
+import { Kernel, type ExecutionPhase, type RuntimeId } from "@tutors/code-runtime";
 
 const CONTEXT_KEY = Symbol("tutors-notebook-kernel");
 

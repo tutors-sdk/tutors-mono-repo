@@ -1,5 +1,8 @@
 import type { CourseSpec } from "./types.ts";
 
+/** A YAML scalar for free text: plain when that reads back unchanged, double-quoted otherwise ("Web Dev 1: Foundations!"). */
+export const yamlText = (text: string): string => (/^[A-Za-z0-9][A-Za-z0-9 ._()/-]*$/.test(text) && !text.endsWith(" ") ? text : JSON.stringify(text));
+
 export function courseMd(spec: CourseSpec): string {
   return `# ${spec.courseName}
 
@@ -101,9 +104,11 @@ ${creditsLine}
 export function netlifyToml(): string {
   return `# Build & publish this Tutors course straight from Git.
 # Connect the repository in Netlify; no other settings needed.
+# The build checks the course first: a course with errors fails to deploy,
+# and the deploy log says what to fix.
 
 [build]
-  command = "deno run -A jsr:@tutors/tutors"
+  command = "deno run -A jsr:@tutors/tutors-create@^5.4.0 validate && deno run -A jsr:@tutors/tutors"
   publish = "json"
 
 # The site is read by the tutors.dev reader, which fetches tutors.json
@@ -117,6 +122,107 @@ export function netlifyToml(): string {
   for = "/*"
   [headers.values]
     Access-Control-Allow-Origin = "*"
+`;
+}
+
+/**
+ * A general-purpose .gitignore for a course repository. The first block is
+ * Tutors-specific - the generator writes its output into ./json (jsr:@tutors/tutors)
+ * or ./html (jsr:@tutors/tutors-lite) beside the source, and neither belongs in
+ * Git. Those two are anchored with a leading slash so a course folder that
+ * legitimately holds `json` or `html` material further down is untouched. The
+ * rest is the usual editor/OS/Node hygiene, including `~*` for the temporary
+ * twins Office leaves behind while a deck is open.
+ */
+export function gitignoreFile(): string {
+  return `# Generated Tutors site - rebuilt on every publish, never commit it.
+/json/
+/html/
+_site/
+
+# Netlify CLI state
+.netlify/
+
+# Open/temporary Office documents (PowerPoint, Word, Excel)
+~*
+*.tmp
+*.bak
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+.directory
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Node tooling (lab code, build scripts)
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.pnpm-store/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+`;
+}
+
+/**
+ * A GitHub landing page for the course repository. It carries whatever
+ * description the author typed in the wizard, then explains what the repo is
+ * and how to publish it - the parts a visitor arriving from GitHub needs and
+ * that course.md (which is read inside Tutors) does not cover.
+ */
+export function readmeMd(spec: CourseSpec): string {
+  const description = spec.readmeDescription.trim() || "A short description of this course goes here.";
+  const byline = spec.lecturerName ? `\n_${spec.lecturerName}_\n` : "";
+
+  return `# ${spec.courseName}
+${byline}
+${description}
+
+## About this repository
+
+This is a [Tutors](https://tutors.dev) course. The Markdown, images and slide
+decks here are the source; the course website is generated from them, so edit
+the source and republish rather than editing the published site.
+
+## Publishing
+
+The repository is set up for Netlify and \`netlify.toml\` holds the build
+command, so connecting it to a Netlify site is all that is needed - every push
+to the default branch checks the course with \`tutors validate\` and rebuilds it.
+A course with errors fails to deploy, and the deploy log says what to fix.
+
+To build it locally instead, install [Deno](https://deno.com) and run:
+
+\`\`\`bash
+deno run -A jsr:@tutors/tutors
+\`\`\`
+
+That writes the site into \`./json\`, which is ignored by Git.
+
+## Reference
+
+- [Tutors Reference Manual](https://tutors.dev/course/tutors-reference-manual)
+- [Course properties](https://tutors.dev/note/tutors-reference-manual/unit-1-getting-started/note-d-properties)
 `;
 }
 
@@ -151,9 +257,9 @@ export function calendarYaml(spec: CourseSpec): string {
     `# Course calendar. For the full format (weeks, breaks and assessments), see:`,
     `#   https://tutors.dev/note/tutors-reference-manual/unit-1-getting-started/note-d-properties#calendar`,
     ``,
-    `title: ${spec.courseName} Calendar`,
+    `title: ${yamlText(`${spec.courseName} Calendar`)}`,
     `year: ${start.getFullYear()}`,
-    `weeks:`,
+    `weeks:`
   ];
 
   let slot = 0;
@@ -236,7 +342,7 @@ export const topicIcons = [
   "fluent-color:code-24",
   "fluent-color:trophy-24",
   "fluent-color:clipboard-24",
-  "fluent-color:board-24",
+  "fluent-color:board-24"
 ];
 
 export function topicMd(topicNumber: number, topicName: string, icon: string): string {
@@ -369,7 +475,7 @@ export function nextSteps(spec: CourseSpec): string[] {
     `Edit course.md - update your course description`,
     `Edit each topic-*/topic-*.md - rename and describe your topics/note/labs`,
     `Drag and drop the course folder to Netlify to republish`,
-    'Explore the docs: https://tutors.dev/course/tutors-reference-manual'
+    "Explore the docs: https://tutors.dev/course/tutors-reference-manual"
   ];
 }
 

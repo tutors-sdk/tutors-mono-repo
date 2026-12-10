@@ -4,6 +4,8 @@ exports[`Public API Surface — @tutors/tutors-gen-lib > should export generatio
 [
   "generateScormCourse",
   "parseCourse",
+  "readCourseTree",
+  "pruneCourseTree",
   "copyAssets",
   "decorateCourse",
   "generateDynamicCourse",
@@ -19,5 +21,7 @@ exports[`Public API Surface — @tutors/tutors-gen-lib > should maintain stable 
   "generateScormCourse",
   "generateStaticCourse",
   "parseCourse",
+  "pruneCourseTree",
+  "readCourseTree",
 ]
 `;

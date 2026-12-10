@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { Composite, Course, Lo, Scorm } from "@tutors/tutors-model-lib";
 
 /**
@@ -18,14 +18,12 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
     locksLoaded: rune(false),
     tutorsId: rune(null),
     currentCourse: rune(null),
-    courseProtocol: rune("https://"),
   };
 });
 
 import { createWalls, filterByType, flattenLos, injectCourseUrl, isCompositeLo, preOrder, simpleTypes } from "@tutors/tutors-model-lib";
 import { getLoType } from "../../../packages/jsr/gen/src/services/resource-builder.ts";
 import { getRoute } from "../../../packages/jsr/gen/src/utils/lr-utils.ts";
-import { courseProtocol } from "../../../packages/svelte/runes/src/index.svelte.ts";
 import { decorateCourseTree } from "../../../packages/svelte/course/src/course/services/lo-tree.ts";
 
 function makeScormLo(overrides: Record<string, unknown> = {}): Scorm {
@@ -124,10 +122,6 @@ describe("injectCourseUrl for a scorm learning object", () => {
  * follow-up hotfix because only the model copy was updated. These assert the twin.
  */
 describe("the reader's course tree", () => {
-  beforeEach(() => {
-    courseProtocol.value = "https://";
-  });
-
   it("substitutes the course url into the launch address", () => {
     const course = makeCourse([makeScormLo()]);
     decorateCourseTree(course, "smoke", "smoke.netlify.app");
@@ -137,9 +131,8 @@ describe("the reader's course tree", () => {
 
   it("serves the package over http when the course itself is served over http", () => {
     // A mixed-content iframe is blocked outright, so the SCO would simply not load.
-    courseProtocol.value = "http://";
     const course = makeCourse([makeScormLo()]);
-    decorateCourseTree(course, "localhost:5173", "localhost:5173");
+    decorateCourseTree(course, "localhost:5173", "localhost:5173", "http://");
     const scorm = flattenLos(course.los).find((lo) => lo.type === "scorm") as Scorm;
     expect(scorm.scorm).toBe("http://localhost:5173/topic-01/scorm-quiz/package/index.html");
   });

@@ -1,6 +1,6 @@
 import { expect, vi } from "vitest";
-import { Kernel } from "../../packages/svelte/utils/runtime/src/kernel.ts";
-import { RUNTIME_NAMESPACE, type RuntimeEvent, type RuntimeId } from "../../packages/svelte/utils/runtime/src/types.ts";
+import { Kernel } from "../../packages/svelte/utils/code-runtime/src/kernel.ts";
+import { RUNTIME_NAMESPACE, type RuntimeEvent, type RuntimeId } from "../../packages/svelte/utils/code-runtime/src/types.ts";
 
 /**
  * A stand-in for the sandboxed run-time, for tests that need the other end of the protocol.

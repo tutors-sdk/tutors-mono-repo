@@ -1,5 +1,5 @@
 import type { LearningRecord, LabModel, LabTable, LabMedianTable, LabRow, LabMedianRow } from "../types/index.ts";
-import { extractLabIdentifier } from "../utils/index.ts";
+import { extractLabPath } from "../utils/index.ts";
 
 export type { LabTable, LabMedianTable } from "../types/index.ts";
 
@@ -101,14 +101,15 @@ export class BaseLabModel implements LabModel {
     return row;
   }
 
+  /** UTC date of the record, the same day boundary as the calendar views' DATE ids, whatever the server's timezone. */
   private static getDateFromRecord(record: LearningRecord): string {
     const d = record.date_last_accessed;
     if (!d) return NO_DATE_KEY;
     try {
       const date = new Date(d);
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
+      const y = date.getUTCFullYear();
+      const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(date.getUTCDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
     } catch {
       return NO_DATE_KEY;
@@ -154,7 +155,7 @@ export class BaseLabModel implements LabModel {
         records
           .map((r) => r.lo_id)
           .filter((lo_id): lo_id is string => lo_id !== null && lo_id !== undefined)
-          .map(extractLabIdentifier)
+          .map(extractLabPath)
       )
     );
     return labIdentifiers;
@@ -182,7 +183,7 @@ export class BaseLabModel implements LabModel {
     const nameMap = new Map<string, string>();
 
     for (const record of sortedRecords) {
-      const columnKey = viewMode === "lab" ? extractLabIdentifier(record.lo_id!) : record.lo_id!;
+      const columnKey = viewMode === "lab" ? extractLabPath(record.lo_id!) : record.lo_id!;
       const key = `${record.student_id}\t${columnKey}`;
       const duration = record.duration ?? 0;
       map.set(key, (map.get(key) ?? 0) + duration);

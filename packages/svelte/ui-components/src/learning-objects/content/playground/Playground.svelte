@@ -7,7 +7,7 @@
    * workspace to someone else without either of them signing in. Signing in adds one thing
    * — the ability to hand a snapshot to a lecturer — and takes nothing away.
    */
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
   import { onDestroy, onMount } from "svelte";
   import Iconify from "@iconify/svelte";
   import { t } from "@tutors/i18n";
@@ -27,7 +27,7 @@
     type RuntimeEvent,
     type RuntimeFile,
     type WorkspaceStore
-  } from "@tutors/runtime";
+  } from "@tutors/code-runtime";
   import CodeEditor from "../code/CodeEditor.svelte";
   import PlaygroundSnapshot from "./PlaygroundSnapshot.svelte";
 
@@ -180,36 +180,36 @@
   });
 </script>
 
-<div class="border-surface-200 dark:border-surface-700 overflow-hidden rounded-lg border">
-  <div class="bg-surface-200 dark:bg-surface-800 flex flex-wrap items-center gap-2 px-3 py-2">
-    <button class="preset-filled-success-500 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50" onclick={() => run("script")} disabled={running}>
+<div class="playground" aria-busy={running}>
+  <div class="playground-bar ui-actions">
+    <button class="ui-button ui-button-primary" onclick={() => run("script")} disabled={running}>
       <Iconify icon={running ? "svg-spinners:180-ring" : "fluent:play-24-filled"} width="16" />
       {running ? t("playground.running") : t("playground.run")}
     </button>
 
     {#if running}
-      <button class="bg-surface-300 dark:bg-surface-700 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold" onclick={stop}>
+      <button class="ui-button" onclick={stop}>
         <Iconify icon="fluent:stop-24-filled" width="16" />
         {t("playground.stop")}
       </button>
     {/if}
 
     {#if lo.tests}
-      <button class="bg-surface-300 dark:bg-surface-700 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50" onclick={() => run("test")} disabled={running}>
+      <button class="ui-button" onclick={() => run("test")} disabled={running}>
         <Iconify icon="fluent:checkmark-circle-24-regular" width="16" />
         {t("playground.runTests")}
       </button>
     {/if}
 
-    <button class="bg-surface-300 dark:bg-surface-700 rounded-md px-3 py-1.5 text-sm font-semibold" onclick={reset}>{t("playground.reset")}</button>
-    <button class="bg-surface-300 dark:bg-surface-700 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold" onclick={share}>
+    <button class="ui-button" onclick={reset}>{t("playground.reset")}</button>
+    <button class="ui-button" onclick={share}>
       <Iconify icon="fluent:share-24-regular" width="16" />
       {t("playground.share")}
     </button>
 
-    <div class="flex-1"></div>
+    <span class="playground-spacer"></span>
 
-    <span class="text-surface-600 dark:text-surface-300 text-xs" aria-live="polite">
+    <span class="ui-muted playground-note" aria-live="polite">
       {#if statusDetail && running}
         {statusDetail}
       {:else if shareNotice}
@@ -220,18 +220,18 @@
         {saveNotice}
       {/if}
     </span>
-    <span class="bg-surface-300 dark:bg-surface-700 rounded-full px-2 py-0.5 text-xs font-semibold">{runtimeLabel(lo.runtime)}</span>
+    <span class="ui-label playground-runtime">{runtimeLabel(lo.runtime)}</span>
   </div>
 
-  <div class="border-surface-200 dark:border-surface-700 flex flex-wrap items-center gap-1 border-t px-2 py-1">
+  <div class="playground-tabs" role="tablist" aria-label={t("playground.files")}>
     {#each files as file (file.path)}
-      <span class="flex items-center rounded-t-md {file.path === activePath ? 'bg-surface-100 dark:bg-surface-900 font-semibold' : ''}">
-        <button class="px-2 py-1 text-xs" onclick={() => (activePath = file.path)}>
+      <span class="playground-tab" class:selected={file.path === activePath}>
+        <button role="tab" aria-selected={file.path === activePath} onclick={() => (activePath = file.path)}>
           {file.path}
-          {#if isReadOnly(lo, file.path)}<Iconify icon="fluent:lock-closed-16-regular" width="12" class="ml-1 inline" />{/if}
+          {#if isReadOnly(lo, file.path)}<Iconify icon="fluent:lock-closed-16-regular" width="12" />{/if}
         </button>
         {#if !authoredPaths.has(file.path)}
-          <button class="text-surface-500 hover:text-error-500 pr-2 text-xs" onclick={() => deleteFile(file.path)} aria-label={t("playground.deleteFile")}>×</button>
+          <button class="playground-delete" onclick={() => deleteFile(file.path)} aria-label={t("playground.deleteFile")}>×</button>
         {/if}
       </span>
     {/each}
@@ -239,8 +239,9 @@
     {#if addingFile}
       <!-- svelte-ignore a11y_autofocus -->
       <input
-        class="border-surface-300 dark:border-surface-600 w-40 rounded border px-2 py-0.5 text-xs"
+        class="playground-new-file"
         bind:value={newFileName}
+        aria-label={t("playground.newFile")}
         placeholder={`notes.${runtimeFileExtension(lo.runtime)}`}
         autofocus
         onblur={addFile}
@@ -253,7 +254,7 @@
         }}
       />
     {:else}
-      <button class="text-surface-500 hover:text-primary-500 px-2 py-1 text-xs" onclick={() => (addingFile = true)} aria-label={t("playground.newFile")} title={t("playground.newFile")}>+</button>
+      <button class="playground-add" onclick={() => (addingFile = true)} aria-label={t("playground.newFile")} title={t("playground.newFile")}>+</button>
     {/if}
   </div>
 
@@ -270,21 +271,39 @@
     {/key}
   {/if}
 
-  <div class="border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-900 border-t px-3 py-2">
-    <div class="mb-1 flex items-center gap-2">
-      <span class="text-surface-500 text-xs font-semibold uppercase">{t("playground.output")}</span>
+  <div class="playground-output">
+    <div class="playground-output-head">
+      <span class="ui-eyebrow">{t("playground.output")}</span>
       {#if lastOk !== null && !running}
-        <span class="text-xs {lastOk ? 'text-success-600' : 'text-error-600'}">{lastOk ? t("playground.ok") : t("playground.failed")}</span>
+        <span class:ok={lastOk} class:failed={!lastOk}>{lastOk ? t("playground.ok") : t("playground.failed")}</span>
       {/if}
-      <div class="flex-1"></div>
+      <span class="playground-spacer"></span>
       {#if output}
-        <button class="text-surface-500 hover:text-primary-500 text-xs" onclick={() => (output = "")}>{t("playground.clear")}</button>
+        <button class="ui-button" onclick={() => (output = "")}>{t("playground.clear")}</button>
       {/if}
     </div>
-    <pre class="max-h-72 overflow-auto font-mono text-sm whitespace-pre-wrap" aria-live="polite">{output || (hasRun && !running ? "" : t("playground.noOutput"))}</pre>
+    <pre aria-live="polite">{output || (hasRun && !running ? "" : t("playground.noOutput"))}</pre>
   </div>
 
   {#if !shared}
-    <PlaygroundSnapshot {lo} {files} {activePath} {output} {running} {lastOk} />
+    <PlaygroundSnapshot {lo} {files} {output} {lastOk} />
   {/if}
 </div>
+
+<style>
+  .playground { border: 1px solid var(--ui-border); border-radius: var(--radius-2, 0.5rem); overflow: hidden; background: var(--ui-surface); }
+  .playground-bar { flex-wrap: wrap; align-items: center; padding: var(--space-3); border-bottom: 1px solid var(--ui-border); }
+  .playground-spacer { flex: 1; }
+  .playground-note { font-size: 0.8125rem; }
+  .playground-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1, 0.25rem); padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem); border-bottom: 1px solid var(--ui-border); }
+  .playground-tab { display: inline-flex; align-items: center; border-radius: 0.375rem; }
+  .playground-tab button { min-height: 44px; padding: 0 var(--space-2, 0.5rem); font: inherit; font-size: 0.8125rem; background: none; border: 0; color: var(--ui-ink); cursor: pointer; }
+  .playground-tab.selected { background: var(--ui-selected); font-weight: 600; }
+  .playground-delete, .playground-add { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--ui-muted); cursor: pointer; }
+  .playground-new-file { min-height: 44px; width: 10rem; padding: 0 var(--space-2, 0.5rem); border: 1px solid var(--ui-control-border, var(--ui-border)); border-radius: 0.375rem; font-size: 0.8125rem; }
+  .playground-output { padding: var(--space-3); border-top: 1px solid var(--ui-border); }
+  .playground-output-head { display: flex; align-items: center; gap: var(--space-2, 0.5rem); margin-bottom: var(--space-1, 0.25rem); }
+  .playground-output pre { max-height: 18rem; overflow: auto; font-family: var(--font-mono, monospace); font-size: 0.875rem; white-space: pre-wrap; margin: 0; }
+  .ok { color: var(--ui-success, inherit); font-weight: 600; }
+  .failed { color: var(--ui-danger, inherit); font-weight: 600; }
+</style>

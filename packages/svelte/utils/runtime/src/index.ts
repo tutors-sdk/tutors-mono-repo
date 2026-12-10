@@ -1,14 +1,6 @@
-export type { ExecuteRequest, ExecutionMode, ExecutionPhase, ExecutionResult, RuntimeCommand, RuntimeEvent, RuntimeFile, RuntimeId } from "./types.ts";
-export { RUNTIME_NAMESPACE } from "./types.ts";
-export { DEFAULT_TIMEOUT_MS, Kernel, type KernelOptions } from "./kernel.ts";
-export {
-  decodeShareLink,
-  encodeShareLink,
-  indexedDbStore,
-  isReadOnly,
-  memoryStore,
-  mergeWorkspace,
-  type Workspace,
-  type WorkspaceStore
-} from "./workspace.ts";
-export { runtimeLabel, runtimeFileExtension, languageForPath } from "./languages.ts";
+/**
+ * Public entry point of @tutors/runtime: the server clock seam (frozen when HARNESS_NOW is set) and
+ * the build version info.
+ */
+export { now, nowMs, clockStatus, announceClock, CLOCK_ENV, type ClockStatus } from "./clock.ts";
+export { versionInfo, versionEndpoint, type VersionInfo, type VersionOptions } from "./version.ts";

@@ -6,7 +6,7 @@
    * only ever needed on a page that has code on it, and the reader is mostly pages that
    * do not.
    */
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
   import { onDestroy, onMount } from "svelte";
   import { currentCodeTheme } from "@tutors/course/markdown";
 
@@ -19,8 +19,10 @@
     /** Ctrl/Cmd+Enter, the shortcut every notebook has trained people to expect. */
     onRun?: () => void;
     minHeight?: string;
+    /** What a screen reader announces for the editor. */
+    label?: string;
   }
-  let { value, language = "python", readOnly = false, onChange, onRun, minHeight = "auto" }: Props = $props();
+  let { value, language = "python", readOnly = false, onChange, onRun, minHeight = "auto", label }: Props = $props();
 
   let container: HTMLDivElement;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,6 +64,7 @@
     const editable = new Compartment();
 
     const extensions = [
+      EditorView.contentAttributes.of({ "aria-label": label ?? `${language} code` }),
       lineNumbers(),
       highlightActiveLine(),
       highlightActiveLineGutter(),
@@ -127,7 +130,7 @@
     border-radius: 0.375rem;
   }
   .tutors-code-editor :global(.cm-editor.cm-focused) {
-    outline: 2px solid var(--color-primary-500);
+    outline: 2px solid var(--ui-focus, var(--ui-brand));
     outline-offset: 1px;
   }
 </style>

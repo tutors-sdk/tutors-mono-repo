@@ -24,7 +24,7 @@ The last one is why the design leads with isolation rather than with languages.
 
 ### Kernel protocol
 
-`@tutors/runtime` (`packages/svelte/utils/runtime`, alongside `@tutors/scorm`) defines one
+`@tutors/code-runtime` (`packages/svelte/utils/code-runtime`; not to be confused with `@tutors/runtime`, the server clock seam) defines one
 language-agnostic protocol, shaped like Jupyter's so that notebooks and playgrounds share a
 single execution path:
 
@@ -101,11 +101,11 @@ student is still reading the exercise. Progress arrives as `status` events.
 
 ### Vendored assets
 
-`scripts/sync-runtimes.ts` copies Pyodide, the TypeScript compiler with its `lib.*.d.ts`,
+`scripts/sync-runtimes.mts` copies Pyodide, the TypeScript compiler with its `lib.*.d.ts`,
 and KaTeX's CSS and fonts out of `node_modules` into `apps/reader/static/runtimes/`, and
 writes a `config.json` recording the paths and versions the worker reads at run time. Those
-folders are gitignored; `pnpm runtimes:sync` runs as the first step of `dev`, `dev:reader`
-and `build`.
+folders are gitignored; the reader's own `dev` and `build` scripts run it first, so every
+build path (root `pnpm dev`, Netlify, the container image) gets them.
 
 KaTeX is here for the same CSP reason: notebook maths was styled from `cdn.jsdelivr.net`
 against a `style-src 'self'` policy, so it was unstyled in production.
@@ -165,50 +165,57 @@ HTTP server rather than added as a middleware — Vite serves `static/` from a m
 its own that runs ahead of every plugin's, so a middleware here would see the 404s and none
 of the files it is about. No global COOP/COEP.
 
+Netlify applies every header rule whose path matches, so `/runtimes/*` responses carry the
+reader's own policy as well as the frame's, and a browser enforces both. Check the playground on
+a deploy preview; if the reader's policy blocks the frame, the fix is to set the reader's policy
+from `hooks.server.ts` for pages only rather than from the `/*` rule.
+
 ## Educator access to a student's workspace
 
-### Real identity on Supabase writes
+### Through the reader's data API
 
-The rest of Tutors reaches Supabase with the **anon key** and `USING (true)` policies:
-identity is client-asserted. Student source code does not enter that model.
+Handed-in work goes through the reader's own route,
+`/api/courses/[courseid]/playground` (`apps/reader/src/routes/api/courses/[courseid]/playground/+server.ts`),
+like every other write since the move off browser Supabase writes (guides/SERVER-WRITES.md):
 
-`/api/runtime-token` mints a short-lived HS256 Supabase JWT from the Auth.js GitHub session,
-signed with `PRIVATE_SUPABASE_JWT_SECRET` using SubtleCrypto (no new dependency). The
-endpoint decides the `educator_courses` claim itself, by reading the course's own
-`tutors.json` and checking `enrollment.educators` — a page cannot assert it. Without the
-secret the endpoint answers 501 and every feature below simply does not appear.
+| Call | Who | What |
+|---|---|---|
+| `PUT` | any signed-in user | hands in their own workspace; the student is the session's login, never the body's |
+| `GET ?route=` | any signed-in user | their own hand-in for that playground |
+| `GET ?route=&all=true` | the course's educators (`playground:view`) | every hand-in for that playground, newest first; 403 for anyone else |
+| `DELETE` | any signed-in user | withdraws their own hand-in |
 
-`playground_snapshots` (`supabase/migrations/20260910_create_playground_snapshots.sql`) is
-the first Tutors table whose rows have an owner, and the first whose row-level security
-means anything: students reach `student_id = auth.jwt() ->> 'sub'`, educators get a
-select-only policy over `educator_courses`, and the anon role appears in no policy at all.
+Who teaches the course comes from the course's own `enrollment.yaml` (or
+`PRIVATE_TUTORS_ADMINS`), read by the reader's authorization module, so a page cannot claim it.
+`playground_snapshots` (`supabase/migrations/20261210000200_create_playground_snapshots.sql`) has
+row-level security on and no policy at all: anon reaches nothing, and the reader writes with the
+service key. A student keeps at most 500 hand-ins; a hand-in is at most 1 MiB and 50 files.
 
 ### Snapshot view
 
-A `playground:view` permission in `packages/svelte/utils/rbac` — documentation of intent;
-the database policies are the enforcement. A student presses "hand in" to upsert their
-workspace and last output; an educator opens the submissions for an exercise and reads any
-of them, read-only.
+A student presses Hand in to store their workspace and last output; an educator opens the
+hand-ins for an exercise and reads any of them, read-only.
 
-### Live attach
+### Live sharing
 
-A Realtime **broadcast** channel `playground:{courseId}:{loId}`
-(`community/src/services/playground-live.svelte.ts`), modelled on `presence.svelte.ts`.
-Nothing is stored. It is off until the student ticks it on, throttled to 1.5 s, ends when
-they untick it or leave the page, and shows a "your lecturer is watching" indicator while
-anyone is. Read-only: no remote editing.
+While a student ticks "Let my lecturer watch live", their workspace is handed in again as
+they type, at most every 5 seconds, marked live; unticking (or leaving the page) hands in once
+more with live off. A lecturer who ticks "Watch live" refreshes the list every 5 seconds, so
+live students show up as they type. Nothing goes over a broadcast channel, so no other student
+can listen in, and nothing is sent unless the student ticks it on. Read-only: no remote editing.
 
 ## Testing
 
 Following the SCORM convention:
 
-- `tests/unit/runtime/` — the kernel protocol against a fake sandbox
+- `tests/unit/code-runtime/` — the kernel protocol against a fake sandbox
   (`tests/support/runtime-kernel-harness.ts`), workspace merge semantics, share-link
   round trips, editor language mapping
 - `tests/unit/gen/playground-builder.test.ts` — a real course folder parsed end to end
-- `tests/unit/community/playground-store.test.ts` — the token bridge and snapshot store
-- `tests/bdd/features/student/playground-coding.feature` and
-  `tests/bdd/features/instructor/playground-authoring.feature`, with executable step mirrors
+- `tests/unit/reader/playground-snapshots.test.ts` — the hand-in route: who may read and write what
+- `tests/unit/gen/playground-builder-edges.test.ts` — test-file names, entry points, the size limit and partial yaml
+- `tests/unit/code-runtime/playground-coding.test.ts` and `tests/unit/gen/playground-authoring.test.ts`,
+  the student's and the instructor's view
 
 The unit tests speak the protocol to a fake sandbox, which is the right shape for the
 protocol and says nothing about whether an engine boots. That was checked by hand in

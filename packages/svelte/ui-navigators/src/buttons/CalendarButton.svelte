@@ -4,27 +4,37 @@
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
   import { currentCourse } from "@tutors/runes";
   import { t } from "@tutors/i18n";
+  let { labelled = false } = $props();
+
+  const weekTitle = $derived(currentCourse?.value?.courseCalendar?.currentWeek?.title);
+  const heading = $derived(labelled || !weekTitle ? t("shell.calendar") : weekTitle);
+  const thisWeek = $derived(labelled && weekTitle ? `${t("shell.thisWeek")} · ${weekTitle}` : "");
+  // WCAG 2.5.3: the button is labelled by the week it shows, so the tip is added to that text
+  // rather than put in its place. A name that drops the visible words leaves someone driving the
+  // page by voice with nothing to say, and axe fails the course page for it.
+  const triggerLabel = $derived(`${heading}${thisWeek ? ` ${thisWeek}` : ""}, ${t("nav.calendar.tip")}`);
 </script>
 
 {#if currentCourse?.value?.courseCalendar}
   {#snippet menuSelector()}
-    <div data-tour="calendar" class="hidden w-full lg:flex">
-      <button class="hover:preset-tonal mx-auto inline-flex rounded-lg p-2">
-        <span class="my-auto pr-4 pl-2">
-          <Icon tip={t("nav.calendar.tip")} type="calendar" />
-        </span>
-        <span class="mx-2 h-10 w-[1px]" style="background-color: light-dark(rgb(156, 163, 175), rgb(229, 231, 235));"></span>
-        <span class="px-2">
-          <span class="pt-1 text-sm">{t("nav.calendar.label")}</span><br />
-          <span class="pb-1 text-lg font-bold">{currentCourse.value?.courseCalendar?.currentWeek?.title ?? currentCourse.value?.courseCalendar?.title}</span>
-        </span>
-      </button>
-    </div>
+    <span data-tour="calendar" class={labelled ? "nav-row" : "ui-button"}>
+      <Icon type="calendar" />
+      <span class="calendar-label">
+        <span>{heading}</span>
+        {#if thisWeek}<span class="calendar-week">{thisWeek}</span>{/if}
+      </span>
+    </span>
   {/snippet}
 
   {#snippet sidebarContent()}
     <Calendar calendar={currentCourse.value?.courseCalendar!} />
   {/snippet}
 
-  <Sidebar {menuSelector} {sidebarContent} width="w-2xl" ariaLabel={t("nav.calendar.tip")} />
+  <Sidebar presentation="dialog" {menuSelector} {sidebarContent} width="w-5xl" ariaLabel={triggerLabel} eyebrow={t("shell.calendar")} title={`${currentCourse.value.courseCalendar.title}${currentCourse.value.courseCalendar.year ? ` · ${currentCourse.value.courseCalendar.year}` : ""}`} description={t("shell.calendarDescription")} />
 {/if}
+
+<style>
+  .nav-row > :global(svg) { align-self: flex-start; }
+  .calendar-label { display: grid; min-width: 0; gap: 2px; text-align: left; }
+  .calendar-week { font-size: var(--font-caption); line-height: var(--leading-ui); color: var(--ui-muted); overflow-wrap: anywhere; }
+</style>

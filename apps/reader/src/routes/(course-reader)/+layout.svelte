@@ -1,48 +1,96 @@
 <script lang="ts">
   import CourseShell from "@tutors/ui-navigators/TutorsShell.svelte";
-  import type { Snippet } from "svelte";
+  import { onDestroy, type Snippet } from "svelte";
   import { tutorsConnectService } from "@tutors/connect";
+  import { presenceService } from "@tutors/community";
   import { page } from "$app/state";
-  import { currentCourse, isEducator, contentLocks } from "@tutors/runes";
+  import { currentCourse, isEducator, contentLocks, locksLoaded, tutorsId } from "@tutors/runes";
   import { rbacService, isLoRouteLocked } from "@tutors/rbac";
-  import { afterNavigate, goto } from "$app/navigation";
+  import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
+  import { revealMatches } from "@tutors/ui-navigators/search/resource-search";
 
   type Props = { children: Snippet };
   let { children }: Props = $props();
 
-  const hiddenRoutes = ["/lab/", "/note/", "/tutorial/"];
-  let hideNavigator = $derived(hiddenRoutes.some((r) => page.route.id?.includes(r)));
-
   tutorsConnectService.startTimer();
+  onDestroy(() => {
+    presenceService.stopPresenceListener();
+    tutorsConnectService.stopTimer();
+  });
 
   let lastCourseId = "";
+  let roleLoadedForCourse = "";
   $effect(() => {
-    tutorsConnectService.learningEvent(page.params);
+    const course = currentCourse.value;
+    const courseId = course?.courseId;
+    if (!courseId) return;
 
-    if (currentCourse.value?.courseId !== lastCourseId) {
+    if (courseId !== lastCourseId) {
       tutorsConnectService.checkWhiteList();
-      tutorsConnectService.courseVisit(currentCourse.value!);
-      lastCourseId = currentCourse.value?.courseId!;
+      tutorsConnectService.courseVisit(course);
+      lastCourseId = courseId;
+      roleLoadedForCourse = "";
+      tutorsConnectService.learningEvent(page.params);
+      return;
+    }
+
+    tutorsConnectService.learningEvent(page.params);
+    const login = tutorsId.value?.login;
+    if (course.hasEnrollment && login && roleLoadedForCourse !== courseId) {
+      rbacService.loadRole(login, courseId, course);
+      rbacService.checkLecturerStatus(course);
+      roleLoadedForCourse = courseId;
     }
   });
 
-  afterNavigate(({ to }) => {
-    if (currentCourse.value?.hasEnrollment && !isEducator.value && to?.url?.pathname) {
+  // Mid-flight, the destination's learning object is in place before `page.params` is, so the effect above
+  // would report the page being left paired with the one being arrived at. Hold reports until it lands.
+  // A navigation can still be cancelled after this (the quiz asks before a student leaves it), and a
+  // cancelled one never reaches afterNavigate, so its rejection releases the hold.
+  beforeNavigate(({ willUnload, from, to, complete }) => {
+    if (willUnload) return;
+    const attempt = tutorsConnectService.navigating(from?.url?.pathname, to?.url?.pathname);
+    complete.catch(() => tutorsConnectService.navigationAbandoned(attempt));
+  });
+
+  afterNavigate(({ from, to }) => {
+    // The effect above runs again whenever any of the course, the learning object or the id resolves.
+    // This is the one signal that says the student actually went somewhere, so it is what separates a
+    // second visit to a page from the same visit being re-reported. The effect may have run its last
+    // time while the navigation was in flight, so the arrival is reported here.
+    tutorsConnectService.navigated(from?.url?.pathname, to?.url?.pathname);
+    tutorsConnectService.learningEvent(page.params);
+    if (currentCourse.value?.hasEnrollment && !isEducator.value && locksLoaded.value && to?.url?.pathname) {
       const pathname = to.url.pathname;
+      const courseHome = `/course/${currentCourse.value.courseId}`;
+      if (pathname === courseHome) return;
+
       const lo = currentCourse.value.loIndex?.get(pathname);
-      const blocked = lo
-        ? rbacService.isLoLocked(lo)
-        : isLoRouteLocked(pathname, contentLocks.value);
+      const blocked = lo ? rbacService.isLoLocked(lo) : isLoRouteLocked(pathname, contentLocks.value);
       if (blocked) {
-        goto(`/course/${currentCourse.value.courseId}`);
+        void goto(courseHome, { replace: true });
         return;
       }
     }
     const elemPage = document.querySelector("#content-panel");
     if (elemPage && window.innerWidth >= 600) {
-      elemPage.scrollIntoView({ behavior: "smooth", block: "start" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      elemPage.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     }
-    document.getElementById("main-content")?.focus();
+    // Move keyboard focus to the new page's content, unless the page has already
+    // placed it on purpose (an element marked data-autofocus, like the search box).
+    // Pages mount before this runs, so without the check focus is taken straight back.
+    const main = document.getElementById("main-content");
+    const active = document.activeElement;
+    const placedByPage = active instanceof HTMLElement && active.hasAttribute("data-autofocus") && !!main?.contains(active);
+    if (!placedByPage) main?.focus({ preventScroll: true });
+    // Arriving from a search result (?highlight=words): highlight the words and scroll to the first match once
+    // the page has rendered (an empty value clears the last page's highlight). Rule 0058.
+    const words = page.url.searchParams.get("highlight") ?? "";
+    if (main) {
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      requestAnimationFrame(() => revealMatches(main, words, behavior));
+    }
   });
 </script>
 
@@ -50,8 +98,8 @@
   <title>{currentCourse?.value?.title}</title>
 </svelte:head>
 
-<CourseShell {hideNavigator}>
-  <span id="content-panel" class="mt-[-60px] block pt-[60px]"></span>
+<CourseShell>
+  <span id="content-panel"></span>
 
   {@render children()}
 </CourseShell>

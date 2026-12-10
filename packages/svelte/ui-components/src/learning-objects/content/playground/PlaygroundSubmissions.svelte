@@ -1,19 +1,19 @@
 <script lang="ts">
   /**
-   * What a lecturer sees on a playground: the work handed in for it, and anyone sharing now.
+   * What a lecturer sees on a playground: the work handed in for it.
    *
-   * Read-only by design. A lecturer can look at a student's workspace and run nothing —
-   * the point is to see what the student wrote and what it printed when they ran it, which
-   * is the conversation worth having in a lab.
+   * Read-only by design. A lecturer can look at a student's workspace and run nothing: the
+   * point is to see what the student wrote and what it printed when they ran it. Watching
+   * refreshes the list every few seconds, so students sharing live show up as they type.
+   * The reader's server answers only the course's educators (403 for anyone else).
    */
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
   import { onDestroy, onMount } from "svelte";
   import Iconify from "@iconify/svelte";
   import { t } from "@tutors/i18n";
+  import { dataApi, type PlaygroundSnapshot } from "@tutors/data-api";
   import type { Playground } from "@tutors/tutors-model-lib";
-  import { languageForPath } from "@tutors/runtime";
-  import { listPlaygroundSnapshots, type PlaygroundSnapshot } from "@tutors/community/utils/playground-store";
-  import { playgroundShared, startWatching, stopWatching } from "@tutors/community/services/playground-live";
+  import { languageForPath } from "@tutors/code-runtime";
   import CodeEditor from "../code/CodeEditor.svelte";
 
   interface Props {
@@ -21,111 +21,103 @@
   }
   let { lo }: Props = $props();
 
+  const WATCH_INTERVAL_MS = 5000;
+
   const courseId = $derived(lo.parentCourse?.courseId ?? "unknown");
-  const loId = $derived(lo.route);
 
   let snapshots = $state<PlaygroundSnapshot[]>([]);
   let loading = $state(true);
+  let failed = $state(false);
   let openStudent = $state("");
   let openPath = $state("");
   let watching = $state(false);
+  let timer: ReturnType<typeof setInterval> | undefined;
 
-  /** A live sharer supersedes their own handed-in copy: it is the same student, more recent. */
-  const live = $derived([...playgroundShared.value.values()]);
-  const liveIds = $derived(new Set(live.map((state) => state.studentId)));
+  const opened = $derived(snapshots.find((snapshot) => snapshot.studentId === openStudent) ?? null);
 
-  const opened = $derived.by(() => {
-    const fromLive = live.find((state) => state.studentId === openStudent);
-    if (fromLive) {
-      return { files: fromLive.files, output: fromLive.output, entry: fromLive.activePath, name: fromLive.studentName, isLive: true };
-    }
-    const snapshot = snapshots.find((candidate) => candidate.studentId === openStudent);
-    if (!snapshot) return null;
-    return { files: snapshot.files, output: snapshot.lastOutput, entry: snapshot.entry, name: snapshot.studentName, isLive: false };
-  });
+  function open(snapshot: PlaygroundSnapshot) {
+    openStudent = openStudent === snapshot.studentId ? "" : snapshot.studentId;
+    openPath = snapshot.entry;
+  }
 
-  function open(studentId: string, entry: string) {
-    openStudent = openStudent === studentId ? "" : studentId;
-    openPath = entry;
+  async function refresh() {
+    const answer = await dataApi.listPlaygroundSnapshots(courseId, lo.route);
+    failed = answer === null;
+    snapshots = answer?.snapshots ?? [];
+    loading = false;
   }
 
   function toggleWatch() {
     watching = !watching;
-    if (watching) startWatching(courseId, loId);
-    else stopWatching();
-  }
-
-  async function refresh() {
-    loading = true;
-    snapshots = await listPlaygroundSnapshots(courseId, loId);
-    loading = false;
+    clearInterval(timer);
+    if (watching) timer = setInterval(() => void refresh(), WATCH_INTERVAL_MS);
   }
 
   onMount(() => {
     if (browser) void refresh();
   });
 
-  onDestroy(() => {
-    if (watching) stopWatching();
-  });
+  onDestroy(() => clearInterval(timer));
 </script>
 
-<div class="flex flex-wrap items-center gap-3">
-  <span class="text-sm font-semibold">{t("playground.submissions")}</span>
-  <button class="bg-surface-300 dark:bg-surface-700 rounded-md px-2 py-1 text-xs font-semibold" onclick={refresh}>{t("playground.refresh")}</button>
-  <label class="flex items-center gap-2 text-sm">
-    <input type="checkbox" class="checkbox" checked={watching} onchange={toggleWatch} />
+<div class="ui-actions submissions-row">
+  <span class="ui-section-title">{t("playground.submissions")}</span>
+  <button class="ui-button" onclick={refresh}>{t("playground.refresh")}</button>
+  <label class="submissions-watch">
+    <input type="checkbox" checked={watching} onchange={toggleWatch} />
     {t("playground.watchLive")}
   </label>
-  <div class="flex-1"></div>
-  <span class="text-surface-600 dark:text-surface-300 text-xs">
-    {#if loading}
-      …
-    {:else}
-      {snapshots.length}
-    {/if}
-  </span>
+  <span class="submissions-spacer"></span>
+  <span class="ui-muted" role="status">{loading ? "…" : snapshots.length}</span>
 </div>
 
-{#if !loading && snapshots.length === 0 && live.length === 0}
-  <p class="text-surface-500 mt-2 text-xs">{t("playground.noSubmissions")}</p>
+{#if failed}
+  <p class="ui-muted">{t("playground.submissionsUnavailable")}</p>
+{:else if !loading && snapshots.length === 0}
+  <p class="ui-muted">{t("playground.noSubmissions")}</p>
 {/if}
 
-<ul class="mt-2 space-y-1">
-  {#each live as state (state.studentId)}
+<ul class="submissions">
+  {#each snapshots as snapshot (snapshot.studentId)}
     <li>
-      <button class="hover:bg-surface-200 dark:hover:bg-surface-700 flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm" onclick={() => open(state.studentId, state.activePath)}>
-        <Iconify icon="fluent:record-24-filled" width="14" class="text-error-500" />
-        <span class="font-semibold">{state.studentName}</span>
-        <span class="text-surface-500 text-xs">{t("playground.liveNow")}</span>
-      </button>
-    </li>
-  {/each}
-
-  {#each snapshots.filter((snapshot) => !liveIds.has(snapshot.studentId)) as snapshot (snapshot.studentId)}
-    <li>
-      <button class="hover:bg-surface-200 dark:hover:bg-surface-700 flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm" onclick={() => open(snapshot.studentId, snapshot.entry)}>
-        <Iconify icon={snapshot.lastOk === null ? "fluent:document-24-regular" : snapshot.lastOk ? "fluent:checkmark-circle-24-filled" : "fluent:dismiss-circle-24-filled"} width="14" class={snapshot.lastOk === false ? "text-error-500" : "text-success-500"} />
-        <span class="font-semibold">{snapshot.studentName}</span>
-        <span class="text-surface-500 text-xs">{new Date(snapshot.updatedAt).toLocaleString()}</span>
+      <button class="submission" aria-expanded={openStudent === snapshot.studentId} onclick={() => open(snapshot)}>
+        {#if snapshot.live}
+          <Iconify icon="fluent:record-24-filled" width="14" />
+        {:else}
+          <Iconify icon={snapshot.lastOk === null ? "fluent:document-24-regular" : snapshot.lastOk ? "fluent:checkmark-circle-24-filled" : "fluent:dismiss-circle-24-filled"} width="14" />
+        {/if}
+        <strong>{snapshot.studentName}</strong>
+        <span class="ui-muted">{snapshot.live ? t("playground.liveNow") : new Date(snapshot.updatedAt).toLocaleString()}</span>
       </button>
     </li>
   {/each}
 </ul>
 
 {#if opened}
-  <div class="border-surface-300 dark:border-surface-600 mt-2 rounded border">
-    <div class="bg-surface-200 dark:bg-surface-700 flex flex-wrap items-center gap-1 px-2 py-1">
-      <span class="mr-2 text-xs font-semibold">{opened.name}</span>
+  <div class="submission-open">
+    <div class="submission-files">
+      <strong>{opened.studentName}</strong>
       {#each opened.files as file (file.path)}
-        <button class="rounded px-2 py-0.5 text-xs {file.path === openPath ? 'bg-surface-100 dark:bg-surface-900 font-semibold' : ''}" onclick={() => (openPath = file.path)}>{file.path}</button>
+        <button class="ui-button" aria-pressed={file.path === openPath} onclick={() => (openPath = file.path)}>{file.path}</button>
       {/each}
     </div>
-    {#key `${openStudent}:${openPath}`}
+    {#key `${openStudent}:${openPath}:${opened.updatedAt}`}
       <CodeEditor value={opened.files.find((file) => file.path === openPath)?.content ?? ""} language={languageForPath(openPath, lo.runtime)} readOnly minHeight="12rem" />
     {/key}
-    {#if opened.output}
-      <pre class="bg-surface-50 dark:bg-surface-900 max-h-40 overflow-auto border-t px-3 py-2 font-mono text-xs whitespace-pre-wrap">{opened.output}</pre>
+    {#if opened.lastOutput}
+      <pre>{opened.lastOutput}</pre>
     {/if}
   </div>
 {/if}
+
+<style>
+  .submissions-row { flex-wrap: wrap; align-items: center; }
+  .submissions-watch { display: inline-flex; align-items: center; gap: var(--space-2, 0.5rem); min-height: 44px; font-size: 0.875rem; }
+  .submissions-spacer { flex: 1; }
+  .submissions { list-style: none; margin: var(--space-2, 0.5rem) 0 0; padding: 0; }
+  .submission { display: flex; width: 100%; align-items: center; gap: var(--space-2, 0.5rem); min-height: 44px; padding: 0 var(--space-2, 0.5rem); background: none; border: 0; border-radius: 0.375rem; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }
+  .submission:hover { background: var(--ui-selected); }
+  .submission-open { margin-top: var(--space-2, 0.5rem); border: 1px solid var(--ui-border); border-radius: 0.375rem; overflow: hidden; }
+  .submission-files { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1, 0.25rem); padding: var(--space-2, 0.5rem); border-bottom: 1px solid var(--ui-border); }
+  .submission-open pre { max-height: 10rem; overflow: auto; margin: 0; padding: var(--space-2, 0.5rem) var(--space-3); border-top: 1px solid var(--ui-border); font-family: var(--font-mono, monospace); font-size: 0.8125rem; white-space: pre-wrap; }
+</style>

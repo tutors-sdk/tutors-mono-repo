@@ -35,6 +35,7 @@ describe("simpleTypes", () => {
       "note", "archive", "web", "github", "panelnote",
       "paneltalk", "panelvideo", "podcast", "talk",
       "book", "lab", "tutorial", "notebook", "whiteboard",
+      "quiz",
       "scorm", "playground",
     ];
     expected.forEach((t) => {
@@ -42,8 +43,8 @@ describe("simpleTypes", () => {
     });
   });
 
-  it("has exactly 16 entries", () => {
-    expect(simpleTypes.length).toBe(16);
+  it("has exactly 17 entries", () => {
+    expect(simpleTypes.length).toBe(17);
   });
 
   it("does not contain composite types", () => {

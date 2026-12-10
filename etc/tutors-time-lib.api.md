@@ -69,6 +69,12 @@ export type StudentDisplayInfo = TutorsConnectUser;
 // (from src/types/tutors-time-types.ts)
 export type TutorsTimeCourse = { id: string; title: string; pin: string | null data: CalendarEntry[]; loading: boolean; error: string | null; learningRecords: LearningRecord[]; learningRecordsLoading: boolean; learningRecordsError: string | null; calendarModel: CalendarModel; labsModel: LabModel; labsMedianByDay?: LabMedianRow | null; weeks?: string[]; dates?: string[]; labColumns?: string[]; stepColumns?: string[]; loadTime?( courseId: string, startDate: string | null, endDate: string | null, title: string ): Promise<TutorsTimeCourse>; };
 
+// (from src/index.ts)
+export type { TutorsTimeRows };
+
+// (from src/index.ts)
+export type { TutorsTimeSource };
+
 // (from src/types/tutors-time-types.ts)
 export type TutorsTimeStudent = { courseid: string; courseTitle: string; studentid: string; studentName: string; avatarUrl: string | null; online_status: string | null; sentiment: string | null; course: TutorsTimeCourse | null; calendarByWeek: CalendarRow | null; calendarByDay: CalendarRow | null; labsByLab: LabRow | null; labsByDay: LabRow | null; labsByStep: LabRow | null; error: string | null; hasData: boolean; };
 
@@ -87,14 +93,17 @@ export class BaseLabModel implements LabModel;
 // (from src/services/course-time.ts)
 export class CourseTime implements TutorsTimeCourse;
 
+// (from src/services/source.ts)
+export class TutorsTimeSourceError extends Error;
+
 
 // --- functions ---
 
-// (from src/utils/calendar-utils.ts)
-export function cellColorForMinutes(minutes: number | null | undefined) : string;
-
 // (from src/utils/lab-utils.ts)
 export function extractLabIdentifier(loId: string) : string;
+
+// (from src/utils/lab-utils.ts)
+export function extractLabPath(loId: string) : string;
 
 // (from src/utils/lab-utils.ts)
 export function extractStepName(loId: string) : string;
@@ -126,11 +135,35 @@ export function getMondayForDate(dateString: string) : string;
 // (from src/services/supabase.ts)
 export function getSupabase() : SupabaseClient;
 
+// (from src/services/source.ts)
+export function getTutorsTimeSource() : TutorsTimeSource;
+
+// (from src/utils/calendar-utils.ts)
+export function heatColor(minutes: number) : string;
+
 // (from src/services/supabase.ts)
 export function initSupabase(url: string, anonKey: string) : void;
 
 // (from src/utils/lab-utils.ts)
+export function labColumnLabels(labs: string[]) : string[];
+
+// (from src/utils/calendar-utils.ts)
+export function minutesOf(value: unknown) : number;
+
+// (from src/services/source.ts)
+export function readerTimeSource(readerUrl: string, fetchFn: typeof fetch = (...args) => fetch(...args)) : TutorsTimeSource;
+
+// (from src/services/source.ts)
+export function setTutorsTimeSource(source: TutorsTimeSource) : void;
+
+// (from src/services/source.ts)
+export function supabaseTimeSource() : TutorsTimeSource;
+
+// (from src/utils/lab-utils.ts)
 export function toggleLabViewMode(current: LabViewMode) : LabViewMode;
+
+// (from src/services/source.ts)
+export function withoutTrailingSlashes(url: string) : string;
 
 
 // --- consts ---
@@ -144,9 +177,9 @@ export const TutorsTime: TutorsTimeService;
 
 | Kind | Count |
 |------|-------|
-| class | 3 |
+| class | 4 |
 | const | 1 |
-| function | 14 |
+| function | 22 |
 | interface | 7 |
-| type | 14 |
-| **Total** | **39** |
+| type | 16 |
+| **Total** | **50** |

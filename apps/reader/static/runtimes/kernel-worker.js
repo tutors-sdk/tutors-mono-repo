@@ -2,7 +2,7 @@
  * The engines.
  *
  * Runs inside a worker owned by runtime-host.html, on that frame's opaque origin. Speaks
- * the protocol in `@tutors/runtime`: one `execute` message in, a stream of events out,
+ * the protocol in `@tutors/code-runtime`: one `execute` message in, a stream of events out,
  * then exactly one `done`. It is plain JavaScript served as a static file rather than
  * bundled, because the sandbox fetches it as text and starts it from a blob — a worker
  * cannot be loaded by URL from an opaque origin.
