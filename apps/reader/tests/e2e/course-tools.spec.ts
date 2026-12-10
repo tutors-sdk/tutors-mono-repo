@@ -207,7 +207,7 @@ test("Online list opens as a dialog", { tag: "@rule-0046" }, async ({ page }) =>
   await expect(online).toHaveCSS("height", "844px");
 });
 
-// Tutors Time's links read the activity that presence sharing produces, so they show only once it is allowed (Rule 0066).
+// Tutors Time's links read the activity that presence sharing produces, so they show only once it is allowed (Rule 0835).
 const sharing = { analytics: true, presence: true };
 
 test("Course tools withholds class activity from a student", { tag: "@rule-0063" }, async ({ page }) => {

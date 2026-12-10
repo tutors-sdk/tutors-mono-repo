@@ -56,7 +56,7 @@ type PrivacyChoice = { analytics: boolean; presence: boolean } | null;
 
 /**
  * Obtains signed cookies through the reader's real OAuth routes, then hydrates its normal layout. The
- * person's privacy choice is kept in this browser first (Rule 0070), as if they had answered the dialog.
+ * person's privacy choice is kept in this browser first (Rule 0839), as if they had answered the dialog.
  */
 export async function signInAs(page: Page, role: "student" | "lecturer", choice: PrivacyChoice = { analytics: false, presence: false }): Promise<void> {
   // Enrollment is course content, not a browser identity/role override.

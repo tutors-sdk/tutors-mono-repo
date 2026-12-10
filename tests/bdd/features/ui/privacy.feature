@@ -7,7 +7,7 @@ Feature: Privacy choices
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
   in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
-  @rule-0070 @ears-event-driven
+  @rule-0839 @ears-event-driven
   Rule: When a signed-in student without a saved privacy choice opens the reader, the reader shall ask for one in a dialog whose options all start off.
 
     Scenario: Privacy dialog asks a student who has not chosen
@@ -19,7 +19,7 @@ Feature: Privacy choices
       Given a signed-in student who has already made a privacy choice opens a course
       Then no privacy dialog is shown
 
-  @rule-0071 @ears-ubiquitous
+  @rule-0840 @ears-ubiquitous
   Rule: The reader shall offer a signed-in student switches for learning analytics and presence sharing, and a download of their data, in the profile menu.
 
     Scenario: Profile menu changes privacy choices

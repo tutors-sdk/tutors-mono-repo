@@ -13,7 +13,7 @@ async function openProfileMenu(page: Page) {
   return page.getByRole("dialog", { name: "Profile menu", exact: true });
 }
 
-test("Privacy dialog asks a student who has not chosen", { tag: "@rule-0070" }, async ({ page }) => {
+test("Privacy dialog asks a student who has not chosen", { tag: "@rule-0839" }, async ({ page }) => {
   await openCourse(page);
   await signInAs(page, "student", null);
   const dialog = privacyDialog(page);
@@ -31,13 +31,13 @@ test("Privacy dialog asks a student who has not chosen", { tag: "@rule-0070" }, 
   await expect(menu).toContainText("Learning analytics · Off");
 });
 
-test("Privacy dialog stays closed once a student has chosen", { tag: "@rule-0070" }, async ({ page }) => {
+test("Privacy dialog stays closed once a student has chosen", { tag: "@rule-0839" }, async ({ page }) => {
   await openCourse(page);
   await signInAs(page, "student");
   await expect(privacyDialog(page)).toBeHidden();
 });
 
-test("Profile menu changes privacy choices", { tag: "@rule-0071" }, async ({ page }) => {
+test("Profile menu changes privacy choices", { tag: "@rule-0840" }, async ({ page }) => {
   await openCourse(page);
   await signInAs(page, "student");
   const menu = await openProfileMenu(page);

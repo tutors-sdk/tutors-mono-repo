@@ -1,5 +1,5 @@
 /**
- * A student's own records for the privacy download (Rules 0068-0069): every table that keys a row by
+ * A student's own records for the privacy download (Rules 0837-0838): every table that keys a row by
  * their GitHub login. Read on the server with the service-role client, so the browser's anon key never
  * needs to read another person's rows; the caller passes only the signed-in actor's login. Null when
  * the server has no service key, which the route answers with 503.

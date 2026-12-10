@@ -4,7 +4,7 @@ import { now } from "@tutors/runtime";
 import { studentRecords } from "#lib/server/privacy.ts";
 
 /**
- * GET /api/privacy: the signed-in student's own records as a JSON download (Rules 0068-0069). The login
+ * GET /api/privacy: the signed-in student's own records as a JSON download (Rules 0837-0838). The login
  * comes from the session, never from the request, so nobody can ask for another student's rows. 401
  * signed out, 503 when the server keeps no service key or a table cannot be read.
  */

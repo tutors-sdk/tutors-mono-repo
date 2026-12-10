@@ -20,6 +20,7 @@ vi.mock("../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts
 vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return {
+    rune,
     currentCourse: rune({ courseId: "cs101" }),
     currentLo: rune({ route: "/lab/cs101/lab-01" }),
     tutorsId: rune({ login: "alice" }),
@@ -136,6 +137,9 @@ describe("connect-service: analytics timer", () => {
     vi.stubGlobal("document", { hidden: false });
     vi.useFakeTimers();
     service = await loadService();
+    // The timer writes only for a student who allowed learning analytics (the privacy choices).
+    const { consent } = await import("../../../packages/svelte/utils/privacy/src/index.ts");
+    consent.value = { analytics: true, presence: false, decidedAt: "2026-10-26T00:00:00.000Z" };
   });
 
   afterEach(() => {

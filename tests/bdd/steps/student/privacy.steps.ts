@@ -1,18 +1,15 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 
-// The seams: Supabase (by the path product code resolves, by name for a hoisted install, and the reader's
-// server-only service client), the public env and SvelteKit. The consent, connect service and route are product code.
+// The seams: Supabase (by the path product code resolves, and by name for a hoisted install), the public and
+// private env (the reader's server reads its service key from it) and SvelteKit. The consent, connect service and route are product code.
 vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("$app/env/public", async () => (await import("../../support/supabase-recorder.ts")).publicEnv);
 vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
-vi.mock("../../../../apps/reader/src/lib/server/supabase-service.ts", async () => {
-  const { recorder } = await import("../../support/supabase-recorder.ts");
-  return { serviceSupabase: () => recorder };
-});
+vi.mock("$app/env/private", async () => (await import("../../support/supabase-recorder.ts")).privateEnv);
 
 import { ALL_COURSES_CHANNEL, freshBrowser, githubUser, labsOf, openLo, publishedCourse, readerServer, reloadPage, signIn } from "../../support/connect.ts";
 import type { LoRecord } from "../../../../packages/svelte/community/src/types.svelte.ts";
