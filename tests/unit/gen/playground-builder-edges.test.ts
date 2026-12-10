@@ -54,6 +54,9 @@ beforeAll(() => {
   folder("14-empty", { "readme.md": "Nothing to run.\n" });
   folder("15-data-first", { "a.json": "{}", "b.py": "1" });
   folder("16-empty-yaml", { "main.py": "1", "playground.yaml": "" });
+  folder("18-runtime-named", { "main.js": "1", "playground.yaml": "runtime: typescript\n" });
+  folder("19-lab-image", { "main.py": "1", "img/main.png": "png", "playground-19-lab-image.png": "png" });
+  folder("20-card-image", { "main.py": "1", "playground-20-card-image.png": "png" });
   folder("17-overrides", { "main.js": "1", "other.py": "2", "test_x.py": "3", "playground.yaml": "runtime: python\nentry: other.py\ntests: 5\nreadOnly: main.js\n" });
 });
 
@@ -91,7 +94,7 @@ describe("the entry point without a main file", () => {
   });
 
   it("lists the entry point first", () => {
-    expect(paths(playground("13-entry-last"))[0]).toBe("main.py");
+    expect(paths(playground("13-entry-last"))).toEqual(["main.py", "aaa.py", "bbb.py", "zzz.json"]);
   });
 });
 
@@ -143,5 +146,26 @@ describe("a playground.yaml that says too little", () => {
     expect(lo.entry).toBe("main.ts");
     expect(lo.packages).toEqual(["numpy"]);
     expect(lo.files).toEqual([{ path: "main.ts", content: "1", readOnly: true }]);
+  });
+});
+
+describe("what playground.yaml names", () => {
+  it("runs on the run-time it names even when the entry file suggests another", () => {
+    expect(playground("18-runtime-named").runtime).toBe("typescript");
+    expect(playground("18-runtime-named").entry).toBe("main.js");
+  });
+});
+
+describe("the card image", () => {
+  it("prefers an img/main picture, as a lab does", () => {
+    const lo = playground("19-lab-image");
+    expect(lo.img).toMatch(/\/img\/main\.png$/);
+    expect(lo.imgFile).toBe("img/main.png");
+  });
+
+  it("falls back to the folder's own picture", () => {
+    const lo = playground("20-card-image");
+    expect(lo.img).toMatch(/playground-20-card-image\.png$/);
+    expect(lo.imgFile).toBe("playground-20-card-image.png");
   });
 });
