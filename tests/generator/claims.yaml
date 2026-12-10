@@ -48,11 +48,9 @@ claims:
     path: "vento/components/cards/ScormCard.vto"
     reason: "#198 SCORM packages are a learning object: tutors-lite gains the ScormCard template"
   # Playgrounds are a learning object: tutors-lite gains a page and a card template.
-  - corpus: synthetic
-    generator: tutors-lite
+  - generator: tutors-lite
     path: "vento/Playground.vto"
     reason: "#202 playgrounds are a learning object: tutors-lite gains the Playground page template"
-  - corpus: synthetic
-    generator: tutors-lite
+  - generator: tutors-lite
     path: "vento/components/cards/PlaygroundCard.vto"
     reason: "#202 playgrounds are a learning object: tutors-lite gains the PlaygroundCard template"
