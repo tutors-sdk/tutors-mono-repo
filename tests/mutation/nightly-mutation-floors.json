@@ -82,8 +82,8 @@
     "packages/svelte/community/src/types.svelte.ts": 100,
     "packages/svelte/community/src/utils/error-transport.ts": 56,
     "packages/svelte/community/src/utils/health-check.ts": 96,
-    "packages/svelte/community/src/utils/supabase-client.ts": 88,
-    "packages/svelte/connect/src/services/connect.svelte.ts": 92,
+    "packages/svelte/community/src/utils/supabase-client.ts": 90,
+    "packages/svelte/connect/src/services/connect.svelte.ts": 94,
     "packages/svelte/connect/src/services/localStorageProfile.ts": 86,
     "packages/svelte/connect/src/services/supabaseProfile.svelte.ts": 71,
     "packages/svelte/connect/src/utils/allCourseAccess.ts": 100,
@@ -140,7 +140,6 @@
     "packages/svelte/utils/metrics/src/endpoint.ts": 62,
     "packages/svelte/utils/metrics/src/metrics.ts": 88,
     "packages/svelte/utils/metrics/src/middleware.ts": 100,
-    "packages/svelte/utils/privacy/src/data-inventory.ts": 0,
     "packages/svelte/utils/rbac/src/lock-store.ts": 82,
     "packages/svelte/utils/rbac/src/permissions.ts": 44,
     "packages/svelte/utils/rbac/src/rbac-service.svelte.ts": 81,
@@ -152,6 +151,7 @@
     "packages/svelte/data-api/src/client.ts": 90,
     "packages/svelte/community/src/services/live-activity.server.ts": 95,
     "packages/svelte/ui-components/src/time/heatmap-layout.ts": 50,
-    "packages/svelte/course/src/validation/check.ts": 82
+    "packages/svelte/course/src/validation/check.ts": 82,
+    "packages/svelte/utils/privacy/src/consent.ts": 88
   }
 }
