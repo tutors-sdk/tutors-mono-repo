@@ -75,7 +75,7 @@
     "packages/svelte/community/src/assistance/help-request.ts": 98,
     "packages/svelte/community/src/assistance/help.ts": 92,
     "packages/svelte/community/src/assistance/step-ref.ts": 100,
-    "packages/svelte/community/src/assistance/supabase.ts": 86,
+    "packages/svelte/community/src/assistance/supabase.server.ts": 86,
     "packages/svelte/community/src/assistance/waiting.ts": 100,
     "packages/svelte/community/src/services/analytics.svelte.ts": 100,
     "packages/svelte/community/src/services/catalogue-order.ts": 100,
