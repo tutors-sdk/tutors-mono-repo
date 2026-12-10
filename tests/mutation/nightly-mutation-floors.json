@@ -152,6 +152,17 @@
     "packages/svelte/data-api/src/client.ts": 90,
     "packages/svelte/community/src/services/live-activity.server.ts": 95,
     "packages/svelte/ui-components/src/time/heatmap-layout.ts": 50,
-    "packages/svelte/course/src/validation/check.ts": 82
+    "packages/svelte/course/src/validation/check.ts": 82,
+    "packages/jsr/gen/src/scorm/emitter.ts": 80,
+    "packages/jsr/gen/src/scorm/lms-runtime.ts": 100,
+    "packages/jsr/gen/src/scorm/manifest-parser.ts": 87,
+    "packages/jsr/gen/src/scorm/manifest.ts": 95,
+    "packages/jsr/gen/src/scorm/package.ts": 86,
+    "packages/jsr/gen/src/scorm/player.ts": 85,
+    "packages/jsr/gen/src/scorm/runtime.ts": 100,
+    "packages/jsr/gen/src/scorm/xml.ts": 73,
+    "packages/jsr/gen/src/scorm/zip.ts": 72,
+    "packages/jsr/tutors-scorm/src/run.ts": 100,
+    "packages/svelte/ui-components/src/learning-objects/content/scorm-player.ts": 94
   }
 }

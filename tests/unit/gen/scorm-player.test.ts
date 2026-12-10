@@ -83,3 +83,18 @@ describe("writing the players for a course", () => {
     expect(fs.readdirSync(out)).toEqual([]);
   });
 });
+
+describe("the reader's player URL", async () => {
+  const { scormPlayerUrl } = await import("../../../packages/svelte/ui-components/src/learning-objects/content/scorm-player.ts");
+
+  it.each([
+    ["https://c.netlify.app/t/s/package/index.html", "https://c.netlify.app/t/s/play.html"],
+    ["http://localhost:8080/t/s/package/a/b.html", "http://localhost:8080/t/s/play.html"]
+  ])("puts %s's player beside its package", (launch, player) => {
+    expect(scormPlayerUrl(launch)).toBe(player);
+  });
+
+  it.each([undefined, "", "not a url", "javascript:alert(1)//package/x", "ftp://c.test/t/package/x", "https://c.netlify.app/package/index.html", "https://c.netlify.app/t/s/index.html"])("has no player for %s", (launch) => {
+    expect(scormPlayerUrl(launch)).toBeNull();
+  });
+});
