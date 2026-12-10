@@ -7,6 +7,7 @@
   import log from "@tutors/logger";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
   import { themeService } from "@tutors/themes";
+  import { saveStatusOf, sceneToSave } from "./whiteboard-scene";
 
   interface Props {
     lo: Whiteboard;
@@ -45,19 +46,23 @@
 
   const canSave = () => env.PUBLIC_ANON_MODE !== "TRUE" && !!tutorsId.value?.login;
 
+  // The files of the scene the editor was opened with, kept for every save of that room.
+  let openedFiles: unknown = {};
+
   async function loadSceneFromDb(): Promise<any | null> {
     if (env.PUBLIC_ANON_MODE === "TRUE" || (!isShared && !tutorsId.value?.login)) return null;
     const saved = await dataApi.getWhiteboard(sceneRoom());
     return saved?.scene ?? null;
   }
 
-  function saveSceneToDb(elements: any[]) {
+  function saveSceneToDb(scene: { elements: unknown; files?: unknown }) {
     if (!canSave()) { saveStatus = "Sign in to save your edits. Use the export menu to keep a copy."; return; }
     if (saveTimer) clearTimeout(saveTimer);
     saveStatus = "Saving…";
     saveTimer = setTimeout(async () => {
-      const response = await dataApi.saveWhiteboard({ ...sceneRoom(), elements });
-      saveStatus = response?.ok ? "Drawing changes saved" : "Changes could not be saved. Keep this whiteboard open and export your work.";
+      const save = sceneToSave(scene, openedFiles);
+      if ("status" in save) { saveStatus = save.status; return; }
+      saveStatus = saveStatusOf(await dataApi.saveWhiteboard({ ...sceneRoom(), ...save }));
     }, 2000);
   }
 
@@ -110,6 +115,7 @@
     } else if (type === "editor-ready" && isEditing) {
       const roomId = getWhiteboardRoomId();
       const savedScene = await loadSceneFromDb();
+      openedFiles = (savedScene || cachedScene)?.files || {};
       iframe?.contentWindow?.postMessage({
         type: "init-editor",
         supabaseUrl: isShared ? env.PUBLIC_SUPABASE_URL : undefined,
@@ -125,7 +131,7 @@
       }, window.location.origin);
       loading = false;
     } else if (type === "scene-changed" && isEditing) {
-      saveSceneToDb(event.data.elements);
+      saveSceneToDb({ elements: event.data.elements, files: event.data.files });
     }
   }
 

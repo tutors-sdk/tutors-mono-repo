@@ -200,13 +200,18 @@ export async function getWhiteboardScene(db: SupabaseClient, roomId: string): Pr
   return row ? { elements: row.elements, appState: row.app_state, files: row.files } : null;
 }
 
-export async function saveWhiteboardScene(db: SupabaseClient, roomId: string, elements: unknown[]): Promise<void> {
-  const { error } = await db.from("whiteboard_scenes").upsert({
-    room_id: roomId,
-    elements,
-    app_state: { viewBackgroundColor: "#ffffff" },
-    files: {},
-    updated_at: now().toISOString()
-  });
-  if (error) fail("whiteboard_scenes upsert", error);
+/** The stored scene would pass 4 MiB (save_whiteboard_scene raises SQLSTATE 54000); nothing was written. */
+export class WhiteboardSceneTooLarge extends StoreError {}
+
+/**
+ * One atomic write of a whiteboard save (Rules 0653, 0654): save_whiteboard_scene, in
+ * supabase/migrations/20261019100000_save_whiteboard_scene.sql, keeps the files the new elements
+ * reference, from those sent and then those already stored, so a peer whose editor never received an
+ * image's bytes does not erase them.
+ */
+export async function saveWhiteboardScene(db: SupabaseClient, roomId: string, elements: unknown[], files: Record<string, unknown> = {}): Promise<void> {
+  // The arguments stay inline so the schema check (scripts/checks/data-schema.ts) can read their names.
+  const { error } = await db.rpc("save_whiteboard_scene", { p_room_id: roomId, p_elements: elements, p_files: files });
+  if (error?.code === "54000") throw new WhiteboardSceneTooLarge(`whiteboard scene ${roomId} is over 4 MiB`);
+  if (error) fail("save_whiteboard_scene", error);
 }
