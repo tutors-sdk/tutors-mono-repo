@@ -127,6 +127,35 @@ export async function checkTitles(tree: CourseTree, read: (path: string) => Prom
   return findings;
 }
 
+/**
+ * The kinds whose .md file the reader shows only as a card: its title and the line under it. (A course's
+ * course.md is shown whole in the reader's course information, so it is not one of them.)
+ */
+const CARD_ONLY = new Set(["topic", "unit", "side", "talk", "paneltalk", "web", "github", "archive"]);
+
+/** The writing after a card's summary line: the generator keeps the first line as the title and the next line with words as the summary. */
+function hiddenWritingOf(text: string): string {
+  const body = bodyOf(text).replace(/\r\n?/g, "\n");
+  const afterTitle = body.indexOf("\n");
+  if (afterTitle === -1) return "";
+  const rest = body.slice(afterTitle + 1).trim();
+  const afterSummary = rest.indexOf("\n");
+  return afterSummary === -1 ? "" : rest.slice(afterSummary + 1).trim();
+}
+
+/** V022: a card's .md holds no writing after its summary line, which Tutors shows nowhere. */
+export async function checkHiddenWriting(tree: CourseTree, read: (path: string) => Promise<string>): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  for (const node of typedNodes(tree)) {
+    if (node.kind === null || !CARD_ONLY.has(node.kind)) continue;
+    const descriptor = descriptorOf(node);
+    if (descriptor === undefined) continue;
+    if (hiddenWritingOf(await read(descriptor)) !== "")
+      findings.push(warning("V022", descriptor, messages.hiddenWriting(descriptor.slice(descriptor.lastIndexOf("/") + 1), node.kind)));
+  }
+  return findings;
+}
+
 /** The image sources a markdown file shows, outside code: ![alt](src) and <img src="...">. */
 export function imageSources(markdown: string): string[] {
   const prose = markdown.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");

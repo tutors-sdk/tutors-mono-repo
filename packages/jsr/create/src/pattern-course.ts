@@ -69,12 +69,8 @@ function itemFiles(dir: string, item: PatternItem, week: number): GeneratedFile[
       return [
         {
           relativePath: `${dir}/archive.md`,
-          content: md(
-            heading,
-            "Download the starter code for the project.",
-            "fluent-color:folder-24",
-            "Put the starter code's .zip in this folder; students download it from this card."
-          )
+          // Only the card's title and summary reach students, so the starter text says what the card is for.
+          content: md(heading, "Download the starter code for the project.", "fluent-color:folder-24")
         }
       ];
   }
