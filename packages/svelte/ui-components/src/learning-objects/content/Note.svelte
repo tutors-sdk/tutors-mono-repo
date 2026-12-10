@@ -10,12 +10,14 @@
     lo: Lo;
   }
   let { lo }: Props = $props();
-  const content = $derived((lo.contentHtml ?? "").replace(/<div class="table-of-contents">([\s\S]*?)<\/div>/g, '<details class="table-of-contents ui-disclosure"><summary>On this page</summary>$1</details>'));
+  // A function, not $derived: a change of code style converts the note again in place, and the
+  // keyed block below must read the new HTML when it re-renders.
+  const content = () => (lo.contentHtml ?? "").replace(/<div class="table-of-contents">([\s\S]*?)<\/div>/g, '<details class="table-of-contents ui-disclosure"><summary>On this page</summary>$1</details>');
 </script>
 
 <div class="reading-panel"><div class="reading-tools"><WidthToggle /></div><article class="prose dark:prose-invert max-w-none overflow-x-auto" use:mermaidify use:copyCode>
   {#key currentCodeTheme.value}
-    {@html sanitizeHtml(content)}
+    {@html sanitizeHtml(content())}
   {/key}
 </article></div>
 

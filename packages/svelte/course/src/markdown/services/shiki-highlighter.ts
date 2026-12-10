@@ -1,18 +1,22 @@
 /**
- * The reader's Shiki highlighter: every grammar and code style it offers.
- * This module is the largest part of the reader a course page can need (about 2.8 MB),
- * so nothing imports it statically: code-highlighter.ts loads it for a course with code.
+ * The reader's Shiki highlighter: every grammar it offers, and the code styles a page has asked for.
+ * This module is the largest part of the reader a course page can need, so nothing imports it
+ * statically: code-highlighter.ts loads it for a course with code. Each code style is a separate
+ * download, fetched when a student chooses it (Rule 0832).
  */
 
-import ayuDark from "shiki/themes/ayu-dark.mjs";
-import catppuccin from "shiki/themes/catppuccin-latte.mjs";
-import monokai from "shiki/themes/monokai.mjs";
-import solarizedLight from "shiki/themes/solarized-light.mjs";
-import nightOwl from "shiki/themes/night-owl.mjs";
-import githubDark from "shiki/themes/github-dark.mjs";
-import githubLight from "shiki/themes/github-light.mjs";
-import { createHighlighterCoreSync } from "shiki/core";
+import { createHighlighterCore, type HighlighterCore, type ShikiTransformer } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import { bundledThemes } from "shiki/themes";
+import {
+  transformerMetaHighlight,
+  transformerNotationDiff,
+  transformerNotationErrorLevel,
+  transformerNotationFocus,
+  transformerNotationHighlight,
+  transformerNotationWordHighlight
+} from "@shikijs/transformers";
+import { AUTO_CODE_THEME, AUTO_CODE_THEME_PAIR } from "./code-themes.ts";
 
 import js from "shiki/langs/javascript.mjs";
 import ts from "shiki/langs/typescript.mjs";
@@ -79,9 +83,75 @@ const languages = [
   xml
 ];
 
-/** The code styles, in the order markdown.svelte.ts lists them */
-const themes = [ayuDark, monokai, githubDark, nightOwl, solarizedLight, githubLight, catppuccin];
+/** Options the markdown renderer passes for one fenced block; meta.__raw is the info string after the language. */
+interface CodeToHtmlOptions {
+  lang: string;
+  theme: string;
+  transformers: ShikiTransformer[];
+  meta?: { __raw?: string };
+}
 
-export function createShikiHighlighter() {
-  return createHighlighterCoreSync({ themes, langs: languages, engine: createJavaScriptRegexEngine() });
+/** `showLineNumbers` or `showLineNumbers=12` in the info string (Rule 0824). */
+const LINE_NUMBERS = /(?:^|\s)showLineNumbers(?:=(\d+))?(?=\s|$)/;
+
+/** Numbers lines with a CSS counter, so copying the code never copies the numbers. */
+function lineNumbers(): ShikiTransformer {
+  return {
+    name: "tutors:line-numbers",
+    pre(node) {
+      const match = LINE_NUMBERS.exec(this.options.meta?.__raw ?? "");
+      if (!match) return;
+      this.addClassToHast(node, "line-numbers");
+      // Shiki always styles the pre with its colours; the counter starts one below the first number.
+      node.properties.style = `${node.properties.style};--line-start:${Number(match[1] ?? 1) - 1}`;
+    }
+  };
+}
+
+/** Marks lines from braces in the info string and from `// [!code ...]` comments (Rules 0825, 0826). */
+const lineMarks: ShikiTransformer[] = [
+  transformerMetaHighlight(),
+  transformerNotationHighlight(),
+  transformerNotationFocus(),
+  transformerNotationDiff(),
+  transformerNotationErrorLevel(),
+  transformerNotationWordHighlight(),
+  lineNumbers()
+];
+
+export interface CodeHighlighter {
+  codeToHtml(code: string, options: CodeToHtmlOptions): string;
+  /** Downloads Shiki themes the highlighter does not have yet. */
+  loadThemes(names: string[]): Promise<void>;
+  loadedThemes(): string[];
+}
+
+/**
+ * Creates the highlighter with the Shiki themes named. Match light/dark is drawn with
+ * both of its themes' colours in CSS light-dark(), so the page's colour scheme picks one and a
+ * change of mode needs no new HTML (Rule 0829).
+ */
+export async function createShikiHighlighter(themes: string[]): Promise<CodeHighlighter> {
+  const shiki: HighlighterCore = await createHighlighterCore({ langs: languages, engine: createJavaScriptRegexEngine() });
+
+  async function loadThemes(names: string[]) {
+    // Loading a theme twice only registers it again; a name Shiki does not bundle is skipped.
+    const known = names.filter((name) => name in bundledThemes);
+    await Promise.all(known.map((name) => shiki.loadTheme(bundledThemes[name as keyof typeof bundledThemes])));
+  }
+  await loadThemes(themes);
+
+  return {
+    loadThemes,
+    loadedThemes: () => shiki.getLoadedThemes(),
+    codeToHtml(code, { lang, theme, transformers, meta }) {
+      // A style not downloaded yet draws as Match light/dark rather than failing the page.
+      const style =
+        !shiki.getLoadedThemes().includes(theme)
+          ? { themes: { light: AUTO_CODE_THEME_PAIR.light, dark: AUTO_CODE_THEME_PAIR.dark }, defaultColor: "light-dark()" as const }
+          : { theme };
+      // markdown-it hands over a fence's code with its final newline, which Shiki would draw as one more (numbered) line.
+      return shiki.codeToHtml(code.replace(/\n$/, ""), { lang, meta, ...style, transformers: [...lineMarks, ...transformers] });
+    }
+  };
 }

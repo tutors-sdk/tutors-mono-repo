@@ -2,32 +2,44 @@ import { describe, expect, it, vi } from "vitest";
 import { mayContainCode, notebookMayContainCode } from "../../../packages/svelte/course/src/markdown/services/code-highlighter";
 import { createShikiHighlighter } from "../../../packages/svelte/course/src/markdown/services/shiki-highlighter";
 import { markdownService } from "../../../packages/svelte/course/src/markdown/services/markdown.svelte";
+import { shikiThemes, themesFor } from "../../../packages/svelte/course/src/markdown/services/code-themes";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
 
 /**
- * Shiki loads on demand (Rule 0795, issue #625), so the code-style menu reads a static list
- * instead of the theme objects. These tests keep that list and the highlighter in step, and
+ * Shiki loads on demand (Rule 0795, issue #625), and each code style downloads when chosen
+ * (Rule 0832). These tests keep the menu and the highlighter in step, and
  * pin the check that decides whether a course needs the highlighter at all.
  */
 describe("lazy code highlighter", () => {
-  it("offers exactly the code styles the highlighter registers, in the same order", () => {
-    const shiki = createShikiHighlighter();
-    expect(markdownService.codeThemes.map((t: { name: string }) => t.name)).toEqual(shiki.getLoadedThemes());
+  it("lists exactly the themes the installed Shiki bundles, with Shiki's names and types", async () => {
+    const shiki = createRequire(join(process.cwd(), "packages/svelte/course/package.json")).resolve("shiki/themes");
+    const { bundledThemesInfo } = (await import(/* @vite-ignore */ pathToFileURL(shiki).href)) as { bundledThemesInfo: { id: string; displayName: string; type: string }[] };
+    expect(shikiThemes).toEqual(bundledThemesInfo.map(({ id, displayName, type }) => ({ name: id, displayName, type })));
   });
 
-  it("names each code style as Shiki does", () => {
-    const shiki = createShikiHighlighter();
-    for (const { name, displayName } of markdownService.codeThemes as { name: string; displayName: string }[]) {
-      expect(displayName).toBe(shiki.getTheme(name).displayName);
-    }
+  it("can download every code style the menu offers", async () => {
+    const shiki = await createShikiHighlighter([]);
+    const names = markdownService.codeThemes.flatMap((t: { name: string }) => themesFor(t.name));
+    await shiki.loadThemes(names);
+    expect(new Set(shiki.loadedThemes())).toEqual(new Set(names));
   });
 
-  it("falls back to ayu-dark for a code style it does not offer", () => {
+  it("draws a code style it has not downloaded as Match light/dark instead of failing", async () => {
+    const shiki = await createShikiHighlighter(themesFor("auto"));
+    const html = shiki.codeToHtml("const a = 1;", { lang: "js", theme: "dracula", transformers: [] });
+    expect(html).toContain('<pre class="shiki shiki-themes github-light ayu-dark"');
+    expect(shiki.codeToHtml("const a = 1;", { lang: "js", theme: "ayu-dark", transformers: [] })).toContain('<pre class="shiki ayu-dark"');
+  });
+
+  it("falls back to Match light/dark for a code style it does not offer", async () => {
     vi.stubGlobal("localStorage", {} as Storage);
-    markdownService.setCodeTheme("dracula");
-    expect(localStorage.codeTheme).toBe("ayu-dark");
-    markdownService.setCodeTheme("night-owl");
+    await markdownService.setCodeTheme("no-such-style");
+    expect(localStorage.codeTheme).toBe("auto");
+    await markdownService.setCodeTheme("night-owl");
     expect(localStorage.codeTheme).toBe("night-owl");
     vi.unstubAllGlobals();
   });

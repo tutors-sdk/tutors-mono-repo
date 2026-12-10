@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from "$app/env";
   import { onMount, onDestroy } from "svelte";
-  import { currentCodeTheme } from "@tutors/course/markdown";
+  import { codeThemeIsDark, currentCodeTheme } from "@tutors/course/markdown";
   import "./notebook-styles.css";
 
   interface Props {
@@ -97,10 +97,7 @@
     const { syntaxHighlighting, defaultHighlightStyle, bracketMatching } = await import("@codemirror/language");
     const { closeBrackets, closeBracketsKeymap } = await import("@codemirror/autocomplete");
 
-    const isDark = currentCodeTheme.value?.includes("dark") ||
-                   currentCodeTheme.value?.includes("night") ||
-                   currentCodeTheme.value?.includes("dracula") ||
-                   document.documentElement.classList.contains("dark");
+    const isDark = codeThemeIsDark(currentCodeTheme.value, document.documentElement.classList.contains("dark"));
 
     const extensions = [
       EditorView.contentAttributes.of({ "aria-label": `${language} exercise code` }),
