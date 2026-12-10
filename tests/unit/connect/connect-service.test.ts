@@ -6,7 +6,7 @@ import { MockAuthSession } from "../../bdd/support/extended-mocks";
 const seams = vi.hoisted(() => ({
   anonMode: "FALSE",
   updatePageCount: (() => {}) as (...args: unknown[]) => void,
-  live: { started: 0, stopped: 0, viewed: [] as string[][], getters: [] as (() => string | undefined)[] }
+  live: { started: 0, stopped: 0, viewed: [] as string[][], getters: [] as (() => string | undefined)[], optedIn: [] as string[], optedOut: 0 }
 }));
 vi.mock("$app/env/public", () => ({
   PUBLIC_LIVE_EVENTS_URL: undefined,
@@ -15,10 +15,14 @@ vi.mock("$app/env/public", () => ({
   }
 }));
 vi.mock("$app/env", () => ({ browser: true }));
-vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
+vi.mock("$app/navigation", () => ({ goto: vi.fn(), browser: true }));
 vi.mock("../../../packages/svelte/connect/src/services/live-events.ts", () => ({
-  optInToLiveEvents: async () => {},
-  optOutOfLiveEvents: () => {},
+  optInToLiveEvents: async (login: string) => {
+    seams.live.optedIn.push(login);
+  },
+  optOutOfLiveEvents: () => {
+    seams.live.optedOut++;
+  },
   reportCourseOpened: () => {},
   reportLoViewed: (...args: string[]) => seams.live.viewed.push(args),
   startLiveEvents: (course: () => string | undefined, lo: () => string | undefined) => {
@@ -29,9 +33,9 @@ vi.mock("../../../packages/svelte/connect/src/services/live-events.ts", () => ({
 }));
 vi.mock("../../../packages/svelte/community/src/index.ts", () => ({
   analyticsService: { updatePageCount: (...args: unknown[]) => seams.updatePageCount(...args) },
-  presenceService: {}
+  presenceService: { startCourseRoster: async () => {}, stopPresenceListener: () => {} }
 }));
-vi.mock("@tutors/community/utils/supabase-client", () => ({}));
+vi.mock("@tutors/community/utils/supabase-client", () => ({ updateTutorsConnectUserOnlineStatus: async () => {} }));
 vi.mock("../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts", () => ({ supabaseProfile: {} }));
 vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
@@ -215,7 +219,7 @@ describe("connect-service: analytics timer", () => {
 
 describe("connect-service: Tutors Live", () => {
   beforeEach(() => {
-    seams.live = { started: 0, stopped: 0, viewed: [], getters: [] };
+    seams.live = { started: 0, stopped: 0, viewed: [], getters: [], optedIn: [], optedOut: 0 };
     vi.stubGlobal("document", { hidden: false });
     vi.useFakeTimers();
   });
@@ -242,5 +246,52 @@ describe("connect-service: Tutors Live", () => {
     expect(seams.live.started).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
     service.stopTimer();
+  });
+
+  it("reads no course or learning object once neither is open", async () => {
+    const runes = await import("../../../packages/svelte/runes/src/index.svelte.ts");
+    const service = await loadService();
+    service.startTimer();
+    const [course, lo] = [runes.currentCourse.value, runes.currentLo.value];
+    (runes.currentCourse as { value: unknown }).value = null;
+    (runes.currentLo as { value: unknown }).value = null;
+    try {
+      expect(seams.live.getters.map((get) => get())).toEqual([undefined, undefined]);
+    } finally {
+      (runes.currentCourse as { value: unknown }).value = course;
+      (runes.currentLo as { value: unknown }).value = lo;
+      service.stopTimer();
+    }
+  });
+
+  it("opts the learner out when they stop sharing, and back in with their login when they share again", async () => {
+    const runes = await import("../../../packages/svelte/runes/src/index.svelte.ts");
+    vi.stubGlobal("localStorage", {});
+    const service = await loadService();
+    const id = runes.tutorsId as { value: { login?: string; share?: string } };
+    const saved = { ...id.value };
+    try {
+      id.value.share = "true";
+      service.toggleShare();
+      expect([id.value.share, seams.live.optedOut, seams.live.optedIn]).toEqual(["false", 1, []]);
+      service.toggleShare();
+      expect([id.value.share, seams.live.optedIn]).toEqual(["true", ["alice"]]);
+      id.value.share = "false";
+      delete id.value.login;
+      service.toggleShare();
+      expect(seams.live.optedIn).toEqual(["alice"]);
+    } finally {
+      id.value = saved;
+    }
+  });
+
+  it("reports a learning object viewed even in anonymous mode, but not while a navigation is in flight", async () => {
+    const service = await loadService("TRUE");
+    service.navigationInFlight = true;
+    service.learningEvent({});
+    expect(seams.live.viewed).toEqual([]);
+    service.navigationInFlight = false;
+    service.learningEvent({});
+    expect(seams.live.viewed).toEqual([["cs101", "/lab/cs101/lab-01", undefined]]);
   });
 });
