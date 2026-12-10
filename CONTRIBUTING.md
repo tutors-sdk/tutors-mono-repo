@@ -146,7 +146,7 @@ Types: `feature/`, `fix/`, `docs/`, `test/`, `refactor/`, `chore/`
 The repository has several test tiers. You are expected to run three things before opening a PR:
 
 ```bash
-pnpm lint                        # ESLint
+pnpm lint                        # oxlint, then ESLint for the Svelte rules
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
 pnpm check                       # svelte-check on the reader, catalogue, live and time apps
 ```
