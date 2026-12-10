@@ -1,7 +1,7 @@
 <script lang="ts">
   import BookmarkButton from "./buttons/BookmarkButton.svelte";
   import Breadcrumbs from "./buttons/Breadcrumbs.svelte";
-  let { lo, parentCourse = null, home = null } = $props();
+  const { lo, parentCourse = null, home = null } = $props();
 </script>
 <div class="secondary-navigation"><Breadcrumbs {lo} {parentCourse} {home} /><BookmarkButton {lo} /></div>
 <style>
