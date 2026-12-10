@@ -16,9 +16,11 @@
     "./utils/health-check": "./src/utils/health-check.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.115.0",
-    "@tutors/course": "workspace:*",
+    "@supabase/supabase-js": "^2.118.0",
+    "@tutors/data-api": "workspace:*",
     "@tutors/logger": "workspace:*",
+    "@tutors/realtime": "workspace:*",
+    "@tutors/realtime-supabase": "workspace:*",
     "@tutors/runes": "workspace:*",
     "@tutors/tutors-model-lib": "workspace:*"
   },

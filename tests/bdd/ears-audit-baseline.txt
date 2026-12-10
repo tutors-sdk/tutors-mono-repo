@@ -1,0 +1,4 @@
+# EARS audit violations that predate the Rule-based features (scripts/checks/ears-audit.ts, issue #214).
+# This file may only shrink: a new violation is never added here, and a line whose violation is fixed
+# must be deleted (`pnpm test:ears:audit --update-baseline` does it). Migrating a feature to Rule blocks
+# removes its `no-rule` line.

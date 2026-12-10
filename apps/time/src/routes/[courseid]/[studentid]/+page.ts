@@ -1,23 +1,23 @@
-import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from "$env/static/public";
-import { TutorsTime, initSupabase } from "@tutors/tutors-time-lib";
+import { TutorsTime } from "@tutors/tutors-time-lib";
+import { useReaderTimeSource } from "#lib/time-source.ts";
+import { readDateRange } from "#lib/dateRange.ts";
 
-// Run before any load functions. Hooks modules load at app startup.
-
-export async function load({ params }: { params: Record<string, string> }) {
-  initSupabase(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
+export async function load({ params, url }: { params: Record<string, string>; url: URL }) {
+  useReaderTimeSource();
+  const { startDate, endDate } = readDateRange(url.searchParams);
 
   const courseId = (params.courseid ?? "").trim();
   const studentId = (params.studentid ?? "").trim();
   if (!courseId || !studentId) {
     return { course: null };
   }
-  const courseTime = await TutorsTime.loadCourseTime(courseId);
+  const courseTime = await TutorsTime.loadCourseTime(courseId, startDate, endDate);
 
     const studentCalendar = await TutorsTime.loadStudentTime(
       courseId,
       studentId,
-      null,
-      null
+      startDate,
+      endDate
     );
 
   return { course: courseTime, studentCalendar: studentCalendar };

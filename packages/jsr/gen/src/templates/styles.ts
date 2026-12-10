@@ -25,6 +25,7 @@ export const icons = {
   'info': "fluent:info-28-regular",
   'podcast': "fluent:mic-20-filled",
   'notebook': 'fluent:notebook-24-regular',
+  'quiz': 'fluent:quiz-new-24-filled',
   'scorm': 'fluent:box-24-filled'
 } as const;
 
@@ -46,6 +47,7 @@ export const colours = {
   'panelnote': '#d27711',
   'podcast': '#ba5150',
   'notebook': '#557927',
+  'quiz': '#6366f1',
   'scorm': '#7c5cbf',
 } as const;
 
@@ -68,6 +70,7 @@ export const backgroundColours = {
   'podcast': '#ba5150',
   'panelnote': '#d27711',
   'notebook': '#557927',
+  'quiz': '#6366f1',
   'scorm': '#7c5cbf',
 } as const;
 
@@ -108,6 +111,7 @@ export const loColours = {
   "info": { border: "#37919b", background: "#37919b" },
   "podcast": { border: "#008c8f", background: "#d6e9e9" },
   "notebook": { border: "#557927", background: "#d9eee0" },
+  "quiz": { border: "#6366f1", background: "#e0e7ff" },
   "scorm": { border: "#7c5cbf", background: "#e6dff5" },
 }
 

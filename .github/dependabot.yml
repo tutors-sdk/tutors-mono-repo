@@ -1,44 +1,44 @@
 version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+multi-ecosystem-groups:
+  dependencies:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 1
+
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    patterns:
+      - "*"
+    multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
     ignore:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-patch"
+      # TypeScript 7 (the native compiler) has no JS API yet: svelte2tsx refuses it
+      # ("emitDts is not compatible with TypeScript 7"), so svelte-package and svelte-check
+      # cannot run. Lift this once the Svelte tooling supports 7.
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
     groups:
-      svelte:
+      # Security updates are grouped per ecosystem, outside the weekly batch.
+      npm-security:
+        applies-to: "security-updates"
         patterns:
-          - "svelte*"
-          - "@sveltejs/*"
-        update-types:
-          - "minor"
-      skeleton:
-        patterns:
-          - "@skeletonlabs/*"
-        update-types:
-          - "minor"
-      testing:
-        patterns:
-          - "vitest"
-          - "@vitest/*"
-          - "playwright*"
-          - "@playwright/*"
-        update-types:
-          - "minor"
+          - "*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
+    patterns:
+      - "*"
+    multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
       - "ci"
@@ -47,9 +47,49 @@ updates:
         update-types:
           - "version-update:semver-patch"
     groups:
-      actions:
+      actions-security:
+        applies-to: "security-updates"
         patterns:
           - "*"
-        update-types:
-          - "minor"
-          - "major"
+
+  # The Node base image is pinned by digest in the Dockerfile (Rule 0667), so a
+  # new Node or Debian build reaches the images only through this pull request,
+  # on its own, where its CHANGELOG hint (sbom, image-manifest) declares it.
+  # No patch ignore: Node patch releases and Debian fixes are what it carries.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    labels:
+      - "dependencies"
+      - "docker"
+
+  # Production hardening 1.3: the compose files' images (Prometheus, Grafana,
+  # the e2e stack's node and caddy) are pinned by digest too, and move here.
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/"
+      - "/observability"
+      - "/observability/grafana"
+      - "/tests/e2e-stack"
+      - "/deploy/staging"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    labels:
+      - "dependencies"
+      - "docker"
+
+  # The devcontainer's image is pinned by digest in .devcontainer/Dockerfile and
+  # moves here: the "devcontainers" ecosystem only updates Features, not images.
+  - package-ecosystem: "docker"
+    directory: "/.devcontainer"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    labels:
+      - "dependencies"

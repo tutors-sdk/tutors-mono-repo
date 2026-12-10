@@ -30,6 +30,7 @@ export const simpleTypes = [
   "tutorial",
   "notebook",
   "whiteboard",
+  "quiz",
   "scorm",
 ];
 
@@ -82,7 +83,8 @@ export const preOrder: Map<string, number> = new Map([
   ["podcast", 15],
   ["notebook", 16],
   ["whiteboard", 17],
-  ["scorm", 18],
+  ["quiz", 18],
+  ["scorm", 19],
 ]);
 
 /**
