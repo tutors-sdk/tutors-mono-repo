@@ -7,12 +7,10 @@
  * The rows are closed to the anon key, so the store needs PRIVATE_SUPABASE_SERVICE_ROLE_KEY. Without
  * it, or in anonymous mode, this server keeps no help requests and the routes answer 503.
  */
-import * as env from "$app/env/private";
 import * as publicEnv from "$app/env/public";
 import log from "@tutors/logger";
 import {
   acknowledgeHelp,
-  assistanceClient,
   answerHint,
   helpQueue,
   myHelpRequest,
@@ -20,14 +18,13 @@ import {
   requestHelp,
   resolveHelp,
   stepRef,
-  supabaseAssistanceFeed,
-  supabaseAssistanceStore,
   withdrawHelp,
   type AssistanceDeps,
-  type AssistanceClient,
   type HelpRefusal,
   type StepRef
 } from "@tutors/community/assistance";
+import { supabaseAssistanceFeed, supabaseAssistanceStore, type AssistanceClient } from "@tutors/community/assistance/server";
+import { serviceSupabase } from "#lib/server/supabase-service.ts";
 
 /** The longest hint a lecturer may type. */
 const MAX_HINT_LENGTH = 2000;
@@ -39,13 +36,7 @@ let service: AssistanceClient | null | undefined;
 /** The service-role client, made once; null when this server keeps no help requests. */
 function serviceClient(): AssistanceClient | null {
   if (service !== undefined) return service;
-  const url = publicEnv.PUBLIC_SUPABASE_URL;
-  const key = env.PRIVATE_SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (publicEnv.PUBLIC_ANON_MODE?.trim().toUpperCase() === "TRUE" || !url || !key) {
-    service = null;
-    return service;
-  }
-  service = assistanceClient(url, key);
+  service = publicEnv.PUBLIC_ANON_MODE?.trim().toUpperCase() === "TRUE" ? null : serviceSupabase();
   return service;
 }
 

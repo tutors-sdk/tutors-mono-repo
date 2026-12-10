@@ -14,12 +14,14 @@
     "./assistance": "./src/assistance/index.ts",
     "./assistance/help": "./src/assistance/help.svelte.ts",
     "./assistance/queue": "./src/assistance/live-queue.ts",
+    "./assistance/server": "./src/assistance/supabase.server.ts",
     "./utils/supabase-client": "./src/utils/supabase-client.ts",
     "./utils/error-transport": "./src/utils/error-transport.ts",
     "./utils/health-check": "./src/utils/health-check.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.117.1",
+    "@supabase/supabase-js": "^2.118.0",
+    "@tutors/data-api": "workspace:*",
     "@tutors/logger": "workspace:*",
     "@tutors/realtime": "workspace:*",
     "@tutors/realtime-supabase": "workspace:*",

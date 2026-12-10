@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Builds any of the four SvelteKit apps in this monorepo into a self-contained
-# Node.js image. Select the app with --build-arg APP_NAME=<reader|catalogue|live|time>.
+# Node.js image. Select the app with --build-arg APP_NAME=<reader|catalogue|live|time|validator>.
 #
 #   docker build --build-arg APP_NAME=reader -t tutors/reader .
 #   docker compose up --no-build reader proxy # local HTTP origin headers
@@ -17,24 +17,31 @@
 # environment at runtime via SvelteKit's $env/dynamic modules, so one image
 # serves every environment and no secret is ever baked into a layer.
 
-ARG NODE_VERSION=22
-# Base images are fully qualified so the file builds the same under Docker,
-# Podman/Buildah and Quay's builders, which do not assume docker.io for short
-# names.
-ARG NODE_IMAGE=docker.io/library/node:${NODE_VERSION}-bookworm-slim
+# NODE_IMAGE overrides the base for a mirror (any image ref); by default it is
+# the pinned stage below.
+ARG NODE_IMAGE=node-pinned
 
 # ---------------------------------------------------------------------------
-# base: Node plus the exact pnpm version pinned in package.json (via corepack)
+# node-pinned: the Node base image, pinned by digest (Rule 0667). A floating tag
+# changes Node and Debian under the same commit whenever Docker Hub moves it:
+# on 2026-10-22 node 22.23.3 -> 22.23.4 reached all four images with no PR.
+# Dependabot's docker ecosystem bumps the digest in its own pull request.
+# Fully qualified so the file builds the same under Docker, Podman/Buildah and
+# Quay's builders, which do not assume docker.io for short names.
+# ---------------------------------------------------------------------------
+FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS node-pinned
+
+# ---------------------------------------------------------------------------
+# base: Node plus the exact pnpm version pinned in package.json (via npm)
 # ---------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm \
-    COREPACK_HOME=/pnpm/corepack \
     npm_config_store_dir=/pnpm/store \
     CI=true
 ENV PATH=${PNPM_HOME}:${PATH}
 WORKDIR /app
 COPY package.json ./
-RUN corepack enable && corepack install
+RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 
 # ---------------------------------------------------------------------------
 # deps: download every package in the lockfile into the pnpm store.
