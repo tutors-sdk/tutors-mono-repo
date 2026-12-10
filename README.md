@@ -145,16 +145,7 @@ pnpm check
 
 CI gates a pull request on more than these three; [CONTRIBUTING.md](CONTRIBUTING.md#what-ci-checks-on-your-pull-request) lists every check and how to run it.
 
-`pnpm dev` is a shortcut for the four commands below. You only need them individually if you have changed a UI package and want to rebuild it without restarting:
-
-```bash
-pnpm --filter @tutors/ui-primitives build
-pnpm --filter @tutors/ui-navigators build
-pnpm --filter @tutors/ui-components build
-pnpm --filter tutors-reader dev
-```
-
-The order follows the dependency direction, `ui-components → ui-navigators → ui-primitives`: `ui-primitives` and `ui-components` are imported from their built `dist/`, so each is built after the packages it depends on. Styles are not part of that build; every app's `src/app.css` imports `@tutors/ui-components/styles.css` straight from source.
+`pnpm dev` is a shortcut for `pnpm --filter tutors-reader dev`. The UI packages (`ui-primitives`, `ui-navigators`, `ui-components`) have no build step: the apps import their source, components and `@tutors/ui-components/styles.css` alike, so an edit to one shows up without a rebuild.
 
 ### Building
 
