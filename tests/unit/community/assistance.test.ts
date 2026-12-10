@@ -254,6 +254,26 @@ describe("the help request use cases", () => {
     failing.replace = "refuse";
     expect((await helpQueue(deps(store))("cs101")).map((e) => e.request.id)).toEqual([request().id]);
   });
+
+  it("keeps an expired request live when storing its withdrawal fails", async () => {
+    const { store, failing } = memoryStore([request()]);
+    clockAt = Date.parse(at(241));
+    failing.replace = true;
+    expect((await helpQueue(deps(store))("cs101")).map((e) => e.request.id)).toEqual([request().id]);
+    expect(feed.told).toEqual([]);
+  });
+
+  it("answers unavailable when opening fails and the store cannot be read to tell a race", async () => {
+    const { store, failing } = memoryStore();
+    let reads = 0;
+    const live = store.live;
+    store.live = async (courseId) => {
+      if (reads++ > 0) failing.live = true;
+      return live(courseId);
+    };
+    failing.open = true;
+    expect(await requestHelp(deps(store))(ref, "stuck", alice)).toEqual({ ok: false, reason: "unavailable" });
+  });
 });
 
 describe("the Supabase store and feed", () => {
