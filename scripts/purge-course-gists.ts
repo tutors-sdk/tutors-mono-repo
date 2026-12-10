@@ -23,11 +23,14 @@
 
 import process from "node:process";
 
+const say = (...parts: unknown[]) => process.stdout.write(`${parts.join(" ")}\n`);
+const complain = (...parts: unknown[]) => process.stderr.write(`${parts.join(" ")}\n`);
+
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
 if (!SUPABASE_URL || !SERVICE_KEY) {
-  console.error(
+  complain(
     "FATAL: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both required (the same key as PRIVATE_SUPABASE_SERVICE_ROLE_KEY in .env.example)"
   );
   process.exit(2);
@@ -109,7 +112,7 @@ async function purge(): Promise<Summary> {
 
     if (DRY_RUN) {
       summary.processed += rows.length;
-      console.log(`[dry-run] would delete ${rows.length} expired snippet(s)`);
+      say(`[dry-run] would delete ${rows.length} expired snippet(s)`);
       break;
     }
 
@@ -122,7 +125,7 @@ async function purge(): Promise<Summary> {
       summary.deleted += rows.length;
     } catch (e) {
       summary.failed += rows.length;
-      console.error(`purge-error [batch of ${rows.length}]: ${(e as Error).message ?? e}`);
+      complain(`purge-error [batch of ${rows.length}]: ${(e as Error).message ?? e}`);
       // Stop rather than spin on a batch that will fail identically next loop.
       break;
     }
@@ -134,23 +137,23 @@ async function purge(): Promise<Summary> {
 }
 
 function logSummary(s: Summary): void {
-  console.log(`purge-course-gists (mode=${DRY_RUN ? "dry-run" : "live"})`);
-  console.log(`  processed: ${s.processed}`);
-  console.log(`  deleted:   ${s.deleted}`);
-  console.log(`  failed:    ${s.failed}`);
+  say(`purge-course-gists (mode=${DRY_RUN ? "dry-run" : "live"})`);
+  say(`  processed: ${s.processed}`);
+  say(`  deleted:   ${s.deleted}`);
+  say(`  failed:    ${s.failed}`);
 }
 
 async function main(): Promise<void> {
   const started = Date.now();
   const summary = await purge();
   logSummary(summary);
-  console.log(`done in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+  say(`done in ${((Date.now() - started) / 1000).toFixed(1)}s`);
   if (summary.failed > 0) {
     throw new Error("Some rows could not be purged; see logs above");
   }
 }
 
 main().catch((e) => {
-  console.error(e instanceof Error ? e.stack : e);
+  complain(e instanceof Error ? e.stack : e);
   process.exit(1);
 });

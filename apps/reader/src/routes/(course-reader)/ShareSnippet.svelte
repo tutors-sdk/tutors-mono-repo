@@ -1,13 +1,13 @@
 <script lang="ts">
   import { Dialog, Portal } from "@skeletonlabs/skeleton-svelte";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
   import { t } from "@tutors/i18n";
   import { currentCourse, currentLo, tutorsId } from "@tutors/runes";
   import { toaster } from "@tutors/ui-primitives/utils/toaster";
-  import { PUBLIC_ANON_MODE } from "$env/static/public";
+  import * as env from "$app/env/public";
 
-  const enabled = PUBLIC_ANON_MODE !== "TRUE";
+  const enabled = env.PUBLIC_ANON_MODE !== "TRUE";
 
   /** Mirrors MAX_CONTENT_BYTES in `/api/gists`, so the 413 is never a surprise. */
   const MAX_BYTES = 400 * 1000;

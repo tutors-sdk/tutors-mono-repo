@@ -104,3 +104,27 @@ describe("the notice limiter", () => {
     expect(limiter.allow("l10000", "c", 1)).toBe(false);
   });
 });
+
+describe("publishing through a database client", () => {
+  it("sends over the client's REST broadcast, without joining", async () => {
+    const { publishNotice, publishSnippetShared } = await import("../../../packages/svelte/community/src/services/course-signals.server.ts");
+    const sent: { topic: string; event: string; payload: unknown }[] = [];
+    const client = (name: string) =>
+      ({
+        channel: (topic: string) => ({ httpSend: async (event: string, payload: unknown) => void sent.push({ topic: `${name}:${topic}`, event, payload }) })
+      }) as never;
+    const first = client("a");
+    await publishNotice(first, notice);
+    await publishSnippetShared(first, { id: "s", courseId: "cs101", sentAt: 1 });
+    await publishNotice(client("b"), notice);
+    expect(sent.map((s) => s.topic)).toEqual([`a:${topics.courseNotices("cs101")}`, `a:${topics.courseSnippets("cs101")}`, `b:${topics.courseNotices("cs101")}`]);
+    expect(sent[1]).toMatchObject({ event: SNIPPET_EVENT, payload: { id: "s", courseId: "cs101", sentAt: 1 } });
+  });
+});
+
+describe("topic names", () => {
+  it("keeps notices and snippet pings on their own per-course topics", () => {
+    expect(topics.courseNotices("cs101")).toBe("notices:cs101");
+    expect(topics.courseSnippets("cs101")).toBe("snippets:cs101");
+  });
+});

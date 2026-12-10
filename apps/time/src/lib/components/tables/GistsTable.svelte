@@ -7,7 +7,7 @@
     error?: string | null;
   }
 
-  let { rows, error = null }: Props = $props();
+  const { rows, error = null }: Props = $props();
 
   /** Row whose body is expanded, by id. Snippets are shown inline, not linked out. */
   let expanded = $state<string | null>(null);
