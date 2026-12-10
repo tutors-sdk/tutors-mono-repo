@@ -237,13 +237,6 @@ export async function updateTutorsConnectUserSentiment(githubId: string, sentime
   if (response && !response.ok && response.status !== 401) throw new Error(`Saving the sentiment failed with status ${response.status}`);
 }
 
-export async function getTutorsConnectUserOnlineStatus(githubId: string): Promise<string | null> {
-  if (env.PUBLIC_ANON_MODE === "TRUE" || !githubId) return null;
-  const raw = (await dataApi.getMyStatus())?.online_status;
-  if (raw == null || !String(raw).trim()) return null;
-  return String(raw).trim();
-}
-
 export async function updateTutorsConnectUserOnlineStatus(githubId: string, onlineStatus: "online" | "offline") {
   if (env.PUBLIC_ANON_MODE === "TRUE" || !githubId) return;
   const response = await dataApi.changeMyStatus({ onlineStatus });

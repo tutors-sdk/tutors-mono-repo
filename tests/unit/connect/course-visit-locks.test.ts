@@ -24,7 +24,6 @@ vi.mock("../../../packages/svelte/community/src/index.ts", () => ({
 vi.mock("@tutors/community/utils/supabase-client", () => ({
   supabase: undefined,
   addOrUpdateStudent: vi.fn(),
-  getTutorsConnectUserOnlineStatus: vi.fn(),
   getTutorsConnectUserSentiment: vi.fn(),
   updateTutorsConnectUserOnlineStatus: vi.fn(),
   updateTutorsConnectUserSentiment: vi.fn()
