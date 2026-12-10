@@ -125,7 +125,7 @@ services:
   # the two URLs below.
   valkey:
     profiles: ["live-pipeline"]
-    image: valkey/valkey:8-alpine
+    image: docker.io/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     command: ["valkey-server", "--save", "", "--appendonly", "no"]
     ports:
       - "${VALKEY_PORT:-6379}:6379"
@@ -137,7 +137,7 @@ services:
 
   timescaledb:
     profiles: ["live-pipeline"]
-    image: timescale/timescaledb:latest-pg16
+    image: docker.io/timescale/timescaledb:2.32.2-pg16@sha256:6f3411aa5a369291e3962b5cfc0d17eafb2da95d4f14ee15bdea09c570845f58
     environment:
       POSTGRES_USER: ${LIVE_DB_USER:-tutors}
       POSTGRES_PASSWORD: ${LIVE_DB_PASSWORD:-tutors}
@@ -154,7 +154,7 @@ services:
 
   live-ingest:
     profiles: ["live-pipeline"]
-    image: tutors/live-ingest:local
+    image: ${TUTORS_IMAGE_PREFIX:-tutors/}live-ingest:${TUTORS_TAG:-local}
     build:
       context: .
       dockerfile: services/live-ingest/Dockerfile

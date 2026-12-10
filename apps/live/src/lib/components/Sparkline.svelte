@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { SeriesPoint } from "@tutors/live-store";
-  import { count, shortDay } from "$lib/format";
+  import { count, shortDay } from "#lib/format.ts";
 
   /**
    * Sessions and views per day. Two lines on one axis pair would lie about the

@@ -9,9 +9,8 @@
 # carries only the two drivers that cannot be bundled (pg, redis) and no
 # TypeScript toolchain. Configuration is read from the environment at startup.
 
-ARG NODE_VERSION=22
-
-FROM node:${NODE_VERSION}-bookworm-slim AS base
+# The same Node image as the root Dockerfile, pinned by digest and moved by Dependabot.
+FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS base
 ENV PNPM_HOME=/pnpm \
     COREPACK_HOME=/pnpm/corepack \
     npm_config_store_dir=/pnpm/store \
@@ -36,7 +35,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @tutors/live-ingest deploy --prod --legacy --ignore-scripts /out
 RUN cp -r services/live-ingest/dist /out/dist
 
-FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ARG GIT_SHA=unknown
 ARG BUILD_DATE=unknown
 

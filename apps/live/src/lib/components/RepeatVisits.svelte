@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { RepeatVisits } from "@tutors/live-store";
-  import { count, percent } from "$lib/format";
+  import { count, percent } from "#lib/format.ts";
 
   /**
    * How many times a visitor opened a course in one day.

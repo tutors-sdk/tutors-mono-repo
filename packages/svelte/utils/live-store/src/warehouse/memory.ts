@@ -14,6 +14,8 @@ export interface MemoryWarehouseOptions {
   retentionDays?: number;
   /** Largest number of raw events held, so a long-running dev process cannot grow without bound. */
   maxEvents?: number;
+  /** The clock the retention window is measured from; the wall clock unless a test fixes it. */
+  now?: () => number;
 }
 
 /** Start of the hour an event falls in, ISO 8601 UTC. */
@@ -26,6 +28,7 @@ export function hourBucket(ts: string): string {
 export function createMemoryWarehouse(options: MemoryWarehouseOptions = {}): Warehouse {
   const retentionDays = options.retentionDays ?? 90;
   const maxEvents = options.maxEvents ?? 200_000;
+  const now = options.now ?? Date.now;
   let events: LiveEvent[] = [];
   /**
    * Keyed the same way `live_sessions` is: a token can open the same course
@@ -47,7 +50,7 @@ export function createMemoryWarehouse(options: MemoryWarehouseOptions = {}): War
 
     async append(incoming: LiveEvent[]): Promise<void> {
       events.push(...incoming);
-      const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+      const cutoff = now() - retentionDays * 24 * 60 * 60 * 1000;
       events = events.filter((event) => Date.parse(event.ts) >= cutoff);
       if (events.length > maxEvents) events = events.slice(events.length - maxEvents);
     },

@@ -3,14 +3,30 @@ import { MockAuthSession } from "../../bdd/support/extended-mocks";
 
 // The analytics timer runs against the real service with its seams mocked: the analytics writer, the
 // Supabase helpers, the runes it reads, and the public env (read once, when the service module loads).
-const seams = vi.hoisted(() => ({ anonMode: "FALSE", updatePageCount: (() => {}) as (...args: unknown[]) => void }));
+const seams = vi.hoisted(() => ({
+  anonMode: "FALSE",
+  updatePageCount: (() => {}) as (...args: unknown[]) => void,
+  live: { started: 0, stopped: 0, viewed: [] as string[][], getters: [] as (() => string | undefined)[] }
+}));
 vi.mock("$app/env/public", () => ({
+  PUBLIC_LIVE_EVENTS_URL: undefined,
   get PUBLIC_ANON_MODE() {
     return seams.anonMode;
   }
 }));
 vi.mock("$app/env", () => ({ browser: true }));
 vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
+vi.mock("../../../packages/svelte/connect/src/services/live-events.ts", () => ({
+  optInToLiveEvents: async () => {},
+  optOutOfLiveEvents: () => {},
+  reportCourseOpened: () => {},
+  reportLoViewed: (...args: string[]) => seams.live.viewed.push(args),
+  startLiveEvents: (course: () => string | undefined, lo: () => string | undefined) => {
+    seams.live.started++;
+    seams.live.getters = [course, lo];
+    return () => seams.live.stopped++;
+  }
+}));
 vi.mock("../../../packages/svelte/community/src/index.ts", () => ({
   analyticsService: { updatePageCount: (...args: unknown[]) => seams.updatePageCount(...args) },
   presenceService: {}
@@ -194,5 +210,37 @@ describe("connect-service: analytics timer", () => {
     expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(2 * HEARTBEAT);
     expect(updates).toBe(0);
+  });
+});
+
+describe("connect-service: Tutors Live", () => {
+  beforeEach(() => {
+    seams.live = { started: 0, stopped: 0, viewed: [], getters: [] };
+    vi.stubGlobal("document", { hidden: false });
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("starts live events once with the timer, reading the current course and learning object, and stops them with it", async () => {
+    const service = await loadService();
+    service.startTimer();
+    service.startTimer();
+    expect(seams.live.started).toBe(1);
+    expect(seams.live.getters.map((get) => get())).toEqual(["cs101", "/lab/cs101/lab-01"]);
+    service.stopTimer();
+    service.stopTimer();
+    expect(seams.live.stopped).toBe(1);
+  });
+
+  it("starts live events in anonymous mode too, since they carry no identity", async () => {
+    const service = await loadService("TRUE");
+    service.startTimer();
+    expect(seams.live.started).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+    service.stopTimer();
   });
 });

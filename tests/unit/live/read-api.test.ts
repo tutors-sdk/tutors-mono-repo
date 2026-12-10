@@ -14,7 +14,7 @@ const now = new Date(2026, 8, 17, 15, 0);
 
 /** Two courses over a week: cs101 busy and varied, cs200 quiet and lab-only. */
 async function seeded() {
-  const warehouse = createMemoryWarehouse();
+  const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
   await seed(warehouse, [
     {
       sid: "s1",

@@ -29,7 +29,7 @@ describe("memory warehouse", () => {
   });
 
   it("rolls views and service touches up per hour, course, service and learning object type", async () => {
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
     await seed(warehouse, [
       spec("s1", "cs101", 2, [
         { lo: "/lab-1", loType: "lab", service: "lab" },
@@ -48,7 +48,7 @@ describe("memory warehouse", () => {
   });
 
   it("counts distinct sessions per hour separately, so they are never summed with the rest", async () => {
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
     await seed(warehouse, [
       spec("s1", "cs101", 2, [
         { lo: "/lab-1", loType: "lab", service: "lab" },
@@ -63,7 +63,7 @@ describe("memory warehouse", () => {
   });
 
   it("returns a session for any range it overlaps, not only the one it started in", async () => {
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
     await seed(warehouse, [spec("s1", "cs101", 26, [{ lo: "/lab-1", loType: "lab" }])]);
 
     expect(await warehouse.sessions(range(2))).toHaveLength(1);
@@ -71,7 +71,7 @@ describe("memory warehouse", () => {
   });
 
   it("keeps both visits when one token opens the same course twice, as the session table does", async () => {
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
     const morning = { sid: "t1", course: "cs101", uid: null, startedAt: iso(4), endedAt: iso(3.5), durationSec: 1800 };
     const afternoon = { sid: "t1", course: "cs101", uid: null, startedAt: iso(2), endedAt: iso(1.5), durationSec: 1800 };
 
@@ -87,7 +87,7 @@ describe("memory warehouse", () => {
   });
 
   it("narrows every query to one course when asked", async () => {
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
     await seed(warehouse, [
       spec("s1", "cs101", 2, [{ lo: "/lab-1", loType: "lab", service: "lab" }]),
       spec("s2", "cs200", 2, [{ lo: "/lab-9", loType: "lab", service: "lab" }])
@@ -100,7 +100,7 @@ describe("memory warehouse", () => {
   });
 
   it("ranks the most opened learning objects for the drill-down", async () => {
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
     await seed(warehouse, [
       spec("s1", "cs101", 2, [
         { lo: "/lab-1", loType: "lab" },
@@ -116,7 +116,7 @@ describe("memory warehouse", () => {
   });
 
   it("erases an opted-out learner from stored events and sessions, keeping the counts", async () => {
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => now.getTime() });
     await seed(warehouse, [{ ...spec("s1", "cs101", 2, [{ lo: "/lab-1", loType: "lab" }]), uid: "hash-1" }]);
 
     expect(await warehouse.purgeUid("hash-1")).toBe(2);
@@ -125,7 +125,7 @@ describe("memory warehouse", () => {
   });
 
   it("drops raw events past the retention window", async () => {
-    const warehouse = createMemoryWarehouse({ retentionDays: 1 });
+    const warehouse = createMemoryWarehouse({ retentionDays: 1, now: () => now.getTime() });
     await warehouse.append(sessionEvents(spec("old", "cs101", 48, [{ lo: "/lab-1", loType: "lab" }])));
     await warehouse.append(sessionEvents(spec("new", "cs101", 1, [{ lo: "/lab-1", loType: "lab" }])));
 

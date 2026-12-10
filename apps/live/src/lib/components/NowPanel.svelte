@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { NowSnapshot } from "@tutors/live-store";
-  import { count, loLabel } from "$lib/format";
+  import { count, loLabel } from "#lib/format.ts";
 
   /** The "Now" layer: who is active this minute, and on what. */
   interface Props {

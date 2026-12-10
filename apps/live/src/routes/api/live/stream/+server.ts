@@ -1,5 +1,5 @@
 import type { RequestHandler } from "./$types";
-import { liveContext } from "$lib/server/live";
+import { liveContext } from "#lib/server/live.ts";
 
 /**
  * Server-sent events carrying `now` snapshots.

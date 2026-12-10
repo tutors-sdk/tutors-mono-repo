@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ActivityResponse, RangeName } from "@tutors/live-store";
-  import { count, duration, percent, since } from "$lib/format";
+  import { count, duration, percent, since } from "#lib/format.ts";
 
   /**
    * Per-course activity in numbers, beside the heat map that shows its shape.

@@ -7,18 +7,18 @@
   import CoursesGroup from "@tutors/ui-components/time/CoursesGroup.svelte";
   import Students from "@tutors/ui-components/time/Students.svelte";
   import type { ActivityResponse, HeatmapMatrix, NowSnapshot, Observation, RangeName, StatsResponse } from "@tutors/live-store";
-  import { fetchActivity, fetchCourses, fetchHeatmap, fetchNow, fetchObservations, fetchStats, subscribeNow } from "$lib/client/live-api";
-  import { count, duration, percent, since } from "$lib/format";
-  import ActiveSessions from "$lib/components/ActiveSessions.svelte";
-  import CourseActivityTable from "$lib/components/CourseActivityTable.svelte";
-  import HeatMap from "$lib/components/HeatMap.svelte";
-  import RepeatVisits from "$lib/components/RepeatVisits.svelte";
-  import NowPanel from "$lib/components/NowPanel.svelte";
-  import ObservationCards from "$lib/components/ObservationCards.svelte";
-  import PrivacyNote from "$lib/components/PrivacyNote.svelte";
-  import RangeSwitch from "$lib/components/RangeSwitch.svelte";
-  import Sparkline from "$lib/components/Sparkline.svelte";
-  import StatTile from "$lib/components/StatTile.svelte";
+  import { fetchActivity, fetchCourses, fetchHeatmap, fetchNow, fetchObservations, fetchStats, subscribeNow } from "#lib/client/live-api.ts";
+  import { count, duration, percent, since } from "#lib/format.ts";
+  import ActiveSessions from "#lib/components/ActiveSessions.svelte";
+  import CourseActivityTable from "#lib/components/CourseActivityTable.svelte";
+  import HeatMap from "#lib/components/HeatMap.svelte";
+  import RepeatVisits from "#lib/components/RepeatVisits.svelte";
+  import NowPanel from "#lib/components/NowPanel.svelte";
+  import ObservationCards from "#lib/components/ObservationCards.svelte";
+  import PrivacyNote from "#lib/components/PrivacyNote.svelte";
+  import RangeSwitch from "#lib/components/RangeSwitch.svelte";
+  import Sparkline from "#lib/components/Sparkline.svelte";
+  import StatTile from "#lib/components/StatTile.svelte";
 
   /**
    * The dashboard, in the three layers the plan asks for: Now from the hot

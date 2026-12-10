@@ -26,7 +26,8 @@ import {
   optOutOfLiveEvents,
   reportCourseOpened,
   reportLoViewed,
-  reportServiceUsed
+  reportServiceUsed,
+  startLiveEvents
 } from "../../../packages/svelte/connect/src/services/live-events.ts";
 
 /** The events `act` added to the queue. */
@@ -97,5 +98,24 @@ describe("reader live events", () => {
       reportCourseOpened("cs101");
     });
     expect(optedOut.find((event) => event.type === "session.started")).not.toHaveProperty("uid");
+  });
+
+  it("beats with the current course and learning object, and stops beating and listening on teardown", () => {
+    vi.useFakeTimers();
+    const listeners = { added: 0, removed: 0 };
+    vi.stubGlobal("window", { addEventListener: () => listeners.added++, removeEventListener: () => listeners.removed++ });
+    const flush = vi.spyOn(liveEmitter, "flush").mockResolvedValue(undefined as never);
+    try {
+      const stop = startLiveEvents(() => "cs101", () => "/topic/1/lab-1");
+      const beats = emittedBy(() => vi.advanceTimersByTime(60_000));
+      expect(beats).toEqual([expect.objectContaining({ type: "session.heartbeat", course: "cs101" })]);
+      stop();
+      expect(listeners).toEqual({ added: 1, removed: 1 });
+      expect(emittedBy(() => vi.advanceTimersByTime(60_000))).toEqual([]);
+    } finally {
+      flush.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });

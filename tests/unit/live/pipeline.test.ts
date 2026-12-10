@@ -28,7 +28,7 @@ const stamp = (seconds: number) => at(seconds).toISOString();
 function pipeline() {
   const bus = createMemoryBus();
   const hot = createMemoryHotStore();
-  const warehouse = createMemoryWarehouse();
+  const warehouse = createMemoryWarehouse({ now: () => base });
   const ingestor = createIngestor({ hot, warehouse, now: () => at(0) });
   return { bus, hot, warehouse, ingestor };
 }
@@ -105,7 +105,7 @@ describe("ingest", () => {
 
   it("reports a failing store instead of tearing down the consumer", async () => {
     const failures: unknown[] = [];
-    const warehouse = createMemoryWarehouse();
+    const warehouse = createMemoryWarehouse({ now: () => base });
     const ingestor = createIngestor({
       hot: createMemoryHotStore(),
       warehouse: { ...warehouse, append: async () => Promise.reject(new Error("database unreachable")) },

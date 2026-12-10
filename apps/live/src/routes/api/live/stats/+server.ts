@@ -1,8 +1,8 @@
 import { error, json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { isRangeName, statsFor } from "@tutors/live-store";
-import { CACHE_TTL_MS, cacheHeaders, cached } from "$lib/server/cache";
-import { liveContext } from "$lib/server/live";
+import { CACHE_TTL_MS, cacheHeaders, cached } from "#lib/server/cache.ts";
+import { liveContext } from "#lib/server/live.ts";
 
 /**
  * Headline stats for a range, optionally narrowed to one course.

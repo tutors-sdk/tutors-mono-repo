@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cellIntensity, type HeatmapMatrix } from "@tutors/live-store";
-  import { count, shortDay } from "$lib/format";
+  import { count, shortDay } from "#lib/format.ts";
 
   /**
    * One heat map, drawn as inline SVG.

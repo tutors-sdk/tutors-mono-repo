@@ -1,7 +1,7 @@
 import type { RequestHandler } from "./$types";
 import log from "@tutors/logger";
 import { ingestPreflight, ingestRequest } from "@tutors/live-store";
-import { liveContext } from "$lib/server/live";
+import { liveContext } from "#lib/server/live.ts";
 
 /**
  * The only door into the pipeline: the reader posts batches of live events

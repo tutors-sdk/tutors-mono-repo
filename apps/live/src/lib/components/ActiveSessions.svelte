@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ActiveSession } from "@tutors/live-store";
-  import { loLabel, since } from "$lib/format";
+  import { loLabel, since } from "#lib/format.ts";
 
   /**
    * One row per session that is open right now: where it is, what it is

@@ -1,8 +1,8 @@
 import { error, json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { heatmapFor, isHeatmapKind, isRangeName } from "@tutors/live-store";
-import { CACHE_TTL_MS, cacheHeaders, cached } from "$lib/server/cache";
-import { liveContext } from "$lib/server/live";
+import { CACHE_TTL_MS, cacheHeaders, cached } from "#lib/server/cache.ts";
+import { liveContext } from "#lib/server/live.ts";
 
 /** One heat map as `{ x, y, cells }`, ready for the SVG to draw without further shaping. */
 export const GET: RequestHandler = async ({ url }) => {
