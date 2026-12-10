@@ -87,7 +87,7 @@
     "packages/svelte/connect/src/services/localStorageProfile.ts": 86,
     "packages/svelte/connect/src/services/supabaseProfile.svelte.ts": 71,
     "packages/svelte/connect/src/utils/allCourseAccess.ts": 100,
-    "packages/svelte/course/src/course/services/course.svelte.ts": 61,
+    "packages/svelte/course/src/course/services/course.svelte.ts": 76,
     "packages/svelte/course/src/course/services/live-lab.ts": 93,
     "packages/svelte/course/src/course/services/live-notebook.ts": 81,
     "packages/svelte/course/src/course/services/lo-tree.ts": 92,
