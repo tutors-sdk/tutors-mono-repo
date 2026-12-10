@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annotationFromRow, serviceClient, supabaseFeedbackStore } from "../../../packages/svelte/utils/feedback/src/server/index.ts";
+import { annotationFromRow, supabaseFeedbackStore } from "../../../packages/svelte/utils/feedback/src/server/index.ts";
 import { RECEIVED_LIMIT } from "../../../packages/svelte/utils/feedback/src/index.ts";
 
 type Row = Record<string, unknown>;
@@ -114,13 +114,5 @@ describe("supabaseFeedbackStore", () => {
     expect(annotation.audience).toEqual({ kind: "everyone" });
     expect(annotation.createdAt).toBe("2026-01-05T09:00:00.000Z");
     expect(annotation.revokedAt).toBe("2026-01-05T10:00:00.000Z");
-  });
-
-  it("makes a service client only with a URL and a key, keeping no session", () => {
-    expect(serviceClient(undefined, "key")).toBeNull();
-    expect(serviceClient("https://x.supabase.co", " ")).toBeNull();
-    const client = serviceClient("https://x.supabase.co", "key") as unknown as { supabaseUrl: string; supabaseKey: string };
-    expect(client.supabaseUrl).toBe("https://x.supabase.co");
-    expect(client.supabaseKey).toBe("key");
   });
 });

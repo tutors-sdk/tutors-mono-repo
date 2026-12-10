@@ -3,7 +3,7 @@
  * (supabase/migrations/20261018_feedback_annotations.sql). The table is closed to the anon key every
  * browser holds, so only the reader's server reads and writes it, with the service-role client.
  */
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { newestFirst, type Annotation, type StepRef } from "../annotation.ts";
 import { RECEIVED_LIMIT, type FeedbackStore } from "../store.ts";
 
@@ -44,15 +44,6 @@ export function annotationFromRow(row: Row): Annotation {
 function rows<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
   if (error) throw new Error(error.message);
   return data as T;
-}
-
-/**
- * The server's own client, with the service-role key: it bypasses RLS, so it is made only on the
- * reader's server and never kept a session. Null when either setting is missing.
- */
-export function serviceClient(url: string | undefined, serviceRoleKey: string | undefined): SupabaseClient | null {
-  if (!url?.trim() || !serviceRoleKey?.trim()) return null;
-  return createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
 export function supabaseFeedbackStore(client: SupabaseClient): FeedbackStore {
