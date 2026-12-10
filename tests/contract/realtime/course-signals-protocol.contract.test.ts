@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { topics } from "@tutors/realtime";
 import { CourseNoticeSchema, SnippetSharedSchema } from "../support/schemas";
 import { validateAgainstSchema } from "../support/validators";
@@ -12,7 +11,7 @@ import { NOTICE_EVENT, SNIPPET_EVENT, readNotice, readSnippetShared } from "../.
  */
 
 const COURSE = "cs101-2025";
-const db = {} as SupabaseClient;
+const db = {} as Parameters<typeof publishNotice>[0];
 
 function recorder() {
   const sent: { topic: string; event: string; payload: unknown }[] = [];
