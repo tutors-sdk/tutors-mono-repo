@@ -8,8 +8,7 @@ import type {
 } from "../types/index.ts";
 import { BaseCalendarModel } from "./base-calendar-model.ts";
 import { BaseLabModel } from "./base-lab-model.ts";
-import { filterByDateRange } from "../utils/index.ts";
-import { getTutorsTimeSource } from "./source.ts";
+import { getTutorsTimeSource, type TutorsTimeRows } from "./source.ts";
 
 function displayNames(users: Pick<TutorsConnectUser, "github_id" | "full_name">[]): Record<string, string> {
   const names: Record<string, string> = {};
@@ -48,13 +47,13 @@ export class CourseTime implements TutorsTimeCourse {
     if (!id) throw new Error("Course ID is required");
 
     try {
-      const rawData = await CourseTime.getCalendarData(id);
-      const filteredData = filterByDateRange(rawData, startDate, endDate);
+      const rows = await getTutorsTimeSource().courseRows(id, startDate, endDate);
+      const filteredData = CourseTime.calendarEntries(rows);
 
       let learningRecords: LearningRecord[] = [];
       let learningRecordsError: string | null = null;
       try {
-        learningRecords = await CourseTime.getAllLearningRecordsForCourse(id);
+        learningRecords = CourseTime.learningEntries(rows);
       } catch (e) {
         learningRecordsError = e instanceof Error ? e.message : "Failed to load learning records";
       }
@@ -86,13 +85,16 @@ export class CourseTime implements TutorsTimeCourse {
       const rows = await getTutorsTimeSource().courseRows(courseId);
       return (rows.learningRecords as unknown as LearningRecord[]).filter((r) => r.student_id === studentId && r.type === type);
     } catch (e) {
-      process.stderr.write(`Failed to fetch learning records: ${e instanceof Error ? e.message : String(e)}\n`);
+      console.warn("Failed to fetch learning records", { error: e instanceof Error ? e.message : String(e), courseId, type });
       return [];
     }
   }
 
-  static async getCalendarData(courseId: string): Promise<CalendarEntry[]> {
-    const rows = await getTutorsTimeSource().courseRows(courseId);
+  static async getCalendarData(courseId: string, startDate?: string | null, endDate?: string | null): Promise<CalendarEntry[]> {
+    return CourseTime.calendarEntries(await getTutorsTimeSource().courseRows(courseId, startDate, endDate));
+  }
+
+  private static calendarEntries(rows: TutorsTimeRows): CalendarEntry[] {
     const rawEntries = (rows.calendar as unknown as Omit<CalendarEntry, "full_name">[]).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
     const names = displayNames(rows.users);
 
@@ -109,7 +111,10 @@ export class CourseTime implements TutorsTimeCourse {
   }
 
   static async getAllLearningRecordsForCourse(courseId: string): Promise<LearningRecord[]> {
-    const rows = await getTutorsTimeSource().courseRows(courseId);
+    return CourseTime.learningEntries(await getTutorsTimeSource().courseRows(courseId));
+  }
+
+  private static learningEntries(rows: TutorsTimeRows): LearningRecord[] {
     const names = displayNames(rows.users);
 
     /** Convert duration from 30-second blocks to minutes at load */
@@ -130,7 +135,7 @@ export class CourseTime implements TutorsTimeCourse {
   }
 
   /**
-   * Fetch tutors.json from the course's Netlify deployment and extract ignorePin.
+   * Fetch tutors.json from the host that serves the course and extract ignorePin.
    * Returns empty string if fetch fails, JSON is invalid, or ignorePin is missing.
    */
   static async getCoursePin(courseId: string): Promise<string> {
@@ -138,7 +143,7 @@ export class CourseTime implements TutorsTimeCourse {
     if (!id) return "";
 
     try {
-      const url = `https://${id}.netlify.app/tutors.json`;
+      const url = `${courseBaseUrl(id)}/tutors.json`;
       const res = await fetch(url);
       if (!res.ok) return "";
 
@@ -149,4 +154,20 @@ export class CourseTime implements TutorsTimeCourse {
       return "";
     }
   }
+}
+
+/**
+ * Resolve a course id to the base URL that serves it, as the reader does
+ * (determineCourseUrl in @tutors/course): a domain or full URL is used as given,
+ * localhost or a 192.* address is served over http, and a bare id is a Netlify site.
+ */
+function courseBaseUrl(id: string): string {
+  let host = id;
+  // A loop, not /\/+$/: that regex backtracks polynomially on input with many slashes (CodeQL js/polynomial-redos).
+  while (host.endsWith("/")) host = host.slice(0, -1);
+  if (/^(https?:\/\/)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]+)?(\/.*)?$/.test(host)) {
+    return /^https?:\/\//.test(host) ? host : `https://${host}`;
+  }
+  if (host.startsWith("localhost") || host.startsWith("192")) return `http://${host}`;
+  return `https://${host}.netlify.app`;
 }

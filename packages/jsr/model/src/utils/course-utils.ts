@@ -234,6 +234,10 @@ export function initCalendar(course: Course, today: number = Date.now()) {
       }
     }
 
+    // A calendar with no weeks has nothing to show, so the course gets no calendar and the
+    // reader offers no Calendar button for it (Rule 0284, issue #427).
+    if (weeks.length === 0) return;
+
     const currentWeek = weeks.find(
       (week, i) =>
         today > Date.parse(week.date) &&
@@ -247,6 +251,7 @@ export function initCalendar(course: Course, today: number = Date.now()) {
     };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`Error loading calendar: ${message}\n`);
+    // console, not process.stderr: this also runs in the browser, and on the server the apps turn console output into JSON log lines.
+    console.warn("Error loading calendar", { error: message });
   }
 }

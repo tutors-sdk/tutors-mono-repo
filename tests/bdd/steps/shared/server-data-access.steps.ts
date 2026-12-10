@@ -3,16 +3,15 @@ import { expect, vi } from "vitest";
 
 vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
-vi.mock("$env/dynamic/public", async () => {
+vi.mock("$app/env/public", async () => {
   const { publicEnv } = await import("../../support/supabase-recorder.ts");
   const { READER_ORIGIN } = await import("../../support/reader-api.ts");
-  return { env: Object.assign(publicEnv, { PUBLIC_READER_URL: READER_ORIGIN }) };
+  return Object.assign(publicEnv, { PUBLIC_READER_URL: READER_ORIGIN });
 });
-vi.mock("$env/dynamic/private", async () => ({ env: (await import("../../support/supabase-recorder.ts")).privateEnv }));
-vi.mock("$app/environment", () => ({ browser: true, building: false, goto: vi.fn() }));
-vi.mock("../../../../packages/svelte/connect/node_modules/@auth/sveltekit/dist/client.js", () => ({ signIn: vi.fn(), signOut: vi.fn() }));
-vi.mock("$lib/enrichCourseUserFields", async () => await import("../../../../apps/time/src/lib/enrichCourseUserFields.ts"));
-vi.mock("$lib/time-source", async () => await import("../../../../apps/time/src/lib/time-source.ts"));
+vi.mock("$app/env/private", async () => (await import("../../support/supabase-recorder.ts")).privateEnv);
+vi.mock("$app/env", () => ({ browser: true, building: false, goto: vi.fn() }));
+// The Time layout reads the reporting period, which reaches i18n and so the runes behind it.
+vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
 
 import type { Course, Lo } from "../../../../packages/jsr/model/src/tutors.ts";
 import { catalogueService } from "../../../../packages/svelte/community/src/services/catalogue.ts";
@@ -35,7 +34,7 @@ function today(): string {
 }
 
 function personalRoom(course: Course, lo: Lo, login: string): string {
-  return `wb-${course.courseId}-${lo.route.replace(/[^a-zA-Z0-9-]/g, "-")}-${login}`;
+  return `wb-personal:${encodeURIComponent(course.courseId)}:${encodeURIComponent(lo.route)}:${encodeURIComponent(login)}`;
 }
 
 type TimeData = { role: string; calendar: Record<string, unknown>[]; learningRecords: Record<string, unknown>[]; users: Record<string, unknown>[] };
@@ -350,7 +349,9 @@ describeFeature(feature, ({ Background, Rule }) => {
         And("{string} is signed in to the reader", signedIn);
         When("{string} opens {string} in the time dashboard", async (_ctx, _name: string, courseId: string) => {
           anonCallsBefore = recorder.callsWith(ANON_KEY).length;
-          const data = (await loadTimeCourse({ params: { courseid: courseId } } as unknown as Parameters<typeof loadTimeCourse>[0])) as { course: typeof timeCourse };
+          // No reporting period in the address, so the dashboard asks for the whole course.
+          const url = new URL(`https://time.test/${courseId}/medians`);
+          const data = (await loadTimeCourse({ params: { courseid: courseId }, url } as unknown as Parameters<typeof loadTimeCourse>[0])) as { course: typeof timeCourse };
           timeCourse = data.course;
         });
         Then("the time dashboard asked the reader for {string} with the viewer's reader session", (_ctx, path: string) => {
@@ -389,6 +390,12 @@ describeFeature(feature, ({ Background, Rule }) => {
           await answer(await readerRequest("GET", `/api/whiteboard?${query}`));
           expect(response.status).toBe(200);
           expect(body).toMatchObject({ scene: { elements: [{ id: `${owner}-rect` }] } });
+        });
+        And("a public shared route cannot read {string}'s personal drawing", async (_ctx, owner: string) => {
+          const query = new URLSearchParams({ courseId: course.courseId, route: `${firstLab().route}-${owner.toLowerCase()}`, shared: "true" });
+          await answer(await readerRequest("GET", `/api/whiteboard?${query}`));
+          expect(response.status).toBe(200);
+          expect(body).toEqual({ scene: null });
         });
         And("the database gives the anon key no policy on whiteboard_scenes", () => {
           expect(anyAnonPolicy(builtSchema(), "whiteboard_scenes")).toEqual([]);

@@ -1,8 +1,10 @@
 <script lang="ts">
-  import LearningRecordsTable from "$lib/components/tables/LearningRecordsTable.svelte";
-  import { page } from "$app/stores";
+  import LearningRecordsTable from "#lib/components/tables/LearningRecordsTable.svelte";
+  import { page } from "$app/state";
+  import { rangeOf } from "#lib/dateRange.ts";
 
-  const courseId = $derived(($page.params.courseid as string) ?? "");
+  const courseId = $derived((page.params.courseid as string) ?? "");
+  const period = $derived(rangeOf(page.url.search));
 </script>
 
 <svelte:head>
@@ -10,12 +12,6 @@
   <meta name="description" content="Lab learning records for course" />
 </svelte:head>
 
-{#key courseId}
-  <section class="p-2 h-[calc(100vh-4rem)]">
-    <div class="ui-panel h-full flex flex-col">
-      <div class="flex flex-col flex-1 min-h-0 overflow-auto">
-        <LearningRecordsTable courseId={courseId} />
-      </div>
-    </div>
-  </section>
+{#key `${courseId}${page.url.search}`}
+  <LearningRecordsTable courseId={courseId} {period} />
 {/key}

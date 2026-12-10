@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { browser } from "$app/environment";
-  import { env } from "$env/dynamic/public";
+  import { browser } from "$app/env";
+  import * as env from "$app/env/public";
   import type { Whiteboard } from "@tutors/tutors-model-lib";
   import { tutorsId } from "@tutors/runes";
   import { dataApi, type WhiteboardRoom } from "@tutors/data-api";
@@ -112,8 +112,8 @@
       const savedScene = await loadSceneFromDb();
       iframe?.contentWindow?.postMessage({
         type: "init-editor",
-        supabaseUrl: env.PUBLIC_SUPABASE_URL,
-        supabaseAnonKey: env.PUBLIC_SUPABASE_ANON_KEY,
+        supabaseUrl: isShared ? env.PUBLIC_SUPABASE_URL : undefined,
+        supabaseAnonKey: isShared ? env.PUBLIC_SUPABASE_ANON_KEY : undefined,
         roomId,
         user: {
           name: tutorsId.value?.name || "Anonymous",
