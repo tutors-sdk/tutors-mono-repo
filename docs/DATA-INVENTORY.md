@@ -155,7 +155,7 @@ Excalidraw whiteboard persistence. Keyed on `room_id`.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
-| room_id | string | Yes | Scene key; personal boards embed the user's login (`wb-<courseId>-<route>-<userId>`) |
+| room_id | string | Yes | Scene key; personal boards embed the user's login (`wb-personal:<courseId>:<route>:<userId>`, each part URL-encoded) |
 | elements | jsonb | Yes | User-authored scene content (drawings/text) |
 | app_state | jsonb | No | Excalidraw app state (e.g. background colour) |
 | files | jsonb | Yes | Embedded user-uploaded files |
@@ -184,6 +184,10 @@ Client/server error aggregation for observability. Authoritative columns from `s
 **Legal basis:** Legitimate interest (platform reliability/observability)
 **Consent required:** No — but retention should be time-bounded given free-text/URL fields may capture personal data
 **Deletion impact:** Removes error records attributable to the user
+**Access:** browsers may insert rows with the anon key; since `20261017000100_restrict_app_errors_reads.sql` nobody holding the anon key can read them (Rule 0069). `/healthz` reads per-app counts only, through `get_error_counts`.
+
+### Who can reach student rows
+Every write and every read of a student's own data goes through the reader's `/api` routes, which check the verified identity (locals.actor) and use the service_role key ([guides/SERVER-WRITES.md](../guides/SERVER-WRITES.md)). The old anon access is removed by `supabase/contracts/revoke_anon_student_data.sql` in the release after that, once no older pod or tab uses it; until then the anon key can still reach these tables.
 
 ### `assistance_requests`
 Help requests students raise on lab steps (I'm stuck, Need a hint, Request lecturer help). Authoritative columns from `supabase/migrations/20261020_assistance_requests.sql`. RLS is on with no policy: only the reader's server reaches the rows, with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`, through `/api/assistance`.
@@ -242,7 +246,7 @@ When a user requests data deletion, purge the tables holding their personal data
 2. `calendar` (WHERE `studentid` = `<login>`)
 3. `"tutors-connect-latest"` (WHERE `student_id` = `<login>`)
 4. `"tutors-connect-profiles"` (WHERE `tutorId` = `<login>`)
-5. `whiteboard_scenes` (personal boards — WHERE `room_id` ends with `-<login>`)
+5. `whiteboard_scenes` (personal boards — WHERE `room_id` LIKE `wb-personal:%:<login>`)
 6. `app_errors` (WHERE `student_id` = `<login>`)
 6a. `assistance_requests` (WHERE `learner_id` = `<login>`; set `acknowledged_by`/`closed_by` = NULL where they name the login)
 7. `tutors_content_locks` (set `locked_by` = NULL WHERE `locked_by` = `<login>` — preferable to deleting locks)
