@@ -1,6 +1,8 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { generateCourseFiles, nextSteps, slugify, type CourseSpec } from "@tutors/tutors-create/generate";
+  import type { Finding } from "@tutors/course-rules";
+  import { checkGeneratedFiles } from "./check";
   import { downloadCourseZip } from "./download";
   import StepIndicator from "./StepIndicator.svelte";
   import CourseInfoStep from "./CourseInfoStep.svelte";
@@ -23,6 +25,7 @@
   let includeReadme = $state(false);
   let readmeDescription = $state("");
   let downloaded = $state(false);
+  let downloadError = $state("");
 
   const steps = ["Course Info", "Structure", "Preview", "Download"];
 
@@ -47,6 +50,17 @@
   // so they can never diverge.
   const files = $derived(generateCourseFiles(spec));
 
+  // The preview shows what tutors validate says about these exact files, so a wizard course is known
+  // to be valid before it is downloaded. A newer check that finishes first is never overwritten.
+  let findings = $state<Finding[] | null>(null);
+  $effect(() => {
+    const checking = files;
+    findings = null;
+    void checkGeneratedFiles(checking).then((result) => {
+      if (checking === files) findings = result;
+    });
+  });
+
   // Identical to the CLI's next-steps: both render the shared nextSteps(spec).
   const downloadSteps = $derived(nextSteps(spec));
 
@@ -63,8 +77,13 @@
   }
 
   function handleDownload() {
-    downloadCourseZip(files, courseId, spec);
-    downloaded = true;
+    downloadError = "";
+    try {
+      downloadCourseZip(files, courseId, spec);
+      downloaded = true;
+    } catch {
+      downloadError = "The download could not be prepared. Please try again.";
+    }
   }
 
   function handleImport(imported: import("@tutors/tutors-create/generate").CourseSpec) {
@@ -78,12 +97,16 @@
     includeLabs = imported.includeLabs;
     includeCalendar = imported.includeCalendar ?? false;
     includeEnrollment = imported.includeEnrollment ?? false;
+    includeGitignore = imported.includeGitignore ?? true;
+    includeReadme = imported.includeReadme ?? false;
+    readmeDescription = imported.readmeDescription ?? "";
   }
 </script>
 
-<div class="container mx-auto max-w-3xl p-4">
-  <div class="card m-4 space-y-6 p-6">
-    <h2 class="h2 text-center">Create a New Course</h2>
+<div class="ui-page max-w-4xl">
+  <div class="ui-panel space-y-6">
+    <h1 class="ui-title">Create a New Course</h1>
+    <p class="ui-muted">Already have a course folder? <a class="underline" href="/create/check">Check it for problems</a>.</p>
 
     <StepIndicator {steps} current={currentStep} onjump={(i) => (currentStep = i)} />
 
@@ -106,8 +129,9 @@
           onback={back}
         />
       {:else if currentStep === 2}
-        <PreviewStep {files} {courseId} onnext={next} onback={back} />
+        <PreviewStep {files} {courseId} {findings} onnext={next} onback={back} />
       {:else if currentStep === 3}
+        {#if downloadError}<p role="alert">{downloadError}</p>{/if}
         <DownloadStep {courseId} steps={downloadSteps} {downloaded} ondownload={handleDownload} onback={back} />
       {/if}
     </div>

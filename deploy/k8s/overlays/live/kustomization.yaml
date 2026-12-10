@@ -15,8 +15,9 @@ labels:
 
 images:
   - name: tutors-app
-    newName: registry.example.com/tutors/live
-    newTag: "16.2.1"
+    newName: quay.io/tutors-sdk/tutors-live
+    newTag: "17.1.0"
+    digest: sha256:ca80e0e78a9b225b297ce4ccee1825204cd8fd501f3784829680ac4c0e49a6f9
 
 patches:
   - target:
@@ -24,5 +25,5 @@ patches:
       name: tutors-app-config
     patch: |
       - op: replace
-        path: /data/ORIGIN
+        path: /data/TUTORS_ORIGIN
         value: "https://live.tutors.dev"

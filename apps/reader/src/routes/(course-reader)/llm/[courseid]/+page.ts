@@ -1,6 +1,7 @@
-import { currentCourse, isEducator } from "@tutors/runes";
+import { courseProtocol, currentCourse, isEducator } from "@tutors/runes";
 import { courseService } from "@tutors/course/course";
 import { rbacService } from "@tutors/rbac";
+import type { Lo } from "@tutors/tutors-model-lib";
 import { generateLlms } from "./llms";
 
 export const ssr = false;
@@ -15,12 +16,13 @@ export const load = async ({ params, fetch }) => {
 
   const visibility = course.hasEnrollment && !isEducator.value
     ? {
-        isVisible: (lo) => rbacService.isLoVisibleToStudent(lo),
+        isVisible: (lo: Lo) => rbacService.isLoVisibleToStudent(lo),
         hideCourseWideLinks: rbacService.hasActiveLocks(),
       }
     : undefined;
 
-  const llmsLinks = generateLlms(course, visibility);
+  // readCourse set the protocol the course is served on (lo-tree.ts): its downloads are on the same one.
+  const llmsLinks = generateLlms(course, visibility, courseProtocol.value);
   return {
     course,
     llmsLinks,

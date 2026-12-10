@@ -11,13 +11,14 @@
     "./utils/*": "./src/utils/*"
   },
   "dependencies": {
-    "@auth/sveltekit": "^1.11.3",
     "@tutors/community": "workspace:*",
     "@tutors/live-events": "workspace:*",
     "@tutors/logger": "workspace:*",
     "@tutors/rbac": "workspace:*",
     "@tutors/runes": "workspace:*",
-    "@tutors/tutors-model-lib": "workspace:*"
+    "@tutors/tutors-model-lib": "workspace:*",
+    "@tutors/identity": "workspace:*",
+    "@tutors/data-api": "workspace:*"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"

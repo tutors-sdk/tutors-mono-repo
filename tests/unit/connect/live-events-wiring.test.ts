@@ -18,7 +18,7 @@ vi.hoisted(() => {
   (globalThis as { document?: unknown }).document ??= {};
 });
 
-vi.mock("$env/dynamic/public", () => ({ env: { PUBLIC_LIVE_EVENTS_URL: "https://live.example/api/live/events" } }));
+vi.mock("$app/env/public", () => ({ PUBLIC_LIVE_EVENTS_URL: "https://live.example/api/live/events" }));
 
 import {
   liveEmitter,

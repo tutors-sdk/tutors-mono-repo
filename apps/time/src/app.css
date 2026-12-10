@@ -7,6 +7,11 @@
 @import "@skeletonlabs/skeleton/themes/terminus";
 @import "@skeletonlabs/skeleton/themes/rose";
 
+@source "../../../packages/svelte/ui-navigators/src/**/*.svelte";
+@source "../../../packages/svelte/ui-primitives/src/**/*.svelte";
+@source "../../../packages/svelte/ui-components/src/**/*.svelte";
+@source "../../../packages/svelte/themes/src/**/*.ts";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* AG Grid Community */
@@ -16,24 +21,6 @@
 .grid-fill-container {
   height: 100%;
   width: 100%;
-}
-
-.visual-tab-viewport {
-  width: 100%;
-  height: calc(100vh - 12rem);
-  min-height: 320px;
-}
-
-.summary-tab-viewport {
-  width: 100%;
-  height: calc(100vh - 12rem);
-  min-height: 320px;
-}
-
-.heatmap-full-width .heat-js,
-.heatmap-full-width [data-heat-js] .heat-js {
-  max-width: none !important;
-  width: 100% !important;
 }
 
 .ag-theme-quartz .ag-header-cell-text {
@@ -56,3 +43,26 @@
   white-space: nowrap;
   line-height: 1.2;
 }
+
+@import "@tutors/themes/styles/index.css";
+@import "@tutors/ui-components/styles.css";
+@import "@tutors/themes/styles/paper-tokens.css";
+@import "@tutors/themes/styles/paper-ui.css";
+
+.ag-theme-quartz {
+  --ag-font-family: var(--ui-font-family);
+  --ag-font-size: var(--font-label);
+  --ag-background-color: var(--ui-surface);
+  --ag-foreground-color: var(--ui-ink);
+  --ag-header-background-color: var(--ui-canvas);
+  --ag-header-foreground-color: var(--ui-muted);
+  --ag-border-color: var(--ui-border);
+  --ag-row-border-color: var(--ui-border);
+  --ag-row-hover-color: var(--ui-selected);
+  --ag-selected-row-background-color: var(--ui-selected);
+  --ag-active-color: var(--ui-brand);
+  --ag-wrapper-border-radius: var(--radius-panel);
+  --ag-header-height: 48px;
+  --ag-row-height: 48px;
+}
+.time-grid { height: max(420px, calc(100dvh - 22rem)); }

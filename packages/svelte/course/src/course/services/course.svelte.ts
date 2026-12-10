@@ -7,10 +7,81 @@ import { loadMath, mayContainMath, type Lo, type Course, type Lab, type Note, ty
 import { LiveLab } from "./live-lab.ts";
 import { LiveNotebook } from "./live-notebook.ts";
 import { markdownService } from "../../markdown/index.ts";
+import { loadCodeHighlighter, mayContainCode, notebookMayContainCode } from "../../markdown/services/code-highlighter.ts";
 import { courseProtocol, currentCourse, currentLo, rune, isEducator } from "@tutors/runes";
 import type { CourseService, LabService, NotebookService } from "../types.ts";
-import { decorateCourseTree, determineCourseUrl } from "./lo-tree.ts";
-import log from "@tutors/logger";
+import { courseProtocolOf, decorateCourseTree, determineCourseUrl } from "./lo-tree.ts";
+import log, { serializeError, withTimeout } from "@tutors/logger";
+
+/** A course whose tutors.json is not there: the host answered 404. */
+export class CourseNotFoundError extends Error {
+  constructor(
+    readonly courseId: string,
+    readonly courseUrl: string
+  ) {
+    super("Fetch failed with status 404");
+    this.name = "CourseNotFoundError";
+  }
+}
+
+let courseNotFound: (error: CourseNotFoundError) => never = (error) => {
+  throw error;
+};
+
+let courseUnreachable: (cause: TypeError) => never = (cause) => {
+  throw cause;
+};
+
+/**
+ * An app sets this to `(e) => error(404, ...)` so a missing course renders as "Page Not Found".
+ * The app has to supply it: SvelteKit recognises an expected error with `instanceof`, and this
+ * package does not resolve the same copy of SvelteKit as the app does.
+ * Left unset, a missing course is an unexpected error, which SvelteKit renders as a 500.
+ */
+export function setCourseNotFoundHandler(handler: (error: CourseNotFoundError) => never): void {
+  courseNotFound = handler;
+}
+
+/**
+ * A browser reports a host that does not exist, and a 404 sent without CORS headers (Netlify's,
+ * for an unknown site), as a TypeError with no status: the same TypeError as being offline. The
+ * service logs it and lets it propagate; an app that would rather show "Page Not Found" for it
+ * than an unexpected error sets this, as it does setCourseNotFoundHandler.
+ */
+export function setCourseUnreachableHandler(handler: (cause: TypeError) => never): void {
+  courseUnreachable = handler;
+}
+
+/** How long the course host has to answer for tutors.json before the reader gives up on it (Rule 0614). */
+export const COURSE_FETCH_TIMEOUT_MS = 15_000;
+
+let courseTimedOut: (cause: DOMException) => never = (cause) => {
+  throw cause;
+};
+
+/**
+ * A course host that accepts the connection and never answers would otherwise leave the page loading for as long as
+ * the browser keeps the request open. The service aborts the fetch after COURSE_FETCH_TIMEOUT_MS, logs it, and calls
+ * this with the `TimeoutError`; an app sets it to render an error page that says so, as it does setCourseNotFoundHandler.
+ */
+export function setCourseTimedOutHandler(handler: (cause: DOMException) => never): void {
+  courseTimedOut = handler;
+}
+
+const isTimeout = (cause: unknown): cause is DOMException => cause instanceof DOMException && cause.name === "TimeoutError";
+
+/**
+ * One fixed message per failure, with what varies in fields: log collectors (and the release
+ * harness) group and diff lines by message, so the course and URL must not be baked into it.
+ * `error` and `stack` are always present so the line's key set does not depend on the cause.
+ */
+function logCourseFetchFailure(courseId: string, url: string, cause?: unknown): void {
+  log.error("Error fetching course", {
+    courseId,
+    url,
+    ...(cause === undefined ? { error: null, stack: null } : serializeError(cause))
+  });
+}
 
 export const courseService: CourseService = {
   /** Cache of loaded courses indexed by courseId */
@@ -31,26 +102,42 @@ export const courseService: CourseService = {
    * @returns Promise resolving to the loaded Course
    */
   async getOrLoadCourse(courseId: string, fetchFunction: typeof fetch): Promise<Course> {
+    // Normalize before the cache lookup, so every form of one course's address shares one entry.
+    const { courseId: normalizedCourseId, courseUrl, protocol } = determineCourseUrl(courseId);
+    courseId = normalizedCourseId;
     let course = this.courses.get(courseId);
 
     if (!course) {
-      const { courseId: normalizedCourseId, courseUrl } = determineCourseUrl(courseId);
-      courseId = normalizedCourseId;
+      const url = `${protocol}${courseUrl}/tutors.json`;
+      const response = await withTimeout(fetchFunction, COURSE_FETCH_TIMEOUT_MS)(url).catch((cause: unknown) => {
+        logCourseFetchFailure(courseId, url, cause);
+        if (isTimeout(cause)) courseTimedOut(cause);
+        if (cause instanceof TypeError) courseUnreachable(cause);
+        throw cause;
+      });
+      if (response.status === 404) {
+        logCourseFetchFailure(courseId, url);
+        return courseNotFound(new CourseNotFoundError(courseId, courseUrl));
+      }
 
       try {
-        const response = await fetchFunction(`${courseProtocol.value}${courseUrl}/tutors.json`);
         if (!response.ok) {
           throw new Error(`Fetch failed with status ${response.status}`);
         }
-        const text = await response.text();
+        const text = await response.text().catch((cause: unknown) => {
+          // The host answered the headers and then stalled on the body: the same timeout, met later.
+          if (isTimeout(cause)) courseTimedOut(cause);
+          throw cause;
+        });
         // KaTeX is loaded on demand; every later conversion of this course is synchronous, so load it before any.
         if (mayContainMath(text)) await loadMath();
+        // Shiki likewise, for a course with a fenced code block (Rule 0795).
+        if (mayContainCode(text)) await loadCodeHighlighter();
         course = JSON.parse(text) as Course;
-        decorateCourseTree(course, courseId, courseUrl);
+        decorateCourseTree(course, courseId, courseUrl, protocol);
         this.courses.set(courseId, course);
       } catch (error) {
-        log.error(`Error fetching from URL: https://${courseUrl}/tutors.json`);
-        log.error(error);
+        logCourseFetchFailure(courseId, url, error);
         throw error;
       }
     }
@@ -67,6 +154,8 @@ export const courseService: CourseService = {
   async readCourse(courseId: string, fetchFunction: typeof fetch): Promise<Course> {
     const course = await this.getOrLoadCourse(courseId, fetchFunction);
     this.courseUrl.value = course.courseUrl;
+    // Set on every selection, cache hits included, so a course viewed earlier cannot leave its protocol behind.
+    courseProtocol.value = courseProtocolOf(course);
     currentCourse.value = course;
     currentLo.value = course;
     return course;
@@ -128,6 +217,8 @@ export const courseService: CourseService = {
     let liveNotebook = this.notebooks.get(notebookId);
     if (!liveNotebook) {
       const notebook = course.loIndex.get(notebookId) as Notebook;
+      // A notebook's code cells are rendered as fenced blocks.
+      if (notebookMayContainCode(notebook as never)) await loadCodeHighlighter();
       markdownService.convertNotebookToHtml(course, notebook);
       liveNotebook = new LiveNotebook(course, notebook, notebookId);
       this.notebooks.set(notebookId, liveNotebook);
@@ -171,6 +262,8 @@ export const courseService: CourseService = {
     }
     if (lo?.type === "notebook") {
       if (!this.notebooks.has(loId)) {
+        // A notebook's code cells are rendered as fenced blocks.
+        if (notebookMayContainCode(lo as never)) await loadCodeHighlighter();
         markdownService.convertNotebookToHtml(course, lo);
         const liveNotebook = new LiveNotebook(course, lo as Notebook, loId);
         this.notebooks.set(loId, liveNotebook);

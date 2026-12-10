@@ -22,7 +22,7 @@ These three are the minimum bar for any PR that touches code. Docs-only PRs can 
 
 - [ ] `pnpm lint`
 - [ ] `pnpm test`
-- [ ] `pnpm check` — a handful of pre-existing type errors are tracked in #235; new errors in files you touched are yours
+- [ ] `pnpm check`
 
 Everything else runs in CI or nightly and is **not** expected of you locally: fuzz, mutation, contract, e2e, accessibility and release suites. If CI reports a failure in one of those, a maintainer will help you read it.
 
@@ -34,8 +34,14 @@ Everything else runs in CI or nightly and is **not** expected of you locally: fu
 
 ## If this adds or changes behaviour
 
-- [ ] A test covers it (see [guides/TESTING-OVERVIEW.md](../guides/TESTING-OVERVIEW.md) for which tier)
+- [ ] A test covers it (see [guides/testing/TESTING-OVERVIEW.md](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/guides/testing/TESTING-OVERVIEW.md) for which tier)
+- [ ] An EARS `Rule:` states it, with a `@rule-NNNN` id no open PR uses; see [New behaviour needs an EARS Rule](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/CONTRIBUTING.md#new-behaviour-needs-an-ears-rule)
 - [ ] Docs updated if a documented behaviour changed
+
+## If a student, lecturer or operator can observe the change
+
+- [ ] The CHANGELOG line (or the line to add at release time) names the artefacts it moves, e.g. `(axe, dom)`; see [Changelog Entries](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/CONTRIBUTING.md#changelog-entries). Write `none` if nothing observable should differ. CI adds `sbom`, `image-manifest` or `logs` to the title when the diff moves them
+- [ ] A migration under `supabase/migrations/` is expand-only and `pnpm check:migrations` passes; see [guides/MIGRATIONS.md](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/guides/MIGRATIONS.md)
 
 ## Anything the reviewer should know
 

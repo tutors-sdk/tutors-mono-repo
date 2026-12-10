@@ -1,4 +1,4 @@
-import { env } from "$env/dynamic/private";
+import * as env from "$app/env/private";
 import log from "@tutors/logger";
 import { createIngestor, createLivePipeline, liveConfigFromEnv, type Ingestor, type LivePipeline } from "@tutors/live-store";
 
@@ -25,7 +25,18 @@ export function liveContext(): Promise<LiveContext> {
 }
 
 async function build(): Promise<LiveContext> {
-  const config = liveConfigFromEnv(env);
+  // Named one by one: SvelteKit only serves variables the environment contract declares,
+  // and `pnpm check:env` reads these names to keep the contract honest.
+  const config = liveConfigFromEnv({
+    LIVE_BUS: env.LIVE_BUS,
+    LIVE_HOT_STORE: env.LIVE_HOT_STORE,
+    LIVE_WAREHOUSE: env.LIVE_WAREHOUSE,
+    LIVE_REDIS_URL: env.LIVE_REDIS_URL,
+    LIVE_DATABASE_URL: env.LIVE_DATABASE_URL,
+    LIVE_INGEST_IN_PROCESS: env.LIVE_INGEST_IN_PROCESS,
+    LIVE_RETENTION_DAYS: env.LIVE_RETENTION_DAYS,
+    LIVE_TERMS: env.LIVE_TERMS,
+  });
   const pipeline = await createLivePipeline(config);
   log.info("live pipeline ready", {
     bus: pipeline.bus.kind,

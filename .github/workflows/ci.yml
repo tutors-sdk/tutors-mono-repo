@@ -17,6 +17,7 @@ jobs:
   build-and-test:
     name: Build & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -27,23 +28,18 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Create .env for SvelteKit apps
-        run: |
-          for dir in apps/reader apps/catalogue apps/live apps/time; do
-            if [ -d "$dir" ]; then
-              cp .env.example "$dir/.env"
-            fi
-          done
+        run: cp .env.example .env
 
-      # Generates each app's .svelte-kit/tsconfig.json, which the app tsconfigs extend.
+      # Generates Kit 3 route types and manifests; tsconfigs extend $app/tsconfig.
       # Tests import app source files (e.g. legacy hooks), so every app must be synced,
       # not only the ones that get type-checked below.
       - name: Sync SvelteKit apps
@@ -55,18 +51,23 @@ jobs:
       - name: Check API surface reports
         run: pnpm api-report:check
 
-      # TODO: 138 pre-existing type errors need fixing — see issue #53
       - name: Type check (reader)
         run: pnpm --filter tutors-reader check
-        continue-on-error: true
 
       - name: Type check (catalogue)
         run: pnpm --filter tutors-catalogue check
-        continue-on-error: true
 
       - name: Type check (live)
         run: pnpm --filter tutors-live check
-        continue-on-error: true
+
+      - name: Type check (time)
+        run: pnpm --filter tutors-time check
+
+      - name: Type check (validator)
+        run: pnpm --filter tutors-validator check
+
+      - name: Build validator
+        run: pnpm --filter tutors-validator... build
 
       - name: Lint
         run: pnpm lint
@@ -78,6 +79,10 @@ jobs:
 
       - name: Run unit tests
         run: pnpm exec vitest run --coverage
+
+      # Rules 0111 and 0112: no scope below its floor, and no floor left 2+ points under its coverage.
+      - name: Check coverage floors
+        run: pnpm check:coverage-floors coverage/coverage-summary.json
 
       - name: Run fuzz tests
         run: pnpm test:fuzz
@@ -100,22 +105,30 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Render overlays and check policies
+      # The environment contract against the code, .env.example files and overlays (Rules 0687-0689).
+      - name: Environment variables agree with the contract
+        run: pnpm check:env
+
+      - name: Render overlays and substrate variants, check policies
         run: pnpm check:k8s --out rendered
 
+      # OpenShift's Route is not in the Kubernetes schemas, so that one kind is
+      # skipped by name (any other kind without a schema still fails). The
+      # policy check above covers the Route fields that matter.
       - name: Validate rendered manifests against Kubernetes schemas
         run: >
           docker run --rm -v "$PWD:/work:ro" -w /work
           ghcr.io/yannh/kubeconform@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c
-          -strict -summary -kubernetes-version 1.33.0 rendered
+          -strict -summary -kubernetes-version 1.33.0
+          -skip route.openshift.io/v1/Route rendered
 
       - name: Schema validation rejects an invalid manifest (negative fixture)
         run: |
@@ -135,7 +148,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [reader, catalogue, live, time]
+        app: [reader, catalogue, live, time, validator]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -146,19 +159,19 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: APP_NAME=${{ matrix.app }}
@@ -174,6 +187,14 @@ jobs:
         env:
           MATRIX_APP: ${{ matrix.app }}
 
+      # .env.example runs the image anonymously. The reader is the only app with a
+      # sign-in flow, so probe it again with authentication enabled: the release harness found
+      # /auth/<courseid> answering 500 (jsdom's __dirname in the ESM server bundle)
+      # in exactly this mode.
+      - name: Smoke test the image with authentication enabled
+        if: matrix.app == 'reader'
+        run: pnpm check:container --image tutors/reader:ci --app reader --env PUBLIC_ANON_MODE=FALSE
+
   container-smoke-fixtures:
     name: Container smoke negative fixtures
     runs-on: ubuntu-latest
@@ -188,13 +209,18 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Build devcontainer and check its Node version
+        run: |
+          docker build -t tutors-devcontainer:ci .devcontainer
+          test "$(docker run --rm tutors-devcontainer:ci node -p process.versions.node)" = "$(cat .nvmrc)"
 
       - name: Build fixture image
         run: docker build -t tutors-smoke-fixture tests/conformance/fixtures/faulty-image
@@ -207,6 +233,9 @@ jobs:
 
       - name: Fixture that needs UID 1001 fails
         run: pnpm check:container --image tutors-smoke-fixture --env FIXTURE_FAULT=uid --startup-budget-ms 10000 --expect-fail
+
+      - name: Fixture that answers a different header on every response fails
+        run: pnpm check:container --image tutors-smoke-fixture --env FIXTURE_FAULT=nondeterministic --expect-fail
 
       - name: Fixture without security headers fails the tier M checks
         run: pnpm check:container --image tutors-smoke-fixture --app time --expect-fail
@@ -228,9 +257,9 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
@@ -252,99 +281,6 @@ jobs:
         if: github.event_name != 'pull_request'
         run: pnpm check:audit
 
-  # Runway tier G: named journeys and axe/reduced-motion ratchets against the
-  # built images and a fixture course server, never vite dev.
-  e2e-stack:
-    name: E2E journeys (built images)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Setup Deno
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version: v2.x
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
-
-      - name: Build reader image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
-        with:
-          context: .
-          build-args: APP_NAME=reader
-          tags: tutors/reader:ci
-          load: true
-          push: false
-          cache-from: type=gha,scope=smoke-reader
-
-      - name: Build catalogue image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
-        with:
-          context: .
-          build-args: APP_NAME=catalogue
-          tags: tutors/catalogue:ci
-          load: true
-          push: false
-          cache-from: type=gha,scope=smoke-catalogue
-
-      - name: Build live image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
-        with:
-          context: .
-          build-args: APP_NAME=live
-          tags: tutors/live:ci
-          load: true
-          push: false
-          cache-from: type=gha,scope=smoke-live
-
-      - name: Build fixture course
-        run: pnpm e2e:stack:fixture
-
-      - name: Start stack
-        run: pnpm e2e:stack:up
-        env:
-          TUTORS_TAG: ci
-
-      - name: Install browsers
-        run: pnpm exec playwright install --with-deps chromium webkit
-
-      - name: Journeys
-        run: pnpm test:e2e:stack --project=chromium --project=webkit
-
-      - name: Baselines have no stale lines
-        run: pnpm test:e2e:stack:ratchet
-
-      - name: Stack logs on failure
-        if: failure()
-        run: docker compose -f tests/e2e-stack/compose.yaml logs --no-color
-
-      - name: Upload report
-        if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: e2e-stack-report
-          path: |
-            playwright-report/e2e-stack
-            test-results/e2e-stack
-          retention-days: 14
-
   # Runway tier L: per-app client bundle ceilings (tests/performance/bundle-budgets.json).
   bundle-budgets:
     name: Bundle budgets
@@ -360,9 +296,9 @@ jobs:
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
@@ -370,17 +306,35 @@ jobs:
 
       - name: Create .env for SvelteKit apps
         run: |
-          for dir in apps/reader apps/catalogue apps/live apps/time; do
+          for dir in apps/reader apps/catalogue apps/live apps/time apps/validator; do
             cp .env.example "$dir/.env"
           done
 
       - name: Build every app
-        run: pnpm --filter "tutors-reader..." --filter "tutors-catalogue..." --filter "tutors-live..." --filter "tutors-time..." build
+        run: pnpm --filter "tutors-reader..." --filter "tutors-catalogue..." --filter "tutors-live..." --filter "tutors-time..." --filter "tutors-validator..." build
         env:
           SVELTEKIT_ADAPTER: node
+          # As in the Dockerfile: the build is named after a hash of the commit.
+          GIT_SHA: ${{ github.sha }}
 
       - name: Check bundle budgets
         run: pnpm check:bundle
+
+      # The built server, run with authentication enabled: no CommonJS globals in the ES module
+      # bundle, and no 5xx on the routes in tests/security/header-contract.json
+      # (v16.2.0 answered 500 on /auth/<courseid>). Needs no Docker.
+      - name: Smoke test the built servers
+        run: pnpm check:server
+
+      - name: Prove both identity adapters against the built reader
+        run: pnpm test:identity:built
+
+      # Starts each built server with the commit above and a sentinel build date and looks for them
+      # anywhere but GET /version: headers, pages, the error page, /_app/version.json and every built file.
+      - name: Check build identity is answered by /version only
+        run: pnpm check:build-identity
+        env:
+          GIT_SHA: ${{ github.sha }}
 
   # Runway tier C: on PRs that touch a generator, every difference in generated
   # output for the corpus must be claimed in tests/generator/claims.yaml. On
@@ -402,7 +356,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "$EVENT" = "pull_request" ] && git diff --name-only "origin/${BASE_REF}...HEAD"             | grep -qE '^(packages/jsr/(gen|tutors|tutors-lite|model)/|deno\.(json|lock)$|tests/generator/|scripts/checks/generator-)'; then
+          if [ "$EVENT" = "pull_request" ] && git diff --name-only "origin/${BASE_REF}...HEAD"             | grep -qE '^(packages/jsr/(gen|tutors|tutors-lite|model|types)/|deno\.(json|lock)$|tests/generator/|scripts/checks/generator-|scripts/checks/lib/tutors-json\.ts)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -412,7 +366,7 @@ jobs:
         if: steps.gen.outputs.run == 'true'
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with:
-          deno-version: v2.x
+          deno-version-file: .dvmrc
 
       - name: Setup pnpm
         if: steps.gen.outputs.run == 'true'
@@ -420,9 +374,9 @@ jobs:
 
       - name: Setup Node.js
         if: steps.gen.outputs.run == 'true'
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
@@ -453,13 +407,422 @@ jobs:
           path: .generator-diff/report/
           retention-days: 14
 
+  # Validate corpus (Rules 0758-0760): tutors validate on real lecturers' courses, pinned by commit
+  # (tests/validate-corpus/corpus.yaml). A pull request that changes what a lecturer is told about a real
+  # course must record it in tests/validate-corpus/baseline.json, so the change is in the diff a reviewer
+  # reads; a new error is called out, because the standard netlify.toml stops a deploy at one (Rule 0744).
+  # It also checks V002/V018 against the generator and that --fix settles. Runs on pull requests that touch
+  # the rules, the generator or the check, and on every push to main.
+  validate-corpus:
+    name: Validate corpus
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Did this PR touch the rules?
+        id: rules
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ] || git diff --name-only "origin/${BASE_REF}...HEAD" \
+            | grep -qE '^(packages/jsr/(course-rules|create|gen|model)/|tests/validate-corpus/|scripts/checks/(validate-corpus\.ts|lib/(validate-corpus|gen-dropped))|\.github/workflows/ci\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Deno
+        if: steps.rules.outputs.run == 'true'
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Setup pnpm
+        if: steps.rules.outputs.run == 'true'
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        if: steps.rules.outputs.run == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.rules.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Real courses report what the baseline records
+        if: steps.rules.outputs.run == 'true'
+        run: pnpm check:validate-corpus --summary "$GITHUB_STEP_SUMMARY"
+
+  # EARS audit (issue #214): the structure of the Rule blocks in tests/bdd/features, and their
+  # binding: a steps file for Node-level Rules, a Playwright test per scenario for @ui Rules. It is
+  # required: the ratchet fails only on violations the baseline does not list, and the baseline
+  # (seed features not yet migrated to Rules) can only shrink. Behaviour is checked by `vitest run`
+  # in build-and-test (tests/bdd through vitest-cucumber) and by ui-contract (the @ui Rules).
+  ears-audit:
+    name: EARS audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit Rule blocks (new violations only; the baseline can only shrink)
+        run: pnpm test:ears:audit
+
+      # The EARS dashboard (pnpm ears:dashboard, Rules 0510-0515): every Rule, its proof and its audit
+      # findings on one page, built even when the audit fails. On a pull request it marks the Rules
+      # changed since the base branch (HEAD^1 of the merge commit, hence fetch-depth 2).
+      - name: Build the EARS dashboard
+        if: ${{ !cancelled() }}
+        env:
+          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: pnpm ears:dashboard --summary "$GITHUB_STEP_SUMMARY" ${SINCE:+--since "$SINCE"}
+
+      - name: Upload the EARS dashboard
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ears-dashboard
+          path: reports/ears-dashboard/
+          retention-days: 14
+
+  # The reader's @ui Rules (tests/bdd/features/ui): every scenario is a Playwright test in
+  # apps/reader/tests/e2e, run against the dev server. Release candidates add Firefox and WebKit.
+  ui-contract:
+    name: UI contract (reader, Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Prove every @ui scenario
+        run: pnpm test:e2e:reader --project=chromium
+
+      - name: Prove Validator browser checks and ZIP privacy
+        run: pnpm test:e2e:validator
+
+      - name: Build reader for the identity browser regression
+        run: SVELTEKIT_ADAPTER=node pnpm build
+
+      - name: Built reader sign-in, reload and logout
+        run: pnpm test:e2e:reader authentication.spec.ts --project=chromium --grep-invert="Forged browser identity"
+        env:
+          TEST_READER_BUILT: "1"
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ui-contract-report
+          path: apps/reader/playwright-report/
+          retention-days: 14
+
+  # Rules 0618 and 0619: mutate the library modules this change touches, with the nightly configuration, and hold
+  # each to its nightly floor (tests/mutation/nightly-mutation-floors.json) before it merges, not the morning after.
+  mutation-pr:
+    name: Mutation of changed modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create .env for SvelteKit apps
+        run: |
+          for dir in apps/reader apps/catalogue apps/live apps/time apps/validator; do
+            cp .env.example "$dir/.env"
+          done
+
+      - name: Sync SvelteKit apps
+        run: pnpm -r --filter "./apps/**" exec svelte-kit sync
+
+      # A pull request compares with its base branch; a push to main with the commit before it.
+      - name: Mutate the changed modules
+        run: pnpm test:mutation:pr --summary "$GITHUB_STEP_SUMMARY"
+        env:
+          MUTATION_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
+      # The nightly configuration mutates in place: every source must be restored, even when the run failed.
+      - name: Check the in-place run restored every source
+        if: always()
+        run: git diff --exit-code --stat
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mutation-pr-report
+          path: reports/mutation-pr/
+          retention-days: 14
+
+  # Deno tests have no runner config, so this step is what collects them:
+  # tier O (scripts/checks/suite-health.ts) reads `deno test` steps as runners.
+  cli-tests:
+    name: CLI tests (Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      # --no-check: `tutors validate` loads @tutors/course-rules, whose kinds come from the model lib, which does
+      # not type-check under Deno's markdown-it types (the same reason the tutors-lite tests skip it).
+      - name: Run create scaffolder tests
+        run: cd packages/jsr/create && deno test --no-check test/ --allow-all
+
+      # --no-check: these tests load the generator, whose model lib does not type-check under
+      # Deno's markdown-it types; `deno run` (how tutors-lite ships) never type-checks either.
+      - name: Run tutors-lite CLI tests
+        run: cd packages/jsr/tutors-lite && deno test --no-check test/ --allow-all
+
+  # Rule 0773 (issue #600): the reader built with SvelteKit's static adapter and sign-in off, as Tutors Studio
+  # bundles it, opens a course from plain file servers with no request to a server route.
+  static-reader:
+    name: Static reader
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the reader as static files
+        run: |
+          cp .env.example .env
+          pnpm --filter "tutors-reader..." build
+          test -f apps/reader/build/200.html
+          test -f apps/reader/build/version.json
+          cat apps/reader/build/version.json
+        env:
+          SVELTEKIT_ADAPTER: static
+          PUBLIC_ANON_MODE: "TRUE"
+          GIT_SHA: ${{ github.sha }}
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Open a course with no server
+        run: pnpm test:e2e:static-reader
+
+      # Rule 0776: what static-reader-release.yml attaches to a release.
+      - name: Pack it as a release asset and verify the sum
+        run: |
+          node scripts/release/static-reader-asset.mjs pack apps/reader/build "$(node -p "require('./apps/reader/package.json').version")" dist
+          node scripts/release/static-reader-asset.mjs verify dist
+          ls -l dist
+
+  # Rule 0774 (issue #604): the generator and tutors-lite from this tree build both corpus courses on Linux and
+  # on Windows, in a folder whose path has spaces and accents, and every file they write is compared.
+  generator-platforms:
+    name: Generator on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Run create and tutors-lite CLI tests
+        run: |
+          (cd packages/jsr/create && deno test --no-check test/ --allow-all)
+          (cd packages/jsr/tutors-lite && deno test --no-check test/ --allow-all)
+
+      - name: Build the corpus courses
+        env:
+          NO_COLOR: "1"
+          DENO_NO_UPDATE_CHECK: "1"
+        run: |
+          repo="$(pwd)"
+          work="$RUNNER_TEMP/Seán Ó Módúl - OneDrive"
+          mkdir -p "$work"
+          for course in synthetic-course synthetic-portfolio; do
+            cp -r "tests/generator/corpus/$course" "$work/$course"
+            (cd "$work/$course" && deno run -A --config "$repo/deno.json" "$repo/packages/jsr/tutors/main.ts")
+          done
+          cp -r tests/generator/corpus/synthetic-course "$work/lite"
+          (cd "$work/lite" && deno run -A --config "$repo/deno.json" "$repo/packages/jsr/tutors-lite/main.ts")
+          node scripts/checks/platform-outputs.mjs write \
+            "synthetic-course/json=$work/synthetic-course/json" \
+            "synthetic-portfolio/json=$work/synthetic-portfolio/json" \
+            "synthetic-course/html=$work/lite/html" > "outputs-${{ runner.os }}.json"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: generator-outputs-${{ runner.os }}
+          path: outputs-${{ runner.os }}.json
+          retention-days: 7
+
+  generator-platforms-compare:
+    name: Generator on Windows and Linux
+    needs: generator-platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: generator-outputs-*
+          merge-multiple: true
+
+      - name: Compare what each platform wrote
+        run: node scripts/checks/platform-outputs.mjs compare outputs-Linux.json outputs-Windows.json
+
+  # Rule 0777 (issue #603): the one tutors program, compiled with deno compile on Linux and on Windows, builds the
+  # corpus course into the same json/ as deno run of the generator, and validates it as tutors-create does.
+  tutors-cli:
+    name: tutors program on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Compile
+        working-directory: packages/jsr/tutors-cli
+        run: |
+          deno compile -A --no-check --output dist/tutors main.ts
+          ls -l dist
+
+      - name: Build the corpus course both ways and compare
+        env:
+          NO_COLOR: "1"
+        run: |
+          repo="$(pwd)"
+          exe="$repo/packages/jsr/tutors-cli/dist/tutors"
+          [ -f "$exe.exe" ] && exe="$exe.exe"
+          "$exe" --version
+          for way in run compiled; do
+            mkdir -p "$RUNNER_TEMP/$way"
+            cp -r tests/generator/corpus/synthetic-course "$RUNNER_TEMP/$way/synthetic-course"
+          done
+          (cd "$RUNNER_TEMP/run/synthetic-course" && deno run -A --config "$repo/deno.json" "$repo/packages/jsr/tutors/main.ts" > /dev/null)
+          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" build > /dev/null)
+          diff -r "$RUNNER_TEMP/run/synthetic-course/json" "$RUNNER_TEMP/compiled/synthetic-course/json"
+          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" website > /dev/null && test -f html/index.html)
+          (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$exe" validate . --format json > validate.json || true; node -e "JSON.parse(require('fs').readFileSync('validate.json','utf8'))")
+
   # The one check to mark as required in branch protection. A skipped or
   # cancelled job counts as a failure.
   ci-success:
     name: CI success
     if: always()
-    needs: [build-and-test, platform-conformance, container-smoke, container-smoke-fixtures, dependency-audit, e2e-stack, bundle-budgets, generator-diff]
+    needs: [build-and-test, platform-conformance, container-smoke, container-smoke-fixtures, dependency-audit, bundle-budgets, generator-diff, validate-corpus, cli-tests, ears-audit, ui-contract, mutation-pr, static-reader, generator-platforms, generator-platforms-compare, tutors-cli]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Every job succeeded
         env:

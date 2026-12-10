@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { t } from "@tutors/i18n";
   import { Tabs } from "@skeletonlabs/skeleton-svelte";
   import { liveService } from "@tutors/community";
   import Courses from "@tutors/ui-components/time/Courses.svelte";
@@ -57,10 +58,9 @@
     }
   }
 
-  // The presence service is the older Supabase view, kept below the new panels.
-  liveService.startGlobalPresenceService();
-
   onMount(() => {
+    // The presence service is the older Realtime view, kept below the new panels.
+    liveService.startGlobalPresenceService();
     fetchCourses()
       .then((found) => (courses = found))
       .catch(() => (courses = []));
@@ -78,7 +78,10 @@
       },
       () => (connected = false)
     );
-    return stop;
+    return () => {
+      stop();
+      liveService.stopGlobalPresenceService();
+    };
   });
 
   $effect(() => {
@@ -90,10 +93,12 @@
   <title>Tutors Live - stats and heat maps</title>
 </svelte:head>
 
-<div class="flex w-full min-w-0 flex-col gap-4 p-4">
-  <header class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-baseline gap-3">
-      <h1 class="text-xl font-semibold">Tutors Live</h1>
+<div class="ui-page flex w-full min-w-0 flex-col gap-4">
+  <header class="live-header flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="ui-eyebrow">{t("home.live")}</p>
+      <h1 class="ui-title">Tutors Live</h1>
+      <p class="ui-muted">{t("live.summary")}</p>
       <span class="text-surface-600-400 flex items-center gap-1 text-xs">
         <span
           class="inline-block size-2 rounded-full {connected ? 'bg-success-500 animate-pulse' : 'bg-surface-400-600'}"
@@ -115,7 +120,7 @@
   </header>
 
   {#if failure}
-    <aside class="card preset-outlined-warning-500 p-3 text-sm">
+    <aside class="ui-panel p-3 text-sm">
       The live API did not answer: {failure}. The panels below show whatever was last loaded.
     </aside>
   {/if}
@@ -144,7 +149,7 @@
       {/if}
     </div>
     <div class="flex min-w-0 flex-col gap-3">
-      <section class="card preset-filled-surface-100-900 flex min-w-0 flex-col gap-2 p-4">
+      <section class="ui-panel flex min-w-0 flex-col gap-2 p-4">
         <h2 class="text-base font-semibold">Sessions and views</h2>
         <Sparkline series={stats?.series ?? []} />
       </section>
@@ -163,13 +168,13 @@
     </div>
   </section>
 
-  <section class="card preset-filled-surface-100-900 p-4">
+  <section class="ui-panel p-4">
     <h2 class="mb-2 text-base font-semibold">Connected learners</h2>
     <Tabs defaultValue="Courses">
       <Tabs.List>
-        <Tabs.Trigger value="Courses">Courses ({liveService.coursesOnline.value.length})</Tabs.Trigger>
-        <Tabs.Trigger value="Students">Students ({liveService.studentsOnline.value.length})</Tabs.Trigger>
-        <Tabs.Trigger value="Groups">Groups</Tabs.Trigger>
+        <Tabs.Trigger value="Courses">{t("live.courses")} ({liveService.coursesOnline.value.length})</Tabs.Trigger>
+        <Tabs.Trigger value="Students">{t("live.students")} ({liveService.studentsOnline.value.length})</Tabs.Trigger>
+        <Tabs.Trigger value="Groups">{t("live.groups")}</Tabs.Trigger>
         <Tabs.Indicator />
       </Tabs.List>
       <Tabs.Content value="Courses"><Courses /></Tabs.Content>
@@ -180,3 +185,7 @@
 
   <PrivacyNote />
 </div>
+
+<style>
+  .live-header .ui-title, .live-header .ui-muted { margin-top: var(--space-2); }
+</style>

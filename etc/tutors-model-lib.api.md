@@ -148,6 +148,9 @@ export function allVideoLos(los: Lo[]) : Lo[];
 export function convertLabToHtml(course: Course, lab: Lab, protocol: string);
 
 // (from src/utils/markdown-utils.ts)
+export function convertLoSummaryToHtml(lo: Lo, codeTheme: string);
+
+// (from src/utils/markdown-utils.ts)
 export function convertLoToHtml(course: Course, lo: Lo, protocol: string);
 
 // (from src/utils/markdown-utils.ts)
@@ -202,7 +205,7 @@ export function getUnits(los: Lo[]) : Units;
 export function getVideoConfig(lo: Lo) : VideoIdentifier;
 
 // (from src/utils/course-utils.ts)
-export function initCalendar(course: Course);
+export function initCalendar(course: Course, today: number = Date.now());
 
 // (from src/utils/markdown-utils.ts)
 export function initHighlighter(codeHighlighter: any);
@@ -256,22 +259,22 @@ export const assetTypes: string[];
 export const COURSE_SENTIMENT_IDS;
 
 // (from src/types/media-types.ts)
-export const imageTypes: string[];
+export const imageTypes;
 
 // (from src/types/type-utils.ts)
-export const loCompositeTypes: string[];
+export const loCompositeTypes;
 
 // (from src/types/type-utils.ts)
 export const loTypes: string[];
 
 // (from src/utils/markdown-utils.ts)
-export const markdownIt: MarkdownIt;
+export const markdownIt: MarkdownItInstance;
 
 // (from src/types/type-utils.ts)
 export const preOrder: Map<string, number>;
 
 // (from src/types/type-utils.ts)
-export const simpleTypes: string[];
+export const simpleTypes;
 
 ```
 
@@ -281,7 +284,7 @@ export const simpleTypes: string[];
 |------|-------|
 | class | 1 |
 | const | 8 |
-| function | 35 |
+| function | 36 |
 | interface | 1 |
 | type | 39 |
-| **Total** | **84** |
+| **Total** | **85** |

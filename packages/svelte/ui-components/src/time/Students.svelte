@@ -1,19 +1,16 @@
 <script lang="ts">
+  import { t } from "@tutors/i18n";
   import { liveService } from "@tutors/community";
   import StudentCard from "@tutors/ui-primitives/components/StudentCard.svelte";
+
+  const students = $derived(liveService.studentsOnline.value.filter((lo) => lo?.user));
 </script>
 
-<div class="flex flex-wrap justify-center">
-  {#each liveService.studentsOnline.value as lo}
-    {#if lo?.user}
-      <StudentCard
-        {lo}
-        showCourseTitle={true}
-        cardLayout={{
-          layout: "expanded",
-          style: "landscape"
-        }}
-      />
-    {/if}
-  {/each}
-</div>
+<section class="ui-panel">
+  <div class="ui-grid card-grid">
+    {#each students as lo}
+      <div class="min-w-0"><StudentCard {lo} showCourseTitle={true} /></div>
+    {:else}<p class="ui-empty">{t("live.emptyStudents")}</p>
+    {/each}
+  </div>
+</section>

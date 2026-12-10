@@ -24,7 +24,7 @@ const LAYERS = [
   },
   {
     name: "core",
-    paths: ["packages/svelte/runes", "packages/svelte/course", "packages/svelte/utils/a11y", "packages/svelte/utils/i18n"]
+    paths: ["packages/svelte/runes", "packages/svelte/course", "packages/svelte/data-api", "packages/svelte/utils/a11y", "packages/svelte/utils/i18n"]
   },
   {
     name: "feature",
@@ -32,6 +32,8 @@ const LAYERS = [
       "packages/svelte/themes",
       "packages/svelte/community",
       "packages/svelte/connect",
+      "packages/svelte/identity-sveltekit",
+      "packages/svelte/realtime-supabase",
       "packages/svelte/utils/rbac",
       "packages/svelte/utils/privacy",
       "packages/svelte/utils/tour"
@@ -63,6 +65,41 @@ module.exports = {
   forbidden: [
     ...layerRules,
     {
+      name: "identity-provider-only-in-adapter",
+      comment: "Better Auth belongs to the identity adapter; consumers depend on identity contracts.",
+      severity: "error",
+      from: { path: "^(apps|packages)/", pathNot: "^packages/svelte/identity-sveltekit/" },
+      to: { path: "(^|/)(@better-auth/|better-auth(/|$))" }
+    },
+    {
+      name: "identity-contracts-self-contained",
+      comment: "Identity contracts import no framework, database, provider or other package.",
+      severity: "error",
+      from: { path: "^packages/jsr/identity/" },
+      to: { pathNot: "^packages/jsr/identity/" }
+    },
+    {
+      name: "realtime-contracts-self-contained",
+      comment: "The Realtime port imports no framework, broker client or other package; adapters depend on it, not the reverse.",
+      severity: "error",
+      from: { path: "^packages/jsr/realtime/" },
+      to: { pathNot: "^packages/jsr/realtime/" }
+    },
+    {
+      name: "course-rules-no-file-system",
+      comment: "The course validator reads a course only through its FileSystemPort, so the CLI, Studio and the reader's browser wizard run the same rules.",
+      severity: "error",
+      from: { path: "^packages/jsr/course-rules/" },
+      to: { dependencyTypes: ["core"] }
+    },
+    {
+      name: "identity-no-server-in-browser",
+      comment: "Browser entry points cannot reach server adapters or private environment modules, even through a shared barrel.",
+      severity: "error",
+      from: { path: "(\\.svelte$|\\.client\\.[jt]s$|/\\+(page|layout)\\.[jt]s$|^packages/svelte/identity-sveltekit/src/client\\.ts$)" },
+      to: { path: "(\\.server\\.[jt]s$|/server/|\\$env/(static|dynamic)/private|\\$app/env/private|(^|/)(?:better-auth/(?:dist/)?(?:auth/|api/|cookies/|integrations/|index\\.)))", reachable: true }
+    },
+    {
       name: "no-app-to-app",
       comment: "Apps are deployed separately; share code through a package instead of importing another app.",
       severity: "error",
@@ -78,6 +115,33 @@ module.exports = {
       to: { dependencyTypes: ["local"], dependencyTypesNot: ["aliased"], pathNot: "^$1/" }
     },
     {
+      name: "no-database-client-in-browser-code",
+      comment:
+        "Browser code reaches data through @tutors/data-api (the reader's /api routes), never through the database client, so the database behind it can change without touching a browser package. Exceptions: the anon client factory for Realtime and public reads (packages/svelte/community/src/utils/supabase-client.ts), server-only code, and type-only imports. See guides/SERVER-WRITES.md.",
+      severity: "error",
+      from: {
+        path: "^(packages/svelte|apps/[^/]+/src)/",
+        pathNot: "^packages/svelte/community/src/utils/supabase-client\\.ts$|^apps/[^/]+/src/(lib/server/|hooks\\.server\\.ts$)|^apps/[^/]+/src/routes/.*\\+(server|page\\.server|layout\\.server)\\.ts$"
+      },
+      to: { path: "@supabase/supabase-js($|/)", dependencyTypesNot: ["type-only"] }
+    },
+    {
+      name: "ui-primitives-no-data-features",
+      comment:
+        "UI primitives are low-level presentational components: they take users, events and permissions as props or context, and never reach into the data and access packages (community, connect, data-api, rbac) themselves. Theme and tour services stay allowed.",
+      severity: "error",
+      from: { path: "^packages/svelte/ui-primitives/" },
+      to: { path: "^packages/svelte/(community|connect|data-api|utils/rbac)/" }
+    },
+    {
+      name: "tutors-types-self-contained",
+      comment:
+        "@tutors/tutors-types is the vocabulary every layer shares, so it imports nothing outside its own files: no other workspace, no npm package, no Node built-in (Rule 0130).",
+      severity: "error",
+      from: { path: "^packages/jsr/types/" },
+      to: { pathNot: "^packages/jsr/types/" }
+    },
+    {
       name: "no-cross-package-cycle",
       comment:
         "A cycle that leaves a workspace and comes back makes the layering meaningless; invert one edge through a seam. Cycles inside one package (a recursive component, for instance) are allowed.",
@@ -87,9 +151,11 @@ module.exports = {
     }
   ],
   options: {
+    // Dependencies are recorded as leaves, never walked: no-database-client-in-browser-code needs the edge.
     doNotFollow: { path: "node_modules" },
     exclude: {
-      path: "(^|/)(node_modules|\\.svelte-kit|build|dist|__tests__|test|tests)/|\\.(test|spec)\\.ts$"
+      // Build output of our own workspaces only: a dependency resolves into its own dist/.
+      path: "(^|/)(\\.svelte-kit|__tests__|test|tests)/|^(apps|packages/jsr|packages/svelte|packages/svelte/utils)/[^/]+/(build|dist)/|\\.(test|spec)\\.ts$"
     },
     tsPreCompilationDeps: true,
     // Workspace packages resolve through node_modules symlinks to their source.

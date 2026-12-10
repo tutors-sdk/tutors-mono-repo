@@ -11,6 +11,10 @@
  * and their reasons: MASKS in generator-compare.ts), diffs them and requires
  * every hunk to be claimed in tests/generator/claims.yaml.
  *
+ * The candidate's tutors.json must also conform to TUTORS_JSON_SCHEMA in
+ * @tutors/tutors-types (Rule 0263), in both modes; the base is not held to it,
+ * so a base from before the schema still compares.
+ *
  * Nightly mode regenerates the `nightly: true` courses at their upstream HEAD
  * with the working-tree generator and diffs against the snapshot stored by the
  * previous night, so upstream content changes are seen before a lecturer
@@ -41,6 +45,8 @@ import {
   type Snapshot
 } from "./generator-compare.ts";
 import { REPO_ROOT } from "./lib/repo.ts";
+import { tutorsJsonErrors } from "./lib/tutors-json.ts";
+import { moduleText as ventoModuleText, readVentoTemplates } from "../generate-vento-templates.ts";
 
 // Outside tests/ so Vitest never collects the materialised generator trees.
 const WORK = join(REPO_ROOT, ".generator-diff");
@@ -99,12 +105,12 @@ function parseArgs(argv: string[]): Options {
     else if (arg === "--store") options.store = resolve(argv[++i]);
     else if (arg === "--fail-on-diff") options.failOnDiff = true;
     else {
-      console.error(`unknown argument ${arg}`);
+      process.stderr.write(`unknown argument ${arg}\n`);
       process.exit(2);
     }
   }
   if (options.nightly && !options.store) {
-    console.error("--nightly needs --store <dir>");
+    process.stderr.write("--nightly needs --store <dir>\n");
     process.exit(2);
   }
   return options;
@@ -114,7 +120,7 @@ const git = (args: string[], cwd = REPO_ROOT) =>
   execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 }).trim();
 
 const annotate = (level: "error" | "warning" | "notice", message: string) => {
-  if (process.env.GITHUB_ACTIONS) console.log(`::${level}::${message.replaceAll("\n", "%0A")}`);
+  if (process.env.GITHUB_ACTIONS) process.stdout.write(`::${level}::${message.replaceAll("\n", "%0A")}\n`);
 };
 
 /* ---------------- trees ---------------- */
@@ -151,6 +157,10 @@ function materialiseCandidate(plant: boolean): string {
       if (!text.includes(from)) throw new Error(`plant target not found in ${file}: ${from}. Update PLANTS.`);
       writeFileSync(path, text.replace(from, to));
     }
+    // A planted template change is what a developer commits after `pnpm generate:vento-templates`:
+    // tutors-lite renders from the bundled module, so regenerate it from the planted .vto files.
+    const gen = join(dir, "packages/jsr/gen/src/templates");
+    writeFileSync(join(gen, "vento-templates.ts"), ventoModuleText(readVentoTemplates(join(gen, "vento"))));
   }
   return dir;
 }
@@ -186,7 +196,7 @@ function sourceFor(entry: CorpusEntry, upstreamHead = false): { dir: string; rev
  */
 const COURSES = join(tmpdir(), "tutors-generator-diff");
 
-function generate(tree: string, generator: GeneratorName, source: string, corpus: string): Snapshot {
+function generate(tree: string, generator: GeneratorName, source: string, corpus: string, { conform = false } = {}): Snapshot {
   const course = join(COURSES, corpus);
   if (course.includes(".")) {
     throw new Error(`course path ${course} contains a "." and would trip the lab step id bug in older base generators; set TMPDIR to a dot-free directory`);
@@ -213,13 +223,28 @@ function generate(tree: string, generator: GeneratorName, source: string, corpus
   if (!existsSync(output)) throw new Error(`${corpus}/${generator} produced no ${outputFolder(generator)}/ folder`);
   const snapshot = snapshotDirectory(output, course);
   if (generator === "tutors-lite") assertLocalTemplates(tree, snapshot, `${corpus}/${generator}`);
+  if (conform && generator === "tutors") assertConforms(join(output, "tutors.json"), `${corpus}/${generator}`);
   return snapshot;
 }
 
+/** Rule 0263: the tutors.json a candidate generator writes conforms to the schema in @tutors/tutors-types. */
+function assertConforms(file: string, label: string) {
+  const errors = tutorsJsonErrors(JSON.parse(readFileSync(file, "utf8")));
+  if (errors.length === 0) return;
+  const shown = errors.slice(0, 20).map((error) => `  tutors.json${error}`).join("\n");
+  const more = errors.length > 20 ? `\n  ... and ${errors.length - 20} more` : "";
+  throw new Error(
+    `${label} wrote a tutors.json that does not conform to TUTORS_JSON_SCHEMA (packages/jsr/types/src/tutors-json.ts). ` +
+      `Change the schema with the generator, then pnpm generate:tutors-json-schema:\n${shown}${more}`
+  );
+}
+
 /**
- * tutors-lite falls back to downloading templates from GitHub main when it
- * cannot find the local ones. Rendered that way, both sides use main's
- * templates and a template change is invisible, so treat it as a failure.
+ * tutors-lite must render with the tree's own templates. Base refs from before
+ * Rule 0693 fell back to downloading them from GitHub main; rendered that way,
+ * both sides use main's templates and a template change is invisible, so treat
+ * it as a failure. On newer trees it also catches a bundled module
+ * (vento-templates.ts) that was not regenerated after a .vto change.
  */
 function assertLocalTemplates(tree: string, snapshot: Snapshot, label: string) {
   const expected = snapshotDirectory(join(tree, "packages/jsr/gen/src/templates/vento"));
@@ -255,7 +280,7 @@ function generatorsFor(entry: CorpusEntry, options: Options): GeneratorName[] {
 
 function runDifferential(options: Options): number {
   const baseCommit = options.plant ? git(["rev-parse", "HEAD"]) : git(["merge-base", options.base, "HEAD"]);
-  console.log(`base ${options.plant ? "HEAD" : options.base} -> ${baseCommit.slice(0, 12)}; candidate = working tree${options.plant ? " + planted changes" : ""}`);
+  process.stdout.write(`base ${options.plant ? "HEAD" : options.base} -> ${baseCommit.slice(0, 12)}; candidate = working tree${options.plant ? " + planted changes" : ""}\n`);
   const baseTree = materialiseBase(baseCommit);
   const candidateTree = materialiseCandidate(options.plant);
   rmSync(options.report, { recursive: true, force: true });
@@ -275,20 +300,20 @@ function runDifferential(options: Options): number {
         // Already broken at the base: this change cannot be compared, only required not to stay broken.
         const message = `base generation failed, nothing to compare: ${(error as Error).message}`;
         baseFailures.push(message);
-        console.warn(`WARN ${message}`);
+        process.stderr.write(`WARN ${message}\n`);
         annotate("warning", message.split("\n")[0]);
       }
       try {
-        const candidate = generate(candidateTree, generator, dir, entry.name);
+        const candidate = generate(candidateTree, generator, dir, entry.name, { conform: true });
         saveSnapshot(join(options.report, "candidate"), entry.name, generator, candidate);
         const found = base ? diffSnapshots(entry.name, generator, base, candidate) : [];
         hunks.push(...found);
-        console.log(
-          `${entry.name}/${generator}: ${Object.keys(candidate).length} files, ${base ? `${found.length} hunk(s)` : "no base to diff"} in ${Math.round((Date.now() - started) / 1000)} s`
+        process.stdout.write(
+          `${entry.name}/${generator}: ${Object.keys(candidate).length} files, ${base ? `${found.length} hunk(s)` : "no base to diff"} in ${Math.round((Date.now() - started) / 1000)} s\n`
         );
       } catch (error) {
         failures.push((error as Error).message);
-        console.error(`FAIL ${(error as Error).message}`);
+        process.stderr.write(`FAIL ${(error as Error).message}\n`);
         annotate("error", (error as Error).message.split("\n")[0]);
       }
     }
@@ -299,20 +324,20 @@ function runDifferential(options: Options): number {
   const { claims, errors } = parseClaims(readFileSync(CLAIMS, "utf8"));
   const result = matchClaims(hunks, claims, { approveBroad: options.approveBroad });
   for (const error of errors) {
-    console.error(`claims.yaml: ${error}`);
+    process.stderr.write(`claims.yaml: ${error}\n`);
     annotate("error", `tests/generator/claims.yaml: ${error}`);
   }
-  for (const { hunk, claim } of result.claimed) console.log(`claimed   ${formatHunk(hunk)}  <- ${claim.reason}`);
+  for (const { hunk, claim } of result.claimed) process.stdout.write(`claimed   ${formatHunk(hunk)}  <- ${claim.reason}\n`);
   for (const hunk of result.unclaimed) {
-    console.log(`UNCLAIMED ${formatHunk(hunk)}`);
+    process.stdout.write(`UNCLAIMED ${formatHunk(hunk)}\n`);
     annotate("error", `Unclaimed generator output change: ${formatHunk(hunk)}`);
   }
   for (const claim of result.stale) {
-    console.log(`stale claim (matches nothing): ${claim.path}${claim.pointer ? `#${claim.pointer}` : ""} ${claim.reason}`);
+    process.stdout.write(`stale claim (matches nothing): ${claim.path}${claim.pointer ? `#${claim.pointer}` : ""} ${claim.reason}\n`);
     annotate("warning", `Stale generator claim: ${claim.path} (${claim.reason})`);
   }
   for (const claim of result.unapprovedBroad) {
-    console.log(`broad claim ignored until approved: ${claim.path} ${claim.reason}`);
+    process.stdout.write(`broad claim ignored until approved: ${claim.path} ${claim.reason}\n`);
     annotate("warning", `Broad generator claim needs the approve-broad-claim label: ${claim.path}`);
   }
 
@@ -324,11 +349,11 @@ function runDifferential(options: Options): number {
   writeSummary(baseCommit, result.unclaimed, result.claimed.length, result.stale.length, failures);
 
   const failed = failures.length > 0 || errors.length > 0 || result.unclaimed.length > 0;
-  console.log(
-    `\n${hunks.length} hunk(s): ${result.claimed.length} claimed, ${result.unclaimed.length} unclaimed; ${result.stale.length} stale claim(s); ${failures.length} generation failure(s).`
+  process.stdout.write(
+    `\n${hunks.length} hunk(s): ${result.claimed.length} claimed, ${result.unclaimed.length} unclaimed; ${result.stale.length} stale claim(s); ${failures.length} generation failure(s).\n`
   );
   if (result.unclaimed.length > 0) {
-    console.log("Claim intended changes in tests/generator/claims.yaml, citing the issue, PR or CHANGELOG entry.");
+    process.stdout.write("Claim intended changes in tests/generator/claims.yaml, citing the issue, PR or CHANGELOG entry.\n");
   }
   return failed ? 1 : 0;
 }
@@ -340,10 +365,10 @@ function reportPlant(hunks: Hunk[], failures: string[], options: Options): numbe
     const caught = hunks.filter((hunk) => hunk.generator === plant.generator && plant.expect.test(hunk.file));
     if (caught.length === 0) {
       ok = false;
-      console.error(`NOT CAUGHT: planted change in ${plant.file} produced no ${plant.generator} hunk. The differential has lost its teeth.`);
+      process.stderr.write(`NOT CAUGHT: planted change in ${plant.file} produced no ${plant.generator} hunk. The differential has lost its teeth.\n`);
       annotate("error", `Generator differential missed the planted change in ${plant.file}`);
     } else {
-      console.log(`caught: ${plant.file} -> ${caught.length} unclaimed hunk(s), e.g. ${formatHunk(caught[0])}`);
+      process.stdout.write(`caught: ${plant.file} -> ${caught.length} unclaimed hunk(s), e.g. ${formatHunk(caught[0])}\n`);
     }
   }
   return ok ? 0 : 1;
@@ -373,19 +398,19 @@ function runNightly(options: Options): number {
     (meta.upstream as Record<string, string>)[entry.name] = revision;
     for (const generator of generatorsFor(entry, options)) {
       try {
-        const snapshot = generate(candidateTree, generator, dir, entry.name);
+        const snapshot = generate(candidateTree, generator, dir, entry.name, { conform: true });
         saveSnapshot(current, entry.name, generator, snapshot);
         const before = loadSnapshot(previous, entry.name, generator);
         if (!before) {
-          console.log(`${entry.name}/${generator}: first snapshot at ${revision.slice(0, 12)}`);
+          process.stdout.write(`${entry.name}/${generator}: first snapshot at ${revision.slice(0, 12)}\n`);
           continue;
         }
         const found = diffSnapshots(entry.name, generator, before, snapshot);
         hunks.push(...found);
-        console.log(`${entry.name}/${generator}: ${found.length} hunk(s) since last night`);
+        process.stdout.write(`${entry.name}/${generator}: ${found.length} hunk(s) since last night\n`);
       } catch (error) {
         failures.push((error as Error).message);
-        console.error(`FAIL ${(error as Error).message}`);
+        process.stderr.write(`FAIL ${(error as Error).message}\n`);
         annotate("error", (error as Error).message.split("\n")[0]);
       }
     }
@@ -400,11 +425,11 @@ function runNightly(options: Options): number {
         upstreamBefore?.[name] !== upstreamNow[name] ? `upstream ${upstreamBefore?.[name]?.slice(0, 12) ?? "?"} -> ${upstreamNow[name].slice(0, 12)}` : undefined,
         previousMeta.generatorCommit !== generatorCommit ? `generator ${String(previousMeta.generatorCommit).slice(0, 12)} -> ${generatorCommit.slice(0, 12)}` : undefined
       ].filter(Boolean);
-      console.log(`${name}: ${cause.length ? cause.join("; ") : "no upstream or generator change"}`);
+      process.stdout.write(`${name}: ${cause.length ? cause.join("; ") : "no upstream or generator change"}\n`);
     }
   }
   for (const hunk of hunks) {
-    console.log(`changed   ${formatHunk(hunk)}`);
+    process.stdout.write(`changed   ${formatHunk(hunk)}\n`);
     annotate("warning", `Corpus output changed since last night: ${formatHunk(hunk)}`);
   }
   writeFileSync(join(current, "report.json"), JSON.stringify({ previous: previousMeta, current: meta, failures, hunks }, null, 2));
@@ -438,6 +463,6 @@ try {
   const options = parseArgs(process.argv.slice(2));
   process.exitCode = options.nightly ? runNightly(options) : runDifferential(options);
 } catch (error) {
-  console.error(error);
+  process.stderr.write(error + "\n");
   process.exitCode = 1;
 }

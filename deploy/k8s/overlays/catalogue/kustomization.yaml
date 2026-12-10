@@ -15,8 +15,9 @@ labels:
 
 images:
   - name: tutors-app
-    newName: registry.example.com/tutors/catalogue
-    newTag: "16.2.1"
+    newName: quay.io/tutors-sdk/tutors-catalogue
+    newTag: "17.1.0"
+    digest: sha256:ecd47ce9b7cc160b8a913a31309e3b2aa637933988569d6aaedab3ae5fe78361
 
 patches:
   - target:
@@ -24,5 +25,5 @@ patches:
       name: tutors-app-config
     patch: |
       - op: replace
-        path: /data/ORIGIN
+        path: /data/TUTORS_ORIGIN
         value: "https://catalogue.tutors.dev"
