@@ -1,5 +1,5 @@
 /**
- * Help requests on Supabase, for the reader's server only. `supabaseAssistanceStore` keeps them in
+ * Help requests on Supabase, for the reader's server only (a .server.ts file: no browser code imports it). `supabaseAssistanceStore` keeps them in
  * `assistance_requests` (supabase/migrations/20261020_assistance_requests.sql), whose Row-Level
  * Security admits no anon call, so the client handed in carries the service role key: only
  * POST /api/assistance writes, after it has checked who is asking (Rule 0390). A second live
@@ -13,10 +13,10 @@
  * GET /api/assistance by an educator of the course (Rule 0392). It publishes only while a Live tab
  * watches the topic, charged to Live's daily budget.
  */
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { topics } from "@tutors/realtime";
 import { supabaseRealtimeAdapter } from "@tutors/realtime-supabase";
-import log, { withRequestId } from "@tutors/logger";
+import log from "@tutors/logger";
 import type { HelpClosure, HelpRequest, NewHelpRequest } from "./help-request.ts";
 import type { AssistanceFeed, AssistanceStore } from "./ports.ts";
 
@@ -79,15 +79,8 @@ async function run(what: string, query: PromiseLike<Answer>): Promise<unknown> {
   return data;
 }
 
+/** The reader server's service-role client (apps/reader/src/lib/server/supabase-service.ts) is handed in. */
 export type AssistanceClient = SupabaseClient;
-
-/**
- * The reader server's client for help requests, with the service role key. It never keeps a session;
- * calls made while serving a request carry its x-request-id.
- */
-export function assistanceClient(url: string, serviceRoleKey: string): SupabaseClient {
-  return createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: withRequestId() } });
-}
 
 export function supabaseAssistanceStore(client: SupabaseClient): AssistanceStore {
   return {
