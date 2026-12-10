@@ -4,16 +4,16 @@
  * off (503 "not kept") in anonymous mode or when PRIVATE_SUPABASE_SERVICE_ROLE_KEY is not set.
  * Tutors Time asks from its own origin (PUBLIC_TIME_ORIGIN) with the reader's session.
  */
-import * as env from "$app/env/private";
 import * as publicEnv from "$app/env/public";
-import { courseAccessReader, serviceClient } from "@tutors/feedback/server";
+import { courseAccessReader } from "@tutors/feedback/server";
+import { serviceSupabase } from "#lib/server/supabase-service.ts";
 import { insightsApi, supabaseInsightsRead, type InsightsRead } from "@tutors/insights/server";
 
 let read: InsightsRead | null | undefined;
 
 function insightsRead(): InsightsRead | null {
   if (read !== undefined) return read;
-  const client = publicEnv.PUBLIC_ANON_MODE?.trim().toUpperCase() === "TRUE" ? null : serviceClient(publicEnv.PUBLIC_SUPABASE_URL, env.PRIVATE_SUPABASE_SERVICE_ROLE_KEY);
+  const client = publicEnv.PUBLIC_ANON_MODE?.trim().toUpperCase() === "TRUE" ? null : serviceSupabase();
   read = client ? supabaseInsightsRead(client) : null;
   return read;
 }
