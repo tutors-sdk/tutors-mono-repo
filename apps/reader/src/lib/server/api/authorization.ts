@@ -7,6 +7,55 @@ export interface CourseFacts {
   educators: string[];
   isPrivate: boolean;
   credits: string | null;
+  /** The pages the reader opens for the course, in course order (Rule 0077 counts progression against them). */
+  learningObjects: PublishedLo[];
+}
+
+export interface PublishedLo {
+  route: string;
+  title: string;
+  type: string;
+  /** Exact published lab-step routes, counted toward their parent lab. */
+  steps?: string[];
+}
+
+/** Containers, lab steps, topic-page panels, inline podcasts and links out: learning objects the reader does not open as a page of their own. */
+const NOT_A_PAGE = new Set(["course", "topic", "unit", "side", "step", "panelnote", "paneltalk", "panelvideo", "podcast", "web", "github", "archive"]);
+
+/**
+ * The route as a path of the reader beneath `/<type>/<courseId>`, or null. A course's tutors.json is not
+ * trusted to name a safe URL: a scheme, an escape or a protocol-relative path could leave the reader or run script.
+ */
+export function readerRoute(route: string, courseId: string): string | null {
+  // The same normalising the reader's model applies: a leading "#" becomes "/", a trailing "/" is dropped.
+  let path = route.replaceAll("{{COURSEURL}}", courseId).replace(/^#/, "/");
+  if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+  const [, type, id, ...rest] = path.split("/");
+  if (!path.startsWith("/") || !/^[a-z]+$/.test(type ?? "") || id !== courseId) return null;
+  if (/[\\\s:%?#]/.test(path) || rest.some((segment) => segment === "" || segment === "." || segment === "..")) return null;
+  return path;
+}
+
+type RawLo = { type?: unknown; route?: unknown; title?: unknown; los?: unknown };
+
+function publishedLos(courseId: string, los: unknown, out: PublishedLo[] = []): PublishedLo[] {
+  if (!Array.isArray(los)) return out;
+  for (const lo of los as RawLo[]) {
+    if (!lo || typeof lo !== "object") continue;
+    const route = typeof lo.route === "string" ? readerRoute(lo.route, courseId) : null;
+    if (typeof lo.type === "string" && route && !NOT_A_PAGE.has(lo.type)) {
+      const page: PublishedLo = { route, title: typeof lo.title === "string" ? lo.title : "", type: lo.type };
+      if (lo.type === "lab" && Array.isArray(lo.los)) {
+        page.steps = (lo.los as RawLo[])
+          .map((step) => (typeof step?.route === "string" ? readerRoute(step.route, courseId) : null))
+          .filter((step): step is string => step !== null);
+      }
+      out.push(page);
+    }
+    // Lab steps sit beneath their lab, and a unit's or side's pages beneath it.
+    if (lo.type !== "lab") publishedLos(courseId, lo.los, out);
+  }
+  return out;
 }
 
 export interface AuthorizationOptions {
@@ -65,7 +114,8 @@ export function courseFactsFrom(courseId: string, json: unknown): CourseFacts {
     title: typeof course.title === "string" ? course.title : null,
     educators: stringList(course.enrollment?.educators),
     isPrivate: Number(course.properties?.private) === 1,
-    credits: typeof credits === "string" || typeof credits === "number" ? String(credits) : null
+    credits: typeof credits === "string" || typeof credits === "number" ? String(credits) : null,
+    learningObjects: publishedLos(courseId, (course as { los?: unknown }).los)
   };
 }
 

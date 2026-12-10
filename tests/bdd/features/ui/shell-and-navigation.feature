@@ -201,3 +201,21 @@ Feature: Reader shell and navigation
       Then the header names the course and carries no credits
       And a phone at 390 pixels carries no credits either
       But the same course at 1024 pixels does name them, so the narrow header is hiding them
+
+  @rule-0155 @ears-event-driven
+  Rule: When a signed-in reader opens or changes a bookmark, the reader shall reflect the saved state in the page control and the home page's responsive tile grid.
+
+    Scenario: Saved bookmarks update the button and appear as compact, removable tiles
+      Given a signed-in reader has saved two bookmarks
+      When they open a bookmarked lab and remove and restore its bookmark
+      Then the control changes between Bookmarked and Bookmark with the saved state
+      And the home page shows compact tiles in columns where the viewport allows
+      And removing a tile forgets its bookmark
+      And a failed removal reports an error and keeps the tile
+
+    Scenario: A lab step is bookmarked as the step on screen and a stored route outside the reader is not a link
+      Given a signed-in reader has saved a bookmark whose route leaves the reader
+      When they bookmark the second step of a lab
+      Then the control is at least 44 pixels tall
+      And the bookmark names that step and the control shows it saved only on that step
+      And the home page shows the stored route outside the reader as a tile that is not a link
