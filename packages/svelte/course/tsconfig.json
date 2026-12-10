@@ -1,9 +1,0 @@
-{
-  "extends": "../../../tsconfig.base.json",
-  "compilerOptions": {
-    "noEmit": true,
-    "isolatedModules": true,
-    "allowImportingTsExtensions": true
-  },
-  "include": ["src/**/*.ts", "src/**/*.svelte.ts", "src/ambient.d.ts"]
-}

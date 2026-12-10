@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { focusableElements, trapFocus } from "../../../packages/svelte/utils/a11y/src/focus-trap.ts";
-import { announce, liveRegion } from "../../../packages/svelte/utils/a11y/src/announce.ts";
+import { focusableElements, trapFocus } from "../../../packages/adapters/driving/a11y/src/focus-trap.ts";
+import { announce, liveRegion } from "../../../packages/adapters/driving/a11y/src/announce.ts";
 
 /** Press Tab (or Shift+Tab) on whatever has focus; returns whether the trap took the key. */
 function tab(container: HTMLElement, shiftKey = false): boolean {

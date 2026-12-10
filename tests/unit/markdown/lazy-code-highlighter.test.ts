@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { mayContainCode, notebookMayContainCode } from "../../../packages/svelte/course/src/markdown/services/code-highlighter";
-import { createShikiHighlighter } from "../../../packages/svelte/course/src/markdown/services/shiki-highlighter";
-import { markdownService } from "../../../packages/svelte/course/src/markdown/services/markdown.svelte";
+import { mayContainCode, notebookMayContainCode } from "../../../packages/adapters/driven/render-markdown/src/code-fences";
+import { createShikiHighlighter } from "../../../packages/adapters/driven/render-markdown/src/shiki-highlighter";
+import { markdownService } from "../../../packages/adapters/driving/svelte-state/src/markdown/services/markdown.svelte";
 
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
+vi.mock("../../../packages/adapters/driving/svelte-state/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
 
 /**
  * Shiki loads on demand (Rule 0795, issue #625), so the code-style menu reads a static list

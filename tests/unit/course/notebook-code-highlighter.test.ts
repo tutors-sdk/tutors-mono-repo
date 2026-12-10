@@ -6,7 +6,7 @@ import type { Course, Notebook } from "@tutors/tutors-model-lib";
  * loads the code highlighter there too, and only for a notebook with code in it (Rule 0795,
  * issue #625). Each test imports the service afresh: once loaded, the highlighter stays loaded.
  */
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../packages/adapters/driving/svelte-state/src/index.svelte.ts", () => {
   const rune = <T>(value: T) => ({ value });
   return { rune, courseProtocol: rune("https://"), currentCourse: rune(null), currentLo: rune(null), isEducator: rune(false) };
 });
@@ -17,8 +17,10 @@ const unreachable = (async () => {
 }) as unknown as typeof fetch;
 
 async function openNotebook(method: "readNotebook" | "readLo", cells: { cellType: string; source: string }[]) {
-  const { courseService } = await import("../../../packages/svelte/course/src/course/services/course.svelte.ts");
-  const { codeHighlighterRequested } = await import("../../../packages/svelte/course/src/markdown/services/code-highlighter.ts");
+  // The reader's own composition, built afresh with the modules: its renderer is the one that loads the highlighter.
+  (await import("../../support/reader-adapters.ts")).anonymousReader();
+  const { courseService } = await import("../../../packages/adapters/driving/svelte-state/src/course/services/course.svelte.ts");
+  const { codeHighlighterRequested } = await import("../../../packages/adapters/driven/render-markdown/src/shiki.ts");
   const notebook = { type: "notebook", route, kernelLanguage: "python", cells: cells.map((cell) => ({ ...cell, outputs: [] })) } as unknown as Notebook;
   const course = { courseId: "nb-course", courseUrl: "example.invalid", loIndex: new Map([[route, notebook]]) } as unknown as Course;
   courseService.courses.set(course.courseId, course);
