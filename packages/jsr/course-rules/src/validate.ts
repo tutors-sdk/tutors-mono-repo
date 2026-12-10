@@ -56,7 +56,7 @@ export async function validate(fs: FileSystemPort, root = "", options: ValidateO
   ]);
 }
 
-/** The structural error rules, V001-V004: everything that needs only names, not file contents. */
+/** The structural rules, V001-V004 with the V019 and V023 warnings: everything that needs only names, not file contents. */
 export function checkTree(tree: CourseTree): Finding[] {
   const findings: Finding[] = [];
   if (!tree.files.some((file) => file.name === "course.md")) findings.push(finding("V001", "", messages.V001()));
@@ -102,8 +102,11 @@ function checkFolder(node: CourseNode, findings: Finding[]): void {
     if (md.length === 0) findings.push(finding("V004", node.path, messages.talkMissingDescriptor()));
     if (pdfs.length > 1) findings.push(finding("V004", node.path, messages.talkTwoPdfs(pdfs)));
     else if (pdfs.length === 0 && filesWith(node, "marp").length === 0 && !node.files.some((file) => file.name === "videoid")) {
-      findings.push(finding("V004", node.path, messages.talkNoSlides()));
+      // Not an error: the generator builds a talk with no slides, and a course made as a structure first gets its PDFs later.
+      findings.push(finding("V023", node.path, messages.talkNoSlides()));
     }
+  } else if (kind === "tutorial") {
+    if (filesWith(node, "pdf").length === 0) findings.push(finding("V023", node.path, messages.tutorialNoPdf()));
   } else if (kind === "note" || kind === "panelnote") {
     if (md.length === 0) findings.push(finding("V004", node.path, messages.noteMissing()));
     else if (md.length > 1) findings.push(finding("V004", node.path, messages.noteTwoFiles(md)));

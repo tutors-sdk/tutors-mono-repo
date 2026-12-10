@@ -71,8 +71,8 @@ Feature: Course tools
   Rule: When an author completes the course creator, the reader shall download the course as a zip named after the course.
 
     Scenario: Course creator downloads the new course
-      When an author names a course "UI test course", sets its units and generates it
-      Then the preview shows course.md with the name and the download is "ui-test-course.zip"
+      When an author names a course "UI test course", keeps its three starter topics and downloads it
+      Then the download is "ui-test-course.zip" and the page says it downloaded
 
   @rule-0046 @ears-event-driven
   Rule: When a signed-in student opens the online list from course tools, the reader shall show the online students in a dialog.

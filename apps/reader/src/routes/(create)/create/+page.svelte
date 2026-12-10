@@ -1,139 +1,159 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { generateCourseFiles, nextSteps, slugify, type CourseSpec } from "@tutors/tutors-create/generate";
   import type { Finding } from "@tutors/course-rules";
+  import {
+    checkStarter,
+    KIND_WORDS,
+    MAX_ITEMS,
+    MAX_TOPICS,
+    newItem,
+    newTopic,
+    STARTER_KINDS,
+    STARTER_WORDS,
+    starterAnswers,
+    starterCourseFiles,
+    USUAL_ICON,
+    type StarterProblem
+  } from "@tutors/tutors-create/starter";
   import { checkGeneratedFiles } from "./check";
-  import { downloadCourseZip } from "./download";
+  import { downloadStarterZip } from "./download-starter";
+  import CheckStep from "./CheckStep.svelte";
+  import IconPicker from "./IconPicker.svelte";
   import StepIndicator from "./StepIndicator.svelte";
-  import CourseInfoStep from "./CourseInfoStep.svelte";
-  import StructureStep from "./StructureStep.svelte";
-  import PreviewStep from "./PreviewStep.svelte";
-  import DownloadStep from "./DownloadStep.svelte";
 
+  const words = STARTER_WORDS;
   let currentStep = $state(0);
-  let courseName = $state("");
-  let lecturerName = $state("");
-  let courseId = $state("");
-  let unitCount = $state(2);
-  let includeSide = $state(true);
-  let topicsPerUnit = $state(3);
-  let includeNotes = $state(true);
-  let includeLabs = $state(true);
-  let includeCalendar = $state(false);
-  let includeEnrollment = $state(false);
-  let includeGitignore = $state(true);
-  let includeReadme = $state(false);
-  let readmeDescription = $state("");
-  let downloaded = $state(false);
-  let downloadError = $state("");
+  let answers = $state(starterAnswers());
+  let downloading = $state(false);
+  let downloaded = $state<string | null>(null);
+  let failure = $state("");
 
-  const steps = ["Course Info", "Structure", "Preview", "Download"];
+  const problems = $derived(checkStarter(answers));
+  const problemsAt = (topic: number | null, item: number | null): StarterProblem[] =>
+    problems.filter((problem) => problem.topic === topic && problem.item === item);
 
-  // The single source of truth: the same spec the CLI scaffolder consumes.
-  const spec = $derived<CourseSpec>({
-    courseName,
-    lecturerName,
-    courseId,
-    unitCount,
-    includeSide,
-    topicsPerUnit,
-    includeNotes,
-    includeLabs,
-    includeCalendar,
-    includeEnrollment,
-    includeGitignore,
-    includeReadme,
-    readmeDescription
-  });
-
-  // Preview and download are both derived from the shared scaffolder output,
-  // so they can never diverge.
-  const files = $derived(generateCourseFiles(spec));
-
-  // The preview shows what tutors validate says about these exact files, so a wizard course is known
-  // to be valid before it is downloaded. A newer check that finishes first is never overwritten.
+  // The check step shows what tutors validate says about the very files the .zip will hold.
+  // Each check is counted, so one that finishes after a newer one has started never shows its findings.
   let findings = $state<Finding[] | null>(null);
+  let checks = 0;
   $effect(() => {
-    const checking = files;
+    const check = ++checks;
+    if (currentStep !== 3 || problems.length > 0) return;
+    const files = starterCourseFiles($state.snapshot(answers));
     findings = null;
-    void checkGeneratedFiles(checking).then((result) => {
-      if (checking === files) findings = result;
+    void checkGeneratedFiles(files).then((result) => {
+      if (check === checks) findings = result;
     });
   });
 
-  // Identical to the CLI's next-steps: both render the shared nextSteps(spec).
-  const downloadSteps = $derived(nextSteps(spec));
+  const next = () => currentStep++;
+  const back = () => currentStep--;
 
-  function next() {
-    if (currentStep < steps.length - 1) currentStep++;
-  }
-  function back() {
-    if (currentStep > 0) currentStep--;
-  }
-
-  function submitInfo() {
-    courseId = slugify(courseName) || "my-new-course";
-    next();
-  }
-
-  function handleDownload() {
-    downloadError = "";
+  async function download() {
+    downloading = true;
+    failure = "";
     try {
-      downloadCourseZip(files, courseId, spec);
-      downloaded = true;
-    } catch {
-      downloadError = "The download could not be prepared. Please try again.";
+      downloaded = await downloadStarterZip($state.snapshot(answers));
+    } catch (error) {
+      failure = error instanceof Error && error.message !== "" ? error.message : words.failed;
+    } finally {
+      downloading = false;
     }
-  }
-
-  function handleImport(imported: import("@tutors/tutors-create/generate").CourseSpec) {
-    courseName = imported.courseName;
-    lecturerName = imported.lecturerName;
-    courseId = imported.courseId || slugify(imported.courseName) || "my-new-course";
-    unitCount = imported.unitCount;
-    topicsPerUnit = imported.topicsPerUnit;
-    includeSide = imported.includeSide;
-    includeNotes = imported.includeNotes;
-    includeLabs = imported.includeLabs;
-    includeCalendar = imported.includeCalendar ?? false;
-    includeEnrollment = imported.includeEnrollment ?? false;
-    includeGitignore = imported.includeGitignore ?? true;
-    includeReadme = imported.includeReadme ?? false;
-    readmeDescription = imported.readmeDescription ?? "";
   }
 </script>
 
 <div class="ui-page max-w-4xl">
   <div class="ui-panel space-y-6">
-    <h1 class="ui-title">Create a New Course</h1>
+    <h1 class="ui-title">{words.title}</h1>
+    <p class="ui-muted">{words.lead}</p>
     <p class="ui-muted">Already have a course folder? <a class="underline" href="/create/check">Check it for problems</a>.</p>
 
-    <StepIndicator {steps} current={currentStep} onjump={(i) => (currentStep = i)} />
+    <StepIndicator steps={[...words.steps]} current={currentStep} onjump={(i) => (currentStep = i)} />
 
     <div class="mt-6">
       {#if currentStep === 0}
-        <CourseInfoStep bind:courseName bind:lecturerName onnext={submitInfo} onexit={() => goto("/")} onimport={handleImport} />
+        <form class="space-y-6" onsubmit={(e) => { e.preventDefault(); next(); }}>
+          <h2 class="ui-section-title">{words.course.heading}</h2>
+          <div>
+            <label class="ui-label" for="courseName">{words.course.name}</label>
+            <input id="courseName" class="input w-full" type="text" required bind:value={answers.courseName} />
+          </div>
+          <div>
+            <label class="ui-label" for="lecturerName">{words.course.lecturer}</label>
+            <input id="lecturerName" class="input w-full" type="text" bind:value={answers.lecturerName} />
+          </div>
+          <IconPicker bind:icon={answers.icon} usual={USUAL_ICON.course} label={words.course.icon} />
+          <div class="flex justify-between">
+            <button class="ui-button" type="button" onclick={() => goto("/")}>Exit</button>
+            <button class="ui-button ui-button-primary" type="submit" disabled={answers.courseName.trim() === ""}>{words.next} &rarr;</button>
+          </div>
+        </form>
       {:else if currentStep === 1}
-        <StructureStep
-          bind:unitCount
-          bind:topicsPerUnit
-          bind:includeSide
-          bind:includeNotes
-          bind:includeLabs
-          bind:includeCalendar
-          bind:includeEnrollment
-          bind:includeGitignore
-          bind:includeReadme
-          bind:readmeDescription
-          onnext={next}
-          onback={back}
-        />
+        <div class="space-y-6">
+          <h2 class="ui-section-title">{words.topics.heading}</h2>
+          <p class="ui-muted">{words.topics.line}</p>
+          {#each answers.topics as topic, t (t)}
+            <fieldset class="ui-panel space-y-2">
+              <legend class="ui-label">Topic {t + 1}</legend>
+              <label class="ui-label" for="topic-title-{t}">{words.topics.title}</label>
+              <input id="topic-title-{t}" class="input w-full" type="text" bind:value={topic.title} />
+              <label class="ui-label" for="topic-summary-{t}">{words.topics.summary}</label>
+              <input id="topic-summary-{t}" class="input w-full" type="text" bind:value={topic.summary} />
+              <IconPicker bind:icon={topic.icon} usual={USUAL_ICON.topic} label="Topic {t + 1} icon" />
+              {#each problemsAt(t, null) as problem (problem.message)}<p role="alert">{problem.message}</p>{/each}
+              <button class="ui-button" type="button" onclick={() => answers.topics.splice(t, 1)}>{words.topics.remove}</button>
+            </fieldset>
+          {/each}
+          <button class="ui-button" type="button" disabled={answers.topics.length >= MAX_TOPICS} onclick={() => answers.topics.push(newTopic(answers.topics.length + 1))}>{words.topics.add}</button>
+          <div class="flex justify-between">
+            <button class="ui-button" type="button" onclick={back}>&larr; {words.back}</button>
+            <button class="ui-button ui-button-primary" type="button" disabled={answers.topics.length === 0} onclick={next}>{words.next} &rarr;</button>
+          </div>
+        </div>
       {:else if currentStep === 2}
-        <PreviewStep {files} {courseId} {findings} onnext={next} onback={back} />
-      {:else if currentStep === 3}
-        {#if downloadError}<p role="alert">{downloadError}</p>{/if}
-        <DownloadStep {courseId} steps={downloadSteps} {downloaded} ondownload={handleDownload} onback={back} />
+        <div class="space-y-6">
+          <h2 class="ui-section-title">{words.items.heading}</h2>
+          <p class="ui-muted">{words.items.line}</p>
+          {#each answers.topics as topic, t (t)}
+            <fieldset class="ui-panel space-y-4">
+              <legend class="ui-label">{topic.title}</legend>
+              {#each topic.items as item, i (i)}
+                <div class="space-y-2 item">
+                  <p class="ui-label">{KIND_WORDS[item.kind].name}: <span class="ui-muted">{KIND_WORDS[item.kind].about}</span></p>
+                  <label class="ui-label" for="item-title-{t}-{i}">{words.items.title}</label>
+                  <input id="item-title-{t}-{i}" class="input w-full" type="text" bind:value={item.title} />
+                  <label class="ui-label" for="item-summary-{t}-{i}">{words.items.summary}</label>
+                  <input id="item-summary-{t}-{i}" class="input w-full" type="text" bind:value={item.summary} />
+                  {#if item.kind === "link"}
+                    <label class="ui-label" for="item-url-{t}-{i}">{words.items.url}</label>
+                    <input id="item-url-{t}-{i}" class="input w-full" type="url" placeholder="https://" bind:value={item.url} />
+                  {:else}
+                    <p class="ui-muted">{words.items.pdfLater}</p>
+                  {/if}
+                  <IconPicker bind:icon={item.icon} usual={USUAL_ICON[item.kind]} label="{topic.title}, {item.title} icon" />
+                  {#each problemsAt(t, i) as problem (problem.message)}<p role="alert">{problem.message}</p>{/each}
+                  <button class="ui-button" type="button" onclick={() => topic.items.splice(i, 1)}>{words.items.remove} {item.title}</button>
+                </div>
+              {/each}
+              <div class="flex flex-wrap gap-2">
+                {#each STARTER_KINDS as kind (kind)}
+                  <button class="ui-button" type="button" disabled={topic.items.length >= MAX_ITEMS} onclick={() => topic.items.push(newItem(kind))}>+ {KIND_WORDS[kind].add}</button>
+                {/each}
+              </div>
+            </fieldset>
+          {/each}
+          <div class="flex justify-between">
+            <button class="ui-button" type="button" onclick={back}>&larr; {words.back}</button>
+            <button class="ui-button ui-button-primary" type="button" onclick={next}>{words.next} &rarr;</button>
+          </div>
+        </div>
+      {:else}
+        <CheckStep {answers} {findings} {problems} {downloading} {downloaded} {failure} ondownload={download} onback={back} />
       {/if}
     </div>
   </div>
 </div>
+
+<style>
+  .item + .item { border-top: 1px solid var(--ui-border, currentColor); padding-top: var(--space-4); }
+</style>
