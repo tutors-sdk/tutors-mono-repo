@@ -5,26 +5,15 @@ declare global {
   
 	namespace App {
 	  // interface Error {}
-	  // interface Locals {}
+	  interface Locals {
+	    /** Correlation id set by the request logger hook; echoed as x-request-id. */
+	    requestId?: string;
+	  }
 	  // interface PageData {}
 	  // interface PageState {}
 	  // interface Platform {}
 	}
   }
-
-// The GitHub login is the identity the educator check is made against
-// (`enrollment.yaml` lists educators by login), so it has to survive the
-// jwt → session hop. Mirrors the same augmentation in the reader.
-declare module "@auth/core/types" {
-  interface User {
-    login?: string;
-  }
-}
-
-declare module "@auth/core/jwt" {
-  interface JWT {
-    login?: string;
-  }
-}
-
-export {};
+  
+  export {};
+  

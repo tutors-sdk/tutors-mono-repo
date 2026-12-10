@@ -1,7 +1,6 @@
 import type { TutorsId } from "@tutors/tutors-model-lib";
 import type { Course, IconType, Lo } from "@tutors/tutors-model-lib";
-import type { RealtimeChannel } from "@supabase/supabase-js";
-import type { CourseBroadcastMessage } from "./services/broadcast.ts";
+import type { Subscription } from "@tutors/realtime";
 /**
  * Minimal user information for learning object interactions
  */
@@ -44,9 +43,6 @@ export type TutorsConnectLatestRow = {
 /** Learning-object presence / activity record (live, time, Realtime broadcast payloads). */
 export type LoEvent = LoRecord;
 
-/** Re-exported for convenient single-path imports. */
-export type { CourseBroadcast, CourseBroadcastMessage } from "./services/broadcast.ts";
-
 /**
  * Service for managing real-time user presence and interactions
  * Tracks student activity and broadcasts learning object interactions
@@ -54,10 +50,8 @@ export type { CourseBroadcast, CourseBroadcastMessage } from "./services/broadca
 export interface PresenceService {
   /** Currently online students in the active course */
   studentsOnline: { value: LoRecord[] };
-  /** Supabase Realtime channel for all course events across the platform */
-  channelAll: RealtimeChannel | null;
-  /** Supabase Realtime channel for events specific to the current course */
-  channelCourse: RealtimeChannel | null;
+  /** Tutors Live's subscription to the monitored course's activity */
+  courseSubscription: Subscription | null;
   /** Lookup table for quick access to student events */
   studentEventMap: Map<string, LoRecord>;
   /** ID of the course currently being monitored */
@@ -78,31 +72,23 @@ export interface PresenceService {
   sendLoEvent(course: Course, lo: Lo, student: TutorsId): void;
 
   /**
-   * Begin monitoring platform-wide course activity
-   */
-  connectToAllCourseAccess(): void;
-
-  /**
-   * Begin monitoring activity in a specific course
+   * Begin monitoring activity in a specific course over Realtime (Tutors Live's course page)
    * @param courseId - Identifier of course to monitor
    */
-  startPresenceListener(courseId: string): void;
+  startPresenceListener(courseId: string): Promise<void>;
 
   /**
-   * Send a toast broadcast to all connected students in a course.
-   * Relayed to other browsers via the Supabase course channel and to
-   * other tabs on this browser via the BroadcastChannel API.
-   * Rate-limited to one broadcast per 60 seconds per client.
-   * @param courseId - Target course
-   * @param message - Toast body (title, description, optional action)
-   * @param senderName - Display name of the educator
-   * @returns true if the broadcast was sent, false if rate-limited
+   * Show a course's online list from stored activity, refreshed every 60 seconds while the tab is visible.
+   * The reader uses this instead of a Realtime subscription.
+   * @param courseId - Identifier of course to list
    */
-  sendCourseBroadcast(
-    courseId: string,
-    message: CourseBroadcastMessage,
-    senderName: string
-  ): boolean;
+  startCourseRoster(courseId: string): Promise<void>;
+
+  /** Reload the online list of the course being listed. */
+  refreshCourseRoster(): Promise<void>;
+
+  /** Stop monitoring or listing the current course and clear its activity. */
+  stopPresenceListener(): void;
 }
 
 /**
@@ -120,8 +106,8 @@ export interface LiveService {
   studentEventMap: Map<string, LoRecord>;
   /** Quick lookup for course activity by ID */
   courseEventMap: Map<string, LoRecord>;
-  /** Supabase Realtime channel for course-specific events */
-  channelCourse: RealtimeChannel | null;
+  /** Subscription to the monitored course's activity */
+  courseSubscription: Subscription | null;
   /** Flag indicating if global monitoring is active */
   listeningAll: boolean;
 
@@ -146,7 +132,10 @@ export interface LiveService {
   /**
    * Begin monitoring platform-wide activity
    */
-  startGlobalPresenceService(): void;
+  startGlobalPresenceService(): Promise<void>;
+
+  /** Stop monitoring platform-wide activity and clear its records. */
+  stopGlobalPresenceService(): void;
 
   /**
    * Begin monitoring activity in a specific course
@@ -169,7 +158,7 @@ export interface AnalyticsService {
 
 export interface CatalogueEntry {
   course_id: string;
-  visited_at: Date;
+  visited_at: string;
   visit_count: number;
   course_record: any;
 }
@@ -181,6 +170,4 @@ export interface CatalogueService {
   getCatalogue(): Promise<CatalogueEntry[]>;
   getCatalogueCount(): Promise<number>;
   getStudentCount(): Promise<number>;
-  pruneCatalogue(fetchFunction: typeof fetch): Promise<void>;
-  deleteCourses(courseIds: string[]): Promise<void>;
 }

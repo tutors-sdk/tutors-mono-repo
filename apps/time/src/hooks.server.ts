@@ -1,67 +1,32 @@
-import type { Handle, HandleServerError } from "@sveltejs/kit";
-import { sequence } from "@sveltejs/kit/hooks";
-import { SvelteKitAuth } from "@auth/sveltekit";
-import GithubProvider from "@auth/core/providers/github";
-import { PRIVATE_AUTH_GITHUB_SECRET, PRIVATE_AUTH_GITHUB_ID, PRIVATE_AUTH_SECRET } from "$env/static/private";
-import log from "@tutors/logger";
-
+/* global APP_VERSION */
 /**
- * GitHub sign-in for the lecturer dashboard (issue #155).
- *
- * The dashboard shows student-authored snippets, so it needs to know *who*
- * is asking before it will hand any over. Authorisation itself lives in
- * `$lib/server/educator.ts` — this only establishes identity.
- *
- * Scope is the minimum needed to read a GitHub login. The dashboard never
- * acts on the user's behalf on GitHub, so it asks for nothing beyond that.
- *
- * NOTE: a GitHub OAuth App permits a single callback URL, so this app needs
- * its own OAuth App (callback `<origin>/auth/callback/github`) distinct from
- * the reader's.
+ * Server hooks for the time app, loaded by SvelteKit in each server process.
+ * Every request runs through the request logger (x-request-id and one JSON completion line), the
+ * Prometheus metrics hook and the security headers below. No authentication runs in this app's hooks.
+ * Unexpected errors are logged with their request and answered with a generic 500 message.
  */
-const { handle: authInitHandle } = SvelteKitAuth({
-  basePath: "/auth",
-  providers: [
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    GithubProvider({
-      clientId: PRIVATE_AUTH_GITHUB_ID,
-      clientSecret: PRIVATE_AUTH_GITHUB_SECRET,
-      authorization: { params: { scope: "read:user user:email" } },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      profile(profile: any) {
-        return {
-          id: profile.id.toString(),
-          name: profile.name,
-          login: profile.login,
-          email: profile.email,
-          image: profile.avatar_url
-        };
-      }
-    })
-  ],
+import type { Handle, HandleServerError, ServerInit } from "@sveltejs/kit/hooks";
+import { sequence } from "@sveltejs/kit/hooks";
+import { building } from "$app/env";
+import * as env from "$app/env/private";
+import * as publicEnv from "$app/env/public";
+import { missingVariables } from "@tutors/app-config/env-contract";
+import log, { createRequestLogger, installProcessLogging, logRequestError, logServiceStart, setAppName } from "@tutors/logger";
+import { metricsHandle } from "@tutors/metrics";
+import { announceClock } from "@tutors/runtime";
 
-  callbacks: {
-    async session({ session, token }) {
-      session.user.login = token.login;
-      return session;
-    },
-    async jwt({ token, user }) {
-      if (user) {
-        token.login = user.login;
-      }
-      return token;
-    }
-  },
+setAppName("tutors-time");
+// From here on every stdout/stderr line of the running server is one JSON object: stray console
+// output, crashes and Node warnings included. Not during `vite build`, which imports this module too.
+if (!building) installProcessLogging();
 
-  session: {
-    maxAge: 60 * 60 * 24 * 30, // 30 days
-    strategy: "jwt"
-  },
-
-  secret: PRIVATE_AUTH_SECRET,
-  trustHost: true
-});
+export const init: ServerInit = async () => {
+  logServiceStart({ version: APP_VERSION });
+  announceClock(log);
+  // Rule 0683: one error naming every variable this deployment needs and lacks.
+  const missing = missingVariables("time", { ...publicEnv, ...env });
+  if (missing.length > 0) log.error("Environment incomplete: set the missing variables in this deployment (see .env.example), or set PUBLIC_ANON_MODE=TRUE where sign-in is not wanted; /healthz answers 503 until then", { missing });
+};
 
 const securityHeaders: Handle = async ({ event, resolve }) => {
   const response = await resolve(event);
@@ -72,11 +37,13 @@ const securityHeaders: Handle = async ({ event, resolve }) => {
   return response;
 };
 
-export const handle = sequence(securityHeaders, authInitHandle);
+export const handle = sequence(createRequestLogger(), metricsHandle, securityHeaders);
 
-export const handleError: HandleServerError = ({ error }) => {
-  log.error("Server error:", error instanceof Error ? error : { details: error });
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+  if (kind !== "unknown") return;
+  logRequestError({ error, event, status: 500, message: "Internal Error" });
   return {
+    status: 500,
     message: "An unexpected error occurred"
   };
 };

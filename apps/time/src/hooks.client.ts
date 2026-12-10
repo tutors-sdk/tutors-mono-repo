@@ -1,17 +1,18 @@
-import type { HandleClientError } from "@sveltejs/kit";
-import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from "$env/static/public";
-import log, { addTransport } from "@tutors/logger";
+/**
+ * Browser hooks for the time app, loaded by SvelteKit once per page load.
+ * Uses the authenticated reader API for @tutors/tutors-time-lib. Warn and error log
+ * lines are batched to the Supabase app_errors table (skipped when Supabase is not configured), unhandled
+ * promise rejections are logged, and unexpected errors show a generic 500 message.
+ */
+import type { HandleClientError } from "@sveltejs/kit/hooks";
+import log, { addTransport, setAppName } from "@tutors/logger";
 import { createSupabaseErrorTransport } from "@tutors/community/utils/error-transport";
 
-(globalThis as any).__TUTORS_TIME_SUPABASE_INIT__ = {
-  url: PUBLIC_SUPABASE_URL,
-  key: PUBLIC_SUPABASE_ANON_KEY
-};
+import { useReaderTimeSource } from "#lib/time-source.ts";
 
-import { initSupabase } from "@tutors/tutors-time-lib";
+useReaderTimeSource();
 
-initSupabase(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
-
+setAppName("tutors-time");
 addTransport(createSupabaseErrorTransport("tutors-time"));
 
 window.addEventListener("unhandledrejection", (event) => {
@@ -21,9 +22,11 @@ window.addEventListener("unhandledrejection", (event) => {
   });
 });
 
-export const handleError: HandleClientError = ({ error }) => {
+export const handleError: HandleClientError = ({ kind, error }) => {
+  if (kind !== "unknown") return;
   log.error("Client error:", error instanceof Error ? error : { details: error });
   return {
+    status: 500,
     message: "An unexpected error occurred"
   };
 };

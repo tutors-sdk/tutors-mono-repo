@@ -1,0 +1,3 @@
+# knip findings that predate tier A's knip check (config: knip.json).
+# This file may only shrink: fix the finding and delete its line. It is empty:
+# every finding is fixed, so any new one fails the check.

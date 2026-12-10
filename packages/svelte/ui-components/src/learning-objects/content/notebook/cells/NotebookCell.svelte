@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { NotebookCell as NotebookCellType } from "@tutors/tutors-model-lib";
-  import type { LiveNotebook } from "@tutors/course/course";
+  import type { NotebookService } from "@tutors/course/course";
   import NotebookSolutionCell from "./NotebookSolutionCell.svelte";
   import NotebookExerciseCell from "./NotebookExerciseCell.svelte";
   import NotebookCodeCell from "./NotebookCodeCell.svelte";
@@ -10,7 +10,7 @@
   interface Props {
     cell: NotebookCellType;
     index: number;
-    notebook: LiveNotebook;
+    notebook: NotebookService;
     isActive: boolean;
     outputRevealed: boolean;
     solutionRevealed: boolean;
@@ -38,12 +38,10 @@
   id="notebook-cell-{index}"
   class="notebook-cell mb-2 rounded-lg border transition-colors"
   style="border-color: {isActive
-    ? 'light-dark(var(--color-primary-300), var(--color-primary-600))'
-    : 'light-dark(var(--color-surface-200), var(--color-surface-700))'};"
-  role="button"
+    ? 'var(--ui-brand)'
+    : 'var(--ui-border)'};"
   tabindex="-1"
-  onclick={onClick}
-  onkeydown={() => {}}
+  onfocusin={onClick}
 >
   {#if notebook.isSolutionCell(cell)}
     <NotebookSolutionCell

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { SnippetRow } from "../../../routes/[courseid]/(calendar-lab)/gists/+page.server";
+  import type { SnippetRow } from "#lib/snippets-source.ts";
 
   interface Props {
-    /** Rows supplied by the authorised server load — never fetched client-side. */
+    /** Rows the reader returned to an educator of the course. */
     rows: SnippetRow[];
     error?: string | null;
   }

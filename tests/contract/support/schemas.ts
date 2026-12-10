@@ -70,7 +70,7 @@ export const ConnectLatestSchema = z.object({
   timestamp: z.string(),
 });
 
-export const LoRecordUserSchema = z.object({
+const LoRecordUserSchema = z.object({
   fullName: z.string(),
   avatar: z.string(),
   id: z.string(),
@@ -96,31 +96,30 @@ export const RealtimeChannelSchema = z.object({
 });
 
 /**
- * Lecturer → student real-time toast broadcast (issue #78).
- * Mirrors CourseBroadcast in packages/svelte/community/src/services/broadcast.ts.
+ * An educator's notice to everyone reading a course (issue #78), as the reader's server publishes it
+ * (packages/svelte/community/src/services/course-signals.server.ts). Strict, so a new field is a
+ * deliberate change to this contract.
  */
-export const CourseBroadcastSchema = z.object({
-  type: z.literal("course:broadcast"),
-  id: z.string().min(1),
-  courseId: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string().min(1),
-  actionUrl: z.string().optional(),
-  actionLabel: z.string().optional(),
-  senderName: z.string().min(1),
-  sentAt: z.number(),
-});
+export const CourseNoticeSchema = z
+  .object({
+    id: z.string().min(1),
+    courseId: z.string().min(1),
+    title: z.string().min(1).max(80),
+    description: z.string().min(1).max(280),
+    actionUrl: z.string().optional(),
+    actionLabel: z.string().max(24).optional(),
+    senderName: z.string(),
+    sentAt: z.number()
+  })
+  .strict();
 
 // ---------------------------------------------------------------------------
-// Ephemeral snippet sharing (issue #155)
+// Snippet sharing (issue #155)
 // ---------------------------------------------------------------------------
 
 /**
- * A row in the `course_gists` table.
- *
- * The snippet body lives in this row (`content`), not on GitHub. The table is
- * CLOSED to the anon role — only the reader's write route and the time app's
- * authorised educator route touch it, both with the service key.
+ * A row in the `course_gists` table. The table is closed to the anon role: only the reader's
+ * server (POST and GET /api/gists) reads and writes it, with the service key.
  */
 export const CourseGistSchema = z.object({
   id: z.string().uuid(),
@@ -138,134 +137,60 @@ export const CourseGistSchema = z.object({
 });
 
 /**
- * The `gist-created` broadcast payload on the course channel.
- *
- * `.strict()` is load-bearing, not tidiness: this payload rides the public
- * anon key, so any student who joins the course topic can read it. The schema
- * rejects unknown keys so that re-adding an identifying field (student login,
- * snippet title, body…) fails the contract test rather than silently leaking.
+ * The snippet ping. Anyone who joins the course's snippets topic can read it, so `.strict()` makes
+ * re-adding an identifying field (a login, a title, the body) fail this contract rather than leak.
  */
-export const GistCreatedEventSchema = z
+export const SnippetSharedSchema = z
   .object({
-    type: z.literal("gist-created"),
-    /** Stable id — guarantees exactly-once delivery per tab. */
     id: z.string().min(1),
     courseId: z.string().min(1),
     sentAt: z.number(),
   })
   .strict();
 
-const LoBaseSchema = z.object({
-  type: z.string(),
-  id: z.string(),
-  title: z.string(),
-  summary: z.string(),
-  contentMd: z.string(),
-  route: z.string(),
-  authLevel: z.number(),
-  img: z.string(),
-  video: z.string(),
-  hide: z.boolean(),
-});
-
-const LabStepSchema = z.object({
-  title: z.string(),
-  shortTitle: z.string(),
-  contentMd: z.string(),
-  route: z.string(),
-  id: z.string(),
-  type: z.string(),
-});
-
-const TopicSchema = z.object({
-  type: z.literal("topic"),
-  id: z.string(),
-  title: z.string(),
-  route: z.string(),
-  los: z.array(LoBaseSchema),
-});
-
-export const CourseJsonSchema = z.object({
-  type: z.literal("course"),
-  id: z.string(),
-  title: z.string(),
-  summary: z.string(),
-  route: z.string(),
-  courseId: z.string(),
-  courseUrl: z.string(),
-  authLevel: z.number(),
-  isPortfolio: z.boolean(),
-  isPrivate: z.boolean(),
-  los: z.array(z.union([TopicSchema, LoBaseSchema])),
-});
+// tutors.json is not described here: its contract is TUTORS_JSON_SCHEMA in @tutors/tutors-types
+// (packages/jsr/types/src/tutors-json.ts), checked against real generator output in
+// tests/contract/course/course-json.contract.test.ts.
 
 // ---------------------------------------------------------------------------
 // Whiteboard collaboration schemas
 // ---------------------------------------------------------------------------
 
-export const WhiteboardUserSchema = z.object({
-  name: z.string(),
-  id: z.string(),
-  avatar: z.string(),
-  color: z.string().optional(),
-});
+// The broadcasts below are what apps/reader/static/excalidraw-editor.html sends on its `wb:<room id>` channel, as
+// payloads (the broker carries the event name). Their versions are in tests/contract/messages/contracts.ts (Rules
+// 0623-0625), which drives the editor's own script to prove it sends and accepts these shapes.
 
-export const WhiteboardPointerSchema = z.object({
+const WhiteboardPointerSchema = z.object({
   x: z.number(),
   y: z.number(),
 });
 
-export const WhiteboardElementSchema = z.object({
+const WhiteboardElementSchema = z.object({
   id: z.string(),
   version: z.number(),
   type: z.string(),
 }).passthrough();
 
-export const WhiteboardAppStateSchema = z.object({
-  viewBackgroundColor: z.string(),
-});
-
-export const WhiteboardSceneInitSchema = z.object({
-  type: z.literal("scene-init"),
-  elements: z.array(WhiteboardElementSchema),
-  appState: WhiteboardAppStateSchema,
-  files: z.record(z.unknown()).optional(),
-});
-
+/** `scene-update`: the elements that changed since this editor last sent them, at most four times a second. */
 export const WhiteboardSceneUpdateSchema = z.object({
-  type: z.literal("scene-update"),
   elements: z.array(WhiteboardElementSchema),
-  source: z.string().optional(),
 });
 
-export const WhiteboardSceneSnapshotSchema = z.object({
-  type: z.literal("scene-snapshot"),
-  elements: z.array(WhiteboardElementSchema),
-  appState: WhiteboardAppStateSchema,
-  files: z.record(z.unknown()),
-});
-
+/** `cursor-update`: one collaborator's pointer, coalesced to one broadcast per interval. */
 export const WhiteboardCursorUpdateSchema = z.object({
-  type: z.literal("cursor-update"),
-  user: WhiteboardUserSchema,
+  userId: z.string(),
+  userName: z.string(),
+  color: z.string(),
   pointer: WhiteboardPointerSchema,
   button: z.enum(["up", "down"]),
-  source: z.string().optional(),
 });
 
-export const WhiteboardUserJoinedSchema = z.object({
-  type: z.literal("user-joined"),
-  user: WhiteboardUserSchema,
-});
-
-export const WhiteboardUserLeftSchema = z.object({
-  type: z.literal("user-left"),
+/** What each editor tracks in the channel's presence: who is in the room, and their cursor colour. */
+export const WhiteboardPresenceSchema = z.object({
   userId: z.string(),
-});
-
-export const WhiteboardRoomSchema = z.object({
-  roomId: z.string().regex(/^wb-/),
-  type: z.literal("whiteboard"),
+  userName: z.string(),
+  avatar: z.string(),
+  color: z.string(),
 });
 
 export const WhiteboardInitEditorSchema = z.object({
@@ -279,24 +204,12 @@ export const WhiteboardInitEditorSchema = z.object({
     avatar: z.string(),
   }),
   initialScene: z.unknown().nullable(),
+  /** The reader's appearance; Excalidraw opens in its matching theme. */
+  theme: z.enum(["light", "dark"]).optional(),
 });
 
-// ---------------------------------------------------------------------------
-// Type exports
-// ---------------------------------------------------------------------------
-
-export type LearningRecord = z.infer<typeof LearningRecordSchema>;
-export type CalendarEntry = z.infer<typeof CalendarEntrySchema>;
-export type ConnectUser = z.infer<typeof ConnectUserSchema>;
-export type ConnectProfile = z.infer<typeof ConnectProfileSchema>;
-export type ConnectCourse = z.infer<typeof ConnectCourseSchema>;
-export type ConnectLatest = z.infer<typeof ConnectLatestSchema>;
-export type LoRecord = z.infer<typeof LoRecordSchema>;
-export type CourseJson = z.infer<typeof CourseJsonSchema>;
-export type WhiteboardSceneInit = z.infer<typeof WhiteboardSceneInitSchema>;
-export type WhiteboardSceneUpdate = z.infer<typeof WhiteboardSceneUpdateSchema>;
-export type WhiteboardSceneSnapshot = z.infer<typeof WhiteboardSceneSnapshotSchema>;
-export type WhiteboardCursorUpdate = z.infer<typeof WhiteboardCursorUpdateSchema>;
-export type CourseBroadcast = z.infer<typeof CourseBroadcastSchema>;
-export type CourseGist = z.infer<typeof CourseGistSchema>;
-export type GistCreatedEvent = z.infer<typeof GistCreatedEventSchema>;
+/** Sent to the viewer or editor iframe when the reader's appearance changes. */
+export const WhiteboardSetThemeSchema = z.object({
+  type: z.literal("set-theme"),
+  theme: z.enum(["light", "dark"]),
+});

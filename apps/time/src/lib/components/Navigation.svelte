@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { Portal, Tooltip } from "@skeletonlabs/skeleton-svelte";
-  import Icon from "@iconify/svelte";
+  import { page } from "$app/state";
+  import { t, type MessageKey } from "@tutors/i18n";
+  import Icon from "@tutors/ui-primitives/components/Icon.svelte";
+  import CourseNavigation from "@tutors/ui-navigators/CourseNavigation.svelte";
+  import { withDateRange } from "#lib/dateRange.ts";
 
   interface Props {
     courseId: string;
@@ -8,80 +11,39 @@
 
   let { courseId }: Props = $props();
 
-  const calendarPath = $derived(`/${courseId}/calendar`);
-  const labPath = $derived(`/${courseId}/lab`);
-
-  const navLinks = $derived([
-    {
-      label: "Medians",
-      href: `/${courseId}/medians`,
-      icon: "carbon:chart-median"
-    },
-    {
-      label: "Calendar by Week",
-      href: `${calendarPath}/byweek`,
-      icon: "streamline-ultimate-color:calendar-1"
-    },
-    {
-      label: "Calendar By Day",
-      href: `${calendarPath}/byday`,
-      icon: "streamline-ultimate-color:calendar-date"
-    },
-    {
-      label: "Labs by Lab",
-      href: `${labPath}/bylab`,
-      icon: "game-icons:test-tubes"
-    },
-    {
-      label: "Labs by Step",
-      href: `${labPath}/bystep`,
-      icon: "streamline-ultimate-color:lab-tube-experiment"
-    },
-    {
-      label: "Raw Calendar",
-      href: `${calendarPath}/raw`,
-      icon: "glyphs-poly:grid-sm"
-    },
-    {
-      label: "Learning Records",
-      href: `${labPath}/learning-records`,
-      icon: "glyphs-poly:grid-1"
-    },
-    {
-      label: "Assignments",
-      href: `/${courseId}/assignments`,
-      icon: "streamline-ultimate-color:task-list-pen"
-    },
-    {
-      label: "Shared Snippets",
-      href: `/${courseId}/gists`,
-      icon: "streamline-ultimate-color:code-snippet"
-    }
-  ]);
+  const navLinks: { label: MessageKey; path: string; icon: string }[] = [
+    { label: "classTime.medians", path: "medians", icon: "lucide:chart-no-axes-column" },
+    { label: "classTime.calendarByWeek", path: "calendar/byweek", icon: "lucide:calendar-range" },
+    { label: "classTime.calendarByDay", path: "calendar/byday", icon: "lucide:calendar-days" },
+    { label: "classTime.labsByLab", path: "lab/bylab", icon: "lucide:flask-conical" },
+    { label: "classTime.labsByStep", path: "lab/bystep", icon: "lucide:list-ordered" },
+    { label: "classTime.rawCalendar", path: "calendar/raw", icon: "lucide:table" },
+    { label: "classTime.learningRecords", path: "lab/learning-records", icon: "lucide:notebook-tabs" },
+    { label: "classTime.assignments", path: "assignments", icon: "lucide:clipboard-list" },
+    { label: "classTime.sharedSnippets", path: "gists", icon: "lucide:code" }
+  ];
 </script>
 
-<nav
-  class="w-24 shrink-0 self-start m-2 rounded-xl border border-surface-300 bg-surface-100 px-4 py-4 flex flex-col items-center gap-1"
-  role="navigation"
-  aria-label="Course navigation"
->
-  {#each navLinks as item (item.href)}
-    <Tooltip positioning={{ placement: "right" }}>
-      <Tooltip.Trigger class="w-full flex justify-center">
-        <a
-          href={item.href}
-          class="btn btn-icon btn-icon-lg preset-tonal flex items-center justify-center aspect-square size-10 shrink-0"
-        >
-          <Icon icon={item.icon} class="size-8 shrink-0" />
-        </a>
-      </Tooltip.Trigger>
-      <Portal>
-        <Tooltip.Positioner class="z-20!">
-          <Tooltip.Content class="card p-2 preset-filled-surface-950-50">
-            <span>{item.label}</span>
-          </Tooltip.Content>
-        </Tooltip.Positioner>
-      </Portal>
-    </Tooltip>
+{#if !courseId}
+  <CourseNavigation showConnect={false} current="time" />
+{:else}
+<nav class="time-navigation" aria-label={t("shell.classActivity")}>
+  <p class="nav-section">{t("shell.classActivity")}</p>
+  {#each navLinks as item (item.path)}
+    {@const path = `/${courseId}/${item.path}`}
+    <a class="nav-row" href={withDateRange(path, page.url.search)} aria-current={page.url.pathname === path ? "page" : undefined}><Icon icon={item.icon} height="24" /><span>{t(item.label)}</span></a>
   {/each}
+  <p class="nav-section">{t("classTime.course")}</p>
+  <a class="nav-row" href="/"><Icon icon="lucide:arrow-left-right" height="24" /><span>{t("classTime.changeCourse")}</span></a>
 </nav>
+{/if}
+
+<style>
+  .time-navigation { display: flex; flex-direction: column; gap: var(--space-1); height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-4); font-size: var(--font-label); line-height: var(--leading-ui); }
+  .nav-section { margin: var(--space-6) var(--space-3) var(--space-2); color: var(--ui-muted); text-transform: var(--ui-label-transform); letter-spacing: var(--ui-label-spacing); font-size: var(--font-small); font-weight: var(--weight-semibold); }
+  .nav-section:first-child { margin-top: 0; }
+  .nav-row { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-3); border-radius: var(--radius-control); color: var(--ui-ink); text-decoration: none; }
+  .nav-row:hover, .nav-row[aria-current] { background: var(--ui-selected); }
+  .nav-row[aria-current] { box-shadow: inset 3px 0 var(--ui-brand); font-weight: var(--weight-semibold); }
+  .nav-row :global(svg) { flex-shrink: 0; }
+</style>

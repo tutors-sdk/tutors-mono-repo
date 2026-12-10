@@ -1,42 +1,34 @@
 import { defineConfig } from "vitest/config";
-import { resolve } from "path";
+import { workspaceAliases } from "./vitest.aliases";
+import coverageFloors from "./tests/suite-health/coverage-floors.json" with { type: "json" };
 
 export default defineConfig({
   test: {
+    // Vitest 5 clears every mock before each test by default. A vitest-cucumber step is its own
+    // test, so a When step's calls must survive into its Then step: keep Vitest 4's behaviour.
+    clearMocks: false,
     include: ["tests/**/*.test.ts", "tests/**/*.steps.ts"],
     // Fuzz suites use vitest.config.fuzz.ts (threads pool) — see issue #8.
-    exclude: ["tests/e2e/**", "tests/release/**", "tests/fuzz/**"],
+    // Replaces Vitest's default exclude, so node_modules must be listed again (the isolated
+    // Lighthouse runner under tests/performance/lighthouse has its own).
+    // Tests that mount a Svelte component run under vitest.components.config.ts (Rules 0680, 0681).
+    exclude: ["**/node_modules/**", "tests/e2e/**", "tests/release/**", "tests/fuzz/**", "tests/**/*.component.steps.ts", "tests/**/*.component.test.ts"],
+    // Unit and property tiers never reach the network (runway tier B).
+    setupFiles: ["tests/support/no-network.ts"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "lcov", "html"],
+      reporter: ["text", "lcov", "html", "json-summary"],
       reportsDirectory: "./coverage",
-      thresholds: {
-        statements: 55,
-        branches: 50,
-        functions: 65,
-        lines: 55
-      }
-    }
+      // Measure every source file, not only the ones a test happens to import, so an
+      // untested module counts as 0% rather than being invisible (Rule 0110).
+      include: ["packages/*/*/src/**/*.ts", "packages/*/*/*/src/**/*.ts", "apps/*/src/**/*.ts"],
+      exclude: ["**/__tests__/**", "**/*.d.ts", "**/.svelte-kit/**", "**/node_modules/**"],
+      // Floors live in tests/suite-health/coverage-floors.json and only go up (Rules 0111, 0112).
+      thresholds: { ...coverageFloors.global, ...coverageFloors.packages }
+    },
+    projects: [{ extends: true, test: { name: "node" } }, "./vitest.components.config.ts"]
   },
   resolve: {
-    alias: {
-      "@tutors/tutors-model-lib": resolve(__dirname, "packages/jsr/model/src/tutors.ts"),
-      "@tutors/tutors-gen-lib": resolve(__dirname, "packages/jsr/gen/src/tutors.ts"),
-      "@tutors/tutors-time-lib": resolve(__dirname, "packages/jsr/time/src/index.ts"),
-      "@tutors/community/utils/supabase-client": resolve(__dirname, "packages/svelte/community/src/utils/supabase-client.ts"),
-      "@tutors/logger": resolve(__dirname, "packages/svelte/utils/logger/src/index.ts"),
-      // Only the reader depends on Auth.js, so the bare specifier does not
-      // resolve from the repo root — without this, `vi.mock("@auth/core/jwt")`
-      // registers against a different id than the app imports and silently
-      // fails to intercept.
-      "@auth/core/jwt": resolve(__dirname, "apps/reader/node_modules/@auth/core/jwt.js"),
-      "front-matter": resolve(__dirname, "node_modules/.pnpm/front-matter@4.0.2/node_modules/front-matter/index.js"),
-      "js-yaml": resolve(__dirname, "node_modules/.pnpm/js-yaml@4.3.0/node_modules/js-yaml/index.js"),
-      "npm:js-yaml@^4": resolve(__dirname, "node_modules/.pnpm/js-yaml@4.3.0/node_modules/js-yaml/index.js"),
-      "npm:archiver@^7": resolve(__dirname, "tests/support/archiver-shim.ts"),
-      "@marp-team/marp-core": resolve(__dirname, "packages/svelte/course/node_modules/@marp-team/marp-core/lib/marp.js"),
-      "@vento/vento": resolve(__dirname, "tests/support/vento-stub.ts"),
-      "jsr:@vento/vento@1.14.0/plugins/auto_trim.ts": resolve(__dirname, "tests/support/vento-stub.ts")
-    }
+    alias: workspaceAliases
   }
 });

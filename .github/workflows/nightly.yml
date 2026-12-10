@@ -9,48 +9,10 @@ permissions:
   contents: read
 
 jobs:
-  e2e-full:
-    name: Full E2E Suite
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps
-
-      - name: Build all packages and apps
-        run: pnpm build
-
-      - name: Run full E2E test suite
-        run: pnpm test:e2e
-
-      - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: nightly-playwright-report
-          path: "**/playwright-report/"
-          retention-days: 30
-
   contract-snapshots:
     name: Contract Snapshot Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -59,12 +21,12 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
@@ -73,11 +35,475 @@ jobs:
       - name: Run contract tests
         run: pnpm test:contract
 
+  suite-health:
+    name: Suite health (no retries, time budgets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create .env for SvelteKit apps
+        run: |
+          for dir in apps/reader apps/catalogue apps/live apps/time; do
+            cp .env.example "$dir/.env"
+          done
+
+      - name: Sync SvelteKit apps
+        run: pnpm -r --filter "./apps/**" exec svelte-kit sync
+
+      - name: Run Vitest with no retries
+        run: pnpm exec vitest run --retry=0 --reporter=default --reporter=json --outputFile=reports/vitest-nightly.json
+
+      - name: Check per-file time budgets
+        if: always()
+        run: pnpm check:test-time reports/vitest-nightly.json
+
+  # Runway tier G: named journeys and axe/reduced-motion ratchets against the built images and a fixture
+  # course server, never vite dev. Nightly only, not a pull request check: building four images and
+  # installing three browsers took one run past its 30 minute limit, so the journeys report the
+  # morning after instead of blocking a merge.
+  e2e-stack-nightly:
+    name: E2E journeys (built images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build reader image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: APP_NAME=reader
+          tags: tutors/reader:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=smoke-reader
+
+      - name: Build catalogue image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: APP_NAME=catalogue
+          tags: tutors/catalogue:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=smoke-catalogue
+
+      - name: Build live image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: APP_NAME=live
+          tags: tutors/live:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=smoke-live
+
+      # The signed-in half of the stack runs the time app too (tests/e2e-stack/compose.yaml time-signed-in), so
+      # compose cannot start without its image; ci.yml builds the same four.
+      - name: Build time image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: APP_NAME=time
+          tags: tutors/time:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=smoke-time
+
+      - name: Build fixture courses
+        run: pnpm e2e:stack:fixture
+
+      - name: Start stack
+        run: pnpm e2e:stack:up
+        env:
+          TUTORS_TAG: ci
+
+      # The step that hung until the job's limit: bound it so a stalled download fails here, by name.
+      - name: Install browsers
+        timeout-minutes: 10
+        run: pnpm exec playwright install --with-deps chromium webkit firefox
+
+      - name: Journeys
+        run: pnpm test:e2e:stack --project=chromium --project=webkit --project=firefox --project=mobile
+
+      # Rules 0606-0617 (tests/bdd/features/journeys): signed in, as a lecturer, and with a dependency failing.
+      - name: Signed-in and resilience journeys
+        run: pnpm test:e2e:stack --project=signed-in
+
+      - name: Baselines have no stale lines
+        run: pnpm test:e2e:stack:ratchet
+
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f tests/e2e-stack/compose.yaml logs --no-color
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: e2e-stack-nightly-report
+          path: |
+            playwright-report/e2e-stack
+            test-results/e2e-stack
+          retention-days: 14
+
+  # Runway tier B: the unit and property suites under three timezones, ratcheted
+  # against tests/fuzz/known-timezone-failures.txt.
+  timezone-matrix:
+    name: Timezone matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create .env for SvelteKit apps
+        run: |
+          for dir in apps/reader apps/catalogue apps/live apps/time; do
+            cp .env.example "$dir/.env"
+          done
+
+      - name: Sync SvelteKit apps
+        run: pnpm -r --filter "./apps/**" exec svelte-kit sync
+
+      - name: Unit and property suites under UTC, Europe/Dublin, Pacific/Auckland
+        run: pnpm test:tz
+
+  # Runway tier L: Lighthouse floors on three reader pages (medians of three runs),
+  # against the tier G fixture course so Netlify is not a dependency, with the
+  # samples recorded for baselining.
+  lighthouse:
+    name: Lighthouse (reader)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the isolated Lighthouse runner
+        run: pnpm --dir tests/performance/lighthouse install --ignore-workspace --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build reader image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: APP_NAME=reader
+          tags: tutors/reader:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=smoke-reader
+
+      - name: Build fixture course
+        run: pnpm e2e:stack:fixture
+
+      - name: Start fixture course server
+        run: docker compose -f tests/e2e-stack/compose.yaml up -d --wait course
+
+      - name: Lighthouse
+        env:
+          LIGHTHOUSE_COURSE: localhost:8080
+          LIGHTHOUSE_LAB: unit-1/topic-01/book-lab-01
+        run: pnpm check:lighthouse --image tutors/reader:ci --record reports/lighthouse-samples.json
+
+      - name: Upload Lighthouse samples
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: lighthouse-samples
+          path: reports/lighthouse-samples.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # Runway tier L: k6 load (three runs, recorded for baselining) and a soak.
+  load:
+    name: Load and soak (reader)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build reader image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: APP_NAME=reader
+          tags: tutors/reader:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=smoke-reader
+
+      - name: Thresholds bite (negative fixture)
+        run: pnpm check:load --image tutors/reader:ci --duration 15s --env P95_MS=0 --expect-fail
+
+      - name: Load, three runs
+        run: pnpm check:load --image tutors/reader:ci --rate 50 --duration 3m --runs 3 --record reports/load-samples.json
+
+      - name: Soak
+        run: pnpm check:load --image tutors/reader:ci --script reader-soak.js --rate 5 --duration 45m
+
+      - name: Upload load samples
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: load-samples
+          path: reports/load-samples.json
+          retention-days: 30
+
+  # Runway tier C: regenerate pinned public courses at upstream HEAD and diff
+  # against last night's output, so upstream content changes are noticed.
+  generator-corpus:
+    name: Generator corpus contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore last night's snapshot
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: corpus-store/previous
+          key: generator-corpus-${{ github.run_id }}
+          restore-keys: generator-corpus-
+
+      - name: Regenerate nightly courses at upstream HEAD
+        run: pnpm check:generator-diff --nightly --store corpus-store --fail-on-diff
+
+      - name: Keep tonight's snapshot as the next baseline
+        if: always()
+        run: |
+          if [ -d corpus-store/current ]; then
+            rm -rf corpus-store/previous && mv corpus-store/current corpus-store/previous
+          fi
+
+      - name: Save snapshot
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: corpus-store/previous
+          key: generator-corpus-${{ github.run_id }}
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: generator-corpus-report
+          path: corpus-store/previous/report.json
+          retention-days: 30
+
+  mutation:
+    name: Mutation Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Rule 0113: fails below the break threshold in stryker.config.json.
+      - name: Run Stryker
+        run: pnpm test:mutation
+
+      # Rule 0114: every mutated module holds its own floor in tests/mutation/mutation-floors.json.
+      - name: Check per-module mutation floors
+        run: pnpm check:mutation-floors reports/mutation/mutation.json
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 30
+
+  mutation-nightly:
+    name: Mutation Testing (every library module)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create .env for SvelteKit apps
+        run: |
+          for dir in apps/reader apps/catalogue apps/live apps/time; do
+            cp .env.example "$dir/.env"
+          done
+
+      - name: Sync SvelteKit apps
+        run: pnpm -r --filter "./apps/**" exec svelte-kit sync
+
+      # Rule 0116: Stryker mutates every package source file in place and runs the unit, BDD and
+      # contract suites against each mutant (stryker.nightly.config.json).
+      - name: Run Stryker over every library module
+        run: pnpm test:mutation:nightly
+
+      # Rules 0117 and 0119: below-floor and unfloored modules fail the night; a floor to raise is
+      # reported in the step summary without failing it.
+      - name: Check nightly mutation floors
+        run: pnpm check:mutation-floors reports/mutation-nightly/mutation.json --floors tests/mutation/nightly-mutation-floors.json --stale warn --summary "$GITHUB_STEP_SUMMARY"
+
+      # Rule 0118: the in-place run must restore every source it mutated, even when it failed or timed out.
+      - name: Check the in-place run restored every source
+        if: always()
+        run: git diff --exit-code --stat
+
+      - name: Upload nightly mutation report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: mutation-nightly-report
+          path: reports/mutation-nightly/
+          retention-days: 30
+
   report:
     name: Report Results
-    needs: [e2e-full, contract-snapshots]
+    needs: [contract-snapshots, mutation, mutation-nightly, suite-health, e2e-stack-nightly, timezone-matrix, lighthouse, load, generator-corpus]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check job results
         run: |
@@ -85,9 +511,74 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
           echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| E2E Tests | ${{ needs.e2e-full.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Contract Snapshots | ${{ needs.contract-snapshots.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Mutation | ${{ needs.mutation.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Mutation (every library module) | ${{ needs.mutation-nightly.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Suite Health | ${{ needs.suite-health.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| E2E Journeys (built images) | ${{ needs.e2e-stack-nightly.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Timezone Matrix | ${{ needs.timezone-matrix.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Lighthouse | ${{ needs.lighthouse.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Load and Soak | ${{ needs.load.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Generator Corpus | ${{ needs.generator-corpus.result }} |" >> $GITHUB_STEP_SUMMARY
 
       - name: Fail if any job failed
-        if: needs.e2e-full.result == 'failure' || needs.contract-snapshots.result == 'failure'
+        if: needs.contract-snapshots.result == 'failure' || needs.mutation.result == 'failure' || needs.mutation-nightly.result == 'failure' || needs.suite-health.result == 'failure' || needs.e2e-stack-nightly.result == 'failure' || needs.timezone-matrix.result == 'failure' || needs.lighthouse.result == 'failure' || needs.load.result == 'failure' || needs.generator-corpus.result == 'failure'
         run: exit 1
+
+  # Rules 0224 and 0225: the night's quality record (mutation score per package and every job's result above),
+  # which the release harness reads with --test-signal, on the `quality` branch. Runs after a failed night too.
+  # Only for main: a run dispatched on a branch to try a fix must not replace main's latest record.
+  quality:
+    name: Publish the quality record
+    needs: [contract-snapshots, mutation, mutation-nightly, suite-health, e2e-stack-nightly, timezone-matrix, lighthouse, load, generator-corpus]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # push the quality branch, and nothing else
+    concurrency:
+      group: quality-branch
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # `changed` diffs against the production commit
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Absent when the nightly mutation run wrote nothing: the record then has no mutation scores (Rule 0225).
+      - name: Download the nightly mutation report
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: mutation-nightly-report
+          path: reports/mutation-nightly
+
+      - name: Write quality.json and push it to the quality branch
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pnpm release:quality --jobs "$NEEDS" --evidence "$RUN_URL" --out quality.json
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "$auth" clone -q --depth 1 --branch quality "$remote" quality-branch || git init -q -b quality quality-branch
+          mkdir -p quality-branch/quality
+          cp quality.json "quality-branch/quality/${GITHUB_SHA}.json"
+          cp quality.json quality-branch/quality/latest.json
+          cd quality-branch
+          git add quality
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "quality: ${GITHUB_SHA}"
+          git -c "$auth" push "$remote" HEAD:quality

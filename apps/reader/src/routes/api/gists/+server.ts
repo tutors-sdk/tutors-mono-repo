@@ -1,131 +1,92 @@
-import { error, json } from "@sveltejs/kit";
-import { z } from "zod";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { RequestHandler } from "./$types";
-import { PUBLIC_SUPABASE_URL, PUBLIC_ANON_MODE } from "$env/static/public";
-import { env } from "$env/dynamic/private";
-import log from "@tutors/logger";
-import { getSessionIdentity } from "$lib/auth";
-
 /**
- * 48h hard cap (issue #155). Never client-supplied.
- * Not exported: SvelteKit restricts `+server.ts` exports to HTTP verbs and a
- * fixed set of options, so a named export here is a build error.
+ * Snippets a student shares with their course (issue #155).
+ *
+ * POST: a signed-in student shares a snippet. 401 signed out, 400 malformed, 413 over 400 KB, 429 after
+ * three in an hour, 503 when saving is not configured. The server then publishes a ping that names no
+ * one, so an open snippet dashboard knows to read again.
+ * GET ?courseId=: the course's unexpired snippets, for its educators only (401, 403), from the reader
+ * or the time app (PRIVATE_API_ALLOWED_ORIGINS, with the reader's session cookie).
  */
-const GIST_TTL_MS = 48 * 60 * 60 * 1000;
+import { error, json, type RequestHandler } from "@sveltejs/kit";
+import * as env from "$app/env/public";
+import log from "@tutors/logger";
+import { publishSnippetShared } from "@tutors/community/services/course-signals.server.ts";
+import { readJson, requireDb, requireUser, sessionUser, valid } from "../../../lib/server/api/http.ts";
+import { allowedOrigins, authorization } from "../../../lib/server/api/access.ts";
+import { AuthorizationUnavailableError } from "../../../lib/server/api/authorization.ts";
+import { serviceClient } from "../../../lib/server/api/service-client.ts";
+import * as check from "../../../lib/server/api/validate.ts";
+import { MAX_SNIPPET_BYTES, readSnippets, recentSnippetCount, saveSnippet, SNIPPET_TTL_MS, SNIPPETS_PER_HOUR } from "../../../lib/server/api/snippets.ts";
 
-/** Max snippets per student per course per rolling hour (abuse / rate limit). */
-const RATE_LIMIT_MAX = 3;
-const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+export const POST: RequestHandler = async ({ request, locals }) => {
+  if (env.PUBLIC_ANON_MODE === "TRUE") error(403, "Snippet sharing is off in anonymous mode");
+  const user = await requireUser(locals);
+  const body = await readJson(request, MAX_SNIPPET_BYTES + 8 * 1024);
+  const courseId = valid(check.courseId(body.courseId), "courseId is required");
+  const filename = valid(check.text(body.filename, 200), "filename is required, at most 200 characters");
+  if (typeof body.content !== "string" || !body.content.trim()) error(400, "content is required");
+  const content = body.content;
+  if (new TextEncoder().encode(content).byteLength > MAX_SNIPPET_BYTES) error(413, "Snippet too large");
+  const optional = (value: unknown, max: number, name: string): string | null => {
+    if (value === undefined || value === null || value === "") return null;
+    return valid(check.text(value, max), `${name} is at most ${max} characters`);
+  };
+  const title = optional(body.title, 500, "title");
+  const loRoute = body.loRoute === undefined || body.loRoute === "" ? null : valid(check.loRoute(body.loRoute), "loRoute is malformed");
+  const loTitle = optional(body.loTitle, 500, "loTitle");
 
-/** Snippet body cap in bytes. */
-const MAX_CONTENT_BYTES = 400 * 1000;
+  const db = requireDb();
+  const now = Date.now();
+  const recent = await recentSnippetCount(db, user.login, courseId, now);
+  if (recent !== null && recent >= SNIPPETS_PER_HOUR) error(429, "You have shared too many snippets recently. Please try again later.");
+  const saved = await saveSnippet(db, { courseId, login: user.login, name: user.name, filename, content, title, loRoute, loTitle }, now);
+  if (!saved) error(500, "Failed to save snippet. Please try again.");
 
-const bodySchema = z.object({
-  courseId: z.string().trim().min(1).max(200),
-  filename: z.string().trim().min(1).max(200),
-  content: z.string().min(1),
-  title: z.string().trim().max(500).optional().default(""),
-  loRoute: z.string().trim().max(500).optional().default(""),
-  loTitle: z.string().trim().max(500).optional().default("")
-});
-
-function newServiceClient() {
-  // Read at request time, not build time — the service key is a runtime secret
-  // and must not be inlined into the bundle ($env/dynamic/private only ever
-  // exports `env`; named imports from it are not valid).
-  const serviceKey = env.PRIVATE_SUPABASE_SERVICE_KEY;
-  if (!PUBLIC_SUPABASE_URL || !serviceKey) {
-    throw Error("Supabase is not configured for snippet sharing");
+  try {
+    await publishSnippetShared(db, { id: saved.id, courseId, sentAt: now });
+  } catch (cause) {
+    // The snippet is saved; the dashboard still shows it on its next read.
+    log.warn("Snippet ping failed", { courseId, error: cause });
   }
-  return createClient(PUBLIC_SUPABASE_URL, serviceKey, {
-    auth: { persistSession: false }
-  });
+  log.info("Snippet shared", { courseId });
+  return json({ id: saved.id, expiresAt: saved.expiresAt, ttlMs: SNIPPET_TTL_MS, courseId }, { status: 201 });
+};
+
+function corsHeaders(request: Request, url: URL): Record<string, string> | null {
+  const origin = request.headers.get("origin");
+  if (!origin || origin === url.origin) return {};
+  if (!allowedOrigins().includes(origin)) return null;
+  return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", vary: "Origin" };
 }
 
-/**
- * POST /api/gists
- * Store a snippet against a course for 48 hours and ping the course channel.
- *
- * Snippets live in Supabase, not on GitHub. `course_gists` is closed to the
- * anon role, so this endpoint writes with the service-role key and the
- * lecturer dashboard reads through its own authorised server route.
- */
-export const POST: RequestHandler = async (event) => {
-  if (PUBLIC_ANON_MODE === "TRUE") {
-    error(403, "Snippet sharing is disabled in anonymous mode");
-  }
+function answer(status: number, body: unknown, headers: Record<string, string>): Response {
+  return json(body, { status, headers: { ...headers, "cache-control": "private, no-store" } });
+}
 
-  const body = await event.request.json().catch(() => ({}));
-  const parsed = bodySchema.safeParse(body);
-  if (!parsed.success) {
-    error(400, parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(", "));
-  }
-  const { courseId, filename, content, title, loRoute, loTitle } = parsed.data;
-
-  if (new TextEncoder().encode(content).byteLength > MAX_CONTENT_BYTES) {
-    error(413, "Snippet too large");
-  }
-
-  const user = await getSessionIdentity(event);
-  if (!user) {
-    error(401, "Sign in with GitHub to share a snippet");
-  }
-
-  let supabase: SupabaseClient;
+export const GET: RequestHandler = async ({ request, url, locals }) => {
+  const cors = corsHeaders(request, url);
+  if (!cors) return answer(403, { message: "This origin may not read snippets" }, {});
+  const courseId = check.courseId(url.searchParams.get("courseId"));
+  if (!courseId) return answer(400, { message: "courseId is required" }, cors);
+  const user = await sessionUser(locals);
+  if (!user) return answer(401, { message: "Sign in to the reader to see shared snippets" }, cors);
+  let educator: boolean;
   try {
-    supabase = newServiceClient();
+    educator = await authorization().can(user, "analytics:view", { kind: "course", courseId });
   } catch (e) {
-    log.error("Supabase not configured for snippet sharing:", e);
-    error(500, "Snippet sharing is not configured on the server");
+    if (e instanceof AuthorizationUnavailableError) return answer(503, { message: "Could not read who teaches this course from its host; try again shortly" }, cors);
+    throw e;
   }
+  if (!educator) return answer(403, { message: "Only this course's educators see shared snippets" }, cors);
+  const db = serviceClient();
+  if (!db) return answer(503, { message: "Snippet sharing is not configured on this server" }, cors);
+  const rows = await readSnippets(db, courseId, Date.now());
+  if (!rows) return answer(502, { message: "Could not read snippets" }, cors);
+  return answer(200, rows, cors);
+};
 
-  // Rate limit: at most RATE_LIMIT_MAX snippets per student per course per hour.
-  const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString();
-  const { count, error: countError } = await supabase
-    .from("course_gists")
-    .select("id", { count: "exact", head: true })
-    .eq("student_id", user.login)
-    .eq("course_id", courseId)
-    .gte("created_at", windowStart);
-  if (countError) {
-    log.error("Failed to check snippet rate limit:", countError);
-  } else if ((count ?? 0) >= RATE_LIMIT_MAX) {
-    error(429, "You have shared too many snippets recently. Please try again later.");
-  }
-
-  const expiresAt = new Date(Date.now() + GIST_TTL_MS).toISOString();
-
-  const { data: inserted, error: insertError } = await supabase
-    .from("course_gists")
-    .insert({
-      course_id: courseId,
-      student_id: user.login,
-      student_name: user.name ?? null,
-      filename,
-      content,
-      title: title || null,
-      lo_route: loRoute || null,
-      lo_title: loTitle || null,
-      expires_at: expiresAt
-    })
-    .select("id")
-    .single();
-
-  if (insertError || !inserted) {
-    log.error("Failed to insert course_gists row:", insertError);
-    error(500, "Failed to save snippet. Please try again.");
-  }
-
-  log.info(`Student ${user.login} shared a snippet with course ${courseId}`);
-
-  // The realtime ping is fired by the client (ShareSnippet.svelte) on the
-  // course channel that presence already keeps open. It deliberately carries
-  // no snippet data — see gist-broadcast.ts.
-  return json({
-    id: inserted.id,
-    expiresAt,
-    ttlMs: GIST_TTL_MS,
-    courseId
-  });
+export const OPTIONS: RequestHandler = async ({ request, url }) => {
+  const cors = corsHeaders(request, url);
+  if (!cors) return new Response(null, { status: 403 });
+  return new Response(null, { status: 204, headers: { ...cors, "access-control-allow-methods": "GET", "access-control-max-age": "600" } });
 };

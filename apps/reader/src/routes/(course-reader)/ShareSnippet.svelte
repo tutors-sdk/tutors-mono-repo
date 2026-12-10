@@ -4,7 +4,6 @@
   import { browser } from "$app/environment";
   import { t } from "@tutors/i18n";
   import { currentCourse, currentLo, tutorsId } from "@tutors/runes";
-  import { sendGistCreated } from "@tutors/community";
   import { toaster } from "@tutors/ui-primitives/utils/toaster";
   import { PUBLIC_ANON_MODE } from "$env/static/public";
 
@@ -91,10 +90,7 @@
       }
 
       open = false;
-      // Ping the course's lecturer dashboard. Content-free by design — this
-      // rides the public anon key, so the dashboard re-fetches the snippet
-      // through its own authorised route instead.
-      sendGistCreated(courseId);
+      // The reader's server tells an open snippet dashboard; nothing is published from here.
       toaster.create({
         type: "success",
         title: t("gist.success"),

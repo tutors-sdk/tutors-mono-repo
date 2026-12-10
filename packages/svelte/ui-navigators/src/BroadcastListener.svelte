@@ -1,30 +1,23 @@
 <script lang="ts">
   import { currentCourse } from "@tutors/runes";
-  import { onCourseBroadcast, type CourseBroadcast } from "@tutors/community";
+  import { listenForNotices, realtime, type CourseNotice } from "@tutors/community";
   import { toaster, BROADCAST_TOAST_DURATION } from "@tutors/ui-primitives/utils/toaster";
   import { t } from "@tutors/i18n";
 
-  function showBroadcast(broadcast: CourseBroadcast) {
-    const sender =
-      broadcast.senderName && broadcast.senderName !== "Anon" ? broadcast.senderName : null;
-    const title = sender ? `${sender}: ${t("broadcast.receivedToast")}` : t("broadcast.receivedToast");
-    const description = [broadcast.title, broadcast.description].filter(Boolean).join(" — ");
+  function show(notice: CourseNotice) {
     toaster.create({
       type: "info",
-      title,
-      description,
+      title: notice.senderName ? `${notice.senderName}: ${t("broadcast.receivedToast")}` : t("broadcast.receivedToast"),
+      description: `${notice.title} — ${notice.description}`,
       duration: BROADCAST_TOAST_DURATION,
-      meta: {
-        actionUrl: broadcast.actionUrl,
-        actionLabel: broadcast.actionLabel ?? t("broadcast.actionDefault")
-      }
+      meta: notice.actionUrl ? { actionUrl: notice.actionUrl, actionLabel: notice.actionLabel ?? t("broadcast.actionDefault") } : {}
     });
   }
 
+  // Every reader of a course listens for its educators' notices; the reader's server publishes them.
   $effect(() => {
     const courseId = currentCourse.value?.courseId;
     if (!courseId) return;
-    const stop = onCourseBroadcast(courseId, showBroadcast);
-    return stop;
+    return listenForNotices(realtime, courseId, show);
   });
 </script>
