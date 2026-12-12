@@ -45,7 +45,7 @@
 }
 
 /* These custom themes predate Skeleton's v5 typography variable names. */
-[data-theme="tutors"], [data-theme="classic"], [data-theme="easter"], [data-theme="dyslexia"] {
+[data-theme="tutors"], [data-theme="classic"], [data-theme="easter"], [data-theme="dyslexia"], [data-theme="high-contrast"] {
   --typo-base--font-family: var(--base-font-family);
   --typo-heading--font-family: var(--base-font-family);
 }
@@ -90,3 +90,35 @@
 [data-theme="dyslexia"] .prose { text-align: start; hyphens: none; }
 
 [data-theme="dyslexia"] .uppercase { text-transform: none; letter-spacing: var(--ui-letter-spacing); }
+
+/* High contrast (#241, Rule 0801): every text role is at least 7:1 (WCAG AAA) against the canvas, the surface
+   and a selected row, in light and dark mode; borders are solid ink. Light uses a deep blue brand, dark a
+   yellow one, the usual high-contrast pairing. */
+[data-theme="high-contrast"] {
+  --ui-canvas: light-dark(#FFFFFF, #000000);
+  --ui-surface: light-dark(#FFFFFF, #000000);
+  --ui-ink: light-dark(#000000, #FFFFFF);
+  --ui-muted: light-dark(#333333, #D9D9D9);
+  --ui-brand: light-dark(#0033A0, #FFD500);
+  --ui-brand-hover: light-dark(#00257A, #FFE45C);
+  --ui-brand-pressed: light-dark(#001A57, #E6C000);
+  --ui-border: light-dark(#000000, #FFFFFF);
+  --ui-control-border: light-dark(#000000, #FFFFFF);
+  --ui-selected: light-dark(#E8E8E8, #262626);
+  --ui-on-brand: light-dark(#FFFFFF, #000000);
+  --ui-focus: light-dark(#0033A0, #FFD500);
+  --ui-disabled-ink: light-dark(#444444, #B3B3B3);
+  --ui-raised: light-dark(#F2F2F2, #1A1A1A);
+  --ui-info: light-dark(#0033A0, #8CC8FF);
+  --ui-warning: light-dark(#5C3D00, #FFD27A);
+  --ui-danger: light-dark(#8A0000, #FF9C9C);
+  --ui-success: light-dark(#08501A, #7CE29A);
+  --color-primary-500: light-dark(#0033A0, #FFD500);
+  --color-secondary-500: light-dark(#08501A, #7CE29A);
+  --color-tertiary-500: light-dark(#5C3D00, #FFD27A);
+  --color-success-500: light-dark(#08501A, #7CE29A);
+  --color-warning-500: light-dark(#5C3D00, #FFD27A);
+  --color-error-500: light-dark(#8A0000, #FF9C9C);
+  /* Neutral text drawn straight from the Skeleton scale (the live notebook's counter and cell icon). */
+  --color-surface-500: light-dark(#333333, #D9D9D9);
+}

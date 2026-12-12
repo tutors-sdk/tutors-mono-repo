@@ -4,6 +4,7 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 import { themeService } from "../../../../packages/svelte/themes/src/services/themes.svelte.ts";
 import { startLaterSession, startWithNoStoredPreferences } from "../../support/theme.ts";
+import { contrastFindings } from "../../support/contrast.ts";
 
 // `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
 vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
@@ -36,7 +37,7 @@ describeFeature(feature, ({ Rule }) => {
     });
   });
 
-  Rule("When a user selects one of the 7 themes, tutors shall set it on the document and store it as the theme preference.", ({ RuleScenario }) => {
+  Rule("When a user selects one of the 8 themes, tutors shall set it on the document and store it as the theme preference.", ({ RuleScenario }) => {
     RuleScenario("Apply a Skeleton theme", ({ Given, When, Then, And }) => {
       Given("the platform offers the themes {string}", (_ctx, names: string) => {
         startWithNoStoredPreferences(themeService);
@@ -62,6 +63,18 @@ describeFeature(feature, ({ Rule }) => {
         startLaterSession(themeService);
         expect(themeService.currentTheme.value).toBe(expected);
         expect(document.documentElement.getAttribute("data-theme")).toBe(expected);
+      });
+    });
+  });
+
+  Rule("When a user selects the high-contrast theme, tutors shall draw every text and status colour at a contrast of at least 7:1 against the page, its surfaces and a selected row, in light and dark mode.", ({ RuleScenario }) => {
+    RuleScenario("High-contrast text meets WCAG AAA", ({ Given, When, Then, And }) => {
+      Given("I am viewing a course in light mode", viewingInLightMode);
+      When("I select the {string} theme", selectTheme);
+      Then("the document theme attribute should be {string}", themeAttributeIs);
+      And("every {string} text colour should reach 7:1 against its backgrounds in light and dark mode", (_ctx, name: string) => {
+        const css = readFileSync("packages/svelte/themes/src/styles/theme-overrides.css", "utf8");
+        expect(contrastFindings(css, name, 7)).toEqual([]);
       });
     });
   });
