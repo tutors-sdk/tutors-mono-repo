@@ -610,6 +610,8 @@ Issue #640 moved the course tools from JSR and Deno to npm and Node:
 - `packages/jsr-forward` holds the last JSR versions of `@tutors/tutors`, `@tutors/tutors-lite` and
   `@tutors/tutors-create`; each runs the matching `tutors` command from npm, so the `deno run -A jsr:@tutors/...` build
   commands in existing courses keep working (Rules 0775, 0807). It is the one place Deno is still used.
+  Publishing them waits on the repository variable `PUBLISH_JSR_FORWARDERS`: until it is set, JSR keeps serving the
+  versions it has and existing courses build exactly as they do today.
 
 ```bash
 npx tutors build            # json/ for the reader

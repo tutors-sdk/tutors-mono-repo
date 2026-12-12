@@ -3,8 +3,9 @@ name: Publish the tutors program to npm
 # Rule 0805: when a Tutors release is published, the one `tutors` program (packages/npm/tutors, which bundles
 # packages/jsr/tutors-cli, Rule 0804) is published to npm as `tutors`, unless npm already has that version.
 # Issue #640: lecturers, Netlify and CI run `npx tutors` with the Node they already have, as JSR and Deno are
-# retired. Then (Rule 0775) the JSR forwarding packages in packages/jsr-forward are published, so the
-# `deno run jsr:@tutors/...` commands in existing courses keep working by running this npm package (Rule 0807).
+# retired. Then (Rule 0775), when the repository variable PUBLISH_JSR_FORWARDERS is "true", the JSR forwarding
+# packages in packages/jsr-forward are published, so the `deno run jsr:@tutors/...` commands in existing courses
+# keep working by running this npm package (Rule 0807). While it is unset JSR is left exactly as it is.
 #
 # npm trusted publishing: npm checks this workflow's GitHub OIDC token, so no npm token is stored, and records
 # provenance (a Sigstore attestation naming this repository, workflow and commit). Once, before the first run,
@@ -138,8 +139,18 @@ jobs:
   # Rule 0775: JSR's forwarding packages, after the npm package they forward to. deno publish authenticates with
   # GitHub's OIDC token, so no JSR token is stored, and JSR records provenance. Each package is already linked to
   # this repository in its settings on jsr.io. This is the one place Deno is still used.
+  #
+  # Held back by the repository variable PUBLISH_JSR_FORWARDERS, which is unset until `npx tutors` has settled
+  # (issue #640). While it is unset JSR keeps serving the versions it already has, so a course pinned to
+  # jsr:@tutors/tutors@5.3.0 and one that names no version both go on building with the Deno code they run today,
+  # and only a course moved to `npx --yes tutors@5` gets what is new. Publishing to JSR cannot be undone -- a
+  # version can be yanked but not removed, and anything unpinned will already have resolved to it -- so the
+  # forwarders wait here rather than ship early. To publish them, set the variable to "true" (Settings,
+  # Secrets and variables, Actions, Variables) and cut a release: no code change is needed. Check first that each
+  # forwarder's deno.json version matches what npm now serves, since it is set by hand.
   jsr-forward:
     name: Publish the JSR forwarding packages
+    if: vars.PUBLISH_JSR_FORWARDERS == 'true'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15

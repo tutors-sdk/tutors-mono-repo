@@ -8,8 +8,12 @@ Feature: Keeping the JSR names working after the move to npm
   each runs the matching command of the tutors npm package. npm-publish.yml publishes them after the npm package,
   with OIDC and provenance, planned by scripts/release/jsr-publish.mjs.
 
+  Publishing waits on the repository variable PUBLISH_JSR_FORWARDERS, unset until `npx tutors` has settled. A
+  version on JSR cannot be withdrawn, only yanked, so the forwarders are held back rather than shipped early:
+  until the variable is set, JSR serves what it serves today and every existing course builds unchanged.
+
   @rule-0775 @ears-event-driven
-  Rule: When a Tutors release is published, tutors shall publish to JSR, after the tutors npm package, each forwarding package whose version JSR does not serve.
+  Rule: When a Tutors release is published and the repository enables publishing to JSR, tutors shall publish to JSR, after the tutors npm package, each forwarding package whose version JSR does not serve.
 
     Scenario: Only the versions JSR lacks are published
       Given the forwarding packages in the repository
@@ -27,6 +31,11 @@ Feature: Keeping the JSR names working after the move to npm
       Given the npm publish workflow
       Then its JSR job needs the npm job
       And the JSR job is the only place the repository sets up Deno
+
+    Scenario: Nothing reaches JSR until the repository enables it
+      Given the npm publish workflow
+      Then its JSR job runs only when PUBLISH_JSR_FORWARDERS is "true"
+      And the npm job does not wait on that variable
 
   @rule-0807 @ears-ubiquitous
   Rule: Tutors shall keep each JSR name an existing course's build command uses as a forwarding package that runs the same command of the tutors npm package, at the version npm publishes.
