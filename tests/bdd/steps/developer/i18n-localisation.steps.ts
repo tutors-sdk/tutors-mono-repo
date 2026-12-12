@@ -7,6 +7,7 @@ import en from "../../../../packages/svelte/utils/i18n/src/messages/en.ts";
 import es from "../../../../packages/svelte/utils/i18n/src/messages/es.ts";
 import fr from "../../../../packages/svelte/utils/i18n/src/messages/fr.ts";
 import ga from "../../../../packages/svelte/utils/i18n/src/messages/ga.ts";
+import hi from "../../../../packages/svelte/utils/i18n/src/messages/hi.ts";
 import it from "../../../../packages/svelte/utils/i18n/src/messages/it.ts";
 
 // `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
@@ -87,8 +88,8 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     });
   });
 
-  Rule("Tutors shall offer the interface in English, French, German, Italian, Spanish and Irish.", ({ RuleScenario }) => {
-    RuleScenario("Support six locales", ({ Given, Then, And }) => {
+  Rule("Tutors shall offer the interface in English, French, German, Italian, Spanish, Irish and Hindi.", ({ RuleScenario }) => {
+    RuleScenario("Support seven locales", ({ Given, Then, And }) => {
       Given("the i18n module is loaded", () => {
         expect(t).toBeTypeOf("function");
       });
@@ -106,13 +107,13 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     });
   });
 
-  Rule("Tutors shall carry its own translation of every English message in French, German, Italian, Spanish and Irish.", ({ RuleScenario }) => {
+  Rule("Tutors shall carry its own translation of every English message in French, German, Italian, Spanish, Irish and Hindi.", ({ RuleScenario }) => {
     RuleScenario("No supported locale falls back to English for a message", ({ Given, Then }) => {
       Given("the i18n module is loaded", () => {
         expect(t).toBeTypeOf("function");
       });
       Then("every supported locale shall have its own entry for every English message", () => {
-        const translations: Record<Exclude<SupportedLocale, "en">, Record<string, string>> = { fr, de, it, es, ga };
+        const translations: Record<Exclude<SupportedLocale, "en">, Record<string, string>> = { fr, de, it, es, ga, hi };
         const missing = Object.entries(translations).flatMap(([code, messages]) =>
           Object.keys(en)
             .filter((key) => !Object.hasOwn(messages, key))
