@@ -30,7 +30,7 @@ describeFeature(feature, ({ Rule }) => {
   };
 
   Rule(
-    "When a Tutors release is published, tutors shall publish to JSR, after the tutors npm package, each forwarding package whose version JSR does not serve.",
+    "When a Tutors release is published and the repository enables publishing to JSR, tutors shall publish to JSR, after the tutors npm package, each forwarding package whose version JSR does not serve.",
     ({ RuleScenario }) => {
       RuleScenario("Only the versions JSR lacks are published", ({ Given, And, When, Then }) => {
         Given("the forwarding packages in the repository", given);
@@ -63,6 +63,21 @@ describeFeature(feature, ({ Rule }) => {
         And("the JSR job is the only place the repository sets up Deno", () => {
           expect(job(workflow, "publish")).not.toContain("setup-deno");
           expect(job(workflow, "jsr-forward")).toContain("denoland/setup-deno");
+        });
+      });
+      RuleScenario("Nothing reaches JSR until the repository enables it", ({ Given, Then, And }) => {
+        Given("the npm publish workflow", () => {
+          workflow = readFileSync(".github/workflows/npm-publish.yml", "utf8");
+        });
+        Then("its JSR job runs only when PUBLISH_JSR_FORWARDERS is {string}", (_ctx, value: string) => {
+          expect(job(workflow, "jsr-forward")).toMatch(new RegExp(`\\n {4}if: vars\\.PUBLISH_JSR_FORWARDERS == '${value}'\\n`));
+        });
+        And("the npm job does not wait on that variable", () => {
+          // Its own `if:` guards the release tag; none of its conditions may name the JSR variable, so holding
+          // the forwarders back never stops the npm package from publishing.
+          for (const line of job(workflow, "publish").split("\n")) {
+            if (/^\s*if:/.test(line)) expect(line).not.toContain("PUBLISH_JSR_FORWARDERS");
+          }
         });
       });
     }
