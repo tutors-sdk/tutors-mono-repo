@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+### v18.0.0 (2026-12)
+
 #### Database
 
 - **Five Supabase migrations must be applied before the deploy**, in name order. All five are expand only, so they were applied to tutors-prod on 3 November 2026, ahead of the release, while v17.0.0 was still serving: `20261015_calendar_course_day_index.sql` (an index on `calendar (courseid, id)` for Tutors Time's date-range read), `20261016_realtime_live_budget.sql` (the `realtime_settings`, `realtime_budget` and `realtime_watchers` tables and the `realtime_watch`, `realtime_claim_live_publish` and `live_budget_tier` functions), `20261017000000_create_whiteboard_scenes.sql`, `20261017000100_restrict_app_errors_reads.sql` and `20261017000200_create_get_student_count.sql`. The last three needed `20260822_create_app_errors.sql`, which had never reached tutors-prod, applied first. Without `realtime_claim_live_publish` the reader's server publishes no learning event at all and Tutors Live's feed is silent; the other four degrade rather than fail (migration, persistence) (PRs #320, #480, #481)
@@ -298,6 +300,8 @@
 
 ### Unreleased
 
+### v18.0.0 (2026-12)
+
 - Learning events are published by the reader's server within a daily Realtime budget instead of being broadcast from the browser. The reader posts each event to `POST /api/live/activity`; the server asks the database which feeds to publish to, charges the day's budget, and reports itself as a watcher of a feed it is showing every 60 seconds (Rules 0317, 0330, 0331, 0334) (network, persistence) (PR #481)
 
 ### v17.0.0 (2026-10)
@@ -352,6 +356,8 @@
 
 ### Unreleased
 
+### v18.0.0 (2026-12)
+
 - The student count comes from `get_student_count()`, which returns the number without reading any student's profile (Rule 0070) (network) (PR #320)
 - The catalogue no longer deletes courses from the browser; the unused `pruneCatalogue` and `deleteCourses` are removed (PR #320)
 - Without Supabase configured, the catalogue shows an empty list and a student count of 0 instead of logging two errors. The package already promised to degrade rather than throw, but the catalogue read the client unguarded, so the home page threw a `TypeError` that was caught and written to the error log and to `app_errors`. This affected local development, anon mode and the release harness; production has Supabase configured (Rule 0370) (console) (PR #487)
@@ -392,6 +398,8 @@
 ## Time (`tutors-time`)
 
 ### Unreleased
+
+### v18.0.0 (2026-12)
 
 - Course time data is read from the reader's `GET /api/time/<course>` with the viewer's reader session instead of from the database with the anon key; an educator of the course sees every student, anyone else signed in sees their own time, and a viewer not signed in to the reader is shown a link to sign in (Rule 0067). The reader logs each read with the course and the viewer's role (network, dom, screenshot, logs) (PR #320)
 
@@ -454,6 +462,8 @@ Cross-cutting changes that land in every application at once, rather than in
 any single one. Versioned with the monorepo.
 
 ### Unreleased
+
+### v18.0.0 (2026-12)
 
 - Development, CI, Netlify and container images use Node.js 26.13.0 LTS instead of Node 22; install the pinned pnpm version directly with npm because Node 26 no longer bundles Corepack. The devcontainer installs the same Node 26.13.0 release and Prometheus moves from 3.5.0 to 3.15.1 (runtime, image-manifest, sbom)
 - Every image is built from the Node base image pinned by digest instead of the floating `node:22-bookworm-slim` tag, which moved node 22.23.3 to 22.23.4 under an unchanged commit; Dependabot bumps the digest in its own pull request (Rule 0667) (image-manifest, sbom) (PR #541)
@@ -541,6 +551,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+### v18.0.0 (2026-12)
 
 #### Features
 
@@ -633,6 +645,8 @@ Rules can be traced to the work that introduced them.
 - Vitest 5, vitest-cucumber 8 and markdown-it-deflist 4; TypeScript held at 6 (PR #479)
 
 ### Unreleased
+
+### v18.0.0 (2026-12)
 
 - **Breaking change.** The course tools move from JSR and Deno to npm and Node. One `tutors` program is published to npm, so a course builds with `npx --yes tutors@5 build` using the Node a lecturer already has; `deno.json` and `deno.lock` are gone from the repository. **Nothing on JSR changes in this release**: the versions already published stay exactly as they are, so a course pinned to `jsr:@tutors/tutors@5.3.0`, or one naming no version, goes on building with the Deno code it runs today. Forwarding packages that would make the JSR names run the npm package are written and held back behind `PUBLISH_JSR_FORWARDERS` until `npx tutors` has settled, since a version on JSR can be yanked but never withdrawn. Educators are asked to move to `npx tutors`; those who do not are unaffected, and those who do get what is new (Rules 0130, 0723, 0744, 0762, 0775, 0778, 0790, 0804-0807) (sbom) (PR #641)
 
