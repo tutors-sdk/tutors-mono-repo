@@ -77,6 +77,11 @@ jobs:
       - name: Unused code and dependencies (knip)
         run: pnpm check:knip
 
+      # Issue #345, Rules 0802-0803: Netlify, Supabase and tutors.dev ties in product code,
+      # ratcheted against tests/architecture/known-portability.txt (shrink-only).
+      - name: Vendor ties (portability)
+        run: pnpm check:portability
+
       - name: Run unit tests
         run: pnpm exec vitest run --coverage
 
