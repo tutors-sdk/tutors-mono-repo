@@ -3,30 +3,27 @@
  * Recursively walks two directory trees and reports differences.
  */
 
+import { createHash } from "node:crypto";
+import { readdir, readFile, stat } from "node:fs/promises";
 import type { ComparisonResult } from "./json-comparator.ts";
 
 async function sha256(filePath: string): Promise<string> {
-  const data = await Deno.readFile(filePath);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return createHash("sha256").update(await readFile(filePath)).digest("hex");
 }
 
 async function walkFiles(dir: string, prefix = ""): Promise<Map<string, number>> {
   const files = new Map<string, number>();
 
-  for await (const entry of Deno.readDir(dir)) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
     const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
 
-    if (entry.isDirectory) {
+    if (entry.isDirectory()) {
       const nested = await walkFiles(`${dir}/${entry.name}`, relativePath);
       for (const [path, size] of nested) {
         files.set(path, size);
       }
-    } else if (entry.isFile) {
-      const stat = await Deno.stat(`${dir}/${entry.name}`);
-      files.set(relativePath, stat.size);
+    } else if (entry.isFile()) {
+      files.set(relativePath, (await stat(`${dir}/${entry.name}`)).size);
     }
   }
 

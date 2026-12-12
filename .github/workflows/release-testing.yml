@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       baseline_version:
-        description: "Baseline CLI version to compare against (e.g., 5.0.5)"
+        description: "Release tag whose generator is the baseline (e.g., v17.1.0)"
         required: false
         default: "latest"
 
@@ -27,13 +27,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
-
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -42,21 +38,30 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Fetch reference course
-        run: deno run -A tests/release/scripts/fetch-reference-course.ts
+        run: pnpm exec tsx tests/release/scripts/fetch-reference-course.ts
 
-      - name: Generate baseline (production CLI)
-        run: >
-          deno run -A tests/release/scripts/generate-baseline.ts
-          --version=$BASELINE_VERSION
+      - name: Resolve the production release
         env:
-          BASELINE_VERSION: ${{ github.event.inputs.baseline_version || 'latest' }}
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ github.event.inputs.baseline_version || 'latest' }}
+        run: |
+          if [ -z "$WANTED" ] || [ "$WANTED" = "latest" ]; then
+            tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          else
+            tag="$WANTED"
+          fi
+          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          echo "BASELINE_REF=$tag" >> "$GITHUB_ENV"
 
-      - name: Generate candidate (development CLI)
-        run: deno run -A tests/release/scripts/generate-candidate.ts
+      - name: Generate baseline (production generator)
+        run: pnpm exec tsx tests/release/scripts/generate-baseline.ts "--ref=$BASELINE_REF"
+
+      - name: Generate candidate (development generator)
+        run: pnpm exec tsx tests/release/scripts/generate-candidate.ts
 
       - name: Compare artifacts
         run: >
-          deno run -A tests/release/scripts/compare-artifacts.ts
+          pnpm exec tsx tests/release/scripts/compare-artifacts.ts
           --report=artifact-diff.json
 
       - name: Upload diff report
@@ -75,13 +80,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
-
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -90,10 +91,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Fetch reference course
-        run: deno run -A tests/release/scripts/fetch-reference-course.ts
+        run: pnpm exec tsx tests/release/scripts/fetch-reference-course.ts
 
       - name: Run benchmarks
-        run: deno run -A tests/release/scripts/performance-benchmark.ts --mode=all
+        run: pnpm exec tsx tests/release/scripts/performance-benchmark.ts --mode=all
 
   smoke-tests:
     name: "Gate 6c: Smoke Tests"
@@ -104,13 +105,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with:
-          deno-version-file: .dvmrc
-
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -123,7 +120,7 @@ jobs:
 
       - name: Run smoke tests against production
         run: >
-          deno run -A tests/release/scripts/smoke-test-preview.ts
+          pnpm exec tsx tests/release/scripts/smoke-test-preview.ts
           --url=https://tutors.dev/course/deploy-preview-2--reference-course
 
   release-report:

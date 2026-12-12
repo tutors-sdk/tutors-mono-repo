@@ -54,7 +54,7 @@ The **Tutors Monorepo** is a comprehensive workspace containing the complete Tut
 
 This monorepo contains **4 distinct subsystems**:
 
-1. **JSR Packages** - Deno-compatible libraries for course generation and data models
+1. **Foundation packages** (`packages/jsr/`) - TypeScript libraries for course generation and data models, shipped to lecturers as the `tutors` npm package
 2. **Svelte Packages** - UI components and services for web applications
 3. **Applications** - End-user facing applications (reader, catalogue, live, time)
 4. **Services** - Backend infrastructure (Supabase Realtime for presence)
@@ -104,7 +104,7 @@ The monorepo follows a **layered architecture** with clear dependency boundaries
 ┌─────────────────────────────────────────────────────────┐
 │                JSR Packages Layer                        │
 │     Core Models, Time Tracking, Generation Tools         │
-│              (Deno/Node compatible)                      │
+│                    (Node)                                │
 │                 No dependencies                          │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -114,7 +114,7 @@ The monorepo follows a **layered architecture** with clear dependency boundaries
 1. **Bottom-Up Dependencies**: Lower layers never depend on higher layers. `pnpm test:runway` fails on any new upward import; the ones that predate the rule are listed in `tests/architecture/known-violations.txt`, which may only shrink
 2. **Package Isolation**: Each package has clear boundaries and responsibilities
 3. **Shared Types**: JSR packages provide TypeScript types used across the ecosystem
-4. **Runtime Compatibility**: JSR packages work in both Deno and Node.js
+4. **One runtime**: the course tools run on Node, from npm (`npx tutors`) or as a release's single executable (issue #640)
 5. **Svelte-Specific**: Svelte packages leverage Svelte 5 reactivity
 
 ---
@@ -129,7 +129,6 @@ The monorepo follows a **layered architecture** with clear dependency boundaries
 - **TypeScript 6**: Type-safe development across all packages
 
 **Runtime Environments**:
-- **Deno**: For JSR packages and CLI tools
 - **Node.js 26.13+**: For Svelte packages and applications (`engines.node` in `package.json`)
 - **Browser**: For client-side applications
 
@@ -151,7 +150,7 @@ The monorepo follows a **layered architecture** with clear dependency boundaries
 - **Supabase Realtime**: Real-time broadcast communication (presence, live activity)
 - **Better Auth**: GitHub OAuth integration
 
-**JSR Ecosystem** (Deno-first):
+**Course tools** (the `tutors` npm package):
 - **Vento**: Template engine for HTML generation
 - **archiver**: ZIP file creation
 - **front-matter**: YAML parsing
@@ -165,7 +164,7 @@ The monorepo follows a **layered architecture** with clear dependency boundaries
 ```
 tutors-mono-repo/
 ├── packages/
-│   ├── jsr/                    # JSR-published packages (Deno-compatible)
+│   ├── jsr/                    # Foundation packages (named for when they were on JSR)
 │   │   ├── model/              # @tutors/tutors-model-lib
 │   │   ├── time/               # @tutors/tutors-time-lib
 │   │   ├── gen/                # @tutors/tutors-gen-lib
@@ -174,7 +173,10 @@ tutors-mono-repo/
 │   │   ├── create/             # @tutors/tutors-create (course scaffolder)
 │   │   ├── types/              # @tutors/tutors-types (shared types)
 │   │   ├── identity/           # @tutors/identity (identity contracts)
-│   │   └── realtime/           # @tutors/realtime (Realtime port and budgeted gateway)
+│   │   ├── realtime/           # @tutors/realtime (Realtime port and budgeted gateway)
+│   │   └── tutors-cli/         # the one tutors program (build, website, validate, import, rewire, create)
+│   ├── npm/tutors/             # `tutors` on npm: tutors-cli bundled with the libraries above
+│   ├── jsr-forward/            # last JSR versions of @tutors/tutors, tutors-lite, tutors-create: forward to npm
 │   │
 │   └── svelte/                 # Svelte-specific packages
 │       ├── runes/              # @tutors/runes
@@ -198,16 +200,15 @@ tutors-mono-repo/
 │   ├── live/                   # Live presence tracking
 │   └── time/                   # Student activity & time tracking dashboard
 │
-├── deno.json                   # Deno workspace configuration
 ├── pnpm-workspace.yaml         # pnpm workspace configuration
 └── package.json                # Root package configuration
 ```
 
 ### Package Naming Convention
 
-**JSR Packages**: `@tutors/tutors-[name]-lib` or `@tutors/[name]`
-- Published to JSR registry for Deno ecosystem
-- Can be imported in Node.js via npm compatibility layer
+**Foundation packages**: `@tutors/tutors-[name]-lib` or `@tutors/[name]`
+- Private pnpm workspace packages; the course tools among them are bundled into the `tutors` npm package
+- Versions already on JSR stay there; no new library versions are published to JSR
 
 **Svelte Packages**: `@tutors/[name]`
 - Internal workspace packages
@@ -217,14 +218,14 @@ tutors-mono-repo/
 
 ## JSR Subsystem
 
-The JSR (JavaScript Registry) subsystem provides the **foundation layer** - core data models, course generation tools, and CLI utilities that work across both Deno and Node.js runtimes.
+The foundation layer (`packages/jsr/`, named for when it was published to JSR) holds the core data models, course generation tools and CLI utilities. They run on Node; lecturers get them as the `tutors` npm package.
 
 ### Architecture Overview
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │                         JSR Subsystem                                │
-│                    (Deno-First, Node-Compatible)                     │
+│                               (Node)                                 │
 │                                                                      │
 │  ┌──────────┐  ┌────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  │
 │  │  Model   │  │  Time  │  │   Gen    │  │  Tutors  │  │ Tutors │  │
@@ -233,7 +234,7 @@ The JSR (JavaScript Registry) subsystem provides the **foundation layer** - core
 └───────┼────────────┼────────────┼──────────────┼────────────┼────────┘
         │            │            │              │            │
         └────────────┴────────────┴──────────────┴────────────┘
-        All published to jsr.io/@tutors/*
+        Bundled into the tutors npm package (npx tutors)
 ```
 
 ### 1. Model Package (`packages/jsr/model`)
@@ -519,23 +520,23 @@ json/
 
 - **CLI Interface**: Command-line tool for authors
 - **Orchestration**: Coordinates gen package services
-- **Configuration**: Reads Deno configuration and environment
+- **Configuration**: Reads the course folder and environment
 
 #### Usage
 
 ```bash
 # Generate JSON course
-deno run -A jsr:@tutors/tutors
+npx tutors build
 
-# Or locally
-deno run -A packages/jsr/tutors/main.ts
+# Or from this checkout
+node node_modules/tsx/dist/cli.mjs packages/jsr/tutors/main.ts
 ```
 
 #### File Structure
 
 ```
 packages/jsr/tutors/
-├── deno.json              # JSR package configuration
+├── package.json           # workspace package
 ├── main.ts                # CLI entry point
 └── readme.md              # Usage documentation
 ```
@@ -546,7 +547,7 @@ packages/jsr/tutors/
 import { CourseBuilder, CourseEmitter } from "@tutors/tutors-gen-lib";
 
 // Parse command-line args
-const args = parseArgs(Deno.args);
+const args = parseArgs(process.argv.slice(2));
 
 // Build course from source folder
 const builder = new CourseBuilder(args.source);
@@ -574,10 +575,10 @@ console.log(`Course generated: ${args.output}`);
 
 ```bash
 # Generate static HTML course
-deno run -A jsr:@tutors/tutors-lite
+npx tutors website
 
-# Or locally
-deno run -A packages/jsr/tutors-lite/main.ts
+# Or from this checkout
+node node_modules/tsx/dist/cli.mjs packages/jsr/tutors-lite/main.ts
 ```
 
 #### How It Differs from `tutors`
@@ -593,51 +594,27 @@ deno run -A packages/jsr/tutors-lite/main.ts
 
 ```
 packages/jsr/tutors-lite/
-├── deno.json              # JSR package configuration
+├── package.json           # workspace package
 ├── main.ts                # CLI entry point; sets the exit status runTutorsLite returns
-├── src/run.ts             # runTutorsLite: build html/, exit 1 on missing course.md or failed generation
-└── test/                  # Deno tests of the CLI exit status (CI job cli-tests)
+└── src/run.ts             # runTutorsLite: build html/, exit 1 on missing course.md or failed generation
+                           # (CLI exit status tested in tests/unit/tutors-lite)
 ```
 
-### JSR Publishing Workflow
+### Publishing the course tools
 
-**Deno Configuration** (`deno.json`):
+Issue #640 moved the course tools from JSR and Deno to npm and Node:
 
-```json
-{
-  "workspace": [
-    "./packages/jsr/model",
-    "./packages/jsr/time",
-    "./packages/jsr/gen",
-    "./packages/jsr/tutors",
-    "./packages/jsr/tutors-lite"
-  ],
-  "imports": {
-    "@tutors/tutors-model-lib": "jsr:@tutors/tutors-model-lib@^5.0.0",
-    "@tutors/tutors-time-lib": "jsr:@tutors/tutors-time-lib@^5.0.0"
-  }
-}
-```
-
-**Publishing Commands**:
+- `packages/npm/tutors` bundles `packages/jsr/tutors-cli` with the libraries it is made of and is published to npm as
+  `tutors`, with provenance, through npm trusted publishing (`npm-publish.yml`, Rules 0804-0805).
+- Each release attaches the same program as a Node single executable per target (`tutors-cli-release.yml`, Rule 0778).
+- `packages/jsr-forward` holds the last JSR versions of `@tutors/tutors`, `@tutors/tutors-lite` and
+  `@tutors/tutors-create`; each runs the matching `tutors` command from npm, so the `deno run -A jsr:@tutors/...` build
+  commands in existing courses keep working (Rules 0775, 0807). It is the one place Deno is still used.
 
 ```bash
-# Publish to JSR
-cd packages/jsr/model
-deno publish
-
-# Or via npx (for npm compatibility)
-npx jsr publish
-```
-
-**Consumption**:
-
-```typescript
-// In Deno
-import { type Course } from "jsr:@tutors/tutors-model-lib@^5.0";
-
-// In Node.js (via npm)
-import { type Course } from "@tutors/tutors-model-lib";
+npx tutors build            # json/ for the reader
+npx tutors website          # html/, a site of its own
+npx tutors validate         # check a course folder
 ```
 
 ---
@@ -1347,8 +1324,8 @@ Author Creates Content
         ▼
 ┌────────────────────────────────────────┐
 │  tutors CLI                             │
-│  $ deno run -A jsr:@tutors/tutors      │
-│  $ deno run -A jsr:@tutors/tutors-lite │
+│  $ npx tutors build                    │
+│  $ npx tutors website                  │
 └──────────────┬─────────────────────────┘
                │
                ▼
@@ -1389,7 +1366,7 @@ Author Creates Content
 **JSON Mode** (Default):
 
 ```bash
-deno run -A jsr:@tutors/tutors
+npx tutors build
 ```
 
 Output: `json/tutors.json` + markdown files
@@ -1397,7 +1374,7 @@ Output: `json/tutors.json` + markdown files
 **HTML Mode** (Tutors Lite):
 
 ```bash
-deno run -A jsr:@tutors/tutors-lite
+npx tutors website
 ```
 
 Output: `html/` folder with self-contained static site
@@ -1816,20 +1793,10 @@ pnpm check
 
 ## Deployment Strategy
 
-### JSR Package Publishing
+### Course tools publishing
 
-```bash
-# Publish model package
-cd packages/jsr/model
-deno publish
-
-# Or all JSR packages
-for pkg in packages/jsr/*; do
-  cd $pkg
-  deno publish
-  cd -
-done
-```
+Publishing a final GitHub Release runs `npm-publish.yml`: the `tutors` npm package with provenance, then the JSR
+forwarding packages in `packages/jsr-forward`. See [Publishing the course tools](#publishing-the-course-tools).
 
 ### Application Deployment
 
@@ -1873,7 +1840,7 @@ After generating course:
 ```bash
 # Generate course
 cd /path/to/course-source
-deno run -A jsr:@tutors/tutors
+npx tutors build
 
 # Deploy json/ folder
 cd json
@@ -1951,7 +1918,7 @@ pnpm format
 ### Glossary
 
 - **Lo (Learning Object)**: Atomic unit of content
-- **JSR**: JavaScript Registry (Deno package registry)
+- **JSR**: JavaScript Registry, where the course tools were published before issue #640; only forwarding packages remain
 - **Rune**: Svelte 5 reactive primitive ($state, $derived, $effect)
 - **SSR**: Server-Side Rendering
 - **CSR**: Client-Side Rendering

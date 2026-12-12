@@ -15,8 +15,8 @@ export default defineConfig({
       "tests/fuzz/lo-tree-construction.fuzz.test.ts",
     ],
     exclude: ["tests/e2e/**", "tests/release/**"],
-    // Same seams as the root config: without the workspace aliases the gen tests cannot load
-    // Deno `npm:` specifiers, run nothing, and every gen mutant reads as NoCoverage.
+    // Same seams as the root config: without the workspace aliases the gen tests cannot resolve
+    // the @tutors libraries, run nothing, and every gen mutant reads as NoCoverage.
     setupFiles: ["tests/support/no-network.ts"],
   },
   resolve: {

@@ -6,12 +6,11 @@ import { resolve } from "node:path";
  * Module aliases shared by vitest.config.ts and vitest.config.fuzz.ts, so both
  * tiers resolve the workspace libraries the same way.
  *
- * packages/jsr/* are Deno packages with no node_modules of their own, so every
- * npm import they make must be aliased here, resolved by name from the workspace
- * package that declares it. Never rely on the import resolving by walking up
- * directories: it can work locally and fail on CI. A `deno run` at the repo root
- * rewrites node_modules into a hoisted layout, and a git worktree nested inside
- * another checkout falls back to that checkout's node_modules.
+ * The workspace libraries resolve to their source, so the suites test what ships
+ * without a build. A few npm imports the libraries share are pinned to one copy,
+ * resolved by name from the workspace package that declares it: a git worktree
+ * nested inside another checkout would otherwise fall back to that checkout's
+ * node_modules.
  */
 const root = __dirname;
 // `createRequire(import.meta.url)` + `require.resolve` is the form knip reads as a use of a root devDependency.
@@ -19,7 +18,6 @@ const require = createRequire(import.meta.url);
 const fromCourse = createRequire(resolve(root, "packages/svelte/course/package.json"));
 
 const jsYaml = require.resolve("js-yaml");
-const ventoStub = resolve(root, "tests/support/vento-stub.ts");
 
 export const workspaceAliases: Record<string, string> = {
   "@tutors/tutors-model-lib": resolve(root, "packages/jsr/model/src/tutors.ts"),
@@ -44,15 +42,11 @@ export const workspaceAliases: Record<string, string> = {
   "$app/env": resolve(root, "tests/support/sveltekit-stubs.ts"),
   "$app/navigation": resolve(root, "tests/support/sveltekit-stubs.ts"),
   "$app/paths": resolve(root, "tests/support/sveltekit-stubs.ts"),
-  // gen-lib's npm imports (plain and Deno `npm:` specifiers)
+  // gen-lib's npm imports, pinned to one copy each across the suites
   "front-matter": require.resolve("front-matter"),
   "js-yaml": jsYaml,
-  "npm:js-yaml@^4": jsYaml,
-  "npm:archiver@^7": resolve(root, "tests/support/archiver-shim.ts"),
   // gen-lib's Marp renderer; @tutors/course is the workspace package that declares marp-core
-  "@marp-team/marp-core": fromCourse.resolve("@marp-team/marp-core"),
-  "@vento/vento": ventoStub,
-  "jsr:@vento/vento@1.14.0/plugins/auto_trim.ts": ventoStub
+  "@marp-team/marp-core": fromCourse.resolve("@marp-team/marp-core")
 };
 
 // Fail at config load, naming the alias, rather than as ERR_MODULE_NOT_FOUND deep in a suite.

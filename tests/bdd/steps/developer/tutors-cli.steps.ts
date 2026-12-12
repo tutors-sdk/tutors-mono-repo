@@ -41,7 +41,7 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
-    "When a Tutors release is published, tutors shall attach the tutors program compiled for each target in packages/jsr/tutors-cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.",
+    "When a Tutors release is published, tutors shall attach the tutors program as a Node single executable for each target in packages/jsr/tutors-cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.",
     ({ RuleScenario }) => {
       RuleScenario("Windows x64 is a target, with an .exe name", ({ Given, Then, And }) => {
         Given("the targets the tutors program is compiled for", () => {
@@ -56,9 +56,16 @@ describeFeature(feature, ({ Rule }) => {
         Given("the tutors program release workflow", () => {
           workflow = readFileSync(".github/workflows/tutors-cli-release.yml", "utf8");
         });
-        Then("it compiles every key of targets.json with deno compile", () => {
-          expect(workflow).toContain("jq -r 'keys[]' targets.json");
-          expect(workflow).toMatch(/deno compile [^\n]*--target "\$target"/);
+        Then("it builds every key of targets.json as a Node single executable, into the official Node for that target", () => {
+          const targets = JSON.parse(readFileSync("packages/jsr/tutors-cli/targets.json", "utf8")) as Record<string, string>;
+          const built = [...workflow.matchAll(/^\s+targets: (.+)$/gm)].flatMap((m) => m[1]!.trim().split(/\s+/));
+          expect(built.sort()).toEqual(Object.keys(targets).sort());
+          expect(workflow).toMatch(/node scripts\/release\/tutors-program\.mjs dist --target "\$target" --official-node/);
+          expect(readFileSync("scripts/release/tutors-program.mjs", "utf8")).toContain('"--build-sea"');
+        });
+        And("it signs each macOS executable", () => {
+          expect(workflow).toMatch(/codesign --sign - --force "\$file"/);
+          expect(workflow).toContain("dist/tutors-*-apple-darwin");
         });
         And("it writes and checks its sums file, named for the version, before attaching the files", () => {
           expect(workflow).toContain('sums="tutors-${TAG#v}.SHA256SUMS"');
