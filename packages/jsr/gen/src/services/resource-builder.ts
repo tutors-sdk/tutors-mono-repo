@@ -9,7 +9,7 @@ loTypes.forEach((type) => loSignatures.push(`/${type}`));
 
 let root = "";
 
-export function getLoType(route: string): string {
+function getLoType(route: string): string {
   let lotype = findLastMatchingString(loSignatures, route, root);
   if (lotype === "book") {
     lotype = "lab";
@@ -28,7 +28,7 @@ export function namesItsKind(lr: LearningResource): boolean {
   return findLastMatchingString(loSignatures, lr.id, "") !== "unknown";
 }
 
-export function build(dir: string): LearningResource {
+function build(dir: string): LearningResource {
   const tree: LearningResource = {
     courseRoot: root,
     route: dir,

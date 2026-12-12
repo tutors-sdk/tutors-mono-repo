@@ -6,14 +6,12 @@
  * Candidate: build from current working tree
  */
 
-import { parseArgs } from "jsr:@std/cli/parse-args";
-import { resolve } from "jsr:@std/path";
+import { cpSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fail, flags, run as runCommand } from "./lib.ts";
 import type { ComparisonResult } from "../comparators/json-comparator.ts";
 
-const args = parseArgs(Deno.args, {
-  string: ["report"],
-  default: { report: "" },
-});
+const args = flags({ report: "" });
 
 const WORK_DIR = resolve("./tests/release/.release-work");
 const BASELINE_BUILD = resolve(`${WORK_DIR}/reader-baseline`);
@@ -30,51 +28,21 @@ interface ManifestEntry {
 
 type ViteManifest = Record<string, ManifestEntry>;
 
-async function buildReader(outputDir: string, label: string): Promise<void> {
+function buildReader(outputDir: string, label: string): void {
   process.stdout.write(`[reader-${label}] Building reader app...\n`);
 
-  const build = new Deno.Command("pnpm", {
-    args: ["--filter", "tutors-reader...", "build"],
-  });
-
-  const result = await build.output();
-  if (!result.success) {
-    const stderr = new TextDecoder().decode(result.stderr);
-    process.stderr.write(`[reader-${label}] Build failed: ${stderr}\n`);
-    Deno.exit(1);
-  }
+  const result = runCommand("pnpm", ["--filter", "tutors-reader...", "build"]);
+  if (result.status !== 0) fail(`[reader-${label}] Build failed: ${result.stderr}`);
 
   // Copy build output to work dir
   const buildOutputDir = resolve("./apps/reader/.svelte-kit/output");
-  try {
-    await Deno.stat(buildOutputDir);
-  } catch {
-    process.stderr.write(`[reader-${label}] Build output not found at ${buildOutputDir}\n`);
-    Deno.exit(1);
-  }
-
-  try {
-    await Deno.remove(outputDir, { recursive: true });
-  } catch { /* may not exist */ }
-
-  await copyDir(buildOutputDir, outputDir);
+  if (!existsSync(buildOutputDir)) fail(`[reader-${label}] Build output not found at ${buildOutputDir}`);
+  rmSync(outputDir, { recursive: true, force: true });
+  cpSync(buildOutputDir, outputDir, { recursive: true });
   process.stdout.write(`[reader-${label}] Build output copied to ${outputDir}\n`);
 }
 
-async function copyDir(src: string, dest: string): Promise<void> {
-  await Deno.mkdir(dest, { recursive: true });
-  for await (const entry of Deno.readDir(src)) {
-    const srcPath = `${src}/${entry.name}`;
-    const destPath = `${dest}/${entry.name}`;
-    if (entry.isDirectory) {
-      await copyDir(srcPath, destPath);
-    } else {
-      await Deno.copyFile(srcPath, destPath);
-    }
-  }
-}
-
-async function findManifest(buildDir: string): Promise<ViteManifest | null> {
+function findManifest(buildDir: string): ViteManifest | null {
   const candidates = [
     `${buildDir}/.vite/manifest.json`,
     `${buildDir}/client/.vite/manifest.json`,
@@ -82,7 +50,7 @@ async function findManifest(buildDir: string): Promise<ViteManifest | null> {
 
   for (const path of candidates) {
     try {
-      const content = await Deno.readTextFile(path);
+      const content = readFileSync(path, "utf8");
       return JSON.parse(content) as ViteManifest;
     } catch { /* try next */ }
   }
@@ -153,7 +121,7 @@ function compareManifests(baseline: ViteManifest, candidate: ViteManifest): Comp
   return results;
 }
 
-async function compareChunkSizes(baselineDir: string, candidateDir: string, baseline: ViteManifest, candidate: ViteManifest): Promise<ComparisonResult[]> {
+function compareChunkSizes(baselineDir: string, candidateDir: string, baseline: ViteManifest, candidate: ViteManifest): ComparisonResult[] {
   const results: ComparisonResult[] = [];
 
   for (const key of Object.keys(baseline)) {
@@ -163,8 +131,8 @@ async function compareChunkSizes(baselineDir: string, candidateDir: string, base
     const candFile = candidate[key].file;
 
     try {
-      const baseStat = await Deno.stat(`${baselineDir}/client/${baseFile}`);
-      const candStat = await Deno.stat(`${candidateDir}/client/${candFile}`);
+      const baseStat = statSync(`${baselineDir}/client/${baseFile}`);
+      const candStat = statSync(`${candidateDir}/client/${candFile}`);
 
       const sizeDelta = candStat.size - baseStat.size;
       const pctChange = baseStat.size > 0
@@ -186,60 +154,41 @@ async function compareChunkSizes(baselineDir: string, candidateDir: string, base
   return results;
 }
 
-async function run() {
+function run() {
   process.stdout.write("╔══════════════════════════════════════════════════════╗\n");
   process.stdout.write("║          Reader Build Comparison                     ║\n");
   process.stdout.write("╚══════════════════════════════════════════════════════╝\n\n");
 
   // Build candidate from current working tree
-  await buildReader(CANDIDATE_BUILD, "candidate");
+  buildReader(CANDIDATE_BUILD, "candidate");
 
   // Stash current changes, build baseline from main, restore
   process.stdout.write("\n[reader-baseline] Stashing changes and checking out main...\n");
-  const stash = new Deno.Command("git", { args: ["stash", "--include-untracked"] });
-  const stashResult = await stash.output();
-  const didStash = new TextDecoder().decode(stashResult.stdout).includes("Saved working directory");
+  const didStash = runCommand("git", ["stash", "--include-untracked"]).stdout.includes("Saved working directory");
 
   try {
-    const checkout = new Deno.Command("git", { args: ["checkout", "main"] });
-    const checkoutResult = await checkout.output();
-    if (!checkoutResult.success) {
-      process.stderr.write("[reader-baseline] Failed to checkout main\n");
-      Deno.exit(1);
-    }
-
-    await buildReader(BASELINE_BUILD, "baseline");
+    if (runCommand("git", ["checkout", "main"]).status !== 0) fail("[reader-baseline] Failed to checkout main");
+    buildReader(BASELINE_BUILD, "baseline");
   } finally {
     // Always restore original state
-    const currentBranch = new Deno.Command("git", { args: ["rev-parse", "--abbrev-ref", "HEAD"] });
-    const branchResult = await currentBranch.output();
-    const branch = new TextDecoder().decode(branchResult.stdout).trim();
-
-    if (branch === "main") {
-      const checkoutBack = new Deno.Command("git", { args: ["checkout", "-"] });
-      await checkoutBack.output();
-    }
-
-    if (didStash) {
-      const pop = new Deno.Command("git", { args: ["stash", "pop"] });
-      await pop.output();
-    }
+    if (runCommand("git", ["rev-parse", "--abbrev-ref", "HEAD"]).stdout.trim() === "main") runCommand("git", ["checkout", "-"]);
+    if (didStash) runCommand("git", ["stash", "pop"]);
   }
 
   // Compare Vite manifests
   process.stdout.write("\nComparing build manifests...\n");
-  const baselineManifest = await findManifest(BASELINE_BUILD);
-  const candidateManifest = await findManifest(CANDIDATE_BUILD);
+  const baselineManifest = findManifest(BASELINE_BUILD);
+  const candidateManifest = findManifest(CANDIDATE_BUILD);
 
   if (!baselineManifest || !candidateManifest) {
     process.stderr.write("[reader] Could not find Vite manifest in one or both builds.\n");
     if (!baselineManifest) process.stderr.write("  Missing: baseline\n");
     if (!candidateManifest) process.stderr.write("  Missing: candidate\n");
-    Deno.exit(1);
+    process.exit(1);
   }
 
   const manifestResults = compareManifests(baselineManifest, candidateManifest);
-  const sizeResults = await compareChunkSizes(BASELINE_BUILD, CANDIDATE_BUILD, baselineManifest, candidateManifest);
+  const sizeResults = compareChunkSizes(BASELINE_BUILD, CANDIDATE_BUILD, baselineManifest, candidateManifest);
   const allResults = [...manifestResults, ...sizeResults];
 
   const errors = allResults.filter((r) => r.severity === "error");
@@ -256,7 +205,7 @@ async function run() {
 
   if (args.report) {
     const reportPath = resolve(args.report);
-    await Deno.writeTextFile(
+    writeFileSync(
       reportPath,
       JSON.stringify({ errors, warnings, info }, null, 2)
     );
@@ -270,4 +219,4 @@ async function run() {
   }
 }
 
-await run();
+run();

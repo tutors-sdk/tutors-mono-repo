@@ -15,8 +15,12 @@ fixed:
     # and the deploy log says what to fix.
 
     [build]
-      command = "deno run -A jsr:@tutors/tutors-create@^5.4.0 validate && deno run -A jsr:@tutors/tutors"
+      command = "npx --yes tutors@5 validate && npx --yes tutors@5 build"
       publish = "json"
+
+    # The tutors program needs Node 22 or later.
+    [build.environment]
+      NODE_VERSION = "22"
 
     # The site is read by the tutors.dev reader, which fetches tutors.json
     # cross-origin - allow that, and bounce direct visits to the reader.

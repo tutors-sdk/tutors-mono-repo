@@ -1,4 +1,4 @@
-# https://editorconfig.org. Matches .prettierrc and the deno fmt settings in deno.json.
+# https://editorconfig.org. Matches .prettierrc.
 root = true
 
 [*]
