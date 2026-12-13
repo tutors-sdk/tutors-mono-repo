@@ -1,40 +1,81 @@
-# What this release meant to change, as the release harness will see it.
-#
-# The release harness (https://github.com/tutors-sdk/tutors-release-harness)
-# runs the production images beside this candidate's images and diffs what a
-# student can observe: DOM, screenshots, network, console, headers, axe,
-# metrics, logs and timing, plus what the images and containers carry (image
-# manifest, SBOM, vulnerabilities, runtime settings, startup). A claim says "this difference is intended, and
-# here is the Rule or CHANGELOG entry that says so". Every difference must
-# match a claim or the release run fails; a claim that matches nothing is
-# reported as stale, so this file stays as honest as the changelog.
-#
-# An empty list is a statement too: nothing observable should differ between
-# production and this release.
-#
-#   - artefact: dom                  # dom | screenshot | network | console | headers | axe
-#                                    # | focus | metrics | logs | timing | persistence
-#                                    # | bus | migration | upgrade | image-manifest | sbom | vulns
-#                                    # | runtime | startup | image-hardening
-#                                    # | build-provenance | vuln-ceiling | timing-tolerance
-#                                    # | asset-graph | replay | slo | realtime | "*"
-#     scope: "reader:lab-step*"      # glob over the page key, its route, "<METHOD> <route>",
-#                                    # "<page key>/<header>" or "<app>/<series>"
-#     reason: "Rule 0031: lab steps shall show estimated reading time"
-#                                    # a Rule id or CHANGELOG entry; "see PR" and "approved" are rejected
-#     rule: "0031"                   # optional (harness contract 1.3.0): the Rule by id, checked against
-#                                    # `pnpm release:rules`; then `reason` may be left out. An older
-#                                    # harness ignores the key and still needs the `reason`
-#     approvedBy: "a person"         # only for a broad claim (artefact "*", scope "*" or "**")
-#     until: "16.3.0"               # optional (harness 1.25.1): the last release, or day "2026-11-30",
-#                                    # the claim is meant for; after it the claim is reported expired
-#     digests:                       # optional (harness 1.25.1): the images it was written against
-#       reader: "sha256:..."         # by app (reader, catalogue, live, time); another image expires it
-#
-# Each CHANGELOG line names the artefacts it expects to move, e.g. "(axe, dom)":
-# one claim per artefact, reason "CHANGELOG <version>: <the entry>" (CONTRIBUTING.md).
-#
-# pnpm deploy:pin resets this to `claims: []` in the pin pull request for a release, moving
-# the old list to release/claims/<version>.yaml (Rule 0799). Field reference:
-# release/README.md here, claims/README.md in the harness repository.
-claims: []
+# The claims 18.0.0 shipped with, written after the release (it shipped with claims: [] because the
+# release-candidate dispatch never ran: the reader rc.1 image build was cancelled). Drafted from the release
+# harness's forecast of 18.0.0 beside 17.1.0 (harness 1.67.1, main-preview reports/2026-12-13T21-32-25Z-release):
+# 250 differences in 13 causes (two share one network scope, so one claim covers both), each scope listed exactly as the harness keyed it, each reason the CHANGELOG
+# v18.0.0 entry of the PR the harness pinned it to (by its declared artefacts or by its code).
+claims:
+  - artefact: "dom"
+    scope: "{catalogue:home,live-auth:rule-0589-courses,live-auth:rule-0589-students,live:home,reader-auth:course,reader-auth:rule-0582-course,reader-auth:rule-0582-lab-step,reader-auth:rule-0582-lab-step-2,reader-auth:rule-0582-lab-step-back,reader-auth:rule-0583-profile-menu,reader-auth:rule-0584-notebook-cell-2,reader-auth:rule-0584-quiz-results,reader-auth:rule-0584-talk-slide-2,reader-auth:rule-0585-course-dark,reader-auth:rule-0585-preferences-after-reload,reader-auth:rule-0586-turned-away,reader-auth:rule-0586-turned-away-again,reader-auth:rule-0587-llm,reader-auth:rule-0588-lecturer-locked,reader-auth:rule-0588-student-hidden,reader-auth:rule-0588-student-locked-card,reader-auth:rule-0592-stroke-saved,reader-auth:topic,reader:course,reader:home,reader:lab-step,reader:lab-step-2,reader:search,reader:search-results,reader:topic,reference:course,reference:lab,reference:note,reference:topic,time-auth:rule-0590-calendar-byday,time-auth:rule-0590-calendar-byweek,time-auth:rule-0590-medians,time-auth:rule-0591-lab-bylab,time-auth:rule-0591-lab-bystep,time-auth:rule-0591-learning-records,time-auth:rule-0591-student}"
+    reason: "CHANGELOG v18.0.0, #593: Tutors Validator, a separate app, linked from every app's header (\"Validator\"), with the reference manual link made absolute (dom declared by #593)"
+  - artefact: "focus"
+    scope: "{catalogue:home,live-auth:rule-0589-courses,live-auth:rule-0589-students,live:home,reader-auth:rule-0586-turned-away,reader-auth:rule-0586-turned-away-again,reader:home}"
+    reason: "CHANGELOG v18.0.0, #593: the Validator link adds a stop to the header keyboard order (traced to #593 by its code)"
+  - artefact: "screenshot"
+    scope: "{catalogue:home,live-auth:rule-0589-courses,live-auth:rule-0589-students,live:home,reader-auth:rule-0585-course-dark,reader-auth:rule-0585-preferences-after-reload,reader-auth:rule-0586-turned-away,reader-auth:rule-0586-turned-away-again,reader:home}"
+    reason: "CHANGELOG v18.0.0, #593: the Validator link in the header moves pixels on these pages (traced to #593 by its code)"
+  - artefact: "screenshot"
+    scope: "{reader-auth:course,reader-auth:rule-0582-course,reader-auth:rule-0582-lab-step,reader-auth:rule-0582-lab-step-2,reader-auth:rule-0582-lab-step-back,reader-auth:rule-0583-online-list,reader-auth:rule-0583-profile-menu,reader-auth:rule-0584-notebook-cell-2,reader-auth:rule-0587-calendar-assessments,reader-auth:rule-0588-lecturer-locked,reader-auth:rule-0588-student-hidden,reader-auth:rule-0588-student-locked-card,reader-auth:topic,reader:course,reader:lab-step,reader:lab-step-2,reader:topic,reference:lab}"
+    reason: "CHANGELOG v18.0.0 release cut (3c6c9df/0d83a7c): the five apps move from 17.1.0 to 18.0.0; one 458x13 strip at (379, 747) on reader pages"
+  - artefact: "network"
+    scope: "GET /__data.json\\?x-sveltekit-trailing-slash=1&x-sveltekit-invalidated=100"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /actor"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /auth/harness-fixture/__data.json\\?x-sveltekit-invalidated=10"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /auth/harness-rules/__data.json\\?x-sveltekit-invalidated=10"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /course/harness-fixture/__data.json\\?x-sveltekit-invalidated=100"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /course/harness-rules/__data.json\\?x-sveltekit-invalidated=100"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /course/localhost:8080/__data.json\\?x-sveltekit-invalidated=100"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /course/reference-course/__data.json\\?x-sveltekit-invalidated=100"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /lab/harness-fixture/unit-1/topic-01/book-lab-01/__data.json\\?x-sveltekit-invalidated=100"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /note/reference-course/topic-07-reference/note-1/__data.json\\?x-sveltekit-invalidated=100"
+    reason: "CHANGELOG v18.0.0, #605: the reader built as static files loads its data differently: /actor is requested and the __data.json reloads are no longer made (traced to #605 by its code)"
+  - artefact: "network"
+    scope: "GET /_app/immutable/assets/23.\\{\\{hash\\}\\}.css"
+    reason: "CHANGELOG v18.0.0, #589 and #609: the course-rules stack and the one tutors program move which route chunks a page loads (traced by their code)"
+  - artefact: "network"
+    scope: "GET /_app/immutable/assets/24.\\{\\{hash\\}\\}.css"
+    reason: "CHANGELOG v18.0.0, #589 and #609: the course-rules stack and the one tutors program move which route chunks a page loads (traced by their code)"
+  - artefact: "network"
+    scope: "GET /_app/immutable/chunks/\\{\\{hash\\}\\}.js"
+    reason: "CHANGELOG v18.0.0, #589 and #609: the course-rules stack and the one tutors program move which route chunks a page loads (traced by their code); also the release cut (0d83a7c): APP_VERSION 18.0.0 compiled into the reader and live bundles fetches one more shared chunk on 19 pages"
+  - artefact: "network"
+    scope: "GET /_app/immutable/nodes/23.\\{\\{hash\\}\\}.js"
+    reason: "CHANGELOG v18.0.0, #589 and #609: the course-rules stack and the one tutors program move which route chunks a page loads (traced by their code)"
+  - artefact: "network"
+    scope: "GET /_app/immutable/nodes/24.\\{\\{hash\\}\\}.js"
+    reason: "CHANGELOG v18.0.0, #589 and #609: the course-rules stack and the one tutors program move which route chunks a page loads (traced by their code)"
+  - artefact: "metrics"
+    scope: "{reader/http_request_duration_seconds_count,reader/http_requests_total}"
+    reason: "CHANGELOG v18.0.0, #605: half the reader requests under the same traffic, as the __data.json reloads are gone (traced to #605 by its code)"
+  - artefact: "logs"
+    scope: "reader/info"
+    reason: "CHANGELOG v18.0.0, #605: half the info-level request lines under the same traffic, as the __data.json reloads are gone (traced to #605 by its code)"
+  - artefact: "image-manifest"
+    scope: "{catalogue/base,live/base,reader/base,time/base}"
+    reason: "CHANGELOG v18.0.0, #616: Node moves to 26.13.1 and every image is rebuilt on that base (image-manifest declared by #616)"
+  - artefact: "sbom"
+    scope: "{catalogue/apt,catalogue/bsdutils,catalogue/libapt-pkg6.0,catalogue/libblkid1,catalogue/libc-bin,catalogue/libc6,catalogue/libmount1,catalogue/libpam-modules,catalogue/libpam-modules-bin,catalogue/libpam-runtime,catalogue/libpam0g,catalogue/libsmartcols1,catalogue/libuuid1,catalogue/libzstd1,catalogue/mount,catalogue/node,catalogue/util-linux,catalogue/util-linux-extra,catalogue/zlib1g,live/apt,live/bsdutils,live/libapt-pkg6.0,live/libblkid1,live/libc-bin,live/libc6,live/libmount1,live/libpam-modules,live/libpam-modules-bin,live/libpam-runtime,live/libpam0g,live/libsmartcols1,live/libuuid1,live/libzstd1,live/mount,live/node,live/util-linux,live/util-linux-extra,live/zlib1g,reader/apt,reader/bsdutils,reader/libapt-pkg6.0,reader/libblkid1,reader/libc-bin,reader/libc6,reader/libmount1,reader/libpam-modules,reader/libpam-modules-bin,reader/libpam-runtime,reader/libpam0g,reader/libsmartcols1,reader/libuuid1,reader/libzstd1,reader/mount,reader/node,reader/util-linux,reader/util-linux-extra,reader/zlib1g,time/apt,time/bsdutils,time/libapt-pkg6.0,time/libblkid1,time/libc-bin,time/libc6,time/libmount1,time/libpam-modules,time/libpam-modules-bin,time/libpam-runtime,time/libpam0g,time/libsmartcols1,time/libuuid1,time/libzstd1,time/mount,time/node,time/util-linux,time/util-linux-extra,time/zlib1g}"
+    reason: "CHANGELOG v18.0.0, #616: Node 26.13.1 and the Debian security updates of its rebuilt base image (sbom declared by #616)"
+  - artefact: "sbom"
+    scope: "{catalogue/dompurify,live/dompurify,reader/dompurify,time/dompurify}"
+    reason: "CHANGELOG v18.0.0, #643: dompurify 3.5.1 for CVE-2026-144292 (sbom declared by #643)"
+  - artefact: "sbom"
+    scope: "{catalogue/tutors-catalogue,live/tutors-live,reader/tutors-reader,time/tutors-time}"
+    reason: "CHANGELOG v18.0.0 release cut (3c6c9df): the four apps move from 17.1.0 to 18.0.0"
