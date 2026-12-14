@@ -95,8 +95,8 @@ ${creditsLine}
 
 /**
  * Netlify build config placed at the course root. Connect the repository to
- * Netlify and it builds on every push: Deno (available in Netlify's build
- * image) runs the Tutors generator, which writes the static site into ./json.
+ * Netlify and it builds on every push: npx (Node is in Netlify's build image)
+ * runs the tutors program from npm, which writes the static site into ./json.
  * The redirect + CORS header are repeated here because Netlify only reads the
  * netlify.toml at the repo base - the one the generator writes inside ./json
  * is served as a plain file, not honoured as config.
@@ -108,8 +108,12 @@ export function netlifyToml(): string {
 # and the deploy log says what to fix.
 
 [build]
-  command = "deno run -A jsr:@tutors/tutors-create@^5.4.0 validate && deno run -A jsr:@tutors/tutors"
+  command = "npx --yes tutors@5 validate && npx --yes tutors@5 build"
   publish = "json"
+
+# The tutors program needs Node 22 or later.
+[build.environment]
+  NODE_VERSION = "22"
 
 # The site is read by the tutors.dev reader, which fetches tutors.json
 # cross-origin - allow that, and bounce direct visits to the reader.
@@ -211,10 +215,10 @@ command, so connecting it to a Netlify site is all that is needed - every push
 to the default branch checks the course with \`tutors validate\` and rebuilds it.
 A course with errors fails to deploy, and the deploy log says what to fix.
 
-To build it locally instead, install [Deno](https://deno.com) and run:
+To build it locally instead, install [Node](https://nodejs.org) 22 or later and run:
 
 \`\`\`bash
-deno run -A jsr:@tutors/tutors
+npx tutors build
 \`\`\`
 
 That writes the site into \`./json\`, which is ignored by Git.

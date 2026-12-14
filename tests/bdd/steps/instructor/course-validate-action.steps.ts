@@ -24,7 +24,7 @@ const validateStep = steps.find((step) => step.id === "validate")!;
 const verdictStep = steps[steps.length - 1];
 const uploadStep = steps.find((step) => step.uses?.startsWith("github/codeql-action/upload-sarif"))!;
 
-/** Runs a step's script as GitHub does (bash -e -o pipefail), with a stand-in deno that logs its arguments. */
+/** Runs a step's script as GitHub does (bash -e -o pipefail), with a stand-in npx that logs its arguments. */
 function runScript(script: string, env: Record<string, string>, work: string) {
   const output = join(work, "github-output");
   writeFileSync(output, "");
@@ -48,18 +48,18 @@ describeFeature(feature, ({ Rule }) => {
   let validateOutputs: Record<string, string>;
   let jobStatus: number | null;
 
-  const stubDeno = (_ctx: unknown, status: number) => {
+  const stubNpx = (_ctx: unknown, status: number) => {
     work = mkdtempSync(join(tmpdir(), "tutors-action-"));
     temps.push(work);
-    const deno = join(work, "deno");
-    writeFileSync(deno, `#!/usr/bin/env bash\necho "$*" >> "${join(work, "calls")}"\nfor a in "$@"; do [ "$a" = sarif ] && echo '{"version":"2.1.0"}'; done\nexit ${status}\n`);
-    chmodSync(deno, 0o755);
+    const npx = join(work, "npx");
+    writeFileSync(npx, `#!/usr/bin/env bash\necho "$*" >> "${join(work, "calls")}"\nfor a in "$@"; do [ "$a" = sarif ] && echo '{"version":"2.1.0"}'; done\nexit ${status}\n`);
+    chmodSync(npx, 0o755);
   };
   const runAction = (inputs: { path?: string; strict?: string; version?: string }) => {
     const env = {
       COURSE_PATH: inputs.path ?? action.inputs.path.default,
       STRICT: inputs.strict ?? action.inputs.strict.default,
-      CREATE_VERSION: inputs.version ?? action.inputs.version.default,
+      TUTORS_VERSION: inputs.version ?? action.inputs.version.default,
       SARIF_FILE: join(work, "tutors-validate.sarif")
     };
     validateOutputs = runScript(validateStep.run!, env, work).outputs;
@@ -70,8 +70,8 @@ describeFeature(feature, ({ Rule }) => {
   const ranThen = (_ctx: unknown, command: string, extra: string) => {
     const [module, ...rest] = command.split(" ");
     expect(calls()).toEqual([
-      `run -A ${module} ${rest.join(" ")}`,
-      `run -A ${module} ${rest.slice(0, 2).join(" ")} ${extra}${rest.length > 2 ? ` ${rest.slice(2).join(" ")}` : ""}`
+      `--yes ${module} ${rest.join(" ")}`,
+      `--yes ${module} ${rest.slice(0, 2).join(" ")} ${extra}${rest.length > 2 ? ` ${rest.slice(2).join(" ")}` : ""}`
     ]);
   };
   const failsWith = (_ctx: unknown, status: number) => expect(jobStatus).toBe(status);
@@ -82,9 +82,9 @@ describeFeature(feature, ({ Rule }) => {
     "When the tutors validate action runs on a course, tutors shall print the findings to the job log, write them as SARIF for code scanning, and fail the job with tutors validate's exit status.",
     ({ RuleScenario }) => {
       RuleScenario("A course with errors fails the job and its findings are uploaded", ({ Given, When, Then, And }) => {
-        Given("tutors validate will exit {int}", stubDeno);
+        Given("tutors validate will exit {int}", stubNpx);
         When("the action runs on {string} with strict {string}", runOn);
-        Then("deno shall have run {string} and then the same with {string}", ranThen);
+        Then("npx shall have run {string} and then the same with {string}", ranThen);
         And("the action shall upload the SARIF file", () => {
           expect(uploads()).toBe(true);
           expect(readFileSync(join(work, "tutors-validate.sarif"), "utf-8")).toContain('"version":"2.1.0"');
@@ -92,18 +92,18 @@ describeFeature(feature, ({ Rule }) => {
         And("the job shall fail with status {int}", failsWith);
       });
       RuleScenario("Strict checking is passed on", ({ Given, When, Then, And }) => {
-        Given("tutors validate will exit {int}", stubDeno);
+        Given("tutors validate will exit {int}", stubNpx);
         When("the action runs on {string} with strict {string}", runOn);
-        Then("deno shall have run {string} and then the same with {string}", ranThen);
+        Then("npx shall have run {string} and then the same with {string}", ranThen);
         And("the job shall fail with status {int}", failsWith);
       });
       RuleScenario("A clean course passes", ({ Given, When, Then }) => {
-        Given("tutors validate will exit {int}", stubDeno);
+        Given("tutors validate will exit {int}", stubNpx);
         When("the action runs on {string} with strict {string}", runOn);
         Then("the job shall pass", () => expect(jobStatus).toBe(0));
       });
       RuleScenario("A folder that cannot be read uploads nothing", ({ Given, When, Then, And }) => {
-        Given("tutors validate will exit {int}", stubDeno);
+        Given("tutors validate will exit {int}", stubNpx);
         When("the action runs on {string} with strict {string}", runOn);
         Then("the action shall not upload a SARIF file", () => {
           expect(uploads()).toBe(false);
@@ -111,10 +111,10 @@ describeFeature(feature, ({ Rule }) => {
         });
         And("the job shall fail with status {int}", failsWith);
       });
-      RuleScenario("A version that is not a version never reaches deno", ({ Given, When, Then, And }) => {
-        Given("tutors validate will exit {int}", stubDeno);
+      RuleScenario("A version that is not a version never reaches npx", ({ Given, When, Then, And }) => {
+        Given("tutors validate will exit {int}", stubNpx);
         When("the action runs with version {string}", (_ctx, version: string) => runAction({ version }));
-        Then("deno shall not have run", () => expect(calls()).toEqual([]));
+        Then("npx shall not have run", () => expect(calls()).toEqual([]));
         And("the job shall fail with status {int}", failsWith);
       });
       RuleScenario("Every step it uses is pinned and every input reaches a script through the environment", ({ Given, Then, And }) => {
