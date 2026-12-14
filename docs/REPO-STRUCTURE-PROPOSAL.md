@@ -16,7 +16,7 @@ blown-out levels are root, `tests/` (17), `packages/svelte/` (12), `scripts/` (1
 
 ## The principle
 
-> **Level 1 names the concerns of the project. Level 2 names the architecture within each concern.**
+> **Level 1 names what the project ships. Level 2 names the architecture within each.**
 
 Familiar at the top, so a contributor arriving with `src / test / docs` in their head is not surprised.
 Project-specific one level down, where they are ready for it. Four or five entries at any level.
@@ -24,9 +24,10 @@ Project-specific one level down, where they are ready for it. Four or five entri
 ```
 src/         what ships
   format/       the course model — the contract both sides honour
-  authoring/    CLI · Deno · JSR     a folder of markdown → tutors.json
+  authoring/    Deno · JSR           a folder of markdown → tutors.json
   reading/      web · SvelteKit      tutors.json → a course site
   community/    web · opt-in         presence, live, time
+  cli/          Deno · JSR · npm     the composition root — the one place the stages meet
 docs/        the briefing, the specifications, the methodology
 tests/       the evidence, and the thresholds that enforce it
 operate/     containers, k8s, deploy, observability, migrations, release claims
@@ -35,6 +36,21 @@ tools/       scripts, configs, generators
 
 Five directories, plus the ~9 root files that genuinely cannot move (`package.json`,
 `pnpm-workspace.yaml`, `README.md`, `LICENSE`, lockfiles, and so on).
+
+**Why `cli/` is a peer and not inside `authoring/`.** The first four names are *pipeline
+stages*. A composition root is not a stage: it is the thing that sequences them, and it is
+defined by seeing all of them. `tutors website` drives both halves, so filing the CLI under
+`authoring/` makes `authoring/` import `reading/` and forces a carve-out in the one layer rule
+that says it never does. The rule that avoids this, and that also settles the apps:
+
+> A composition root lives in the concern it serves. When it serves all of them, it lives at
+> level 1.
+
+`reader` and `catalogue` each serve one stage and go to `src/reading/` as below. The CLI is the
+only thing in the repository that spans every stage, so it is the only level-1 entry that is
+not a concern. This was arrived at by building it — see the
+[tutors-ladder-repo](https://github.com/tutors-sdk/tutors-ladder-repo), whose third rung puts
+every folder under `src/` behind a `package.json` and finds out what the dependency lists say.
 
 ## Two claims this makes that the current layout does not
 
@@ -45,8 +61,9 @@ read that paragraph. Under `src/` it is structural:
 | | runtime | ships as | runs where |
 |---|---|---|---|
 | `src/authoring/` | Deno | JSR package | an author's laptop, CI |
-| `src/reading/`, `src/community/` | Node | static site, container | a browser |
-| `src/format/` | both | JSR package | the only thing each side imports |
+| `src/reading/`, `src/community/` | Node | static site, container | a browser — except the static generator, which runs beside the author |
+| `src/cli/` | Deno · Node | JSR and npm package | an author's laptop, CI |
+| `src/format/` | both | JSR package | the only thing every side imports |
 
 **2. The engineering apparatus is part of the project, not clutter.** The repo carries **29 gate scripts,
 12 CI workflows, 43 check/test/release npm scripts**, release claims, OpenVEX attestations, a11y
@@ -62,6 +79,7 @@ segments carrying less information:
 
 - `packages/svelte/ui-navigators` → `src/reading/ui-navigators` — same depth
 - `packages/jsr/model` → `src/format/model` — same depth
+- `packages/jsr/tutors-cli` → `src/cli` — **one shallower**
 - `apps/reader` → `src/reading/reader` — **one deeper** (the only regression, and only for the 4 apps)
 
 The real cost is a large path-rewriting commit: workspace globs, tsconfig paths, Vite aliases, CI
@@ -75,7 +93,8 @@ workflow paths, and every docs link. Mechanical, but wide, and it rewrites `git 
    rather than *"how do we run it"*. Proposed: stays in `tests/`.
 3. **`supabase/migrations`** is community's schema but an operational artifact. Proposed: `operate/`.
 4. **`catalogue`** is discovery, which precedes reading. Proposed: `src/reading/`, rather than inventing a
-   fifth pipeline stage for one app.
+   fifth pipeline stage for one app. This is the rule above applied: a composition root lives in the
+   concern it serves, and the catalogue serves one.
 5. **Is the apparatus advertised or tucked away?** If advertised, the root is as above. If it is machinery,
    `tests/` and `operate/` collapse into one `engineering/` and the root drops to four. Given we already
    publish OpenSSF Scorecard and Baseline badges, the recommendation is *advertised* — but this is a
