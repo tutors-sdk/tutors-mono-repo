@@ -1071,7 +1071,7 @@ packages/svelte/ui-navigators/src/
 **Package Name**: `@tutors/ui-components`  
 **Purpose**: High-level, domain-specific UI components
 
-This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives` and ships its Svelte components through `svelte-package`. It ships no compiled CSS: each application imports `@tutors/ui-components/styles.css` in its own `app.css`, and that file's `@source` directives point the application's Tailwind build at `ui-navigators` and `ui-primitives` for Tailwind class detection. It must be built before running any app.
+This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives`. Like them it has no build step: it exports its `src/` files, which the apps compile. It ships no compiled CSS either: each application imports `@tutors/ui-components/styles.css` in its own `app.css`, and that file's `@source` directives point the application's Tailwind build at `ui-navigators` and `ui-primitives` for Tailwind class detection.
 
 #### Component Categories
 
@@ -1741,9 +1741,6 @@ pnpm --filter tutors-time dev
 **Per Package**:
 
 ```bash
-pnpm --filter @tutors/ui-primitives build
-pnpm --filter @tutors/ui-navigators build
-pnpm --filter @tutors/ui-components build
 pnpm --filter @tutors/course check
 ```
 
