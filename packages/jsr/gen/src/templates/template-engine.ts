@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import {  getIconType, loBackgroundColour, loBorderColour } from "./styles.ts";
-import vento from "@vento/vento";
-import autoTrim from "jsr:@vento/vento@1.14.0/plugins/auto_trim.ts";
-import type { Environment } from "@vento/vento/src/environment.ts";
+import vento from "ventojs";
+import autoTrim from "ventojs/plugins/auto_trim.js";
+import type { Environment } from "ventojs/src/environment.js";
 import { generateCrumbLink, generateImg, generateLink, generateRefLink, generateVideoLink, panoptoEmbedUrl, panoptoViewerUrl, tocLink, wallLink } from "./utils.ts";
 
 let env:Environment;
