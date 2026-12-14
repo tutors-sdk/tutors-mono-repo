@@ -8,13 +8,13 @@ Feature: A Tutors release another project can install
   it attaches the static reader (Rule 0776) and the tutors program (Rule 0778), then tutors-release.json.
 
   @rule-0790 @ears-event-driven
-  Rule: When a Tutors release is published, tutors shall attach tutors-release.json naming the release's version, tag and commit, the generator, tutors-lite and Deno it was made with, and every attached part with its download address and SHA-256.
+  Rule: When a Tutors release is published, tutors shall attach tutors-release.json naming the release's version, tag and commit, the tutors npm package and the Node it was made with, and every attached part with its download address and SHA-256.
 
     Scenario: The manifest names each part with its address and sum
       Given the release "v17.2.0" at commit "556c7f2" of "tutors-sdk/tutors-mono-repo"
       And it carries the static reader and the tutors program for every target, each with its sums file
       When its manifest is written
-      Then the manifest names Tutors "17.2.0", "@tutors/tutors@5.4.0", "@tutors/tutors-lite@5.4.0" and Deno "2.9.6"
+      Then the manifest names Tutors "17.2.0", the program "tutors@5.4.0" and Node "26.13.0"
       And it lists the parts "reader", "tutors-aarch64-apple-darwin", "tutors-x86_64-apple-darwin", "tutors-x86_64-pc-windows-msvc" and "tutors-x86_64-unknown-linux-gnu"
       And the part "reader" is downloaded from "https://github.com/tutors-sdk/tutors-mono-repo/releases/download/v17.2.0/tutors-reader-static-17.2.0.tar.gz" with the SHA-256 its sums file gives
       And the part "tutors-x86_64-pc-windows-msvc" names its target "x86_64-pc-windows-msvc"

@@ -7,7 +7,7 @@ Feature: Static HTML build with tutors-lite
   tutors-lite (packages/jsr/tutors-lite) builds a course folder into html/. CI and publishing scripts read only its
   exit status, so that status is the contract. The scenarios run the tutors-lite build (runTutorsLite, which main.ts
   calls) over a small course written to a temporary folder. The same outcomes are proved against the real CLI process,
-  and with a template that throws while rendering, by packages/jsr/tutors-lite/test/run.test.ts under Deno.
+  and with a template that throws while rendering, by tests/unit/tutors-lite/run.test.ts.
 
   @rule-0661 @ears-unwanted
   Rule: If static generation of a course fails, then tutors shall end the tutors-lite build with a nonzero exit status and leave the course's assets uncopied.
