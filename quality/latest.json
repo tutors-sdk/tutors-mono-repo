@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "commit": "7d5732ae9d121a18cbe99572f0c106100424c241",
-  "base": "b146cca3900e27a2be21e99e873e731dfa6f9df8",
-  "generatedAt": "2026-12-13T18:32:19Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/49139930939",
+  "commit": "378ff0d7f9e36813f0f859a9d7475cef960b1cbe",
+  "base": "0d83a7c25e592cbb37b24791f271304d3e18cb88",
+  "generatedAt": "2026-12-14T19:53:35Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/49366293557",
   "packages": [
     {
       "name": "@tutors/a11y",
       "mutationScore": 81.74,
-      "changed": true,
+      "changed": false,
       "path": "packages/svelte/utils/a11y"
     },
     {
@@ -25,13 +25,13 @@
     },
     {
       "name": "@tutors/course",
-      "mutationScore": 76.03,
+      "mutationScore": 83.37,
       "changed": true,
       "path": "packages/svelte/course"
     },
     {
       "name": "@tutors/course-rules",
-      "mutationScore": 98.23,
+      "mutationScore": 98.25,
       "changed": true,
       "path": "packages/jsr/course-rules"
     },
@@ -74,7 +74,7 @@
     {
       "name": "@tutors/quiz",
       "mutationScore": 100,
-      "changed": true,
+      "changed": false,
       "path": "packages/svelte/quiz"
     },
     {
@@ -86,7 +86,7 @@
     {
       "name": "@tutors/realtime",
       "mutationScore": 85.03,
-      "changed": true,
+      "changed": false,
       "path": "packages/jsr/realtime"
     },
     {
@@ -109,7 +109,7 @@
     },
     {
       "name": "@tutors/themes",
-      "mutationScore": 44.44,
+      "mutationScore": 45.3,
       "changed": true,
       "path": "packages/svelte/themes"
     },
@@ -122,25 +122,25 @@
     {
       "name": "@tutors/tutors-cli",
       "mutationScore": 72.5,
-      "changed": true,
+      "changed": false,
       "path": "packages/jsr/tutors-cli"
     },
     {
       "name": "@tutors/tutors-create",
-      "mutationScore": 93.46,
+      "mutationScore": 93.53,
       "changed": true,
       "path": "packages/jsr/create"
     },
     {
       "name": "@tutors/tutors-gen-lib",
-      "mutationScore": 83.47,
+      "mutationScore": 83.7,
       "changed": true,
       "path": "packages/jsr/gen"
     },
     {
       "name": "@tutors/tutors-lite",
       "mutationScore": 100,
-      "changed": true,
+      "changed": false,
       "path": "packages/jsr/tutors-lite"
     },
     {
@@ -152,13 +152,13 @@
     {
       "name": "@tutors/tutors-time-lib",
       "mutationScore": 93.07,
-      "changed": true,
+      "changed": false,
       "path": "packages/jsr/time"
     },
     {
       "name": "@tutors/tutors-types",
       "mutationScore": 90.48,
-      "changed": true,
+      "changed": false,
       "path": "packages/jsr/types"
     },
     {
