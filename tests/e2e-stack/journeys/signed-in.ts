@@ -16,14 +16,14 @@ export const signedIn = {
   identity: process.env.IDENTITY_URL ?? "https://localhost:8443",
   /** The persistence stub as the test runner reaches it; the apps and the browser call it persistence.e2e.test:8090. */
   persistence: process.env.PERSISTENCE_URL ?? "http://localhost:8090",
-  /** The public fixture course (stack.ts `fixture`) and the signed-in course (fixture-course/build-signed-in.ts). */
+  /** The public fixture course (stack.ts `fixture`) and the signed-in course (fixture-course/build-signed-in.mts). */
   publicCourseId: "harness-public",
   courseId: "harness-rules",
   /** A course whose host accepts the request for tutors.json and never answers (course-stalled). */
   stalledCourseId: process.env.STALLED_COURSE_ID ?? "localhost:8083"
 };
 
-/** The signed-in course built by fixture-course/build-signed-in.ts. Change both together. */
+/** The signed-in course built by fixture-course/build-signed-in.mts. Change both together. */
 export const signedInCourse = {
   title: "Harness Rules Course",
   /** The id the time dashboard knows the course by: it reads the PIN from https://<id>.netlify.app/tutors.json. */

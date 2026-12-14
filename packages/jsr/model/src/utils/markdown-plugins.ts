@@ -1,4 +1,3 @@
-// @ts-types="npm:@types/markdown-it@^14.1.2"
 import type MarkdownIt from "markdown-it";
 
 // The parser instance. markdown-it 15 (Node) default-exports a callable constant and

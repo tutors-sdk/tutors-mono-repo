@@ -1,4 +1,3 @@
-// @ts-types="npm:@types/markdown-it@^14.1.2"
 import MarkdownIt from "markdown-it";
 // @ts-ignore no types available
 import anchor from "markdown-it-anchor";

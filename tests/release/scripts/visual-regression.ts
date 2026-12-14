@@ -4,17 +4,14 @@
  * Warning-only — does not block releases.
  */
 
-import { parseArgs } from "jsr:@std/cli/parse-args";
+import { flags } from "./lib.ts";
 
-const args = parseArgs(Deno.args, {
-  string: ["production", "preview"],
-  default: {
-    production: "https://tutors.dev/course/deploy-preview-2--reference-course",
-    preview: "http://localhost:5173/course/deploy-preview-2--reference-course"
-  }
+const args = flags({
+  production: "https://tutors.dev/course/deploy-preview-2--reference-course",
+  preview: "http://localhost:5173/course/deploy-preview-2--reference-course"
 });
 
-async function run() {
+function run() {
   process.stdout.write("Visual regression testing\n");
   process.stdout.write(`  Production: ${args.production}\n`);
   process.stdout.write(`  Preview:    ${args.preview}\n`);
@@ -26,4 +23,4 @@ async function run() {
   process.stdout.write("Implement Playwright screenshot comparison for full automation.\n");
 }
 
-await run();
+run();
