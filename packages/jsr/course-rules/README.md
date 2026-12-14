@@ -67,7 +67,7 @@ The quiz format lives in `@tutors/course-rules/quiz`, so the reader, the validat
 From a terminal:
 
 ```sh
-deno run -A jsr:@tutors/tutors-create validate [folder] [--format text|json|sarif] [--strict] [--fix | --plan]
+npx tutors validate [folder] [--format text|json|sarif] [--strict] [--fix | --plan]
 ```
 
 Exit 3 means the folder could not be read or the arguments were wrong.
@@ -89,12 +89,12 @@ A write that replaces a file is marked `replace: true`. Renaming a top-level fol
 The generator applies `ignore` to the course's own items only, so an id naming a folder inside a unit or topic hides nothing. Moving a hidden topic or unit off the top of the course therefore takes it out of the list and says so in `notes`, rather than leaving behind an id that would hide whichever top-level item has that name. A plan's operations lean on each other, so a shell applying one passes `{ stopOnSkip: true }` to `applyFixes` and nothing after a refused operation is attempted; the fixes of `--fix` stand alone and keep the default. A planner acts only on paths inside the course: one that climbs out of the folder is refused, and `diskCourse` rejects one as a backstop. From a terminal:
 
 ```sh
-deno run -A jsr:@tutors/tutors-create rewire reorder topic-01 talk-02-css talk-01-html [--course folder] [--plan]
-deno run -A jsr:@tutors/tutors-create rewire move topic-01/talk-02-css topic-02
-deno run -A jsr:@tutors/tutors-create rewire retitle topic-01/talk-01-html "HTML basics"
-deno run -A jsr:@tutors/tutors-create rewire hide topic-02        # or show topic-02
-deno run -A jsr:@tutors/tutors-create rewire remove topic-01/talk-01-html
-deno run -A jsr:@tutors/tutors-create rewire restore talk-01-html topic-01
+npx tutors rewire reorder topic-01 talk-02-css talk-01-html [--course folder] [--plan]
+npx tutors rewire move topic-01/talk-02-css topic-02
+npx tutors rewire retitle topic-01/talk-01-html "HTML basics"
+npx tutors rewire hide topic-02        # or show topic-02
+npx tutors rewire remove topic-01/talk-01-html
+npx tutors rewire restore talk-01-html topic-01
 ```
 
 These are Rules 0745-0753 and 0782-0784 in `tests/bdd/features/instructor/course-rewiring.feature`.

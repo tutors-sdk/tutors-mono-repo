@@ -7,19 +7,6 @@
   "svelte.enable-ts-plugin": true,
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
-  "deno.enable": false,
-  "deno.enablePaths": ["packages/jsr"],
-  "deno.lint": true,
-  "deno.unstable": false,
-  "deno.testing.args": [
-    "--allow-read",
-    "--allow-write",
-    "--allow-run",
-    "--allow-env",
-    "--allow-sys",
-    "--allow-net",
-    "--no-check"
-  ],
   "files.exclude": {
     "**/*.js": {
       "when": "$(basename).ts"

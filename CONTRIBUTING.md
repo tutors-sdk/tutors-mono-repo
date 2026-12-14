@@ -46,7 +46,6 @@ Before starting work on a significant change, please open an issue or comment on
 - pnpm 11.24.0, the version `packageManager` in `package.json` pins. install it directly with npm as shown below; an older global pnpm may refuse to install the workspace
 - Git
 - `kubectl` or `kustomize` on your `PATH`. Three platform conformance tests in `pnpm test` render the overlays in `deploy/k8s` and fail without one ("Install kustomize or kubectl")
-- [Deno](https://deno.com/) at the version in `.dvmrc`, only if you work in `packages/jsr/` or want to generate a course
 
 ### Quick start
 
@@ -80,11 +79,11 @@ npx http-server tests/fixtures/tutors-json-history/5.3.0 -p 8080 --cors
 
 Then open **http://localhost:5173/course/localhost:8080**. `--cors` matters: the reader fetches `tutors.json` from the browser. `http-server` is not a workspace dependency, so `npx` downloads it the first time; run it once while you are online and later runs use the cached copy (or install it with `npm install -g http-server`).
 
-To see your own course, run the generator in a folder that has a `course.md` (it needs Deno) and serve the `json` folder it writes the same way:
+To see your own course, run the generator in a folder that has a `course.md` and serve the `json` folder it writes the same way:
 
 ```bash
 cd path/to/my-course
-deno run -A /path/to/tutors-mono-repo/packages/jsr/tutors/main.ts
+npx tutors build      # or, for this checkout's generator: node /path/to/tutors-mono-repo/node_modules/tsx/dist/cli.mjs /path/to/tutors-mono-repo/packages/jsr/tutors/main.ts
 npx http-server json -p 8080 --cors
 ```
 
@@ -153,7 +152,7 @@ pnpm check                       # svelte-check on the reader, catalogue, live a
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
 
-Formatting follows the root `.editorconfig` and `.prettierrc` (2 spaces, double quotes, 180 columns, the same settings `deno fmt` applies to the jsr packages listed in `deno.json`). Your editor picks them up; `pnpm format:check` lists files that drift and `pnpm format` rewrites them. Existing files have not been reformatted in bulk, so format only the files you touch.
+Formatting follows the root `.editorconfig` and `.prettierrc` (2 spaces, double quotes, 180 columns). Your editor picks them up; `pnpm format:check` lists files that drift and `pnpm format` rewrites them. Existing files have not been reformatted in bulk, so format only the files you touch.
 
 Those three catch most problems, but CI runs more on every pull request; the next section lists it. The full nightly mutation run (`pnpm test:mutation:nightly`), the browser journeys against built images (`pnpm test:e2e:stack`) and the release suites run outside pull requests, and you never need them locally. If any check fails on your PR, a maintainer will help you read the result.
 
@@ -168,8 +167,7 @@ A pull request merges with one approving review and a green **CI success** check
 | Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t tutors/reader:ci . && pnpm check:container --image tutors/reader:ci --app reader` (any of the four apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
 | Dependency audit | a new advisory your dependency change introduces | `pnpm check:audit` |
 | Bundle budgets | an app bundle over its ceiling | `pnpm check:bundle` after a build |
-| Generator differential | a change in generated `tutors.json` that `tests/generator/claims.yaml` does not claim | `pnpm check:generator-diff` (needs Deno) |
-| CLI tests (Deno) | the course scaffolder's tests | `cd packages/jsr/create && deno test test/ --allow-all` |
+| Generator differential | a change in generated `tutors.json` that `tests/generator/claims.yaml` does not claim | `pnpm check:generator-diff` |
 | EARS audit | a malformed Rule in `tests/bdd/features` | `pnpm test:ears:audit` |
 | UI contract | the reader's Playwright suite | `pnpm exec playwright install chromium && pnpm test:e2e:reader --project=chromium` |
 | Mutation of changed modules | a library module you changed scoring under its nightly mutation floor, or a new module with no floor | `pnpm test:mutation:pr` (a few minutes per module) |
@@ -308,7 +306,7 @@ tutors-mono-repo/
 │   ├── live/                # Live classroom            → tutors-live
 │   └── time/                # Activity dashboard        → tutors-time
 ├── packages/
-│   ├── jsr/                 # Foundation packages, published to JSR (Deno)
+│   ├── jsr/                 # Foundation packages (the tutors program's libraries)
 │   │   ├── model/           # Core data models          → @tutors/tutors-model-lib
 │   │   ├── time/            # Time tracking             → @tutors/tutors-time-lib
 │   │   ├── gen/             # Course generation         → @tutors/tutors-gen-lib
