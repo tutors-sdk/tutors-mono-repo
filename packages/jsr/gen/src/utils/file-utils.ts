@@ -259,7 +259,7 @@ export function isZipUpToDate(files: string[], outputPath: string): boolean {
     const present = files.flatMap((file, index) => (fs.existsSync(file) ? [{ file, name: zipEntryName(file, index) }] : []));
     if (entries.size !== present.length) return false;
     const written = fs.statSync(outputPath).mtimeMs;
-    // archiver adds entries in the order their reads finish, so match by name, not by order. The size tells two
+    // Match by name: a zip written before Rule 0833 lists its entries in any order. The size tells two
     // PDFs with the same name apart when their talks swap places (02-slides.pdf, 03-slides.pdf).
     return present.every(({ file, name }) => {
       const stat = fs.statSync(file);
@@ -269,6 +269,9 @@ export function isZipUpToDate(files: string[], outputPath: string): boolean {
     return false;
   }
 }
+
+/** The date every entry in a PDF zip carries, so a zip does not change with when its PDFs were copied (Rule 0833). */
+const ZIP_ENTRY_DATE = new Date("1980-01-01T00:00:00Z");
 
 export async function compressToZip(files: string[], outputPath: string) {
   // Rule 0767: zipping every PDF again at the highest compression is most of a rebuild; skip it when nothing in it changed.
@@ -283,8 +286,23 @@ export async function compressToZip(files: string[], outputPath: string) {
     output.once("error", fail);
   });
   archive.pipe(output);
+  // Rule 0833: the same PDFs give the same zip. Each entry is added when the one before it is written, so the zip
+  // lists them in the order given (archive.file adds each file when its stat returns, which varies) and one PDF is
+  // open at a time. Every entry carries one date and one mode, not the file's own.
+  const add = (source: fs.ReadStream | Buffer, data: { name: string; mode: number; type?: "directory" }) =>
+    new Promise<void>((done, fail) => {
+      const entered = () => (archive.off("error", errored), done());
+      const errored = (error: Error) => (archive.off("entry", entered), fail(error));
+      archive.once("entry", entered);
+      archive.once("error", errored);
+      archive.append(source, { ...data, date: ZIP_ENTRY_DATE });
+    });
   for (const [index, file] of files.entries()) {
-    if (fs.existsSync(file)) archive.file(file, { name: zipEntryName(file, index) });
+    if (!fs.existsSync(file)) continue;
+    const name = zipEntryName(file, index);
+    // A talk with no PDF (a Marp talk) gives its folder, which the zip has always listed as an empty folder.
+    if (fs.statSync(file).isDirectory()) await add(Buffer.alloc(0), { name: `${name}/`, type: "directory", mode: 0o755 });
+    else await add(fs.createReadStream(file), { name, mode: 0o644 });
   }
   await archive.finalize();
   await written;
