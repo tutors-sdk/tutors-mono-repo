@@ -10,6 +10,12 @@ Files a release carries for the [release harness](https://github.com/tutors-sdk/
 | `slo.yaml` | The service level objectives, indicative: availability and latency targets per app. The Grafana burn-rate alerts are generated from it (`pnpm slo:alerts`), and the harness (1.34.0 and later) fetches it from beside `claims.yaml` and judges each candidate against the stricter of it and its own floors. `pnpm check:slo` (release-claims.yml) holds the harness's rules and fails when the alerts drift. See [docs/slo.md](../docs/slo.md) |
 | `SOP.md` | The standard work for a release: roles, the twelve steps, stop-the-line rules. `pnpm release:candidate X.Y.Z` is steps 1, 2 and 5 to 7 in one command; it reads the changelog and claims (steps 3 and 4) from the branch. |
 
+## The claims pull request
+
+Most claims are not written by hand. Every night the [release harness](https://github.com/tutors-sdk/tutors-release-harness) judges main as if it were cut today (Main to RC) and traces each difference to the PR that made it: declared in its CHANGELOG line, or pinned on it by its code. Since harness 1.68.0 it keeps beside each forecast the claims it proposes: this file with a claim added for every cause a PR explains, and the claims production already ships taken out.
+
+`release-claims-proposal.yml` (daily at 06:23 and 17:23 UTC, and on dispatch) reads the newest forecast and opens or updates one pull request from the `claims/next` branch that writes the proposal here (`pnpm release:claims:proposal`, Rules 0841-0844). Its body names each added claim's PR, each claim taken out and each cause no PR explains. Those causes are never claimed for you: they still fail the release until a claim naming their Rule, or a fix, lands. Merging the pull request is the review. The branch is rewritten from main each time, so change this file on main rather than on `claims/next`. Nothing is opened when the forecast proposes no change, when this file on main has changed since the forecast judged it (the next forecast proposes again), or when the proposed file would fail `pnpm check:release-claims`.
+
 ## Writing a claim
 
 ```yaml

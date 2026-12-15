@@ -71,6 +71,7 @@
     "deploy:pin": "tsx scripts/deploy-pin.ts",
     "release:changelog": "tsx scripts/release-changelog.ts",
     "release:claims:draft": "tsx scripts/release-claims-draft.ts",
+    "release:claims:proposal": "tsx scripts/release-claims-proposal.ts",
     "promote:image": "tsx scripts/promote-image.ts",
     "release:harness": "tsx scripts/release-harness.ts",
     "release:candidate": "tsx scripts/release-candidate.ts",

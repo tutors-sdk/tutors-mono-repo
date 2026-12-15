@@ -552,6 +552,10 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+#### Features
+
+- The next release's claims open as a pull request from the release harness's Main to RC forecast: `release-claims-proposal.yml` (daily, and on dispatch) reads the claims the newest forecast proposes (harness 1.68.0: a claim for each cause a PR explains, the claims production already ships taken out) and opens or updates one pull request on `claims/next` that writes them to `release/claims.yaml`, naming each claim's PR and every cause no PR explains. It opens nothing when the proposal changes nothing, when main's claims moved since the forecast, or when the file would fail `pnpm check:release-claims`. 18.0.0 was cut with `claims: []` and its release run failed on 250 unclaimed differences the forecasts had already traced (Rules 0841-0844) (none) (issue #679)
+
 ### v18.0.0 (2026-12)
 
 #### Features

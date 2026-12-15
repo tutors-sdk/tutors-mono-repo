@@ -1,0 +1,112 @@
+name: Release Claims Proposal
+
+# Opens, or updates, the next release's claims pull request from the release harness's Main to RC forecast
+# (issue #679, Rules 0841-0844). 18.0.0 was cut with release/claims.yaml still `claims: []` and its release run
+# failed on 250 unclaimed differences the nightly forecasts had already traced to the PRs that made them.
+#
+# Since harness 1.68.0 each kept forecast carries the claims it proposes on the harness's main-preview branch
+# (claims-proposed.yaml, claims-proposed.json): main's release/claims.yaml with a claim for each cause a PR explains
+# (declared in its CHANGELOG line, or traced to its code) and the claims production already ships taken out. Causes no
+# PR explains are listed in the pull request and never claimed: they still fail the release until a claim or a fix lands.
+#
+# pnpm release:claims:proposal (scripts/release-claims-proposal.ts) plans it: open, or skip and say why (no change,
+# main's claims moved since the forecast, or the proposed file fails pnpm check:release-claims). The branch
+# claims/next is rewritten from main each time, so one pull request carries the newest proposal. Merging it is the
+# review. pnpm deploy:pin still archives the claims when the release ships (Rule 0799).
+#
+# The pull request is opened with the release app's token when the RELEASE_APP_CLIENT_ID variable and
+# RELEASE_APP_PRIVATE_KEY secret are set (guides/Release-Capability.md), so its CI starts by itself; without them
+# GITHUB_TOKEN opens it and its CI waits until someone re-runs it, as deploy-pin-pr.yml.
+
+on:
+  # After the nightly Main to RC forecast (the harness's nightly A/A starts 02:17 UTC, the forecast follows it), and in
+  # the afternoon for a forecast dispatched by hand. A quiet day plans "skip" and changes nothing.
+  schedule:
+    - cron: "23 6 * * *"
+    - cron: "23 17 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-claims-proposal
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    name: Open the claims pull request from the forecast
+    if: github.repository == 'tutors-sdk/tutors-mono-repo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      HAS_APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+
+      # Reads the harness's public main-preview branch; no token. Writes .proposal/plan.json, and for "open" the
+      # proposed claims.yaml and the pull request's body.md.
+      - name: Plan from the newest forecast
+        id: plan
+        run: |
+          pnpm --silent release:claims:proposal --out .proposal | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "kind=$(jq -r .kind .proposal/plan.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Mint the release app token
+        id: app-token
+        if: steps.plan.outputs.kind == 'open' && vars.RELEASE_APP_CLIENT_ID != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Warn when the pull request's CI will not start by itself
+        if: steps.plan.outputs.kind == 'open' && steps.app-token.outcome != 'success'
+        run: echo "::warning title=Claims proposal::Opened with GITHUB_TOKEN, so the claims pull request's CI does not start by itself. Re-run it from the pull request, or set up the release app (guides/Release-Capability.md)."
+
+      - name: Push claims/next and open or update its pull request
+        if: steps.plan.outputs.kind == 'open'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          BRANCH: claims/next
+        run: |
+          title="$(jq -r .title .proposal/plan.json)"
+          candidate="$(jq -r .candidate .proposal/plan.json)"
+          cp .proposal/claims.yaml release/claims.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add release/claims.yaml
+          git commit -m "$title" -m "Proposed by the release harness's Main to RC forecast of $candidate; opened by release-claims-proposal.yml (issue #679)."
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          # Forced: the branch is the bot's, rewritten from main each time so it carries only the newest proposal.
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" push --force "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          open="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file .proposal/body.md
+            echo "Updated #$open" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "$title" --body-file .proposal/body.md)"
+            echo "Opened $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
