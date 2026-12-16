@@ -351,6 +351,70 @@
       "why": "Signed-in callers save only their own course history."
     },
     {
+      "key": "reader GET /api/home",
+      "request": {
+        "path": "/api/home"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 200,
+        "enrolled": 200,
+        "lecturer": 200
+      },
+      "why": "Signed-in callers read progression for their own profile only."
+    },
+    {
+      "key": "reader GET /api/bookmarks",
+      "request": {
+        "path": "/api/bookmarks"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 200,
+        "enrolled": 200,
+        "lecturer": 200
+      },
+      "why": "Signed-in callers read only their own bookmarks."
+    },
+    {
+      "key": "reader PUT /api/bookmarks",
+      "request": {
+        "path": "/api/bookmarks",
+        "body": {
+          "courseId": "harness-rules",
+          "loRoute": "/topic/harness-rules/topic-02"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 404,
+        "enrolled": 404,
+        "lecturer": 404
+      },
+      "why": "Signed-in callers bookmark only pages the course publishes; a topic is not a page, so every signed-in role gets 404."
+    },
+    {
+      "key": "reader DELETE /api/bookmarks",
+      "request": {
+        "path": "/api/bookmarks",
+        "body": {
+          "courseId": "harness-rules",
+          "loRoute": "/topic/harness-rules/topic-02"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 204,
+        "enrolled": 204,
+        "lecturer": 204
+      },
+      "why": "Signed-in callers remove only their own bookmarks; the owner is the verified session."
+    },
+    {
       "key": "reader POST /api/courses/visit",
       "request": {
         "path": "/api/courses/visit",
