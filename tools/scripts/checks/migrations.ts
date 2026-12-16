@@ -28,7 +28,9 @@
  * line `-- contract-for: vX.Y.Z`, and that version must already be released: a
  * `### vX.Y.Z` heading in CHANGELOG.md. The code that stops using what the
  * migration removes ships in release N; the migration can only name N once N is
- * out, so it lands in N+1 at the earliest (docs/guides/MIGRATIONS.md).
+ * out, so it lands in N+1 at the earliest (docs/guides/MIGRATIONS.md). A statement that narrows only
+ * objects the same file created above it is neither destructive nor a contract step: nothing released
+ * can use them. Anything the check cannot prove was created in the file stays a contract step.
  *
  * The scan is lexical, not a SQL parser. It knows comments, quoted strings and
  * dollar-quoted bodies, and reads the statements whose effect it can name. What
@@ -88,6 +90,8 @@ export interface Claim {
 export interface Statement {
   text: string;
   line: number;
+  /** Where the statement starts in the source, so a DO block's body can be placed among the statements. */
+  offset: number;
 }
 
 // ---- tokenising ------------------------------------------------------------------------------
@@ -101,15 +105,19 @@ export function splitStatements(sql: string): Statement[] {
   const out: Statement[] = [];
   let current = "";
   let startLine = 1;
+  let startOffset = 0;
   let line = 1;
   let i = 0;
   const flush = () => {
     const text = current.replace(/\s+/g, " ").trim();
-    if (text) out.push({ text, line: startLine });
+    if (text) out.push({ text, line: startLine, offset: startOffset });
     current = "";
   };
   const push = (chunk: string) => {
-    if (!current.trim() && chunk.trim()) startLine = line;
+    if (!current.trim() && chunk.trim()) {
+      startLine = line;
+      startOffset = i;
+    }
     current += chunk;
   };
   while (i < sql.length) {
@@ -190,14 +198,184 @@ function argCount(args: string): number {
   return inner ? topLevelCommas(inner).length : 0;
 }
 
+// ---- objects a migration names ---------------------------------------------------------------
+
+/**
+ * A schema object a statement names. Tables, views, sequences and indexes share one namespace in
+ * Postgres, so they are all a `relation`. `schema` is null when the name is unqualified. `args` is a
+ * function's signature, one entry per argument holding the spellings its type may be read as;
+ * undefined when the statement names the function without one.
+ */
+export interface ObjectRef {
+  kind: "relation" | "function" | "type";
+  schema: string | null;
+  name: string;
+  args?: string[][];
+}
+
+/** An object a statement in the file creates; `guarded` when `IF NOT EXISTS` or `OR REPLACE` lets it already exist. */
+interface Created extends ObjectRef {
+  offset: number;
+  guarded: boolean;
+}
+
+const unquote = (id: string) => (id.startsWith('"') ? id.slice(1, -1) : id.toLowerCase());
+
+function parseRef(raw: string, kind: ObjectRef["kind"]): ObjectRef | null {
+  const m = new RegExp(String.raw`^(?:(${IDENT})\.)?(${IDENT})$`, "i").exec(raw.trim());
+  return m ? { kind, schema: m[1] ? unquote(m[1]) : null, name: unquote(m[2]) } : null;
+}
+
+const TYPE_ALIASES: Record<string, string> = {
+  int: "integer",
+  int4: "integer",
+  int8: "bigint",
+  int2: "smallint",
+  bool: "boolean",
+  varchar: "character varying",
+  char: "character",
+  float8: "double precision",
+  float4: "real",
+  decimal: "numeric",
+  timestamptz: "timestamp with time zone",
+  timetz: "time with time zone"
+};
+
+function normaliseType(type: string): string {
+  const t = type.replace(/\([^)]*\)/g, "").replace(/\s*(\[\s*\])+\s*$/, "[]").replace(/^pg_catalog\./, "").trim();
+  const array = t.endsWith("[]") ? "[]" : "";
+  const base = array ? t.slice(0, -2).trim() : t;
+  return (TYPE_ALIASES[base] ?? base) + array;
+}
+
+/**
+ * A function's argument list as the types Postgres resolves it by: OUT arguments are not part of the
+ * signature, a mode and a default are dropped, and an argument with a name may be read either way
+ * (`p_id text` is `text`, but `double precision` is one type), so each keeps both spellings.
+ */
+function signature(list: string): string[][] {
+  const args: string[][] = [];
+  for (const raw of topLevelCommas(list)) {
+    let arg = raw.toLowerCase().replace(/\s+/g, " ").trim();
+    const mode = /^(in|out|inout|variadic) /.exec(arg);
+    if (mode?.[1] === "out") continue;
+    if (mode) arg = arg.slice(mode[0].length);
+    arg = arg.replace(/\s*(?:\bdefault\b|=).*$/, "").trim();
+    const spellings = [arg];
+    const space = arg.indexOf(" ");
+    if (space > 0) spellings.push(arg.slice(space + 1));
+    args.push(spellings.map(normaliseType));
+  }
+  return args;
+}
+
+/** The text inside the parenthesis that opens at `open`, or null when it never closes. */
+function parenGroup(text: string, open: number): string | null {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")" && --depth === 0) return text.slice(open + 1, i);
+  }
+  return null;
+}
+
+/** `f`, `public.f(text)`: a function as REVOKE ... ON FUNCTION and DROP FUNCTION name it. */
+function parseFunction(raw: string): ObjectRef | null {
+  const m = new RegExp(String.raw`^(${QUALIFIED})\s*(?:\((.*)\))?$`, "i").exec(raw.trim());
+  const ref = m && parseRef(m[1], "function");
+  if (!ref) return null;
+  return m[2] === undefined ? ref : { ...ref, args: signature(m[2]) };
+}
+
+/** What a statement creates. Anything it does not recognise creates nothing, so nothing is exempted by it. */
+export function createdBy(text: string): Omit<Created, "offset">[] {
+  let m: RegExpExecArray | null;
+  if ((m = new RegExp(String.raw`^create (or replace )?(?:(?:global |local )?(?:temp|temporary) |unlogged )?(?:recursive )?(?:materialized )?(?:table|view|sequence) (if not exists )?(${QUALIFIED})`, "i").exec(text))) {
+    const ref = parseRef(m[3], "relation");
+    return ref ? [{ ...ref, guarded: !!(m[1] || m[2]) }] : [];
+  }
+  if ((m = new RegExp(String.raw`^create (?:unique )?index (?:concurrently )?(if not exists )?(${IDENT}) on (?:only )?(${QUALIFIED})`, "i").exec(text))) {
+    // An index lives in its table's schema.
+    const table = parseRef(m[3], "relation");
+    return table ? [{ kind: "relation", schema: table.schema, name: unquote(m[2]), guarded: !!m[1] }] : [];
+  }
+  if ((m = new RegExp(String.raw`^create (or replace )?(?:function|procedure) (${QUALIFIED})\s*\(`, "i").exec(text))) {
+    const ref = parseRef(m[2], "function");
+    const args = parenGroup(text, m[0].length - 1);
+    return ref && args !== null ? [{ ...ref, args: signature(args), guarded: !!m[1] }] : [];
+  }
+  if ((m = new RegExp(String.raw`^create (?:type|domain) (${QUALIFIED})`, "i").exec(text))) {
+    const ref = parseRef(m[1], "type");
+    return ref ? [{ ...ref, guarded: false }] : [];
+  }
+  return [];
+}
+
+/**
+ * The objects a REVOKE narrows, or null when it names something this check cannot place: a schema,
+ * `ALL TABLES IN SCHEMA`, a role membership, a name built at run time.
+ */
+export function revokeTargets(text: string): ObjectRef[] | null {
+  const m = /^revoke (?:grant option for )?(.+?) on (.+?) from (.+)$/i.exec(text.replace(/\s+/g, " ").trim());
+  if (!m) return null;
+  let objects = m[2];
+  let kind: ObjectRef["kind"] = "relation";
+  const keyword = /^(table|sequence|function|procedure|routine|type|domain|schema|database|language|tablespace|foreign|large|all|parameter) /i.exec(objects);
+  if (keyword) {
+    const word = keyword[1].toLowerCase();
+    if (["table", "sequence"].includes(word)) kind = "relation";
+    else if (["function", "procedure", "routine"].includes(word)) kind = "function";
+    else if (["type", "domain"].includes(word)) kind = "type";
+    else return null;
+    objects = objects.slice(keyword[0].length);
+  }
+  const targets = topLevelCommas(objects).map((o) => (kind === "function" ? parseFunction(o) : parseRef(o, kind)));
+  return targets.length > 0 && targets.every((t) => t !== null) ? (targets as ObjectRef[]) : null;
+}
+
+function sameSignature(created: string[][], named: string[][]): boolean {
+  return created.length === named.length && created.every((spellings, i) => spellings.some((s) => named[i].includes(s)));
+}
+
+/**
+ * Whether a statement at `offset` narrows only what the file created before it. A name another
+ * migration or SQL script also uses may already exist, so an `IF NOT EXISTS` or `OR REPLACE` of it
+ * proves nothing; a plain CREATE fails when the object exists, so it proves the object is new.
+ */
+function ownedBy(created: Created[], elsewhere: string[], searchPathSet: boolean) {
+  const known = (n: string) => {
+    const escaped = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const word = new RegExp(`(^|[^a-z0-9_$])${escaped}($|[^a-z0-9_$])`, "i");
+    return elsewhere.some((text) => word.test(text));
+  };
+  const schemaOf = (ref: ObjectRef) => ref.schema ?? (searchPathSet ? null : "public");
+  return (targets: (ObjectRef | undefined)[] | null, offset: number): boolean =>
+    !!targets &&
+    targets.length > 0 &&
+    targets.every(
+      (t) =>
+        !!t &&
+        created.some(
+          (c) =>
+            c.offset < offset &&
+            c.kind === t.kind &&
+            c.name === t.name &&
+            (schemaOf(c) === null || schemaOf(t) === null ? c.schema === t.schema : schemaOf(c) === schemaOf(t)) &&
+            (!t.args || sameSignature(c.args ?? [], t.args)) &&
+            (!c.guarded || !known(c.name))
+        )
+    );
+}
+
 // ---- reading statements ----------------------------------------------------------------------
 
-type Draft = Omit<Finding, "file" | "line">;
+type Draft = Omit<Finding, "file" | "line"> & { target?: ObjectRef };
 
 function alterTableActions(text: string): Draft[] {
   const head = new RegExp(String.raw`^alter table (?:if exists )?(?:only )?(${QUALIFIED})\s+(.*)$`, "i").exec(text);
   if (!head) return [];
   const table = name(head[1]);
+  const target = parseRef(head[1], "relation") ?? undefined;
   const drafts: Draft[] = [];
   for (const action of topLevelCommas(head[2])) {
     let m: RegExpExecArray | null;
@@ -223,7 +401,7 @@ function alterTableActions(text: string): Draft[] {
       }
     }
   }
-  return drafts;
+  return drafts.map((d) => ({ ...d, target }));
 }
 
 /** The findings of one statement, without file and line. */
@@ -231,55 +409,87 @@ export function readStatement(text: string): Draft[] {
   let m: RegExpExecArray | null;
   if (/^alter table\b/i.test(text)) return alterTableActions(text);
   if ((m = /^drop table (?:if exists )?(.*?)(?: cascade| restrict)?$/i.exec(text))) {
-    return topLevelCommas(m[1]).map((t) => ({ kind: "drop-table" as const, scope: name(t), severity: "error" as const, message: `drops table ${name(t)}` }));
+    return topLevelCommas(m[1]).map((t) => ({ kind: "drop-table" as const, scope: name(t), severity: "error" as const, message: `drops table ${name(t)}`, target: parseRef(t, "relation") ?? undefined }));
   }
   if ((m = new RegExp(String.raw`^drop index (?:concurrently )?(?:if exists )?(.*?)(?: cascade| restrict)?$`, "i").exec(text))) {
-    return topLevelCommas(m[1]).map((i) => ({ kind: "drop-index" as const, scope: name(i), severity: "error" as const, message: `drops index ${name(i)}` }));
+    return topLevelCommas(m[1]).map((i) => ({ kind: "drop-index" as const, scope: name(i), severity: "error" as const, message: `drops index ${name(i)}`, target: parseRef(i, "relation") ?? undefined }));
   }
   if ((m = new RegExp(String.raw`^drop policy (?:if exists )?(${IDENT}) on (${QUALIFIED})`, "i").exec(text))) {
-    return [{ kind: "drop-policy", scope: `${name(m[2])}:${name(m[1])}`, severity: "error", message: `drops policy ${name(m[1])} on ${name(m[2])}` }];
+    // A policy belongs to its table: one on a table the file created is as new as the table.
+    return [{ kind: "drop-policy", scope: `${name(m[2])}:${name(m[1])}`, severity: "error", message: `drops policy ${name(m[1])} on ${name(m[2])}`, target: parseRef(m[2], "relation") ?? undefined }];
   }
   if ((m = new RegExp(String.raw`^drop function (?:if exists )?(${QUALIFIED})\s*(\(.*\))?`, "i").exec(text))) {
     const n = argCount(m[2] ?? "()");
-    return [{ kind: "drop-function", scope: `${name(m[1])}/${n}`, severity: "error", message: `drops function ${name(m[1])} taking ${n} argument${n === 1 ? "" : "s"}` }];
+    return [{ kind: "drop-function", scope: `${name(m[1])}/${n}`, severity: "error", message: `drops function ${name(m[1])} taking ${n} argument${n === 1 ? "" : "s"}`, target: parseFunction(m[1] + (m[2] ?? "")) ?? undefined }];
   }
   if ((m = new RegExp(String.raw`^drop schema (?:if exists )?(${IDENT})`, "i").exec(text))) {
     return [{ kind: "drop-schema", scope: name(m[1]), severity: "error", message: `drops schema ${name(m[1])}` }];
   }
   if ((m = new RegExp(String.raw`^truncate (?:table )?(?:only )?(${QUALIFIED})`, "i").exec(text))) {
-    return [{ kind: "truncate", scope: name(m[1]), severity: "error", message: `truncates ${name(m[1])}: version a's reads lose their rows` }];
+    return [{ kind: "truncate", scope: name(m[1]), severity: "error", message: `truncates ${name(m[1])}: version a's reads lose their rows`, target: parseRef(m[1], "relation") ?? undefined }];
   }
   if ((m = new RegExp(String.raw`^drop (view|materialized view|type|trigger|extension|sequence|rule|domain) (?:if exists )?(${QUALIFIED})`, "i").exec(text))) {
-    return [{ kind: "drop-other", scope: name(m[2]), severity: "warn", message: `drops ${m[1].toLowerCase()} ${name(m[2])} (the harness does not compare it; check version a does not use it)` }];
+    const what = m[1].toLowerCase();
+    const kind = /view|sequence/.test(what) ? "relation" : /type|domain/.test(what) ? "type" : null;
+    const target = kind ? (parseRef(m[2], kind) ?? undefined) : undefined;
+    return [{ kind: "drop-other", scope: name(m[2]), severity: "warn", message: `drops ${what} ${name(m[2])} (the harness does not compare it; check version a does not use it)`, target }];
   }
   return [];
 }
 
 /** A DO block's body is blanked by splitStatements; one that drops, revokes or truncates is a contract step whatever it names. */
-const OPAQUE_CONTRACT = /\b(?:drop\s+(?:policy|table|column|function|index|schema|view)|revoke|truncate)\b/i;
+const OPAQUE_CONTRACT = /\b(?:drop\s+(?:policy|table|column|function|index|schema|view)|revoke|truncate)\b/gi;
 
-function opaqueContracts(file: string, sql: string): Finding[] {
+type Owned = ReturnType<typeof ownedBy>;
+
+/**
+ * The objects one drop, revoke or truncate in a DO block narrows, read from its keyword to the end of
+ * the string literal or statement it sits in (`EXECUTE format('REVOKE ALL ON public.t FROM %I', r)`
+ * names public.t). Null when any of them is built at run time or not read.
+ */
+function opaqueTargets(body: string, at: number): (ObjectRef | undefined)[] | null {
+  const text = body.slice(at).split(/[;']/)[0].replace(/\s+/g, " ").trim();
+  if (/^revoke\b/i.test(text)) return revokeTargets(text);
+  const drafts = readStatement(text);
+  return drafts.length > 0 ? drafts.map((d) => d.target) : null;
+}
+
+function opaqueContracts(file: string, sql: string, owned: Owned): Finding[] {
   const findings: Finding[] = [];
   for (const m of sql.matchAll(/\bdo\s+(\$[A-Za-z_]*\$)([\s\S]*?)\1/gi)) {
     const body = m[2].replace(/--[^\n]*/g, "");
-    if (!OPAQUE_CONTRACT.test(body)) continue;
+    const narrowing = [...body.matchAll(OPAQUE_CONTRACT)];
+    if (narrowing.length === 0) continue;
+    // Every drop and revoke in it names an object the file created above it: nothing released can use those.
+    if (narrowing.every((n) => owned(opaqueTargets(body, n.index), m.index))) continue;
     const line = sql.slice(0, m.index).split("\n").length;
     findings.push({ kind: "opaque-contract", scope: "do-block", severity: "contract", message: "runs a DO block that drops, revokes or truncates", file, line });
   }
   return findings;
 }
 
-/** Destructive statements in one migration file. */
-export function scanMigration(file: string, sql: string): Finding[] {
-  const statements = splitStatements(sql).flatMap((s) => {
-    const drafts = readStatement(s.text);
+/**
+ * Destructive statements in one migration file. A statement that narrows only what the file itself
+ * created earlier (a REVOKE on its new table, a DROP POLICY on it, a REVOKE EXECUTE on its new
+ * function) is not destructive: no released version can use an object that did not exist. `elsewhere`
+ * is the SQL that runs before this file (earlier migrations, hand-run scripts, the legacy tables);
+ * an object created with IF NOT EXISTS or OR REPLACE whose name appears there may already exist,
+ * so narrowing it still counts.
+ */
+export function scanMigration(file: string, sql: string, elsewhere: string[] = []): Finding[] {
+  const statements = splitStatements(sql);
+  const searchPathSet = statements.some((s) => /^set (?:session |local )?search_path\b/i.test(s.text));
+  const created: Created[] = statements.flatMap((s) => createdBy(s.text).map((c) => ({ ...c, offset: s.offset })));
+  const owned = ownedBy(created, elsewhere, searchPathSet);
+  const findings = statements.flatMap((s) => {
+    const drafts = readStatement(s.text).filter((d) => !owned([d.target], s.offset));
     const revoke = /^revoke\b.*\bfrom\s+(.*)$/i.exec(s.text);
-    if (revoke && /\b(anon|authenticated)\b/i.test(revoke[1])) {
+    if (revoke && /\b(anon|authenticated)\b/i.test(revoke[1]) && !owned(revokeTargets(s.text), s.offset)) {
       drafts.push({ kind: "revoke", scope: "grant", severity: "contract", message: "revokes a privilege from anon or authenticated" });
     }
-    return drafts.map((d) => ({ ...d, file, line: s.line }));
+    return drafts.map((d): Finding => ({ kind: d.kind, scope: d.scope, severity: d.severity, message: d.message, file, line: s.line }));
   });
-  return [...statements, ...opaqueContracts(file, sql)].sort((a, b) => a.line - b.line);
+  return [...findings, ...opaqueContracts(file, sql, owned)].sort((a, b) => a.line - b.line);
 }
 
 // ---- contract steps --------------------------------------------------------------------------
@@ -360,13 +570,37 @@ export interface Report {
 }
 
 /**
+ * The SQL that runs before `file`, for scanMigration: the migrations that sort before it, and every
+ * other tracked SQL file (hand-run scripts, the legacy tables production had before this directory)
+ * except test fixtures. A name found there may already exist when `file` runs.
+ */
+export function sqlBefore(file: string, migrations: string[] = existsSync(join(REPO_ROOT, MIGRATIONS_DIR)) ? readdirSync(join(REPO_ROOT, MIGRATIONS_DIR)) : []): string[] {
+  const earlier = migrations.filter((f) => f.endsWith(".sql") && f < file).map((f) => readFileSync(join(REPO_ROOT, MIGRATIONS_DIR, f), "utf8"));
+  return [...earlier, ...otherSql()];
+}
+
+let otherSqlCache: string[] | undefined;
+function otherSql(): string[] {
+  otherSqlCache ??= git(["ls-files", "-z", "--", "*.sql"])
+    .split("\0")
+    .filter((p) => p && !p.startsWith(`${MIGRATIONS_DIR}/`) && !p.startsWith("tests/conformance/fixtures/") && existsSync(join(REPO_ROOT, p)))
+    .map((p) => readFileSync(join(REPO_ROOT, p), "utf8"));
+  return otherSqlCache;
+}
+
+/**
  * Everything the check says about the added migrations, given the claims and the versions CHANGELOG.md
  * records as released (for the contract-for rule).
  */
-export function evaluate(added: { file: string; sql: string }[], claims: Claim[], released: Set<string> = new Set()): Pick<Report, "errors" | "claimed" | "warnings"> {
+export function evaluate(
+  added: { file: string; sql: string }[],
+  claims: Claim[],
+  released: Set<string> = new Set(),
+  elsewhere: (file: string) => string[] = () => []
+): Pick<Report, "errors" | "claimed" | "warnings"> {
   const report = { errors: [] as string[], claimed: [] as string[], warnings: [] as string[] };
   for (const { file, sql } of added) {
-    const findings = scanMigration(file, sql);
+    const findings = scanMigration(file, sql, elsewhere(file));
     if (findings.some((f) => f.severity === "error" || f.severity === "contract")) {
       const version = contractFor(sql);
       if (!version) {
@@ -478,7 +712,7 @@ function main(): void {
   const changelogFile = join(REPO_ROOT, "CHANGELOG.md");
   const released = existsSync(changelogFile) ? releasedVersions(readFileSync(changelogFile, "utf8")) : new Set<string>();
   const errors = layoutFindings(files, existing, all || !base ? [] : changes);
-  const report = evaluate(added, claims, released);
+  const report = evaluate(added, claims, released, (file) => sqlBefore(file, files));
   errors.push(...report.errors);
 
   for (const line of report.warnings) process.stdout.write(`WARN: ${line}` + "\n");
