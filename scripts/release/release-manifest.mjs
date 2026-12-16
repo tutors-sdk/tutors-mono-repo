@@ -1,6 +1,7 @@
 // Rules 0790-0792 (issue #621): tutors-release.json, the one file that says what a Tutors release carries, so an
 // installer such as Tutors Studio can take a release as a dependency: it reads this file, downloads each part from
-// its url and checks its SHA-256, and pins the generator, tutors-lite and Deno the release was made with.
+// its url and checks its SHA-256, and pins the tutors npm package (the generator, tutors-lite and every other command)
+// and the Node the release was made with. Schema 2 (issue #640): schema 1 named JSR packages and Deno.
 //
 //   node scripts/release/release-manifest.mjs write <sums folder> <assets file> <out file> <tag> <commit> <repository>
 //       reads every *.SHA256SUMS in <sums folder> and the release's asset names (one per line) from <assets file>,
@@ -29,10 +30,10 @@ export function parseSums(text) {
  * The manifest of one release (Rule 0790), from its checksum files and the names of the assets it carries.
  * Throws, naming each part, when a sum lists an asset the release does not carry or two sums list one asset (Rule 0791).
  *
- * @param {{ tag: string, commit: string, repository: string, generator: string, website: string, deno: string,
+ * @param {{ tag: string, commit: string, repository: string, program: string, node: string,
  *   sums: Record<string, string>, assets: string[], targets: Record<string, string> }} release
  */
-export function releaseManifest({ tag, commit, repository, generator, website, deno, sums, assets, targets }) {
+export function releaseManifest({ tag, commit, repository, program, node, sums, assets, targets }) {
   const version = tag.replace(/^v/, "");
   const targetOf = Object.fromEntries(Object.entries(targets).map(([target, file]) => [file, target]));
   const problems = [];
@@ -61,15 +62,14 @@ export function releaseManifest({ tag, commit, repository, generator, website, d
   if (problems.length > 0) throw new Error(problems.join("\n"));
   parts.sort((a, b) => a.name.localeCompare(b.name));
   return {
-    schema: 1,
+    schema: 2,
     tutors: version,
     tag,
     commit,
     repository,
     prerelease: version.includes("-"),
-    generator: `@tutors/tutors@${generator}`,
-    website: `@tutors/tutors-lite@${website}`,
-    deno,
+    program: `tutors@${program}`,
+    node,
     parts
   };
 }
@@ -92,9 +92,8 @@ if (process.argv[1]?.endsWith("release-manifest.mjs")) {
       tag,
       commit,
       repository,
-      generator: versionOf("packages/jsr/tutors/deno.json"),
-      website: versionOf("packages/jsr/tutors-lite/deno.json"),
-      deno: readFileSync(".dvmrc", "utf8").trim(),
+      program: versionOf("packages/npm/tutors/package.json"),
+      node: readFileSync(".nvmrc", "utf8").trim(),
       sums,
       assets: readFileSync(assetsFile, "utf8").split("\n").filter(Boolean),
       targets: JSON.parse(readFileSync("packages/jsr/tutors-cli/targets.json", "utf8"))

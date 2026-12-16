@@ -130,4 +130,54 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
       });
     }
   );
+
+  Rule("When tutors zips the same PDFs in two builds, tutors shall write the same bytes in both zips.", ({ RuleScenario }) => {
+    /** PDFs of very different sizes: read at once, the small ones finish before the large ones that come before them. */
+    const sizes = [3_000_000, 10, 500_000, 20, 1_000_000, 5];
+    const copies = ["first", "second"];
+    const zipOf = (copy: string) => join(root, copy, "json", "llms", "course-complete-pdfs.zip");
+    const pdfsOf = (copy: string, names: string[]) => names.map((name) => join(root, copy, name));
+    let names: string[];
+
+    const twoCopies = (_: unknown, list: string) => {
+      names = list.split(", ");
+      for (const copy of copies) {
+        mkdirSync(join(root, copy));
+        for (const [index, file] of pdfsOf(copy, names).entries()) {
+          writeFileSync(file, Buffer.alloc(sizes[index % sizes.length], 65 + index));
+          utimesSync(file, earlier, earlier);
+        }
+      }
+    };
+    const eachBuilt = async () => {
+      for (const copy of copies) await compressToZip(pdfsOf(copy, names), zipOf(copy));
+    };
+
+    RuleScenario("Two copies of a course give the same zip", ({ Given, And, When, Then }) => {
+      Given("the talk PDFs {string} in two copies of a course", twoCopies);
+      And("the second copy was made 4 seconds after the first", () => {
+        const later = new Date(earlier.getTime() + 4000);
+        for (const file of pdfsOf("second", names)) utimesSync(file, later, later);
+      });
+      When("each copy is built", eachBuilt);
+      Then("the two zips hold the same bytes", () => {
+        expect(readFileSync(zipOf("second")).equals(readFileSync(zipOf("first")))).toBe(true);
+      });
+    });
+
+    RuleScenario("The zip lists its PDFs in the order of their talks", ({ Given, When, Then }) => {
+      Given("the talk PDFs {string} in two copies of a course", twoCopies);
+      When("each copy is built", async () => {
+        // The order used to depend on which read finished first, so one build can pass by chance: build several times.
+        for (let run = 0; run < 10; run++) {
+          for (const copy of copies) rmSync(zipOf(copy), { force: true });
+          await eachBuilt();
+          if (copies.some((copy) => zipEntryNames(zipOf(copy))?.join(", ") !== names.map((name, index) => `${String(index).padStart(2, "0")}-${name}`).join(", "))) break;
+        }
+      });
+      Then("each zip lists {string} in that order", (_, listed: string) => {
+        for (const copy of copies) expect(zipEntryNames(zipOf(copy))?.join(", ")).toBe(listed);
+      });
+    });
+  });
 });

@@ -3,8 +3,8 @@ name: Release assets
 # Rules 0790-0793 (issue #621): what makes a Tutors release a dependency another project can install.
 #
 #   1. reader      the static reader, tutors-reader-static-X.Y.Z.tar.gz (static-reader-release.yml, Rule 0776)
-#   2. tutors      the compiled tutors program for every target (tutors-cli-release.yml, Rule 0778)
-#   3. manifest    tutors-release.json: the version, tag and commit, the generator, tutors-lite and Deno it was
+#   2. tutors      the tutors program as a single executable for every target (tutors-cli-release.yml, Rule 0778)
+#   3. manifest    tutors-release.json: the version, tag and commit, the tutors npm package and the Node it was
 #                  made with, and every part with its download url and SHA-256, read from the parts' own
 #                  *.SHA256SUMS files (Rule 0792) and checked against what the release carries (Rule 0791)
 #   4. studio      for a final release, tell Tutors Studio (tutors-sdk/tutors-studio) with a `tutors-release`
@@ -71,7 +71,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
