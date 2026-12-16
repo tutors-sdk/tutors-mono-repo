@@ -5,6 +5,18 @@ import { githubCallback, signInRequest, isSessionCookie } from "../../../../test
 export const course = "/course/reference-course";
 export const lab = "/lab/reference-course/topic-01-typical/unit-1/book-a";
 
+/**
+ * A day inside the reference course's calendar ("Semester 1 · 2026", weeks from 31 Aug to 14 Dec 2026). The course
+ * is read live and its current week follows the browser's clock (the course page has no SSR), so from 15 Dec 2026 no
+ * week was current and every test that looks for "This week" failed on the date, not the code. Pin the browser's clock
+ * here before opening the course; timers keep running.
+ */
+export const IN_REFERENCE_SEMESTER = new Date("2026-10-14T12:00:00Z");
+
+export async function duringReferenceSemester(page: Page): Promise<void> {
+  await page.clock.setFixedTime(IN_REFERENCE_SEMESTER);
+}
+
 /** True when neither the page nor the main content scrolls sideways. */
 export async function fitsViewport(page: Page): Promise<boolean> {
   return page.evaluate(() => {
