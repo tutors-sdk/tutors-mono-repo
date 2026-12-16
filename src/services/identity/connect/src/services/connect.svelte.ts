@@ -76,10 +76,8 @@ export const tutorsConnectService: TutorsConnectService = {
         // profile, which follows them to a new browser (Rule 0897).
         localStorage.share = stored === "offline" || localStorage.share === "false" ? "false" : "true";
         tutorsId.value.share = localStorage.share;
-      }
-      // Saved once the setting is decided: saving the placeholder would store "offline" for every student.
-      addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
-      if (browser) {
+        // Saved once the setting is decided: saving the placeholder would store "offline" for every student.
+        addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
         if (localStorage.loginCourse) {
           const courseId = localStorage.loginCourse;
           localStorage.removeItem("loginCourse");
