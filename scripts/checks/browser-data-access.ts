@@ -6,7 +6,9 @@
  *
  * Lexical, like the other checks: it finds `.from("table")` and `.rpc("fn")` calls in browser code
  * (everything under packages/svelte and apps/<app>/src except server-only files) and reads the
- * method chained after each `.from(...)`.
+ * method chained after each `.from(...)`. A server-only file that imports the anon client itself is
+ * held to the same list: the anon key reaches no more on the server than in a browser, so personal
+ * reads there use the service_role client (supabase/migrations/20261216000000_revoke_anon_student_data.sql).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -25,6 +27,9 @@ export const BROWSER_RPCS: readonly string[] = ["get_student_count", "get_error_
 
 /** Server-only files: SvelteKit never bundles them for the browser. */
 const SERVER_ONLY = /\.server\.ts$|(^|\/)(lib\/server\/|hooks\.server\.ts$|\+server\.ts$|\+page\.server\.ts$|\+layout\.server\.ts$)/;
+
+/** An import of the anon client itself (`supabase` from community's supabase-client), not of its helpers or types. */
+const IMPORTS_ANON_CLIENT = /import\s*\{[^}]*\bsupabase\b[^}]*\}\s*from\s*["'][^"']*utils\/supabase-client(?:\.ts)?["']/;
 
 export interface DataAccessFinding {
   file: string;
@@ -57,13 +62,19 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
-/** Every finding in the repository's browser code. */
+/** Whether a server-only file uses the anon client, and so is held to the browser's list. */
+export function importsAnonClient(source: string): boolean {
+  return IMPORTS_ANON_CLIENT.test(source);
+}
+
+/** Every finding in the repository's browser code, and in server code that uses the anon client. */
 export function scanBrowserCode(root: string = REPO_ROOT): DataAccessFinding[] {
   const files: string[] = [];
   walk(join(root, "packages/svelte"), files);
   for (const app of readdirSync(join(root, "apps"))) walk(join(root, "apps", app, "src"), files);
   return files
-    .map((path) => relative(root, path))
-    .filter((file) => !SERVER_ONLY.test(file))
-    .flatMap((file) => scanBrowserSource(file, readFileSync(join(root, file), "utf8")));
+    .map((path) => relative(root, path).replaceAll("\\", "/"))
+    .map((file) => ({ file, source: readFileSync(join(root, file), "utf8") }))
+    .filter(({ file, source }) => !SERVER_ONLY.test(file) || importsAnonClient(source))
+    .flatMap(({ file, source }) => scanBrowserSource(file, source));
 }

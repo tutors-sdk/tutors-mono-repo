@@ -3,7 +3,20 @@ import { expect, vi } from "vitest";
 import { load } from "js-yaml";
 
 // Only the database and published course fetch are replaced; the request handler and YAML generation are product code.
-vi.mock("@tutors/community/utils/supabase-client", async () => ({ supabase: (await import("../../support/supabase-recorder.ts")).recorder }));
+// The export reads personal rows, so it must use the server's service_role client; the public (anon) client is a
+// stand-in that fails every read, so a regression to it fails these scenarios.
+const service = vi.hoisted(() => ({ configured: true }));
+vi.mock("../../../../apps/reader/src/lib/server/supabase-service.ts", async () => {
+  const { recorder } = await import("../../support/supabase-recorder.ts");
+  return { serviceSupabase: () => (service.configured ? recorder : null) };
+});
+vi.mock("@tutors/community/utils/supabase-client", () => ({
+  supabase: {
+    from: () => {
+      throw new Error("the enrollment export must not read personal rows with the anon key");
+    }
+  }
+}));
 
 import { GET } from "../../../../apps/reader/src/routes/api/courses/[courseid]/enrollment/+server.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
@@ -53,6 +66,7 @@ describeFeature(feature, ({ Background, Rule }) => {
   Background(({ Given }) => {
     Given("{string} publishes an enrollment with {string} as educator", (_ctx, id: string, educator: string) => {
       recorder.reset();
+      service.configured = true;
       courseId = id;
       enrollment = { educators: [educator], whitelist: [], students: [] };
       published = { enrollment };
@@ -194,22 +208,35 @@ describeFeature(feature, ({ Background, Rule }) => {
     }
   );
 
-  Rule("If the published enrollment or student data cannot be read, then the data API shall fail the export without a partial download.", ({ RuleScenarioOutline }) => {
-    RuleScenarioOutline("Failed dependencies produce no enrollment file", ({ Given, When, Then }, variables) => {
-      Given("the {string} cannot be read", () => {
-        const dependency = variables.dependency;
-        if (dependency === "course") fetchCourse.mockRejectedValue(new Error("offline"));
-        if (dependency === "enrollment") published.enrollment = { educators: ["lecturer"], students: "invalid" };
-        if (dependency === "activity") recorder.tableErrors.set("calendar", { message: "offline" });
-        if (dependency === "names") {
-          visitors(undefined, "alice");
-          recorder.tableErrors.set("tutors-connect-users", { message: "offline" });
-        }
+  Rule(
+    "If the published enrollment or student data cannot be read, then the data API shall fail the export without a partial download.",
+    ({ RuleScenario, RuleScenarioOutline }) => {
+      RuleScenario("Without the server's database key the export is unavailable", ({ Given, And, When, Then }) => {
+        Given("the reader has no server database key", () => {
+          service.configured = false;
+        });
+        And("{string} has visited {string}", (_ctx, studentid: string, courseid: string) => {
+          recorder.seed("calendar", [{ id: "2026-09-01", studentid, courseid }]);
+        });
+        When("{string} requests the enrollment export", request);
+        Then("the export shall fail with status {number}", failure);
       });
-      When("{string} requests the enrollment export", request);
-      Then("the export shall fail with status {number}", failure);
-    });
-  });
+      RuleScenarioOutline("Failed dependencies produce no enrollment file", ({ Given, When, Then }, variables) => {
+        Given("the {string} cannot be read", () => {
+          const dependency = variables.dependency;
+          if (dependency === "course") fetchCourse.mockRejectedValue(new Error("offline"));
+          if (dependency === "enrollment") published.enrollment = { educators: ["lecturer"], students: "invalid" };
+          if (dependency === "activity") recorder.tableErrors.set("calendar", { message: "offline" });
+          if (dependency === "names") {
+            visitors(undefined, "alice");
+            recorder.tableErrors.set("tutors-connect-users", { message: "offline" });
+          }
+        });
+        When("{string} requests the enrollment export", request);
+        Then("the export shall fail with status {number}", failure);
+      });
+    }
+  );
 
   Rule(
     "If an export request supplies a course identifier outside the supported Netlify forms, then the data API shall reject it before fetching course content.",
