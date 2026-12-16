@@ -125,6 +125,8 @@ The monorepo follows a **layered architecture** with clear dependency boundaries
 4. **One runtime**: the course tools run on Node, from npm (`npx tutors`) or as a release's single executable (issue #640)
 5. **Svelte-Specific**: Svelte packages leverage Svelte 5 reactivity
 
+How code reaches the outside world (Supabase, Better Auth, the file system) through ports and adapters that fit these areas is proposed in [PORTS-AND-ADAPTERS.md](PORTS-AND-ADAPTERS.md), a design awaiting approval.
+
 ---
 
 ## Technology Stack
