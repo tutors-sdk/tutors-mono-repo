@@ -2,7 +2,7 @@
 import subprocess,collections,datetime,json,re,os
 # REPOS: a folder holding clones of tutors, tutors-apps.git, tutors-cli.git, tutors-reference-course.git,
 # tutors-reference-manual.git, tutors-mono-repo and tutors-release-harness (full history).
-S=os.environ.get('REPOS', os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../..')))+'/'
+S=os.environ.get('REPOS', os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../../..')))+'/'
 def log(repo,*a): return subprocess.run(['git','-C',S+repo,'log',*a],capture_output=True,text=True).stdout.strip().split('\n')
 out={}
 pred=[]

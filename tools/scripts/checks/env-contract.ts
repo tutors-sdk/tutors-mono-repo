@@ -27,6 +27,7 @@ import { APPS, ENV_CONTRACT, isAnonymous, missingVariables, requiredVariables } 
 import { checkServiceKey } from "../../../src/platform/app-config/src/service-key.js";
 import { overlayDirs } from "./conformance.ts";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
+import { SVELTE_ROOTS, inSveltePackage } from "../lib/layout.mjs";
 
 type App = (typeof APPS)[number];
 type Contract = typeof ENV_CONTRACT;
@@ -69,7 +70,8 @@ const workspaceDeps = (m: Manifest) => Object.keys({ ...m.dependencies, ...m.dev
  */
 export function packageConsumers(root: string = REPO_ROOT): Map<string, App[]> {
   const packages = new Map<string, { dir: string; deps: string[] }>();
-  for (const manifest of walk(join(root, "packages/svelte"), (n) => n === "package.json")) {
+  const manifests = SVELTE_ROOTS.flatMap((dir) => walk(join(root, dir), (n) => n === "package.json"));
+  for (const manifest of manifests.filter((file) => inSveltePackage(toPosix(file, root)))) {
     const m = JSON.parse(readFileSync(manifest, "utf8")) as Manifest;
     if (m.name) packages.set(m.name, { dir: toPosix(join(manifest, ".."), root), deps: workspaceDeps(m) });
   }
@@ -97,7 +99,8 @@ export function codeReads(root: string = REPO_ROOT): EnvRead[] {
     for (const file of walk(join(root, "src/apps", app, "src"), (n) => SOURCE.test(n))) reads.push(...readsIn(toPosix(file, root), readFileSync(file, "utf8"), [app]));
   }
   const consumers = [...packageConsumers(root)].sort(([a], [b]) => b.length - a.length);
-  for (const file of walk(join(root, "packages/svelte"), (n) => SOURCE.test(n))) {
+  const sources = SVELTE_ROOTS.flatMap((dir) => walk(join(root, dir), (n) => SOURCE.test(n)));
+  for (const file of sources.filter((path) => inSveltePackage(toPosix(path, root)))) {
     if (file.includes("/tests/") || /\.test\.ts$/.test(file)) continue;
     const path = toPosix(file, root);
     const apps = consumers.find(([dir]) => path.startsWith(`${dir}/`))?.[1] ?? [];

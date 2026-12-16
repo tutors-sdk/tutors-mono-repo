@@ -64,6 +64,16 @@ const fr: Record<string, string> = {
   "shell.next": "Suivant",
   "shell.stepPager": "Étape précédente et suivante",
   "shell.searchResults": "Résultats de recherche",
+  "shell.wallTip.talk": "Tous les diaporamas du cours",
+  "shell.wallTip.tutorial": "Tous les tutoriels du cours",
+  "shell.wallTip.note": "Toutes les notes du cours",
+  "shell.wallTip.lab": "Tous les laboratoires du cours",
+  "shell.wallTip.notebook": "Tous les notebooks du cours",
+  "shell.wallTip.podcast": "Tous les podcasts du cours",
+  "shell.wallTip.web": "Tous les liens web du cours",
+  "shell.wallTip.archive": "Toutes les archives du cours",
+  "shell.wallTip.github": "Tous les dépôts GitHub du cours",
+  "shell.wallTip.quiz": "Tous les quiz du cours",
   "shell.tutorsHome": "Accueil Tutors",
   "shell.video": "Vidéo",
   "shell.showOutput": "Afficher la sortie enregistrée",
@@ -109,6 +119,9 @@ const fr: Record<string, string> = {
   "nav.edit.tip": "Modifier ce cours",
   "nav.context.collapseAll": "Tout replier",
   "nav.context.expandAll": "Tout déplier",
+  "nav.context.overview": "Vue d'ensemble du cours",
+  "nav.context.contents": "Sommaire",
+  "nav.context.treeLabel": "Contenu du cours",
   "nav.breadcrumbs.goHome": "Aller à l'accueil du cours",
   "nav.breadcrumbs.goTo": "Aller à",
 
@@ -227,6 +240,7 @@ Tutors est une application open source - le composant de collecte des données [
   "content.sentiment": "Sentiment du cours",
   "content.sentimentOpen": "Ouvrir le menu pour changer.",
   "content.sentimentLabel": "Sentiment",
+  "content.onThisPage": "Sur cette page",
 
   // Footer
   "footer.version": "Tutors v:",
@@ -237,6 +251,19 @@ Tutors est une application open source - le composant de collecte des données [
   // Error page
   "error.fallback": "Une erreur est survenue",
   "error.goHome": "Accueil",
+  "error.heading": "Erreur",
+  "error.badRequest.heading": "Requête incorrecte",
+  "error.badRequest.guidance": "La requête n'a pas pu être comprise. Vérifiez l'URL et réessayez.",
+  "error.accessDenied.heading": "Accès refusé",
+  "error.accessDenied.guidance": "Vous n'avez pas l'autorisation d'accéder à cette page. Si vous pensez qu'il s'agit d'une erreur, contactez le responsable de votre cours.",
+  "error.notFound.heading": "Page introuvable",
+  "error.notFound.guidance": "La page que vous cherchez n'existe pas. Vérifiez l'URL ou naviguez depuis la page d'accueil.",
+  "error.serverError.heading": "Erreur du serveur",
+  "error.serverError.guidance": "Une erreur est survenue de notre côté. Actualisez la page ou revenez plus tard.",
+  "error.courseUnavailable.heading": "Cours indisponible",
+  "error.courseUnavailable.guidance": "Le site qui héberge ce cours n'a pas répondu à temps. Réessayez dans quelques minutes.",
+  "error.reportIssue": "Signaler un problème",
+  "error.recoveryOptions": "Options de reprise après l'erreur",
 
   // Not found
   "notFound.title": "Page non trouvée",
@@ -270,7 +297,7 @@ Tutors est une application open source - le composant de collecte des données [
   "lecturer.control.placeholder": "Les fonctions de controle du cours seront ajoutées ici",
   "lecturer.locked.overlay": "Ce contenu est verrouille",
 
-  "a11y.skipToContent": "Aller àu contenu",
+  "a11y.skipToContent": "Aller au contenu",
   "a11y.mainNavigation": "Navigation principale",
   "a11y.breadcrumbs": "Fil d'Ariane",
   "a11y.secondaryNavigation": "Navigation secondaire",

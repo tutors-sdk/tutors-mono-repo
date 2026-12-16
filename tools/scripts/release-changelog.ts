@@ -13,8 +13,8 @@
  * from a pull request, because nobody reviewed it.
  *
  * The section comes from the paths a pull request changed (src/apps/reader is the Reader,
- * packages/jsr the Shared Packages, deploy and .github Infrastructure, tests, scripts and
- * guides Development), and the heading from its Conventional Commits type: feat is a
+ * the Node packages the Shared Packages, operate and .github Infrastructure, tests, tools and
+ * docs Development; a path from before the move is read in the layout after it), and the heading from its Conventional Commits type: feat is a
  * Feature, fix and perf a Fix, `!` or "BREAKING CHANGE" a Breaking Change, anything else
  * a Chore. A trailing parenthesis of harness artefacts in the title, `(axe, dom)`, is
  * kept as the entry's hints (CONTRIBUTING.md#changelog-entries).
@@ -34,6 +34,7 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ARTEFACTS } from "./checks/release-claims.ts";
 import { FEATURES_PATH, diffRules, gitIn, rulesAtRef, type GitRunner, type IndexedRule } from "./checks/lib/rules-index.ts";
+import { currentPath } from "./lib/layout.mjs";
 
 export const CHANGELOG_JSON_VERSION = 1;
 
@@ -45,18 +46,21 @@ export type Kind = (typeof KINDS)[number];
 
 /** First match wins, so a more specific prefix comes first. Paths no prefix matches are Development. */
 const SECTION_BY_PATH: readonly [RegExp, Section][] = [
-  [/^apps\/reader\//, "Reader"],
-  [/^apps\/live\//, "Live"],
-  [/^apps\/catalogue\//, "Catalogue"],
-  [/^apps\/time\//, "Time"],
-  // The Svelte packages ship inside the apps, and almost all of them inside the reader.
-  [/^packages\/svelte\//, "Reader"],
-  [/^packages\/jsr\//, "Shared Packages"],
-  [/^(deploy|observability|supabase|etc)\/|^Dockerfile$|^compose\.yaml$|^\.github\/workflows\/(image-build|deploy|release-dispatch|release-harness-report)\.yml$/, "Infrastructure"]
+  [/^src\/apps\/reader\//, "Reader"],
+  [/^src\/apps\/live\//, "Live"],
+  [/^src\/apps\/catalogue\//, "Catalogue"],
+  [/^src\/apps\/time\//, "Time"],
+  // The Svelte packages (packages/svelte before the move) ship inside the apps, and almost all of them inside the reader.
+  [/^src\/(course\/quiz\/|ui\/|services\/(course|data|identity)\/|services\/community\/(?!realtime\/)|platform\/(?!identity\/))/, "Reader"],
+  // The Node packages (packages/jsr): the generators and the tutors program, and the libraries they share.
+  [/^src\/(course\/|apps\/cli\/(?!npm\/)|services\/time\/|services\/community\/realtime\/|platform\/identity\/)/, "Shared Packages"],
+  [/^(operate\/(deploy|observability|supabase)|reports\/api)\/|^Dockerfile$|^compose\.yaml$|^\.github\/workflows\/(image-build|deploy|release-dispatch|release-harness-report)\.yml$/, "Infrastructure"]
 ];
 
+/** The section of a path; one from before the move (apps/reader/..., packages/jsr/...) counts where it went. */
 export function sectionOf(path: string): Section {
-  return SECTION_BY_PATH.find(([pattern]) => pattern.test(path))?.[1] ?? "Development";
+  const current = currentPath(path);
+  return SECTION_BY_PATH.find(([pattern]) => pattern.test(current))?.[1] ?? "Development";
 }
 
 export interface RuleRef {

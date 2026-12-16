@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { course, seedOneOnline, signInAs } from "./support";
+import { course, duringReferenceSemester, seedOneOnline, signInAs } from "./support";
 
 // Proves tests/bdd/features/ui/course-tools.feature: one test per scenario, titled and tagged to match.
 
@@ -7,6 +7,7 @@ const manual = "/course/tutors-reference-manual";
 
 async function openCalendar(page: Page) {
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await duringReferenceSemester(page);
   await page.goto(course);
   await page.locator(".shell-navigation").getByRole("button", { name: "View Calendar for this course" }).click();
   const calendar = page.getByRole("dialog", { name: "Semester 1 · 2026", exact: true });
@@ -57,6 +58,17 @@ test("Calendar filters to assessment weeks", { tag: "@rule-0042" }, async ({ pag
   await expect(calendar.locator(".week-number").first()).toHaveText("Week No. 0");
   await calendar.getByRole("combobox", { name: "Show", exact: true }).selectOption("assessments");
   await expect(calendar.locator("tbody tr")).toHaveCount(3);
+});
+
+test("Calendar filter draws one arrow", { tag: "@rule-0863" }, async ({ page }) => {
+  const calendar = await openCalendar(page);
+  const filter = calendar.getByRole("combobox", { name: "Show", exact: true });
+  const { appearance, backgroundImage } = await filter.evaluate(select => {
+    const style = getComputedStyle(select);
+    return { appearance: style.appearance, backgroundImage: style.backgroundImage };
+  });
+  // A select draws the browser's own arrow unless its appearance is none; the theme's forms layer adds a second as a background image.
+  expect(appearance === "none" || backgroundImage === "none", `appearance ${appearance}, background ${backgroundImage}`).toBe(true);
 });
 
 test("This week focuses the current week", { tag: "@rule-0043" }, async ({ page }) => {

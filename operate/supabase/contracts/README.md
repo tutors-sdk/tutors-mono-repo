@@ -10,6 +10,13 @@ what it removes, with a `-- contract-for: vX.Y.Z` header naming that release. `p
 fails a contract step whose version CHANGELOG.md does not record as released, so the move cannot
 land in the same release as its expand. See [docs/guides/MIGRATIONS.md](../../../docs/guides/MIGRATIONS.md).
 
+No contract step is waiting here now.
+
 | File | Contracts for | Promote when |
 | --- | --- | --- |
-| `revoke_anon_student_data.sql` | the release that ships PR #320 (server-side student data) | that release is in production and every old pod has drained ([docs/guides/SERVER-WRITES.md](../../../docs/guides/SERVER-WRITES.md)) |
+
+Promoted:
+
+| Was | Now | Contracts for |
+| --- | --- | --- |
+| `revoke_anon_student_data.sql` | `operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql` | v18.0.0 (PR #320, server-side student data); rehearsal and rollout in [docs/guides/SERVER-WRITES.md](../../../docs/guides/SERVER-WRITES.md#rehearsal-and-rollout) |
