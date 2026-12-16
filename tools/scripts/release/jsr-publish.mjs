@@ -1,14 +1,14 @@
 // Rule 0775 (issues #602, #640): on a Tutors release, after the tutors npm package is published, publish to JSR
-// each forwarding package (packages/jsr-forward, Rule 0807) whose version JSR does not have yet. Plain Node, no
+// each forwarding package (tools/jsr-forward, Rule 0807) whose version JSR does not have yet. Plain Node, no
 // install. The libraries Tutors once published to JSR get no new versions: npm and Node replaced JSR and Deno.
 //
-//   node scripts/release/jsr-publish.mjs plan       print the folders to publish, one per line, with name@version
+//   node tools/scripts/release/jsr-publish.mjs plan       print the folders to publish, one per line, with name@version
 //
 // npm-publish.yml runs `deno publish` in each printed folder.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const FORWARD_ROOT = "packages/jsr-forward";
+export const FORWARD_ROOT = "tools/jsr-forward";
 
 /** The forwarding packages, each as { path, name, version, forwardsTo } read from its deno.json and mod.ts. */
 export function forwardersAt(root) {

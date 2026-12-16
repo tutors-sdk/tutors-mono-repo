@@ -69,8 +69,8 @@ function subdirs(dir: string): string[] {
 
 /** Every vendor tie in the repository's product code, sorted. */
 export function portabilityTies(root: string = REPO_ROOT): string[] {
-  const apps = subdirs(join(root, "apps"));
-  // Every workspace package (npm or Deno manifest), however deep (packages/svelte/utils/i18n as well as packages/jsr/model).
+  const apps = subdirs(join(root, "src/apps"));
+  // Every workspace package (npm or Deno manifest), however deep (src/platform/i18n as well as src/course/model).
   const packages = [...new Set(walk(join(root, "packages"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map(dirname))];
   const files = new Set([...apps, ...packages].flatMap((dir) => walk(join(dir, "src"), (name) => SOURCE.test(name))));
   const ties: string[] = [];

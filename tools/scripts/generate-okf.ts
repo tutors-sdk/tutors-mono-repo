@@ -11,7 +11,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "../..");
 const OKF_OUTPUT = path.join(ROOT, "okf");
 
 // --- Helpers ---
@@ -136,23 +136,23 @@ function extractPackages(): PackageInfo[] {
   const packages: PackageInfo[] = [];
 
   const dirs = [
-    { dir: "packages/jsr/model", category: "jsr" as const },
-    { dir: "packages/jsr/gen", category: "jsr" as const },
-    { dir: "packages/jsr/time", category: "jsr" as const },
-    { dir: "packages/jsr/tutors", category: "jsr" as const },
-    { dir: "packages/svelte/course", category: "svelte" as const },
-    { dir: "packages/svelte/runes", category: "svelte" as const },
-    { dir: "packages/svelte/community", category: "svelte" as const },
-    { dir: "packages/svelte/connect", category: "svelte" as const },
-    { dir: "packages/svelte/themes", category: "svelte" as const },
-    { dir: "packages/svelte/ui-primitives", category: "svelte" as const },
-    { dir: "packages/svelte/ui-components", category: "svelte" as const },
-    { dir: "packages/svelte/utils/logger", category: "svelte" as const },
-    { dir: "packages/svelte/utils/a11y", category: "svelte" as const },
-    { dir: "packages/svelte/utils/i18n", category: "svelte" as const },
-    { dir: "apps/reader", category: "app" as const },
-    { dir: "apps/catalogue", category: "app" as const },
-    { dir: "apps/live", category: "app" as const },
+    { dir: "src/course/model", category: "jsr" as const },
+    { dir: "src/course/generator", category: "jsr" as const },
+    { dir: "src/services/time", category: "jsr" as const },
+    { dir: "src/course/generator/tutors", category: "jsr" as const },
+    { dir: "src/services/course", category: "svelte" as const },
+    { dir: "src/platform/runes", category: "svelte" as const },
+    { dir: "src/services/community", category: "svelte" as const },
+    { dir: "src/services/identity/connect", category: "svelte" as const },
+    { dir: "src/ui/themes", category: "svelte" as const },
+    { dir: "src/ui/primitives", category: "svelte" as const },
+    { dir: "src/ui/components", category: "svelte" as const },
+    { dir: "src/platform/logger", category: "svelte" as const },
+    { dir: "src/ui/accessibility", category: "svelte" as const },
+    { dir: "src/platform/i18n", category: "svelte" as const },
+    { dir: "src/apps/reader", category: "app" as const },
+    { dir: "src/apps/catalogue", category: "app" as const },
+    { dir: "src/apps/live", category: "app" as const },
     { dir: "services/party", category: "service" as const },
   ];
 
@@ -185,7 +185,7 @@ function extractRoutes(): RouteInfo[] {
   const apps = ["reader", "catalogue", "live"];
 
   for (const app of apps) {
-    const routesDir = path.join(ROOT, "apps", app, "src", "routes");
+    const routesDir = path.join(ROOT, "src/apps", app, "src", "routes");
     if (!fs.existsSync(routesDir)) continue;
 
     const pageFiles = findFiles(routesDir, /\+page\.(ts|svelte)$/);
@@ -222,8 +222,8 @@ function extractRoutes(): RouteInfo[] {
 function extractComponents(): ComponentInfo[] {
   const components: ComponentInfo[] = [];
   const componentDirs = [
-    { dir: "packages/svelte/ui-primitives/src", pkg: "ui-primitives" },
-    { dir: "packages/svelte/ui-components/src", pkg: "ui-components" },
+    { dir: "src/ui/primitives/src", pkg: "ui-primitives" },
+    { dir: "src/ui/components/src", pkg: "ui-components" },
   ];
 
   for (const { dir, pkg } of componentDirs) {
@@ -530,9 +530,9 @@ function extractSchemas(): SchemaInfo[] {
 function extractServices(): ServiceInfo[] {
   const services: ServiceInfo[] = [];
   const serviceDirs = [
-    { dir: "packages/svelte/community/src/services", pkg: "community" },
-    { dir: "packages/svelte/connect/src/services", pkg: "connect" },
-    { dir: "packages/svelte/course/src/course/services", pkg: "course" },
+    { dir: "src/services/community/src/services", pkg: "community" },
+    { dir: "src/services/identity/connect/src/services", pkg: "connect" },
+    { dir: "src/services/course/src/course/services", pkg: "course" },
   ];
 
   for (const { dir, pkg } of serviceDirs) {

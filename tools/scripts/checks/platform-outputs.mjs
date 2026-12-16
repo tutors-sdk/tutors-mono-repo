@@ -1,8 +1,8 @@
 // Rule 0774 (issue #604): the generator and tutors-lite write the same files on Windows as on Linux.
 // Plain Node, no install, so it runs on a fresh Windows runner.
 //
-//   node scripts/checks/platform-outputs.mjs write <label>=<folder>... > outputs-<os>.json
-//   node scripts/checks/platform-outputs.mjs compare <outputs-a.json> <outputs-b.json>
+//   node tools/scripts/checks/platform-outputs.mjs write <label>=<folder>... > outputs-<os>.json
+//   node tools/scripts/checks/platform-outputs.mjs compare <outputs-a.json> <outputs-b.json>
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";

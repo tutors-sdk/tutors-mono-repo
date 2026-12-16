@@ -16,7 +16,7 @@ export function formatViolation(violation: ArchitectureViolation): string {
 }
 
 /**
- * Run the rules in `.dependency-cruiser.cjs` over `roots` (relative to
+ * Run the rules in `tools/config/.dependency-cruiser.cjs` over `roots` (relative to
  * `baseDir`). `alias` maps bare specifiers to files, so fixtures can stand in
  * for workspace packages without a node_modules tree.
  */
@@ -24,7 +24,7 @@ export async function checkArchitecture(
   roots: string[],
   { baseDir = REPO_ROOT, alias }: { baseDir?: string; alias?: Record<string, string> } = {}
 ): Promise<ArchitectureViolation[]> {
-  const config = require(`${REPO_ROOT}/.dependency-cruiser.cjs`);
+  const config = require(`${REPO_ROOT}/tools/config/.dependency-cruiser.cjs`);
   const { enhancedResolveOptions, ...options } = config.options;
 
   const cruiseOptions: ICruiseOptions = {

@@ -1,11 +1,11 @@
 /**
  * What browser code may still do with the anon Supabase client, now that student data goes through
- * the data API (@tutors/data-api, guides/SERVER-WRITES.md): read the public tables, report errors,
+ * the data API (@tutors/data-api, docs/guides/SERVER-WRITES.md): read the public tables, report errors,
  * and call the two aggregate functions or report a Live watcher. Anything else (a write, a read of a personal table, another
  * RPC) belongs behind a data API route. Realtime channels are not table access and are not checked.
  *
  * Lexical, like the other checks: it finds `.from("table")` and `.rpc("fn")` calls in browser code
- * (everything under packages/svelte and apps/<app>/src except server-only files) and reads the
+ * (everything under packages/svelte and src/apps/<app>/src except server-only files) and reads the
  * method chained after each `.from(...)`.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -61,7 +61,7 @@ function walk(dir: string, out: string[]): void {
 export function scanBrowserCode(root: string = REPO_ROOT): DataAccessFinding[] {
   const files: string[] = [];
   walk(join(root, "packages/svelte"), files);
-  for (const app of readdirSync(join(root, "apps"))) walk(join(root, "apps", app, "src"), files);
+  for (const app of readdirSync(join(root, "src/apps"))) walk(join(root, "src/apps", app, "src"), files);
   return files
     .map((path) => relative(root, path))
     .filter((file) => !SERVER_ONLY.test(file))

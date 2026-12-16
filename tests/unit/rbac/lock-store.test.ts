@@ -1,12 +1,12 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 
 vi.mock("@tutors/community/utils/supabase-client", () => ({ supabase: undefined }));
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => ({ rune: <T>(initial: T) => ({ value: initial }) }));
-vi.mock("../../../packages/svelte/ui-primitives/src/utils/toaster.ts", () => ({ toaster: { error: vi.fn() } }));
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => ({ rune: <T>(initial: T) => ({ value: initial }) }));
+vi.mock("../../../src/ui/primitives/src/utils/toaster.ts", () => ({ toaster: { error: vi.fn() } }));
 
-import { upsertLock } from "../../../packages/svelte/utils/rbac/src/lock-store.ts";
-import { reportLockChange } from "../../../packages/svelte/ui-navigators/src/buttons/lock-change.ts";
-import { toaster } from "../../../packages/svelte/ui-primitives/src/utils/toaster.ts";
+import { upsertLock } from "../../../src/platform/rbac/src/lock-store.ts";
+import { reportLockChange } from "../../../src/ui/navigation/src/buttons/lock-change.ts";
+import { toaster } from "../../../src/ui/primitives/src/utils/toaster.ts";
 
 // Issue #527: only a lock change the server confirms counts as saved.
 describe("upsertLock", () => {
@@ -49,7 +49,7 @@ describe("upsertLock", () => {
     vi.doMock("$app/env/public", () => ({ PUBLIC_ANON_MODE: "TRUE" }));
     const asked = vi.fn();
     vi.stubGlobal("fetch", asked);
-    const { upsertLock: anonUpsertLock } = await import("../../../packages/svelte/utils/rbac/src/lock-store.ts");
+    const { upsertLock: anonUpsertLock } = await import("../../../src/platform/rbac/src/lock-store.ts");
 
     expect(await anonUpsertLock("cs101", "/topic/cs101/week-01", true)).toBe("unavailable");
     expect(asked).not.toHaveBeenCalled();

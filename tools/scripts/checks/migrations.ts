@@ -1,6 +1,6 @@
 /**
- * Expand/contract check for supabase/migrations, the directory the release
- * harness reads (guides/MIGRATIONS.md).
+ * Expand/contract check for operate/supabase/migrations, the directory the release
+ * harness reads (docs/guides/MIGRATIONS.md).
  *
  *   pnpm check:migrations                  # migrations added since the merge base with origin/main (or main)
  *   pnpm check:migrations --base <ref>     # ... since another ref
@@ -28,7 +28,7 @@
  * line `-- contract-for: vX.Y.Z`, and that version must already be released: a
  * `### vX.Y.Z` heading in CHANGELOG.md. The code that stops using what the
  * migration removes ships in release N; the migration can only name N once N is
- * out, so it lands in N+1 at the earliest (guides/MIGRATIONS.md).
+ * out, so it lands in N+1 at the earliest (docs/guides/MIGRATIONS.md).
  *
  * The scan is lexical, not a SQL parser. It knows comments, quoted strings and
  * dollar-quoted bodies, and reads the statements whose effect it can name. What
@@ -43,7 +43,7 @@ import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
 import { REPO_ROOT } from "./lib/repo.ts";
 
-export const MIGRATIONS_DIR = "supabase/migrations";
+export const MIGRATIONS_DIR = "operate/supabase/migrations";
 
 /** `<version>_<snake_case_name>.sql`: a date or timestamp, then what it does. Sorted by name, the way the harness and the Supabase CLI order them. */
 export const MIGRATION_NAME = /^\d{8,14}_[a-z0-9][a-z0-9_]*\.sql$/;
@@ -370,11 +370,11 @@ export function evaluate(added: { file: string; sql: string }[], claims: Claim[]
       const version = contractFor(sql);
       if (!version) {
         report.errors.push(
-          `${file}: is a contract step (it removes or narrows something) but names no released version. Add a header line "-- contract-for: vX.Y.Z" naming the release whose code no longer needs what it removes; that release must be out before this migration lands (guides/MIGRATIONS.md)`
+          `${file}: is a contract step (it removes or narrows something) but names no released version. Add a header line "-- contract-for: vX.Y.Z" naming the release whose code no longer needs what it removes; that release must be out before this migration lands (docs/guides/MIGRATIONS.md)`
         );
       } else if (!released.has(version)) {
         report.errors.push(
-          `${file}: contracts for v${version}, which CHANGELOG.md does not record as released. A contract step cannot land in the same release as its expand: move it to a release after v${version} ships (guides/MIGRATIONS.md)`
+          `${file}: contracts for v${version}, which CHANGELOG.md does not record as released. A contract step cannot land in the same release as its expand: move it to a release after v${version} ships (docs/guides/MIGRATIONS.md)`
         );
       }
     }
@@ -385,7 +385,7 @@ export function evaluate(added: { file: string; sql: string }[], claims: Claim[]
       else if (claims.some((c) => claimCovers(c, f))) report.claimed.push(where);
       else
         report.errors.push(
-          `${where}\n    Destructive while version a runs. Expand now, contract in a later release (guides/MIGRATIONS.md), or claim it in release/claims.yaml: artefact: migration, scope: "${f.scope}"`
+          `${where}\n    Destructive while version a runs. Expand now, contract in a later release (docs/guides/MIGRATIONS.md), or claim it in release/claims.yaml: artefact: migration, scope: "${f.scope}"`
         );
     }
   }

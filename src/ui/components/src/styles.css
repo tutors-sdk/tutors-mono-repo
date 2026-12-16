@@ -1,6 +1,6 @@
-@source "../../ui-navigators/src/**/*.svelte";
-@source "../../ui-primitives/src/**/*.svelte";
-@source "../../ui-components/src/**/*.svelte";
+@source "../../navigation/src/**/*.svelte";
+@source "../../primitives/src/**/*.svelte";
+@source "./**/*.svelte";
 @source "../../themes/src/**/*.ts";
 
 /* Skeleton v5 btn constrains inner SVGs to --btn-size; undo that so Iconify icons render at their explicit height */

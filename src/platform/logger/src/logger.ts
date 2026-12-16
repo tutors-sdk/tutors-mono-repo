@@ -167,7 +167,7 @@ function normalizeArgs(args: unknown[]): {
 /**
  * The keys every structured (server, production) entry starts with, in this
  * order. Everything after them belongs to the entry's `event` kind. The
- * contract is documented in deploy/README.md ("Log contract").
+ * contract is documented in operate/deploy/README.md ("Log contract").
  */
 export const CORE_LOG_KEYS = [
   "timestamp",

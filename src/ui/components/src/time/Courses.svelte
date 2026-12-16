@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from "@tutors/i18n";
   import { liveService } from "@tutors/community";
-  import Card from "@tutors/ui-components/learning-objects/layout/Card.svelte";
+  import Card from "@tutors/ui-components/layout/Card.svelte";
   import { siteUrls } from "@tutors/ui-primitives/utils/site-urls";
 </script>
 

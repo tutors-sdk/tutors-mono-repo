@@ -2,8 +2,8 @@
  * Decide, and carry out, the promotion of a release candidate's image to the
  * release it became. Called by .github/workflows/image-build.yml on a final tag.
  *
- *   node scripts/promote-image.ts plan  --app reader --ref refs/tags/v16.3.0 --sha <commit>
- *   node scripts/promote-image.ts apply --app reader --ref refs/tags/v16.3.0 --sha <commit> --rc 16.3.0-rc.2 --digest sha256:...
+ *   node tools/scripts/promote-image.ts plan  --app reader --ref refs/tags/v16.3.0 --sha <commit>
+ *   node tools/scripts/promote-image.ts apply --app reader --ref refs/tags/v16.3.0 --sha <commit> --rc 16.3.0-rc.2 --digest sha256:...
  *   pnpm promote:image plan --app reader --ref v16.2.2 --dry-run      # what would happen, changes nothing
  *
  * Why. The release harness judges the X.Y.Z-rc.N images. If the final tag

@@ -154,7 +154,7 @@ export const presenceService: PresenceService = {
   }
 };
 
-/** The reader's server route that publishes learning events to Tutors Live (apps/reader/src/routes/api/live/activity). */
+/** The reader's server route that publishes learning events to Tutors Live (src/apps/reader/src/routes/api/live/activity). */
 export const LIVE_ACTIVITY_ROUTE = "/api/live/activity";
 
 /** Fire-and-forget: `keepalive` lets the request finish when the student is leaving the page. */

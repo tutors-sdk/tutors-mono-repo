@@ -17,7 +17,7 @@
  *   - two identical requests answer identical headers, Date and x-request-id aside
  *   - /version answers the documented shape, on the system clock
  *   - the commit, build date and release version it reports appear nowhere else (headers, pages, error page,
- *     scripts, /_app/version.json), the release version only in the marked footer (scripts/checks/build-identity.ts)
+ *     scripts, /_app/version.json), the release version only in the marked footer (tools/scripts/checks/build-identity.ts)
  *
  * With `--app <name>` it also checks tier M against the image: the response
  * header contract (tests/security/header-contract.json), no 5xx on the probed
@@ -144,7 +144,7 @@ async function run(options: Options): Promise<string[]> {
     if (metrics.status !== 200) {
       findings.push(`metrics: GET /metrics returned ${metrics.status}`);
     } else {
-      const alerts = readText(join(REPO_ROOT, "observability/grafana/provisioning/alerting/alerts.yml"));
+      const alerts = readText(join(REPO_ROOT, "operate/observability/grafana/provisioning/alerting/alerts.yml"));
       const exposition = await metrics.text();
       findings.push(...alertParityFindings(alerts, exposition).map((f) => `metrics: ${f}`));
       findings.push(...metricsContractFindings(exposition).map((f) => `metrics: ${f}`));

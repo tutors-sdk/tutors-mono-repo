@@ -3,7 +3,7 @@ import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Absolute path of the monorepo root. */
-export const REPO_ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../..");
+export const REPO_ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
 
 const SKIP_DIRS: ReadonlySet<string> = new Set([
   "node_modules",

@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
 import { NIGHTLY_MUTATION_FLOORS_PATH, failingFindings, mutationFloorFindings, mutationSummary, type MutationFloors, type MutationReport } from "./mutation-floors.ts";
 
-export const NIGHTLY_CONFIG = "stryker.nightly.config.json";
+export const NIGHTLY_CONFIG = "tools/config/stryker.nightly.config.json";
 export const PR_REPORT_DIR = "reports/mutation-pr";
 
 /** Whether Stryker's mutate list selects `file`: a positive glob matches and no `!` glob does. */
@@ -84,7 +84,7 @@ function main() {
     htmlReporter: { fileName: `${PR_REPORT_DIR}/index.html` },
     tempDirName: ".stryker-tmp-pr"
   };
-  const configPath = `${PR_REPORT_DIR}/stryker.config.json`;
+  const configPath = `${PR_REPORT_DIR}/tools/config/stryker.config.json`;
   writeFileSync(resolve(REPO_ROOT, configPath), JSON.stringify(prConfig, null, 2) + "\n");
   const stryker = spawnSync("pnpm", ["exec", "stryker", "run", configPath], { cwd: REPO_ROOT, stdio: "inherit" });
   if (stryker.status !== 0) {

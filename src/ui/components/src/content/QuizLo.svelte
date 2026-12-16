@@ -3,7 +3,7 @@
   import { currentCodeTheme } from "@tutors/course/markdown";
   import { extractQuizBlock, parseQuizMarkdown } from "@tutors/quiz";
   import { sanitizeHtml } from "@tutors/ui-primitives/utils/sanitize";
-  import QuizTaker from "../../quiz/QuizTaker.svelte";
+  import QuizTaker from "./quiz/QuizTaker.svelte";
 
   interface Props {
     lo: Lo;

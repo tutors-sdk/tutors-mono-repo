@@ -10,7 +10,7 @@
 # Usage:
 #   1. cp .env.example .env   # fill in staging creds if you want the staging source
 #   2. (optional, for local data) run `supabase start` in the repo
-#   3. docker compose -f observability/grafana/docker-compose.yml up -d
+#   3. docker compose -f operate/observability/grafana/docker-compose.yml up -d
 #   4. open http://localhost:3001  (admin / admin on first login)
 services:
   grafana:

@@ -20,7 +20,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tutors-sdk/tutors-mono-repo.git",
-    "directory": "packages/npm/tutors"
+    "directory": "src/apps/cli/npm/tutors"
   },
   "homepage": "https://tutors.dev",
   "bugs": "https://github.com/tutors-sdk/tutors-mono-repo/issues",

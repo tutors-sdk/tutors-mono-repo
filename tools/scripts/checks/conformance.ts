@@ -24,7 +24,7 @@ export const PLATFORM_ENV: ReadonlySet<string> = new Set([
   "GIT_SHA", // set in the Dockerfile runtime stage from the build arg; answered by GET /version
   "BUILD_DATE", // set in the Dockerfile runtime stage from the build arg; answered by GET /version
   // Set only by the release harness to freeze the server clock. Deliberately NOT in
-  // deploy/k8s: a manifest must never carry it (repoFrozenClockFindings enforces that).
+  // operate/deploy/k8s: a manifest must never carry it (repoFrozenClockFindings enforces that).
   "HARNESS_NOW"
 ]);
 
@@ -86,14 +86,14 @@ export function configCompletenessFindings(
   for (const [name, files] of [...readers].sort(([a], [b]) => a.localeCompare(b))) {
     const where = [...files].sort()[0];
     if (!documented.envExample.has(name)) findings.push(`undocumented-env: .env.example: ${name} (read in ${where})`);
-    if (!documented.k8s.has(name)) findings.push(`undocumented-env: deploy/k8s: ${name} (read in ${where})`);
+    if (!documented.k8s.has(name)) findings.push(`undocumented-env: operate/deploy/k8s: ${name} (read in ${where})`);
   }
   return findings;
 }
 
 export function repoConfigCompletenessFindings(root: string = REPO_ROOT): string[] {
   const sourceRoots = [
-    ...readdirSync(join(root, "apps")).map((app) => join(root, "apps", app, "src")),
+    ...readdirSync(join(root, "src/apps")).map((app) => join(root, "src/apps", app, "src")),
     join(root, "packages/svelte")
   ];
   const sources = sourceRoots
@@ -103,7 +103,7 @@ export function repoConfigCompletenessFindings(root: string = REPO_ROOT): string
     // image is built, never by a running pod, so outside the runtime env contract.
     .filter((path) => !/[\\/]packages[\\/]svelte[\\/]app-config[\\/]/.test(path))
     .map((path) => ({ file: toPosix(path, root), text: readText(path) }));
-  const k8sFiles = walk(join(root, "deploy/k8s"), (name) => /\.ya?ml(\.example)?$/.test(name)).map((path) => ({
+  const k8sFiles = walk(join(root, "operate/deploy/k8s"), (name) => /\.ya?ml(\.example)?$/.test(name)).map((path) => ({
     file: toPosix(path, root),
     text: readText(path)
   }));
@@ -124,8 +124,8 @@ export function frozenClockFindings(files: { file: string; text: string }[]): st
 
 export function repoFrozenClockFindings(root: string = REPO_ROOT): string[] {
   const files = [
-    ...walk(join(root, "deploy"), (name) => /\.(ya?ml|json|env)(\.example)?$/.test(name)),
-    ...["compose.yaml", "observability/compose.yaml"].map((name) => join(root, name)).filter((path) => existsSync(path))
+    ...walk(join(root, "operate/deploy"), (name) => /\.(ya?ml|json|env)(\.example)?$/.test(name)),
+    ...["compose.yaml", "operate/observability/compose.yaml"].map((name) => join(root, name)).filter((path) => existsSync(path))
   ];
   return frozenClockFindings(files.map((path) => ({ file: toPosix(path, root), text: readText(path) })));
 }
@@ -334,7 +334,7 @@ export function renderKustomization(dir: string): string {
 }
 
 export function overlayDirs(root: string = REPO_ROOT): string[] {
-  const overlays = join(root, "deploy/k8s/overlays");
+  const overlays = join(root, "operate/deploy/k8s/overlays");
   return readdirSync(overlays)
     .map((name) => join(overlays, name))
     .filter((dir) => existsSync(join(dir, "kustomization.yaml")))
@@ -343,10 +343,10 @@ export function overlayDirs(root: string = REPO_ROOT): string[] {
 
 /**
  * Substrate variants: an overlay plus its entry point component, laid out as
- * `deploy/k8s/variants/<substrate>/<app>`.
+ * `operate/deploy/k8s/variants/<substrate>/<app>`.
  */
 export function variantDirs(root: string = REPO_ROOT): string[] {
-  const variants = join(root, "deploy/k8s/variants");
+  const variants = join(root, "operate/deploy/k8s/variants");
   if (!existsSync(variants)) return [];
   return readdirSync(variants, { withFileTypes: true })
     .filter((substrate) => substrate.isDirectory())

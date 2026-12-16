@@ -202,7 +202,7 @@ const adobeStandIn = `
 
 test("Switching from the browser reader back to Adobe shows the talk again", { tag: "@rule-0285" }, async ({ page }) => {
   // A course from the generator corpus, which opens talks in Adobe's viewer (the default).
-  const corpus = readFileSync(new URL("../../../../tests/fixtures/tutors-json-history/5.3.0/tutors.json", import.meta.url), "utf8");
+  const corpus = readFileSync(new URL("../../../../../tests/fixtures/tutors-json-history/5.3.0/tutors.json", import.meta.url), "utf8");
   await page.route("**/adobe-talk-course.netlify.app/tutors.json", route => route.fulfill({ contentType: "application/json", body: corpus }));
   await page.route("**/view-sdk/viewer.js", route => route.fulfill({ contentType: "text/javascript", body: adobeStandIn }));
   await page.goto("/talk/adobe-talk-course/topic-01-typical/unit-1/talk-1");
@@ -223,10 +223,10 @@ test("Switching from the browser reader back to Adobe shows the talk again", { t
 });
 
 test("Leaving the browser reader reports no error", { tag: "@rule-0682" }, async ({ page }) => {
-  const corpus = readFileSync(new URL("../../../../tests/fixtures/tutors-json-history/5.3.0/tutors.json", import.meta.url), "utf8");
+  const corpus = readFileSync(new URL("../../../../../tests/fixtures/tutors-json-history/5.3.0/tutors.json", import.meta.url), "utf8");
   // The browser reader parses the PDF itself, so it needs a real one: the generator corpus holds a
   // 45-byte stand-in that only has to exist.
-  const pdf = readFileSync(new URL("../../../../tests/fixtures/pdf/one-page.pdf", import.meta.url));
+  const pdf = readFileSync(new URL("../../../../../tests/fixtures/pdf/one-page.pdf", import.meta.url));
   await page.route("**/adobe-talk-course.netlify.app/tutors.json", route => route.fulfill({ contentType: "application/json", body: corpus }));
   await page.route("**/view-sdk/viewer.js", route => route.fulfill({ contentType: "text/javascript", body: adobeStandIn }));
   // The course is served from another origin, so the stand-in answers as that origin's server would.

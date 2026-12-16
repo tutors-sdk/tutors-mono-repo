@@ -9,23 +9,23 @@ step that removes the old anon access ships in the next release, once no older p
 (see [Release order](#release-order)).
 
 The behaviour is specified as EARS Rules in
-[`tests/bdd/features/shared/server-data-access.feature`](../tests/bdd/features/shared/server-data-access.feature)
+[`tests/bdd/features/shared/server-data-access.feature`](../../tests/bdd/features/shared/server-data-access.feature)
 (Rules 0065 to 0075) and proved by `pnpm test:bdd`: the scenarios call the real route handlers and
 the real browser services, with only the session, the database and the course host stood in.
 
 ## The data API: the seam
 
 Browser packages no longer talk to the database for anything personal. They talk to a typed data
-API: [`@tutors/data-api`](../packages/svelte/data-api/src/contract.ts) holds what each route takes
+API: [`@tutors/data-api`](../../src/services/data/src/contract.ts) holds what each route takes
 and returns, and the one client (`dataApi`) the community, connect, RBAC and whiteboard code call.
 The server side implements that contract; nothing in a browser package knows which database is
 behind it, so leaving Supabase changes this layer and the routes, and no browser package.
 
 Two checks keep the seam honest:
 
-- `no-database-client-in-browser-code` (`.dependency-cruiser.cjs`, run by `pnpm test:runway`):
+- `no-database-client-in-browser-code` (`tools/config/.dependency-cruiser.cjs`, run by `pnpm test:runway`):
   browser code may not import `@supabase/supabase-js`. The exceptions are the anon client factory
-  used for Realtime channels and public reads (`packages/svelte/community/src/utils/supabase-client.ts`),
+  used for Realtime channels and public reads (`src/services/community/src/utils/supabase-client.ts`),
   server-only files, and type-only imports.
 - `tests/architecture/browser-data-access.test.ts`: what browser code does with that anon client is
   limited to reading the public tables (`tutors-connect-courses`, `tutors-connect-latest`,
@@ -40,8 +40,8 @@ contract above.
 
 ## The routes
 
-All in the reader for now, under `apps/reader/src/routes/api/`. The helpers they share are in
-`apps/reader/src/lib/server/api/`.
+All in the reader for now, under `src/apps/reader/src/routes/api/`. The helpers they share are in
+`src/apps/reader/src/lib/server/api/`.
 
 | Route | Who may call it | What it does |
 | --- | --- | --- |
@@ -69,9 +69,9 @@ Common to the data routes added by this change:
 ## Who may do what: one authorization module
 
 The data routes above use one question, `can(actor, action, resource)`, in
-`apps/reader/src/lib/server/api/authorization.ts`. Actions are the RBAC permissions
+`src/apps/reader/src/lib/server/api/authorization.ts`. Actions are the RBAC permissions
 (`content:lock`, `analytics:view`, ...) and a role's permissions come from the RBAC package's table
-(`packages/svelte/utils/rbac/src/permissions.ts`), the same one the browser uses. A login's role in a
+(`src/platform/rbac/src/permissions.ts`), the same one the browser uses. A login's role in a
 course is `educator` when the course's `enrollment.yaml` lists it under `educators` (read from the
 course's published `tutors.json`) or when it is in `PRIVATE_TUTORS_ADMINS`; otherwise `student`.
 The course-scoped enrollment, lock and Moodle routes already on main retain their shared
@@ -94,9 +94,9 @@ until one is added. The server fetches tutors.json only from `https://<id>.netli
 
 ## The time and live dashboards
 
-The time dashboard (`apps/time`) has no sign-in and no database key for reading. It reads each
+The time dashboard (`src/apps/time`) has no sign-in and no database key for reading. It reads each
 course from the reader's `GET /api/time/<courseId>` with `credentials: "include"`
-(`apps/time/src/lib/time-source.ts`, `readerTimeSource` in `packages/jsr/time`). The reader's
+(`src/apps/time/src/lib/time-source.ts`, `readerTimeSource` in `src/services/time`). The reader's
 session cookie is `SameSite=Lax` and host-only; the browser sends it because the time app and the
 reader are the same site (`*.tutors.dev`). Two settings make that work:
 
@@ -136,8 +136,8 @@ of:
   login, plus a course role claim), so per-user RLS policies apply underneath and a missed filter
   returns nothing instead of everything.
 
-- It is read only from `$app/env/private`, in `apps/reader/src/lib/server/api/service-client.ts`
-  and `apps/reader/src/lib/server/supabase-service.ts`. SvelteKit refuses to bundle
+- It is read only from `$app/env/private`, in `src/apps/reader/src/lib/server/api/service-client.ts`
+  and `src/apps/reader/src/lib/server/supabase-service.ts`. SvelteKit refuses to bundle
   `$lib/server` modules for the browser.
 - It is never a `PUBLIC_` variable, never in a ConfigMap. In Kubernetes it goes in the reader's
   `reader-tutors-app-oauth` Secret (see its `secrets.yaml.example`).
@@ -162,23 +162,23 @@ Calendar date ranges reach the database query through the time API.
 1. Set `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` on reader, `PRIVATE_API_ALLOWED_ORIGINS` on
    reader, and `PUBLIC_READER_URL` on time.
 2. Apply the pending migrations (`20261017000000` to `20261017000200`) as usual, then deploy the new
-   reader and time pods. Everything in `supabase/migrations` is safe to run before the new pods are
+   reader and time pods. Everything in `operate/supabase/migrations` is safe to run before the new pods are
    up: nothing added by this PR removes what an older pod or tab uses.
 
-**Release N+1: contract.** `supabase/contracts/revoke_anon_student_data.sql` removes the anon
+**Release N+1: contract.** `operate/supabase/contracts/revoke_anon_student_data.sql` removes the anon
 policies and table grants for personal data and writes, and revokes anon access to the legacy and atomic
 student-counter RPCs (public catalogue, shared presence and lock reads remain). It is not a
 migration yet, so no release run or `supabase db push` can apply it early, and it refuses to run
 unless `tutors.contract_ok` is set. In the release after N:
 
 3. Rehearse it against a copy of production (`SET tutors.contract_ok = 'on';` then the file). The
-   protected tables predate `supabase/migrations`, so the release harness cannot recreate them from
+   protected tables predate `operate/supabase/migrations`, so the release harness cannot recreate them from
    migrations alone; until the harness's migration mode can restore a production copy and run the
    contract step there as a gate, this rehearsal is manual.
-4. Move it into `supabase/migrations/` with a `-- contract-for: v<N>` header, delete its guard, and
+4. Move it into `operate/supabase/migrations/` with a `-- contract-for: v<N>` header, delete its guard, and
    claim its drops. `pnpm check:migrations` refuses it until CHANGELOG.md records v<N> as released,
    so it cannot land in the same release as the routes that make it safe
-   ([supabase/contracts/README.md](../supabase/contracts/README.md)).
+   ([operate/supabase/contracts/README.md](../../operate/supabase/contracts/README.md)).
 5. Once it has run on production, old browser tabs must reload: their direct anon writes stop. Keep
    the patched pods during any rollback rather than restoring the public write policies.
 

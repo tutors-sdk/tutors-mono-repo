@@ -3,9 +3,9 @@ import { assertEquals, assert, assertThrows } from "../../support/std-assert.ts"
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { CourseDirectoryExistsError, generateCourseFiles, writeCourseToFilesystem, type CourseSpec } from "../../../packages/jsr/create/src/scaffolder.ts";
-import { runCli } from "../../../packages/jsr/create/src/cli.ts";
-import { LAB_STEP_COUNT, slugify } from "../../../packages/jsr/create/src/types.ts";
+import { CourseDirectoryExistsError, generateCourseFiles, writeCourseToFilesystem, type CourseSpec } from "../../../src/course/creation/src/scaffolder.ts";
+import { runCli } from "../../../src/course/creation/src/cli.ts";
+import { LAB_STEP_COUNT, slugify } from "../../../src/course/creation/src/types.ts";
 
 const minimalSpec: CourseSpec = {
   courseName: "Test Course",

@@ -10,7 +10,7 @@
 --   psql "$CONN" -f grafana_reader.sql
 --
 -- Set a real password before running (or ALTER ROLE ... PASSWORD afterwards) and
--- put the same value in observability/grafana/.env as STAGING_DB_PASSWORD.
+-- put the same value in operate/observability/grafana/.env as STAGING_DB_PASSWORD.
 -- ============================================================================
 
 DO $$

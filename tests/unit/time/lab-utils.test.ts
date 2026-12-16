@@ -6,9 +6,9 @@ import {
   labColumnLabels,
   getDistinctSortedDatesFromRecords,
   toggleLabViewMode
-} from "../../../packages/jsr/time/src/utils/lab-utils";
-import type { LearningRecord } from "../../../packages/jsr/time/src/types/lab-types";
-import type { LabViewMode } from "../../../packages/jsr/time/src/utils/lab-utils";
+} from "../../../src/services/time/src/utils/lab-utils";
+import type { LearningRecord } from "../../../src/services/time/src/types/lab-types";
+import type { LabViewMode } from "../../../src/services/time/src/utils/lab-utils";
 
 // ---------------------------------------------------------------------------
 // Helper: build a minimal LearningRecord

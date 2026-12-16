@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 import AxeBuilder from "@axe-core/playwright";
-import { publishedCourse } from "../../../../tests/support/published-course";
+import { publishedCourse } from "../../../../../tests/support/published-course";
 
 const courseUrl = "https://course.example/tutors.json";
 const zip = (enrollment: string) =>

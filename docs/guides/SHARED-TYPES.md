@@ -1,6 +1,6 @@
 # Shared types: @tutors/tutors-types and the plan to adopt it
 
-`packages/jsr/types` (`@tutors/tutors-types`) is one home for the types every Tutors app and package
+`src/course/types` (`@tutors/tutors-types`) is one home for the types every Tutors app and package
 shares. It has no runtime dependencies and imports nothing outside itself (Rule 0130, and the
 `tutors-types-self-contained` dependency-cruiser rule), so anything can import it, from a theme to a
 server route to the JSR CLI.
@@ -55,7 +55,7 @@ What it deliberately leaves out:
   stays in model-lib until then.
 - **The learning-object model** (`Lo`, `Course`, `Lab`…). This stays in model-lib for now; see step 6. The tutors.json *file* is
   here because it is a wire format between two packages (the generator writes it, the reader fetches it) and
-  outside tools read it too: `pnpm generate:tutors-json-schema` writes `packages/jsr/types/tutors-json.schema.json`
+  outside tools read it too: `pnpm generate:tutors-json-schema` writes `src/course/types/tutors-json.schema.json`
   for the release harness. Rules 0263-0269 hold the generator to it.
 
 Rule 0131 keeps the lists equal to model-lib's while both exist. `tests/unit/types/fixtures/compat.ts`
@@ -74,7 +74,7 @@ from the unification block (0132-0149). Identity is not in this plan.
 | 2 | Normalise at the edges. Connect and community read the share setting with `parseSharing` and write it with `onlineStatusFor`. Sentiment reads go through `parseSentiment`, replacing `normalizeStoredSentiment`. Learning-object kinds go through `isLoType`. Community's `LoUser.sentiment` and `LoRecord.type` narrow to `Sentiment` and `LoType`, and `TutorsId.share` is read as a boolean internally while storage keeps its current values. This has to come before step 3, because `string` fields don't fit the shared `Sentiment` and `LoType`. | Yes: the presence truthiness check is fixed | Write BDD Rules for sharing (0132) and sentiment (0133) and see them fail before the change. Live presence still works end to end in the e2e stack. |
 | 3 | Move the learner and presence types out of `@tutors/community`. Themes and ui-primitives import `LearnerDisplay` and `PresenceEvent` from tutors-types, `LoUser` becomes an alias, and `LoRecord` implements `PresenceEvent`, which is possible now that step 2 has narrowed its fields. Add a compat assertion for the community payloads. Rule 0134: themes and UI primitives import no data package. | None | Two `known-violations` lines are gone, and themes and primitives build without Supabase in their graph. |
 | 4 | Ports. Community, connect and PR #327's data-api client implement `PresencePort`, `ProfilePort` and `LearningEventSink`. #327's contract imports `LearningEvent` and `CourseVisit` instead of `string` and `Record<string, unknown>`. Apps depend on the ports, and the Supabase types stay inside the adapters. | None | Each app can be given a fake adapter in tests. This step lines up with #327 landing and with #416's adapter shape. |
-| 5 | Generated row types. Once the schema is in `supabase/migrations` (migration plan), generate with `supabase gen types typescript` and make `rows.ts` re-export the generated tables. Add the five missing tables. CI fails when the generated file is stale. | None | No inline row casts remain in `supabase-client.ts`. |
+| 5 | Generated row types. Once the schema is in `operate/supabase/migrations` (migration plan), generate with `supabase gen types typescript` and make `rows.ts` re-export the generated tables. Add the five missing tables. CI fails when the generated file is stale. | None | No inline row casts remain in `supabase-client.ts`. |
 | 6 | Narrow the learning-object model: `Lo.type` becomes `LoType`, and model-lib's `Lo` family moves here (or is re-exported) if it stays dependency-free. Unknown kinds found while parsing a course are reported, not silently passed. | Possible, for courses with unknown kinds | Run `check:generator-diff` over real courses first and count unknown kinds. Only then decide. |
 
 Step 1 only moves code. Step 2 is the first step that changes behaviour, and it must land before step 3: the
@@ -98,4 +98,4 @@ implement `PresenceEvent` once its values are normalised. Step 6 is optional.
 | `pnpm exec vitest run tests/bdd/steps/developer/shared-types.steps.ts` | Rules 0130 and 0131 |
 | `pnpm exec vitest run tests/unit/types` | Guards, list parity, and the strict no-DOM compile of the compat fixture |
 | `pnpm exec vitest run tests/architecture/dependency-rules.test.ts` | `tutors-types-self-contained` catches an outside import |
-| `pnpm api-report:check` | `etc/tutors-types.api.md` matches the exports |
+| `pnpm api-report:check` | `reports/api/tutors-types.api.md` matches the exports |

@@ -1,5 +1,5 @@
 /**
- * The overlays under deploy/k8s/overlays name what production runs, and they
+ * The overlays under operate/deploy/k8s/overlays name what production runs, and they
  * name it by digest so that what is deployed cannot drift from what was judged:
  * a tag can be pushed again, a digest cannot. Each overlay carries both, side by
  * side, in the form kustomize renders as `<name>:<tag>@<digest>`:
@@ -267,7 +267,7 @@ function main(): void {
     for (const finding of findings) {
       process.stderr.write(`  ${finding}\n`);
       const at = finding.split(": ")[1];
-      const file = at === DEPLOYED_FILE ? at : `deploy/k8s/${at}/kustomization.yaml`;
+      const file = at === DEPLOYED_FILE ? at : `operate/deploy/k8s/${at}/kustomization.yaml`;
       if (process.env.GITHUB_ACTIONS) process.stderr.write(`::error file=${file}::${finding}\n`);
     }
     process.exit(1);

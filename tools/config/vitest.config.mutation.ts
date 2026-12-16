@@ -1,8 +1,11 @@
+import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 import { workspaceAliases } from "./vitest.aliases";
 
 export default defineConfig({
   test: {
+    // This file is in tools/config; the paths below are from the repository root.
+    root: resolve(__dirname, "../.."),
     // Vitest 5 clears every mock before each test by default. A vitest-cucumber step is its own
     // test, so a When step's calls must survive into its Then step: keep Vitest 4's behaviour.
     clearMocks: false,

@@ -2,7 +2,7 @@
   import { t } from "@tutors/i18n";
   import type { CourseVisit } from "@tutors/connect";
   import { arrangeCatalogue, CATALOGUE_SORTS, type CatalogueSort } from "@tutors/community";
-  import Card from "@tutors/ui-components/learning-objects/layout/Card.svelte";
+  import Card from "@tutors/ui-components/layout/Card.svelte";
   import { siteUrls } from "@tutors/ui-primitives/utils/site-urls";
 
   interface Props {

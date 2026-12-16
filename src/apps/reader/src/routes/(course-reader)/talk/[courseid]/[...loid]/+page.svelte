@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PageData } from "./$types";
-  import Context from "@tutors/ui-components/learning-objects/structure/Context.svelte";
-  import TalkClient from "@tutors/ui-components/learning-objects/content/talk/TalkClient.svelte";
+  import Context from "@tutors/ui-components/structure/Context.svelte";
+  import TalkClient from "@tutors/ui-components/content/talk/TalkClient.svelte";
   import type { Talk } from "@tutors/tutors-model-lib";
 
   interface Props {

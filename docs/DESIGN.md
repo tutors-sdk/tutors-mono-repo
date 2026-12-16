@@ -4,7 +4,7 @@ name: Tutors Paper
 description: >-
   The Tutors reading and learning interface: calm neutral paper, one teal voice for action,
   and the original Tutors type colours for every learning resource. Light and dark are
-  equal citizens. Tokens mirror packages/svelte/themes/src/styles/paper-tokens.css, which is
+  equal citizens. Tokens mirror src/ui/themes/src/styles/paper-tokens.css, which is
   the source of truth in code; the design file is https://app.paper.design/file/01M31N5QRJ6FCPM9X3XTG5SWEN.
 colors:
   # Light appearance
@@ -509,6 +509,6 @@ these switch off.
 ## Accessibility contract
 
 The reader's UI behaviour is written as EARS Rules in `tests/bdd/features/ui/`. Each is proved
-by a Playwright test in `apps/reader/tests/e2e/`, and `pnpm test:ears:audit` keeps the two
+by a Playwright test in `src/apps/reader/tests/e2e/`, and `pnpm test:ears:audit` keeps the two
 bound. Rule 0051 holds course pages to WCAG 2.1 AA with no critical or serious axe violation
 in either appearance. Rule 0038 holds every theme to 4.5:1 text contrast.

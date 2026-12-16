@@ -26,7 +26,7 @@ export function createViteConfig(appUrl, overrides = {}, svelteOptions = {}) {
   return defineConfig(
     mergeConfig(
       {
-        envDir: '../../',
+        envDir: '../../../',
         define: {
           APP_VERSION: JSON.stringify(pkg.version)
         },

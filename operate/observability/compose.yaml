@@ -5,9 +5,9 @@
 # It is deliberately independent of the app stacks. Prometheus reaches the
 # apps through the ports they publish on the host (3000-3003 by default), so
 # the same stack works next to the local `docker compose up --build`, the
-# staging stack in deploy/staging, or apps started any other way.
+# staging stack in operate/deploy/staging, or apps started any other way.
 #
-#   cd observability
+#   cd operate/observability
 #   docker compose up -d
 #
 #   Prometheus  http://localhost:9090

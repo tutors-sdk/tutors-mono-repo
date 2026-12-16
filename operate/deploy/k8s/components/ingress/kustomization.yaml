@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
 # Opt-in Ingress for one app on plain Kubernetes (kind, ingress-nginx). Apply
-# it one layer above the overlay, as deploy/k8s/variants/kind/<app> does:
+# it one layer above the overlay, as operate/deploy/k8s/variants/kind/<app> does:
 #
 #   resources:
 #     - ../../../overlays/reader
@@ -13,7 +13,7 @@ kind: Component
 # kustomization's patches and namePrefix, so it would read the base TUTORS_ORIGIN and
 # the unprefixed Service name. `pnpm check:k8s` rejects that rendering.
 #
-# The class defaults to `nginx` and there is no TLS block; deploy/README.md
+# The class defaults to `nginx` and there is no TLS block; operate/deploy/README.md
 # shows the patches for another class and for TLS.
 resources:
   - ingress.yaml

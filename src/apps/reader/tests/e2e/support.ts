@@ -1,6 +1,6 @@
 import { expect, request, type Page } from "@playwright/test";
 
-import { githubCallback, signInRequest, isSessionCookie } from "../../../../tests/bdd/support/reader-oauth.mjs";
+import { githubCallback, signInRequest, isSessionCookie } from "../../../../../tests/bdd/support/reader-oauth.mjs";
 
 export const course = "/course/reference-course";
 export const lab = "/lab/reference-course/topic-01-typical/unit-1/book-a";

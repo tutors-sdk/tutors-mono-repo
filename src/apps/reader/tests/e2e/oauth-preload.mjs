@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, githubAccount, githubResponse } from "../../../../tests/bdd/support/reader-oauth.mjs";
+import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, githubAccount, githubResponse } from "../../../../../tests/bdd/support/reader-oauth.mjs";
 
 // Explicit NODE_OPTIONS preload only; the production reader never imports this file.
 if (

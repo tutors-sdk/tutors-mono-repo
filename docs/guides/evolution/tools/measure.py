@@ -3,7 +3,7 @@
 Usage: python3 measure.py 2026-08-06 2026-09-28 > tests.jsonl
 """
 import subprocess,re,json,sys,os
-R=os.environ.get('MONOREPO', os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
+R=os.environ.get('MONOREPO', os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../..')))
 def g(*a): return subprocess.run(['git','-C',R,*a],capture_output=True,text=True).stdout
 T=re.compile(r'(?<![\w.$])(?:it|test)(?:\.(?:each|skip|only|concurrent|todo|fails)\b[^\n]*?)?\s*\(|Deno\.test\s*\(')
 def measure(date):
@@ -22,7 +22,7 @@ def measure(date):
     for f in wf:
         s=g('show',f'{c}:{f}'); m=re.search(r'(?m)^jobs:\s*\n((?:[ \t].*\n|\s*\n)*)',s)
         if m: jobs+=len(re.findall(r'(?m)^  [A-Za-z0-9_-]+:\s*$',m.group(1)))
-    guards=[f for f in files if re.match(r'scripts/checks/[^/]+\.ts$',f)]
+    guards=[f for f in files if re.match(r'(?:tools/)?scripts[/]checks/[^/]+\.ts$',f)]
     base=[f for f in files if f.startswith('tests/') and re.search(r'(known-[^/]*|ears-audit-baseline)\.txt$',f)]
     areas=sorted({f.split('/')[1] for f in files if f.startswith('tests/') and f.count('/')>=2 and f.split('/')[1] not in('support','mocks','helpers','fixtures')})
     return dict(date=date,commit=c[:7],tests=n,files=len(tf),features=len(feats),scenarios=sc,rules=rules,workflows=len(wf),jobs=jobs,guards=len(guards),baselines=len(base),areas=len(areas))

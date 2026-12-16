@@ -19,7 +19,7 @@
  *   optional   the app runs without it: a default applies, or the feature it switches on stays off.
  *
  * Adding a variable: add it here with the apps that read it, then add it to .env.example,
- * deploy/staging/.env.example and, for each app that does not treat it as optional, that app's
+ * operate/deploy/staging/.env.example and, for each app that does not treat it as optional, that app's
  * Kubernetes overlay (a ConfigMap entry, or a key in its secrets.yaml.example). `pnpm check:env` says what is missing.
  */
 
@@ -39,7 +39,7 @@ export const ENV_CONTRACT = {
   PUBLIC_SUPABASE_URL: { public: true, apps: everyApp('signed-in') },
   PUBLIC_SUPABASE_ANON_KEY: { public: true, apps: everyApp('signed-in') },
   PUBLIC_PDF_KEY: { public: true, apps: everyApp('optional') },
-  // Cross-app links; each defaults to the production host (packages/svelte/ui-primitives/src/utils/site-urls.ts).
+  // Cross-app links; each defaults to the production host (src/ui/primitives/src/utils/site-urls.ts).
   PUBLIC_READER_ORIGIN: { public: true, apps: everyApp('optional') },
   PUBLIC_CATALOGUE_ORIGIN: { public: true, apps: everyApp('optional') },
   PUBLIC_LIVE_ORIGIN: { public: true, apps: everyApp('optional') },
@@ -54,7 +54,7 @@ export const ENV_CONTRACT = {
   PRIVATE_API_ALLOWED_ORIGINS: { apps: { reader: 'signed-in' } },
   PRIVATE_COURSE_HOSTS: { apps: { reader: 'optional' } },
   PRIVATE_TUTORS_ADMINS: { apps: { reader: 'optional' } },
-  // Defaults to https://tutors.dev (apps/time/src/lib/time-source.ts).
+  // Defaults to https://tutors.dev (src/apps/time/src/lib/time-source.ts).
   PUBLIC_READER_URL: { public: true, apps: { time: 'optional', validator: 'optional' } },
   // The educator Moodle sync is off without a URL and token.
   MOODLE_WS_URL: { apps: { reader: 'optional' } },

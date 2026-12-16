@@ -42,7 +42,7 @@ export function sarifReport(findings: readonly Finding[], version: string, root 
         tool: {
           driver: {
             name: "tutors validate",
-            informationUri: "https://github.com/tutors-sdk/tutors-mono-repo/tree/main/packages/jsr/course-rules",
+            informationUri: "https://github.com/tutors-sdk/tutors-mono-repo/tree/main/src/course/rules",
             version,
             rules: ruleCatalogue.map((rule) => ({ id: rule.id, shortDescription: { text: rule.summary }, defaultConfiguration: { level: sarifLevel[rule.severity] } }))
           }

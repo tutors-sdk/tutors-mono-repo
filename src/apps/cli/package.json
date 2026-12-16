@@ -4,7 +4,7 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "description": "The one tutors program; published to npm as tutors by packages/npm/tutors",
+  "description": "The one tutors program; published to npm as tutors by src/apps/cli/npm/tutors",
   "exports": {
     ".": "./src/run.ts"
   },

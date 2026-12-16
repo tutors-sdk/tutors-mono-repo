@@ -13,7 +13,7 @@ pnpm ears:dashboard                       # writes reports/ears-dashboard/index.
 pnpm ears:dashboard --since origin/main   # also marks the Rules your branch adds, changes or removes
 ```
 
-One self-contained page ([`scripts/ears-dashboard.ts`](../../scripts/ears-dashboard.ts), Rules 0510–0515) with three views:
+One self-contained page ([`tools/scripts/ears-dashboard.ts`](../../../tools/scripts/ears-dashboard.ts), Rules 0510–0515) with three views:
 
 - **Overview**: how many feature files, Rules and scenarios there are, Rules by EARS pattern and by
   area, the next free Rule id, and what needs attention (findings, scenarios still outside a Rule).
@@ -23,7 +23,7 @@ One self-contained page ([`scripts/ears-dashboard.ts`](../../scripts/ears-dashbo
 - **Write a Rule**: the anatomy of a Rule, the five patterns each with a passing Rule from this
   repository as its example, the system names and the words the audit rejects, and the audit codes.
 
-The page is built from the audit's own parser and checks (`scripts/checks/ears-audit.ts`), so it says
+The page is built from the audit's own parser and checks (`tools/scripts/checks/ears-audit.ts`), so it says
 what CI says, and its examples change as the features do. CI builds it in the `ears-audit` job of
 every run: download the `ears-dashboard` artifact. On a pull request it is built `--since` the base
 branch, and the job summary lists the Rules the pull request added, changed or removed.
@@ -152,7 +152,7 @@ it to tell an executable feature from a `documentation-only` one.
 A scenario that needs a browser, such as layout, focus order, colour or a dialog, cannot be
 driven from Node. It is a `@ui` Rule instead, proved by Playwright; see
 [Browser-proved Rules](#browser-proved-rules) below. Existing behaviour that no test drives yet
-lives as prose in [`guides/specifications/`](../specifications/README.md), which names the tier
+lives as prose in [`docs/guides/specifications/`](../specifications/README.md), which names the tier
 that covers it in part. Behaviour the product does not have is not written down until it is built.
 
 ### Browser-proved Rules
@@ -175,7 +175,7 @@ Feature: Resource cards
 ```
 
 ```ts
-// apps/reader/tests/e2e/resource-cards.spec.ts
+// src/apps/reader/tests/e2e/resource-cards.spec.ts
 test("Hovering a card enlarges it", { tag: "@rule-0032" }, async ({ page }) => { ... });
 ```
 
@@ -186,7 +186,7 @@ The binding is the scenario title and the Rule id, both checked by `pnpm test:ea
   renamed scenario or a stale test fails;
 - `test.skip` or `test.fixme` on a proving test turns the scenario off (`rule-not-run`).
 
-Every test under `apps/reader/tests/e2e/` proves a scenario: a behaviour worth a browser test is
+Every test under `src/apps/reader/tests/e2e/` proves a scenario: a behaviour worth a browser test is
 worth a Rule. The tests run on every pull request (`ui-contract` in `ci.yml`, Chromium) and on
 release candidates in Chromium, Firefox and WebKit. Run one Rule's tests with
 `pnpm test:e2e:reader --project=chromium -g @rule-0032`.
@@ -218,10 +218,10 @@ in front of "shall":
 | Scope | System name |
 |---|---|
 | Cross-cutting | `tutors` |
-| `apps/reader` | `the reader` |
-| `apps/catalogue` | `the catalogue` |
-| `apps/live` | `the live dashboard` |
-| `apps/time` | `the time dashboard` |
+| `src/apps/reader` | `the reader` |
+| `src/apps/catalogue` | `the catalogue` |
+| `src/apps/live` | `the live dashboard` |
+| `src/apps/time` | `the time dashboard` |
 | The reader's `/api` routes | `the data API` |
 
 "The system shall" is not a system name.
@@ -236,7 +236,7 @@ Every Rule carries one stable id, written as a tag on the line above `Rule:`:
 
 The id is the requirement's identity. The release harness cites it as the `reason` of a claim
 (`reason: "Rule 0031: lab steps shall show estimated reading time"`, see
-[release/README.md](../../release/README.md)), and `grep -rn "@rule-0031" tests/bdd/features`
+[release/README.md](../../../release/README.md)), and `grep -rn "@rule-0031" tests/bdd/features`
 finds it.
 
 | Choice | Why |
@@ -244,7 +244,7 @@ finds it.
 | Explicit tag `@rule-NNNN`, four digits | A derived id (`<file-number>.<rule-index>`) shifts when a Rule is inserted above another, and a released claim would then cite the wrong requirement. An explicit id never moves with its Rule. |
 | One counter for the whole repository | Ids are unique across all feature files, so a claim needs no file name, and a Rule can move to another file or persona directory without a new id. |
 | Not derived from a file number | Existing features live at `tests/bdd/features/<persona>/<name>.feature` and are not renamed or moved. The numbered file prefixes in the issue (`0001-course-loading.feature`) came with a rewrite into a new top-level `features/` directory. The features stay executable in `tests/bdd` instead, so the tag carries the number. |
-| Ids are never reused | A retired id stays in [`tests/bdd/ears-retired-rule-ids.txt`](../../tests/bdd/ears-retired-rule-ids.txt). A claim in an old release still names the requirement it meant. |
+| Ids are never reused | A retired id stays in [`tests/bdd/ears-retired-rule-ids.txt`](../../../tests/bdd/ears-retired-rule-ids.txt). A claim in an old release still names the requirement it meant. |
 
 Rules for ids:
 
@@ -255,9 +255,9 @@ Rules for ids:
 
 ### The EARS audit
 
-`pnpm test:ears:audit` ([`scripts/checks/ears-audit.ts`](../../scripts/checks/ears-audit.ts)) checks
+`pnpm test:ears:audit` ([`tools/scripts/checks/ears-audit.ts`](../../../tools/scripts/checks/ears-audit.ts)) checks
 the shape of every feature under `tests/bdd/features`. It is TypeScript on `tsx`, like the other
-checks in `scripts/checks`, so it needs no second toolchain and shares their ratchet. It does not
+checks in `tools/scripts/checks`, so it needs no second toolchain and shares their ratchet. It does not
 run the scenarios: `pnpm test:bdd` does that.
 
 | Code | A Rule fails when |
@@ -283,7 +283,7 @@ or step exists in the feature and not in the steps file, or the reverse, and whe
 scenario. The audit adds the part it can see without running anything.
 
 Most features do not use `Rule:` yet, so the audit runs against a baseline,
-[`tests/bdd/ears-audit-baseline.txt`](../../tests/bdd/ears-audit-baseline.txt): the violations that
+[`tests/bdd/ears-audit-baseline.txt`](../../../tests/bdd/ears-audit-baseline.txt): the violations that
 predate it. Only a violation that is not in the baseline fails. A baseline line whose violation is
 fixed also fails until it is deleted (`pnpm test:ears:audit --update-baseline` deletes it, and
 refuses to add one), so the file only shrinks. Migrating a feature to Rule blocks removes its
@@ -295,7 +295,7 @@ feature file.
 ### Rules and the release harness
 
 A release claim names the Rule behind a change in its `reason`, as `Rule 0031: <title>` (see
-[release/README.md](../../release/README.md)). Two tools tie that to the features:
+[release/README.md](../../../release/README.md)). Two tools tie that to the features:
 
 - `pnpm release:claims:draft --from <production tag> --to <release candidate ref>` compares the
   Rules at the two git refs by id and prints a stub for each Rule that was added or whose block
@@ -311,7 +311,7 @@ A release claim names the Rule behind a change in its `reason`, as `Rule 0031: <
   resolved the same way, and then needs no `reason`. An older harness (before 1.3.0) ignores the `rule` key and still requires the `reason`, so a claim with only a `rule` fails there for the missing `reason`; keep `reason: "Rule 0031: ..."` until the harness release path is 1.3.0 or later. `--ref <ref>` resolves against the Rules at
   that ref rather than the working tree.
 - `pnpm release:rules [--ref <ref>] [--out <path>] [--since <ref>]` writes `rules.json`, the id, title and digest of
-  every Rule at a ref, which the harness resolves a `rule` against ([release/README.md](../../release/README.md#rules-the-release-defines)).
+  every Rule at a ref, which the harness resolves a `rule` against ([release/README.md](../../../release/README.md#rules-the-release-defines)).
   With `--since`, each Rule added or changed after that ref also names the PRs that touched it (`prs`), which the harness scorecard shows.
 - `pnpm release:changelog --from <production tag> --to <release ref>` drafts the release's changelog from the merged PRs, naming
   the Rules each PR added or changed, and ends with a table of the release's Rules and their PRs
@@ -347,7 +347,7 @@ BDD features are organised by user persona to ensure coverage from all stakehold
 
 Reader layout, navigation, themes and accessibility need a browser and are `@ui` Rules in
 `features/ui/`, proved by Playwright. The OAuth flow is bound over HTTP in
-`shared/sign-in-session.feature` (Rules 0250–0259), and `apps/reader/tests/e2e/authentication.spec.ts`
+`shared/sign-in-session.feature` (Rules 0250–0259), and `src/apps/reader/tests/e2e/authentication.spec.ts`
 checks the session in a browser.
 
 ## EARS Tag Distribution
@@ -365,7 +365,7 @@ bound: most of those scenarios describe failure handling and options the product
 
 ## Adding New EARS-Tagged Tests
 
-New behaviour is written as a Rule. The [`ears-gherkin-dev`](../../.claude/skills/ears-gherkin-dev/SKILL.md) skill walks an AI assistant through the same steps.
+New behaviour is written as a Rule. The [`ears-gherkin-dev`](../../../.claude/skills/ears-gherkin-dev/SKILL.md) skill walks an AI assistant through the same steps.
 
 1. Choose the persona whose perspective the feature serves, and the system name for the Rule (tutors, the reader, the catalogue, the live dashboard, the time dashboard, the data API)
 2. Select the EARS pattern that best describes the requirement type and write it as a `Rule:` title with exactly one "shall"

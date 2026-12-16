@@ -16,7 +16,7 @@ Everything about how we test lives in [testing/](testing).
 | [PERSONAS.md](PERSONAS.md) | Meet the three personas the BDD suite is written for |
 | [specifications/](specifications/README.md) | Find scenarios that are written down but not executed |
 
-The map from each `tests/` directory to its tier and runner is [../tests/TESTING.md](../tests/TESTING.md).
+The map from each `tests/` directory to its tier and runner is [../../tests/TESTING.md](../../tests/TESTING.md).
 
 ## Evolution
 

@@ -1,5 +1,5 @@
-import { decorateCourseTree, filterByType, type Course, type Lab, type Lo } from "../../../packages/jsr/model/src/tutors.ts";
-import { LiveLab } from "../../../packages/svelte/course/src/course/services/live-lab.ts";
+import { decorateCourseTree, filterByType, type Course, type Lab, type Lo } from "../../../src/course/model/src/tutors.ts";
+import { LiveLab } from "../../../src/services/course/src/course/services/live-lab.ts";
 import { materialiseCourse, type LoShape, type RawCourse } from "../../support/arbitraries/course-tree.ts";
 
 /**

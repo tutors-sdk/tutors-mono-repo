@@ -8,8 +8,8 @@ import {
   heatColor,
   getMondayForDate,
   getDistinctSortedWeeks
-} from "../../../packages/jsr/time/src/utils/calendar-utils";
-import type { CalendarEntry } from "../../../packages/jsr/time/src/types/calendar-types";
+} from "../../../src/services/time/src/utils/calendar-utils";
+import type { CalendarEntry } from "../../../src/services/time/src/types/calendar-types";
 
 // ---------------------------------------------------------------------------
 // Helper: build a minimal CalendarEntry

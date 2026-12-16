@@ -1,5 +1,5 @@
 /**
- * The environment contract (packages/svelte/app-config/src/env-contract.js) against everywhere a
+ * The environment contract (src/platform/app-config/src/env-contract.js) against everywhere a
  * deployment's variables are written down. Release 17.1.0 went out with two variables the reader
  * needed and production lacked: they were in the code and in .env.example, nothing failed, and the
  * reader answered 503 on /api. This check fails before that happens.
@@ -10,7 +10,7 @@
  * The repository check (Rules 0687-0689) fails when:
  *   - code reads a variable through $app/env that the contract does not declare, or that the contract
  *     does not list for the app reading it; or the contract declares a variable no code reads;
- *   - a contract variable has no line in .env.example or deploy/staging/.env.example;
+ *   - a contract variable has no line in .env.example or operate/deploy/staging/.env.example;
  *   - a variable an app needs (required, or signed-in) is in neither that app's ConfigMap (base plus its
  *     overlay's patches) nor a secrets.yaml.example the app's Secret is made from.
  *
@@ -23,8 +23,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
-import { APPS, ENV_CONTRACT, isAnonymous, missingVariables, requiredVariables } from "../../packages/svelte/app-config/src/env-contract.js";
-import { checkServiceKey } from "../../packages/svelte/app-config/src/service-key.js";
+import { APPS, ENV_CONTRACT, isAnonymous, missingVariables, requiredVariables } from "../../../src/platform/app-config/src/env-contract.js";
+import { checkServiceKey } from "../../../src/platform/app-config/src/service-key.js";
 import { overlayDirs } from "./conformance.ts";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 
@@ -76,7 +76,7 @@ export function packageConsumers(root: string = REPO_ROOT): Map<string, App[]> {
   const consumers = new Map<string, App[]>();
   for (const app of APPS) {
     const seen = new Set<string>();
-    const queue = workspaceDeps(JSON.parse(readText(join(root, "apps", app, "package.json"))) as Manifest);
+    const queue = workspaceDeps(JSON.parse(readText(join(root, "src/apps", app, "package.json"))) as Manifest);
     while (queue.length > 0) {
       const name = queue.shift()!;
       if (seen.has(name)) continue;
@@ -94,7 +94,7 @@ export function packageConsumers(root: string = REPO_ROOT): Map<string, App[]> {
 export function codeReads(root: string = REPO_ROOT): EnvRead[] {
   const reads: EnvRead[] = [];
   for (const app of APPS) {
-    for (const file of walk(join(root, "apps", app, "src"), (n) => SOURCE.test(n))) reads.push(...readsIn(toPosix(file, root), readFileSync(file, "utf8"), [app]));
+    for (const file of walk(join(root, "src/apps", app, "src"), (n) => SOURCE.test(n))) reads.push(...readsIn(toPosix(file, root), readFileSync(file, "utf8"), [app]));
   }
   const consumers = [...packageConsumers(root)].sort(([a], [b]) => b.length - a.length);
   for (const file of walk(join(root, "packages/svelte"), (n) => SOURCE.test(n))) {
@@ -112,7 +112,7 @@ export function codeFindings(reads: EnvRead[], contract: Contract = ENV_CONTRACT
   for (const read of reads) {
     const declared = contract[read.name];
     if (!declared) {
-      findings.push(`${read.file} reads ${read.name}, which the environment contract does not declare: add it to packages/svelte/app-config/src/env-contract.js`);
+      findings.push(`${read.file} reads ${read.name}, which the environment contract does not declare: add it to src/platform/app-config/src/env-contract.js`);
     } else if (read.scope === "public" && !declared.public) {
       findings.push(`${read.file} reads ${read.name} from $app/env/public, but the contract declares it private`);
     } else {
@@ -162,8 +162,8 @@ function patchedKeys(kustomization: string): string[] {
 
 /** Each app's Kubernetes overlay: the variable names its ConfigMap and its Secret examples provide. */
 export function overlayVariables(root: string = REPO_ROOT): Partial<Record<App, Set<string>>> {
-  const base = yaml.load(readText(join(root, "deploy/k8s/base/configmap.yaml"))) as { data?: Record<string, unknown> };
-  const baseSecret = join(root, "deploy/k8s/base/secrets.yaml.example");
+  const base = yaml.load(readText(join(root, "operate/deploy/k8s/base/configmap.yaml"))) as { data?: Record<string, unknown> };
+  const baseSecret = join(root, "operate/deploy/k8s/base/secrets.yaml.example");
   const shared = [...Object.keys(base.data ?? {}), ...(existsSync(baseSecret) ? secretKeys(readText(baseSecret)) : [])];
   const out: Partial<Record<App, Set<string>>> = {};
   for (const dir of overlayDirs(root)) {
@@ -185,7 +185,7 @@ export function overlayFindings(overlays: Partial<Record<App, Set<string>>>, con
       const level = v.apps[app];
       if (level !== "required" && level !== "signed-in") continue;
       if (!provided.has(name)) {
-        const where = v.secret ? `deploy/k8s/overlays/${app}/secrets.yaml.example` : `a /data/${name} patch in deploy/k8s/overlays/${app}/kustomization.yaml`;
+        const where = v.secret ? `operate/deploy/k8s/overlays/${app}/secrets.yaml.example` : `a /data/${name} patch in operate/deploy/k8s/overlays/${app}/kustomization.yaml`;
         findings.push(`the ${app} overlay does not provide ${name} (${level}): add it to ${where}`);
       }
     }
@@ -195,7 +195,7 @@ export function overlayFindings(overlays: Partial<Record<App, Set<string>>>, con
 
 /** The whole repository check. */
 export function repositoryFindings(root: string = REPO_ROOT): string[] {
-  const envFiles = Object.fromEntries([".env.example", "deploy/staging/.env.example"].map((p) => [p, readText(join(root, p))]));
+  const envFiles = Object.fromEntries([".env.example", "operate/deploy/staging/.env.example"].map((p) => [p, readText(join(root, p))]));
   return [...codeFindings(codeReads(root)), ...envFileFindings(envFiles), ...overlayFindings(overlayVariables(root))];
 }
 

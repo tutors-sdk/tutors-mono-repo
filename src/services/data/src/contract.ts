@@ -2,7 +2,7 @@
  * The data API: every route Tutors' browser code may call for data it does not read in public, with
  * what each one takes and returns. Browser packages talk to data only through this contract (the
  * client in client.ts); the server side implements it, today in the reader
- * (apps/reader/src/routes/api, guides/SERVER-WRITES.md). The database behind it can change without
+ * (src/apps/reader/src/routes/api, docs/guides/SERVER-WRITES.md). The database behind it can change without
  * any browser package noticing: this layer is the seam.
  *
  * Every route identifies the caller from the session; nothing here carries a student id.

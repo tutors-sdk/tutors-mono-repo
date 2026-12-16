@@ -8,7 +8,7 @@
  * The commit and build date of an image are answered by `GET /version` and by
  * nothing else, so a release comparison masks exactly one route instead of
  * chasing the sha through HTML, headers and bundles. This check starts each
- * built server (`apps/<app>/build`, no Docker) with a sentinel commit and build
+ * built server (`src/apps/<app>/build`, no Docker) with a sentinel commit and build
  * date, then looks for them, and for the release version, everywhere else it
  * can practically reach:
  *
@@ -193,7 +193,7 @@ export async function buildIdentityFindings(base: string): Promise<string[]> {
 
 /** Every file SvelteKit built for the app, searched for the sentinels. Text files only; binaries cannot hold them by accident. */
 export function buildOutputFindings(app: string, identity: BuildIdentity, root: string = REPO_ROOT): string[] {
-  const dir = join(root, "apps", app, "build");
+  const dir = join(root, "src/apps", app, "build");
   const files = walk(dir, (name) => /\.(?:m?js|css|html|json|map|txt|webmanifest|svg)$/.test(name), new Set(["node_modules"]));
   const findings: string[] = [];
   for (const file of files) {
@@ -219,7 +219,7 @@ async function serve(app: string, env: Record<string, string>): Promise<{ base: 
   const base = `http://127.0.0.1:${port}`;
   let output = "";
   const child = spawn(process.execPath, ["build/index.js"], {
-    cwd: join(REPO_ROOT, "apps", app),
+    cwd: join(REPO_ROOT, "src/apps", app),
     env: { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), PROTOCOL_HEADER: "x-forwarded-proto", PUBLIC_ANON_MODE: "TRUE", LOG_LEVEL: "error", ...env },
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -252,7 +252,7 @@ async function main(): Promise<number> {
   let failed = false;
   for (const app of apps) {
     const findings: string[] = [];
-    if (!existsSync(join(REPO_ROOT, "apps", app, "build", "index.js"))) {
+    if (!existsSync(join(REPO_ROOT, "src/apps", app, "build", "index.js"))) {
       findings.push(`no build: run SVELTEKIT_ADAPTER=node GIT_SHA=${identity.revision} pnpm --filter "tutors-${app}..." build`);
     } else {
       findings.push(...buildOutputFindings(app, identity));

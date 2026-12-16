@@ -152,7 +152,7 @@ async function main(argv: string[]) {
   const findings: string[] = [];
 
   for (const app of apps) {
-    const appDir = join(REPO_ROOT, "apps", app);
+    const appDir = join(REPO_ROOT, "src/apps", app);
     const serverDir = join(appDir, SERVER_OUTPUT, "server");
     if (!existsSync(serverDir)) {
       findings.push(`not-built: ${app}: ${toPosix(serverDir)} is missing (SVELTEKIT_ADAPTER=node pnpm --filter "tutors-${app}..." build)`);
@@ -171,7 +171,7 @@ async function main(argv: string[]) {
 
   for (const finding of findings) {
     process.stdout.write(`${finding}\n`);
-    if (process.env.GITHUB_ACTIONS) process.stdout.write(`::error file=scripts/checks/server-smoke.ts::${finding}\n`);
+    if (process.env.GITHUB_ACTIONS) process.stdout.write(`::error file=tools/scripts/checks/server-smoke.ts::${finding}\n`);
   }
   if (findings.length > 0) process.exit(1);
 }

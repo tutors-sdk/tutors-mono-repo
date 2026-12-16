@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { course, lab, signInAs } from "./support";
-import { githubCallback, isSessionCookie } from "../../../../tests/bdd/support/reader-oauth.mjs";
+import { githubCallback, isSessionCookie } from "../../../../../tests/bdd/support/reader-oauth.mjs";
 
 const protectedUrl = "http://localhost:5178/protected";
 

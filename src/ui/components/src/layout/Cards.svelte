@@ -3,7 +3,7 @@
 
   import type { Lo } from "@tutors/tutors-model-lib";
 
-  import Card from "@tutors/ui-components/learning-objects/layout/Card.svelte";
+  import Card from "@tutors/ui-components/layout/Card.svelte";
   import { currentCourse, isEducator, contentLocks, locksLoaded } from "@tutors/runes";
   import { setShowHide } from "@tutors/tutors-model-lib";
   import { rbacService } from "@tutors/rbac";

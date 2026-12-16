@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Rule 0778: the one `tutors` program (packages/jsr/tutors-cli) as a single executable, made with Node's
+// Rule 0778: the one `tutors` program (src/apps/cli) as a single executable, made with Node's
 // single executable applications (`node --build-sea`) rather than `deno compile`.
 //
-//   node scripts/release/tutors-program.mjs <out-dir> [--target <target>] [--node <node binary> | --official-node]
+//   node tools/scripts/release/tutors-program.mjs <out-dir> [--target <target>] [--node <node binary> | --official-node]
 //
-// <target> is a key of packages/jsr/tutors-cli/targets.json and names the file; it defaults to the platform this
+// <target> is a key of src/apps/cli/targets.json and names the file; it defaults to the platform this
 // runs on. The program is built into <node binary>, by default the Node running this script. --official-node
 // downloads the target's Node from nodejs.org at the version in .nvmrc and checks it against SHASUMS256.txt first:
 // that is how one runner builds for another platform (the release builds every target that way).
-// The program is bundled whole first (packages/npm/tutors/build.mjs --standalone), because a single executable's
+// The program is bundled whole first (src/apps/cli/npm/tutors/build.mjs --standalone), because a single executable's
 // main script can import only Node's built-in modules. A macOS executable must be signed after (codesign --sign -).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,8 +18,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const TARGETS = JSON.parse(readFileSync(join(ROOT, "packages/jsr/tutors-cli/targets.json"), "utf8"));
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const TARGETS = JSON.parse(readFileSync(join(ROOT, "src/apps/cli/targets.json"), "utf8"));
 
 /** The targets.json key for a platform and architecture, as Node names them. */
 export function hostTarget(platform = process.platform, arch = process.arch) {
@@ -72,7 +72,7 @@ export async function buildProgram(outDir, { target = hostTarget(), node = proce
   const name = TARGETS[target];
   if (!name) throw new Error(`unknown target ${target}: expected one of ${Object.keys(TARGETS).join(", ")}`);
   const work = mkdtempSync(join(tmpdir(), "tutors-program-"));
-  const { standalone } = await import(pathToFileURL(join(ROOT, "packages/npm/tutors/build.mjs")).href);
+  const { standalone } = await import(pathToFileURL(join(ROOT, "src/apps/cli/npm/tutors/build.mjs")).href);
   await standalone(join(work, "tutors.mjs"));
   mkdirSync(outDir, { recursive: true });
   const output = resolve(outDir, name);
@@ -95,7 +95,7 @@ export async function buildProgram(outDir, { target = hostTarget(), node = proce
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { target: { type: "string" }, node: { type: "string" }, "official-node": { type: "boolean" } } });
   if (positionals.length !== 1) {
-    process.stderr.write("usage: node scripts/release/tutors-program.mjs <out-dir> [--target <target>] [--node <node binary> | --official-node]\n");
+    process.stderr.write("usage: node tools/scripts/release/tutors-program.mjs <out-dir> [--target <target>] [--node <node binary> | --official-node]\n");
     process.exit(2);
   }
   const target = values.target ?? hostTarget();

@@ -24,7 +24,7 @@
  *     "nightly"?: { "result": "success" | "failure", "jobs": { "<job>": "success" | "failure" | "cancelled" | "skipped" } } }
  *
  * A package's score is Stryker's score over every mutant of every module in it (not the mean of its modules), with the
- * module statuses read the way scripts/checks/mutation-floors.ts reads them. A package is the nearest package.json
+ * module statuses read the way tools/scripts/checks/mutation-floors.ts reads them. A package is the nearest package.json
  * above a module.
  */
 import { execFileSync } from "node:child_process";

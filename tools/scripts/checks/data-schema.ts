@@ -1,12 +1,12 @@
 /**
- * The data tier (runway tier I; Rules 0626-0628). scripts/checks/migrations.ts reads the SQL of supabase/migrations;
+ * The data tier (runway tier I; Rules 0626-0628). tools/scripts/checks/migrations.ts reads the SQL of operate/supabase/migrations;
  * this runs it. Every migration is applied, in name order, to a real Postgres (PGlite, in process, so it runs with the
  * unit tests and needs no Docker) that starts as production did before the first migration:
  *
  *   tests/data/schema/supabase-baseline.sql        what Supabase provides that the migrations take for granted (roles,
  *                                                  the auth schema, pgcrypto). It is also the inventory of what the
  *                                                  schema needs from Supabase, for whatever replaces it.
- *   tests/data/schema/supabase-legacy-tables.sql   the tables production had before supabase/migrations existed
+ *   tests/data/schema/supabase-legacy-tables.sql   the tables production had before operate/supabase/migrations existed
  *   tests/data/schema/seed.sql                     rows in those tables, which every migration must keep
  *
  * The first two are the release harness's migration-mode fixtures (tutors-release-harness fixtures/migrations); keep
@@ -31,7 +31,7 @@ export interface Migration {
   sql: string;
 }
 
-/** supabase/migrations in the order the harness and the Supabase CLI apply them. */
+/** operate/supabase/migrations in the order the harness and the Supabase CLI apply them. */
 export function repoMigrations(root: string = REPO_ROOT): Migration[] {
   const dir = join(root, MIGRATIONS_DIR);
   return readdirSync(dir)

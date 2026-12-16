@@ -10,5 +10,5 @@ primitive, a server route or the CLI can use it without pulling in Svelte, Supab
 import { parseSharing, parseSentiment, type LoType, type PresenceEvent } from "@tutors/tutors-types";
 ```
 
-Nothing imports it yet. [guides/SHARED-TYPES.md](../../../guides/SHARED-TYPES.md) has the reasons and
+Nothing imports it yet. [docs/guides/SHARED-TYPES.md](../../../docs/guides/SHARED-TYPES.md) has the reasons and
 the step-by-step plan for moving existing code onto it.

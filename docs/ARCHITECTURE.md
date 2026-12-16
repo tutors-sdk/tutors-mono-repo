@@ -79,7 +79,7 @@ packages:
   - "packages/jsr/*"
   - "packages/svelte/*"
   - "packages/svelte/utils/*"
-  - "apps/*"
+  - "src/apps/*"
 ```
 
 ### Architectural Layers
@@ -194,7 +194,7 @@ tutors-mono-repo/
 │           ├── a11y/           # @tutors/a11y
 │           └── i18n/           # @tutors/i18n
 │
-├── apps/
+├── src/apps/
 │   ├── reader/                 # Main course reader application
 │   ├── catalogue/              # Course catalog/discovery
 │   ├── live/                   # Live presence tracking
@@ -237,7 +237,7 @@ The foundation layer (`packages/jsr/`, named for when it was published to JSR) h
         Bundled into the tutors npm package (npx tutors)
 ```
 
-### 1. Model Package (`packages/jsr/model`)
+### 1. Model Package (`src/course/model`)
 
 **Package Name**: `@tutors/tutors-model-lib`  
 **Purpose**: Core data structures, types, and utilities
@@ -286,7 +286,7 @@ interface IconType {
 #### File Structure
 
 ```
-packages/jsr/model/src/
+src/course/model/src/
 ├── tutors.ts                # Main export
 ├── types/
 │   ├── learning-objects.ts # Lo, Course, Topic types
@@ -316,7 +316,7 @@ function visitLo(lo: Lo, visitor: (lo: Lo) => void) {
 }
 ```
 
-### 2. Time Package (`packages/jsr/time`)
+### 2. Time Package (`src/services/time`)
 
 **Package Name**: `@tutors/tutors-time-lib`  
 **Purpose**: Analytics, time tracking, and learning metrics
@@ -374,7 +374,7 @@ interface LabModel {
 #### File Structure
 
 ```
-packages/jsr/time/src/
+src/services/time/src/
 ├── index.ts                # Main export
 ├── types/
 │   ├── tutors-time-types.ts
@@ -392,7 +392,7 @@ packages/jsr/time/src/
     └── lab-utils.ts
 ```
 
-### 3. Gen Package (`packages/jsr/gen`)
+### 3. Gen Package (`src/course/generator`)
 
 **Package Name**: `@tutors/tutors-gen-lib`  
 **Purpose**: Course content generation from markdown source
@@ -455,7 +455,7 @@ Markdown Source Files
 #### File Structure
 
 ```
-packages/jsr/gen/src/
+src/course/generator/src/
 ├── services/
 │   ├── course-builder.ts   # Folder parsing
 │   ├── resource-builder.ts # Metadata extraction
@@ -511,7 +511,7 @@ json/
 └── ...
 ```
 
-### 4. Tutors Package (`packages/jsr/tutors`)
+### 4. Tutors Package (`src/course/generator/tutors`)
 
 **Package Name**: `@tutors/reader` (or `@tutors/tutors`)  
 **Purpose**: CLI entry point for course generation
@@ -529,13 +529,13 @@ json/
 npx tutors build
 
 # Or from this checkout
-node node_modules/tsx/dist/cli.mjs packages/jsr/tutors/main.ts
+node node_modules/tsx/dist/cli.mjs src/course/generator/tutors/main.ts
 ```
 
 #### File Structure
 
 ```
-packages/jsr/tutors/
+src/course/generator/tutors/
 ├── package.json           # workspace package
 ├── main.ts                # CLI entry point
 └── readme.md              # Usage documentation
@@ -560,7 +560,7 @@ await emitter.emit(course);
 console.log(`Course generated: ${args.output}`);
 ```
 
-### 5. Tutors Lite Package (`packages/jsr/tutors-lite`)
+### 5. Tutors Lite Package (`src/course/generator/tutors-lite`)
 
 **Package Name**: `@tutors/tutors-lite`  
 **Purpose**: CLI entry point for static HTML course generation
@@ -578,7 +578,7 @@ console.log(`Course generated: ${args.output}`);
 npx tutors website
 
 # Or from this checkout
-node node_modules/tsx/dist/cli.mjs packages/jsr/tutors-lite/main.ts
+node node_modules/tsx/dist/cli.mjs src/course/generator/tutors-lite/main.ts
 ```
 
 #### How It Differs from `tutors`
@@ -593,7 +593,7 @@ node node_modules/tsx/dist/cli.mjs packages/jsr/tutors-lite/main.ts
 #### File Structure
 
 ```
-packages/jsr/tutors-lite/
+src/course/generator/tutors-lite/
 ├── package.json           # workspace package
 ├── main.ts                # CLI entry point; sets the exit status runTutorsLite returns
 └── src/run.ts             # runTutorsLite: build html/, exit 1 on missing course.md or failed generation
@@ -604,10 +604,10 @@ packages/jsr/tutors-lite/
 
 Issue #640 moved the course tools from JSR and Deno to npm and Node:
 
-- `packages/npm/tutors` bundles `packages/jsr/tutors-cli` with the libraries it is made of and is published to npm as
+- `src/apps/cli/npm/tutors` bundles `src/apps/cli` with the libraries it is made of and is published to npm as
   `tutors`, with provenance, through npm trusted publishing (`npm-publish.yml`, Rules 0804-0805).
 - Each release attaches the same program as a Node single executable per target (`tutors-cli-release.yml`, Rule 0778).
-- `packages/jsr-forward` holds the last JSR versions of `@tutors/tutors`, `@tutors/tutors-lite` and
+- `tools/jsr-forward` holds the last JSR versions of `@tutors/tutors`, `@tutors/tutors-lite` and
   `@tutors/tutors-create`; each runs the matching `tutors` command from npm, so the `deno run -A jsr:@tutors/...` build
   commands in existing courses keep working (Rules 0775, 0807). It is the one place Deno is still used.
   Publishing them waits on the repository variable `PUBLISH_JSR_FORWARDERS`: until it is set, JSR keeps serving the
@@ -678,7 +678,7 @@ The Svelte subsystem provides **reactive UI components**, **services**, and **st
 - `ui-navigators` - Navigation components (MainNavigator, SecondaryNavigator, Footer, TutorsShell, buttons, layout switchers)
 - `ui-components` - Domain UI components (learning objects, time views) + pre-compiled CSS
 
-### 1. Runes Package (`packages/svelte/runes`)
+### 1. Runes Package (`src/platform/runes`)
 
 **Package Name**: `@tutors/runes`  
 **Purpose**: Global reactive state using Svelte 5 runes
@@ -756,7 +756,7 @@ export const currentCourse = {
 <h1>{currentCourse.value?.title}</h1>
 ```
 
-### 2. Course Package (`packages/svelte/course`)
+### 2. Course Package (`src/services/course`)
 
 **Package Name**: `@tutors/course`  
 **Purpose**: Course loading, processing, and markdown rendering
@@ -794,7 +794,7 @@ export const currentCourse = {
 #### File Structure
 
 ```
-packages/svelte/course/src/
+src/services/course/src/
 ├── course/
 │   ├── index.ts
 │   ├── types.ts
@@ -832,7 +832,7 @@ import { markdownService } from "@tutors/course";
 const html = await markdownService.renderMarkdown(content);
 ```
 
-### 3. Themes Package (`packages/svelte/themes`)
+### 3. Themes Package (`src/ui/themes`)
 
 **Package Name**: `@tutors/themes`  
 **Purpose**: UI theming, icons, and display modes
@@ -876,7 +876,7 @@ export const themeService: ThemeService = {
 #### File Structure
 
 ```
-packages/svelte/themes/src/
+src/ui/themes/src/
 ├── index.ts
 ├── types.ts
 ├── services/
@@ -898,7 +898,7 @@ packages/svelte/themes/src/
     └── snow.ts
 ```
 
-### 4. Community Package (`packages/svelte/community`)
+### 4. Community Package (`src/services/community`)
 
 **Package Name**: `@tutors/community`  
 **Purpose**: Analytics, real-time presence, and social features
@@ -924,7 +924,7 @@ packages/svelte/themes/src/
 #### File Structure
 
 ```
-packages/svelte/community/src/
+src/services/community/src/
 ├── index.ts
 ├── types.svelte.ts
 ├── services/
@@ -936,7 +936,7 @@ packages/svelte/community/src/
     └── supabase-client.ts
 ```
 
-### 5. Connect Package (`packages/svelte/connect`)
+### 5. Connect Package (`src/services/identity/connect`)
 
 **Package Name**: `@tutors/connect`  
 **Purpose**: User authentication and session management
@@ -951,7 +951,7 @@ packages/svelte/community/src/
 #### File Structure
 
 ```
-packages/svelte/connect/src/
+src/services/identity/connect/src/
 ├── index.ts
 ├── types.ts
 ├── services/
@@ -962,7 +962,7 @@ packages/svelte/connect/src/
     └── allCourseAccess.ts
 ```
 
-### 6. UI Primitives Package (`packages/svelte/ui-primitives`)
+### 6. UI Primitives Package (`src/ui/primitives`)
 
 **Package Name**: `@tutors/ui-primitives`  
 **Purpose**: Low-level, reusable primitive UI components and shared components
@@ -989,7 +989,7 @@ packages/svelte/connect/src/
 #### File Structure
 
 ```
-packages/svelte/ui-primitives/src/
+src/ui/primitives/src/
 ├── index.ts
 ├── _safelist.svelte
 ├── components/
@@ -1009,7 +1009,7 @@ packages/svelte/ui-primitives/src/
     └── sanitize.ts
 ```
 
-### 7. UI Navigators Package (`packages/svelte/ui-navigators`)
+### 7. UI Navigators Package (`src/ui/navigation`)
 
 **Package Name**: `@tutors/ui-navigators`  
 **Purpose**: Navigation and shell components
@@ -1037,7 +1037,7 @@ This package sits between `ui-primitives` and `ui-components` in the dependency 
 #### File Structure
 
 ```
-packages/svelte/ui-navigators/src/
+src/ui/navigation/src/
 ├── index.ts
 ├── TutorsShell.svelte
 ├── MainNavigator.svelte
@@ -1066,7 +1066,7 @@ packages/svelte/ui-navigators/src/
 - `@tutors/logger` - Logging
 - `@tutors/tutors-model-lib` - Core data models
 
-### 8. UI Components Package (`packages/svelte/ui-components`)
+### 8. UI Components Package (`src/ui/components`)
 
 **Package Name**: `@tutors/ui-components`  
 **Purpose**: High-level, domain-specific UI components
@@ -1089,7 +1089,7 @@ This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives`
 #### File Structure
 
 ```
-packages/svelte/ui-components/src/
+src/ui/components/src/
 ├── styles.css              # Tailwind/Skeleton entry point (with @source directives)
 ├── _dynamic-classes.css    # Safelist for @apply directives
 ├── _safelist.svelte        # Safelist for dynamic template classes
@@ -1137,7 +1137,7 @@ app/
 └── package.json
 ```
 
-### 1. Reader App (`apps/reader`)
+### 1. Reader App (`src/apps/reader`)
 
 **Purpose**: Main course reader application
 
@@ -1172,7 +1172,7 @@ PRIVATE_AUTH_GITHUB_SECRET=...
 PRIVATE_AUTH_SECRET=...
 ```
 
-### 2. Catalogue App (`apps/catalogue`)
+### 2. Catalogue App (`src/apps/catalogue`)
 
 **Purpose**: Course catalog and discovery
 
@@ -1181,7 +1181,7 @@ PRIVATE_AUTH_SECRET=...
 - Visit tracking
 - Minimal UI for browsing
 
-### 3. Live App (`apps/live`)
+### 3. Live App (`src/apps/live`)
 
 **Purpose**: Real-time student presence tracking
 
@@ -1190,7 +1190,7 @@ PRIVATE_AUTH_SECRET=...
 - Current page views
 - Real-time updates via Supabase Realtime
 
-### 4. Time App (`apps/time`)
+### 4. Time App (`src/apps/time`)
 
 **Purpose**: Student activity and time tracking dashboard
 
@@ -1288,10 +1288,10 @@ await subscription.close();
 
 #### Tutors Live's daily budget
 
-Supabase bills one Realtime message per send plus one per subscriber it is delivered to. The daily budget is 160k messages: 120k for Tutors Live, 30k for whiteboards and presence, 10k headroom. Live's share is enforced in the database by `supabase/migrations/20261016_realtime_live_budget.sql`:
+Supabase bills one Realtime message per send plus one per subscriber it is delivered to. The daily budget is 160k messages: 120k for Tutors Live, 30k for whiteboards and presence, 10k headroom. Live's share is enforced in the database by `operate/supabase/migrations/20261016_realtime_live_budget.sql`:
 
 - Each Tutors Live tab calls `realtime_watch(topic, watcher)` when it opens the platform feed or a course page and every 60 seconds after; a watcher not heard from for 90 seconds no longer counts.
-- For each page view, the reader's server (`apps/reader/src/routes/api/live/activity`, logic in `@tutors/community/services/live-activity.ts`) calls `realtime_claim_live_publish(course_id)`, which returns the topics to publish to and charges them (1 + watchers each) to today's `realtime_budget` row. Topics nobody watches cost nothing. From 70% of the day's budget only the course feed is published (the platform feed carries every course and costs most); from 90% nothing is, and Live reads stored activity from `tutors-connect-latest` every 60 seconds instead. If the claim fails (the migration not applied, the database unreachable) the server publishes nothing.
+- For each page view, the reader's server (`src/apps/reader/src/routes/api/live/activity`, logic in `@tutors/community/services/live-activity.ts`) calls `realtime_claim_live_publish(course_id)`, which returns the topics to publish to and charges them (1 + watchers each) to today's `realtime_budget` row. Topics nobody watches cost nothing. From 70% of the day's budget only the course feed is published (the platform feed carries every course and costs most); from 90% nothing is, and Live reads stored activity from `tutors-connect-latest` every 60 seconds instead. If the claim fails (the migration not applied, the database unreachable) the server publishes nothing.
 - The day is the UTC day. The server publishes each event as it arrives, with the public anon key; batching events over a few seconds needs state that outlives a request, which the reader's Netlify functions do not keep, so it waits for the reader to run as one long-lived server on OpenShift. Private topics, and with them a key Live tabs cannot share, follow in phase 4 (#477).
 
 Operator steps, in order:
@@ -1695,7 +1695,7 @@ cd /path/to/tutors-mono-repo
 pnpm install
 
 # Start reader app
-cd apps/reader
+cd src/apps/reader
 pnpm dev
 # Runs on http://localhost:5173
 ```
@@ -1784,7 +1784,7 @@ Vite provides instant updates:
 pnpm -r check
 
 # Check specific app
-cd apps/reader
+cd src/apps/reader
 pnpm check
 ```
 
@@ -1795,21 +1795,21 @@ pnpm check
 ### Course tools publishing
 
 Publishing a final GitHub Release runs `npm-publish.yml`: the `tutors` npm package with provenance, then the JSR
-forwarding packages in `packages/jsr-forward`. See [Publishing the course tools](#publishing-the-course-tools).
+forwarding packages in `tools/jsr-forward`. See [Publishing the course tools](#publishing-the-course-tools).
 
 ### Application Deployment
 
 **Reader App** (Netlify/Vercel):
 
 ```bash
-cd apps/reader
+cd src/apps/reader
 pnpm build
 # Outputs to build/
 ```
 
 **Build Configuration** (`vite.config.ts`):
 
-Every app builds on the shared helpers in `@tutors/app-config` (`packages/svelte/app-config`) and overrides only what is unique to it:
+Every app builds on the shared helpers in `@tutors/app-config` (`src/platform/app-config`) and overrides only what is unique to it:
 
 ```javascript
 // vite.config.ts
@@ -1923,7 +1923,7 @@ pnpm format
 - **CSR**: Client-Side Rendering
 - **Supabase Realtime**: Real-time broadcast channel platform (part of Supabase)
 - **Tutors Connect**: Authentication system
-- **Tutors Time**: Analytics and time tracking (app at `apps/time`, library at `packages/jsr/time`)
+- **Tutors Time**: Analytics and time tracking (app at `src/apps/time`, library at `src/services/time`)
 
 ### Useful Links
 

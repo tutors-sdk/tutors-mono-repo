@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
 
 
 /**
@@ -10,7 +10,7 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../.
  * When step never runs.
  */
 describe("code styles", async () => {
-  const themes = await import("../../../packages/svelte/course/src/markdown/services/code-themes.ts");
+  const themes = await import("../../../src/services/course/src/markdown/services/code-themes.ts");
 
   it("lists Match light/dark, then light styles, then dark, each group by name", () => {
     const names = themes.codeThemes.map((t: { displayName: string }) => t.displayName);
@@ -46,7 +46,7 @@ describe("code styles", async () => {
 });
 
 describe("the Shiki highlighter", async () => {
-  const { createShikiHighlighter } = await import("../../../packages/svelte/course/src/markdown/services/shiki-highlighter.ts");
+  const { createShikiHighlighter } = await import("../../../src/services/course/src/markdown/services/shiki-highlighter.ts");
   const shiki = await createShikiHighlighter(["github-light", "ayu-dark"]);
   const render = (code: string, raw = "", theme = "ayu-dark") => shiki.codeToHtml(code, { lang: "js", theme, meta: { __raw: raw }, transformers: [] });
   const dom = (html: string) => {
@@ -117,8 +117,8 @@ describe("the reader's highlighter loading", () => {
 
   it("downloads nothing before a page asks, then the pair and the current style", async () => {
     vi.resetModules();
-    const { currentCodeTheme } = await import("../../../packages/svelte/course/src/markdown/services/code-themes.ts");
-    const loader = await import("../../../packages/svelte/course/src/markdown/services/code-highlighter.ts");
+    const { currentCodeTheme } = await import("../../../src/services/course/src/markdown/services/code-themes.ts");
+    const loader = await import("../../../src/services/course/src/markdown/services/code-highlighter.ts");
     expect(await loader.loadedCodeThemes()).toEqual([]);
     await loader.prepareCodeTheme("dracula");
     expect(loader.codeHighlighterRequested()).toBe(false);
@@ -134,9 +134,9 @@ describe("the reader's highlighter loading", () => {
 
 describe("the reader's markdown", async () => {
   const { convertMdToHtml } = await import("@tutors/tutors-model-lib");
-  const { markdownService } = await import("../../../packages/svelte/course/src/markdown/services/markdown.svelte.ts");
-  const { currentCodeTheme } = await import("../../../packages/svelte/course/src/markdown/services/code-themes.ts");
-  const { loadCodeHighlighter, loadedCodeThemes } = await import("../../../packages/svelte/course/src/markdown/services/code-highlighter.ts");
+  const { markdownService } = await import("../../../src/services/course/src/markdown/services/markdown.svelte.ts");
+  const { currentCodeTheme } = await import("../../../src/services/course/src/markdown/services/code-themes.ts");
+  const { loadCodeHighlighter, loadedCodeThemes } = await import("../../../src/services/course/src/markdown/services/code-highlighter.ts");
   await loadCodeHighlighter();
 
   it("captions a block that gives a title in double or single quotes, escaped", () => {
@@ -199,8 +199,8 @@ describe("the reader's markdown", async () => {
 });
 
 describe("copying a code block", async () => {
-  const { copyCode } = await import("../../../packages/svelte/course/src/markdown/actions/copy-code-action.ts");
-  const { createShikiHighlighter } = await import("../../../packages/svelte/course/src/markdown/services/shiki-highlighter.ts");
+  const { copyCode } = await import("../../../src/services/course/src/markdown/actions/copy-code-action.ts");
+  const { createShikiHighlighter } = await import("../../../src/services/course/src/markdown/services/shiki-highlighter.ts");
   const shiki = await createShikiHighlighter(["ayu-dark"]);
 
   async function copy(code: string[]) {

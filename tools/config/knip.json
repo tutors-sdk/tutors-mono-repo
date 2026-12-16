@@ -17,27 +17,28 @@
   "workspaces": {
     ".": {
       "entry": [
-        "scripts/**/*.ts",
+        "tools/scripts/**/*.ts",
         "tests/**/*.{test,steps,spec}.ts",
         "*.config.{ts,js,mjs,cjs}",
-        "vitest.aliases.ts",
-        ".dependency-cruiser.cjs",
+        "tools/config/*.config.{ts,js,mjs,cjs}",
+        "tools/config/vitest.aliases.ts",
+        "tools/config/.dependency-cruiser.cjs",
         "tests/release/scripts/*.ts",
         "tests/e2e-stack/fixture-course/build.mts",
         "tests/e2e-stack/fixture-course/build-signed-in.mts",
         "tests/fixtures/tutors-json-history/build.mts",
-        "scripts/checks/lib/gen-dropped-cli.mts",
-        "scripts/release/*.mjs"
+        "tools/scripts/checks/lib/gen-dropped-cli.mts",
+        "tools/scripts/release/*.mjs"
       ],
       "project": [
-        "scripts/**/*.ts",
+        "tools/scripts/**/*.ts",
         "tests/**/*.ts"
       ],
       "ignoreDependencies": [
         "archiver"
       ]
     },
-    "apps/*": {
+    "src/apps/{reader,catalogue,live,time,validator}": {
       "entry": [
         "src/routes/**/+*.{ts,svelte}",
         "src/hooks.{server,client}.ts",
@@ -51,17 +52,12 @@
         "@sveltejs/adapter-netlify"
       ]
     },
-    "packages/svelte/*": {
+    "src/{course/quiz,ui/*,services/{course,data,community},services/community/realtime-supabase,services/identity/*,platform/{app-config,runes,i18n,logger,metrics,privacy,rbac,runtime}}": {
       "project": [
         "src/**/*.{ts,svelte}"
       ]
     },
-    "packages/svelte/utils/*": {
-      "project": [
-        "src/**/*.{ts,svelte}"
-      ]
-    },
-    "packages/jsr/*": {
+    "src/{course/{types,model,rules,creation,generator},course/generator/{tutors,tutors-lite},apps/cli,services/time,services/community/realtime,platform/identity}": {
       "entry": [
         "main.ts",
         "src/tutors.ts",
@@ -71,7 +67,7 @@
         "**/*.ts"
       ]
     },
-    "packages/npm/*": {
+    "src/apps/cli/npm/*": {
       "entry": [
         "build.mjs",
         "src/**/*.mjs"

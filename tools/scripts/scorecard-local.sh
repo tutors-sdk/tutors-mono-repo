@@ -9,10 +9,10 @@
 # admin/administration:read on the repo; a plain user token reports it as 0.
 #
 # Usage:
-#   scripts/scorecard-local.sh                       # analyse tutors-sdk/tutors-mono-repo
-#   scripts/scorecard-local.sh --repo owner/name     # analyse another repo
-#   scripts/scorecard-local.sh --checks SAST,Fuzzing # subset of checks
-#   SCORECARD_FORMAT=json scripts/scorecard-local.sh  # machine-readable output
+#   tools/scripts/scorecard-local.sh                       # analyse tutors-sdk/tutors-mono-repo
+#   tools/scripts/scorecard-local.sh --repo owner/name     # analyse another repo
+#   tools/scripts/scorecard-local.sh --checks SAST,Fuzzing # subset of checks
+#   SCORECARD_FORMAT=json tools/scripts/scorecard-local.sh  # machine-readable output
 #
 # Requires: gh (authenticated) and one of: scorecard on PATH, docker, or curl.
 

@@ -14,7 +14,7 @@
  *
  * Where each value comes from (the workflow reads the same things through `gh api`):
  *
- *   production    images[0].newTag of deploy/k8s/overlays/reader/kustomization.yaml on main
+ *   production    images[0].newTag of operate/deploy/k8s/overlays/reader/kustomization.yaml on main
  *                 (origin/main, else main; --main-ref names another ref). Never the release
  *                 branch: there the overlay already names the candidate.
  *   migrations_a  v<production> when that tag exists, else release/<production> when that branch does
@@ -52,7 +52,7 @@ type App = (typeof APPS)[number];
 export const VERSION_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$/;
 const RELEASE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const OVERLAY = (app: string): string => `deploy/k8s/overlays/${app}/kustomization.yaml`;
+const OVERLAY = (app: string): string => `operate/deploy/k8s/overlays/${app}/kustomization.yaml`;
 const CLAIMS_FILE = "release/claims.yaml";
 /**
  * Journey repetitions per side. Three can never reach alpha 0.05 on timing (four is the least that can), so the

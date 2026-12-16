@@ -5,7 +5,7 @@ Feature: Searching a course
   So that I can get to the right line of a lab or note quickly
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0056 @ears-event-driven
   Rule: When a student searches with more than one word, the reader shall list the resources that contain every word, in any order and anywhere in their text.

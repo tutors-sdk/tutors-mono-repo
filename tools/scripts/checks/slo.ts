@@ -4,7 +4,7 @@
  *
  *   pnpm check:slo              # release/slo.yaml, and alerts.yml against what it generates (Rules 0295, 0296, 0298)
  *   pnpm check:slo path/to/file # any other SLO file, shape only
- *   pnpm slo:alerts             # rewrite observability/grafana/provisioning/alerting/alerts.yml from it (Rule 0297)
+ *   pnpm slo:alerts             # rewrite operate/observability/grafana/provisioning/alerting/alerts.yml from it (Rule 0297)
  *
  * The release harness (tutors-sdk/tutors-release-harness, src/slo/schema.ts there, since harness 1.34.0) fetches the
  * file from beside release/claims.yaml, judges each candidate against it, and refuses a file it cannot use before any
@@ -27,7 +27,7 @@ import yaml from "js-yaml";
 import { REPO_ROOT } from "./lib/repo.ts";
 
 export const SLO_FILE = "release/slo.yaml";
-export const ALERTS_FILE = "observability/grafana/provisioning/alerting/alerts.yml";
+export const ALERTS_FILE = "operate/observability/grafana/provisioning/alerting/alerts.yml";
 export const SLO_APPS = ["reader", "catalogue", "live", "time"] as const;
 /** The bounds of http_request_duration_seconds (tests/observability/observability-contracts.test.ts pins them). */
 export const LATENCY_BUCKETS = [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] as const;

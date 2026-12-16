@@ -48,7 +48,7 @@ export interface BundleMeasurement {
 export const CLIENT_OUTPUT = ".svelte-kit/output/client";
 
 export function clientDirFor(app: string, root: string = REPO_ROOT): string {
-  return join(root, "apps", app, CLIENT_OUTPUT);
+  return join(root, "src/apps", app, CLIENT_OUTPUT);
 }
 
 /** Gzip size at level 9, roughly what a CDN or compression middleware serves. */

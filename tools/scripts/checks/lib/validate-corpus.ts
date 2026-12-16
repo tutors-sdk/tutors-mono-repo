@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { applyFixes, joinPath, planFixes, validate, type FileSystemPort, type Finding, type Severity } from "../../../packages/jsr/course-rules/src/mod.ts";
+import { applyFixes, joinPath, planFixes, validate, type FileSystemPort, type Finding, type Severity } from "../../../../src/course/rules/src/mod.ts";
 
 /**
- * The pure half of the validate corpus check (scripts/checks/validate-corpus.ts, Rules 0758-0760): what
+ * The pure half of the validate corpus check (tools/scripts/checks/validate-corpus.ts, Rules 0758-0760): what
  * `tutors validate` reports on a real course, how that compares with the committed baseline, whether it
  * agrees with the generator, and whether --fix settles. No network and no git here, so the steps in
  * tests/bdd drive every judgement over in-memory and temporary courses.

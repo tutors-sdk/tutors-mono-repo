@@ -4,7 +4,7 @@
  *   pnpm check:knip           # fails on new findings or stale baseline entries
  *   pnpm check:knip --print   # print every current finding, one per line
  *
- * Configuration: knip.json. Baseline: tests/architecture/known-knip.txt.
+ * Configuration: tools/config/knip.json. Baseline: tests/architecture/known-knip.txt.
  */
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
@@ -51,7 +51,7 @@ export function flattenKnipReport(stdout: string): string[] {
 
 function main() {
   const knip = join(REPO_ROOT, "node_modules/knip/bin/knip.js");
-  const result = spawnSync(process.execPath, [knip, "--no-progress", "--reporter", "json", "--no-exit-code"], {
+  const result = spawnSync(process.execPath, [knip, "--config", "tools/config/knip.json", "--no-progress", "--reporter", "json", "--no-exit-code"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024

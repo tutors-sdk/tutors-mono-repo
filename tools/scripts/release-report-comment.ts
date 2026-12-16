@@ -8,9 +8,9 @@
  * report, mapping it to a verdict, rendering the comment and choosing which comment to update. The workflow does the
  * waiting and the API calls with `gh`.
  *
- *   tsx scripts/release-report-comment.ts find-run     --runs runs.json --candidate 16.3.0-rc.1 --dispatched-at 2026-09-21T10:00:00Z
- *   tsx scripts/release-report-comment.ts render       --candidate 16.3.0-rc.1 --run run.json --report-dir dir --out body.md [--state timeout]
- *   tsx scripts/release-report-comment.ts pick-comment --comments comments.json
+ *   tsx tools/scripts/release-report-comment.ts find-run     --runs runs.json --candidate 16.3.0-rc.1 --dispatched-at 2026-09-21T10:00:00Z
+ *   tsx tools/scripts/release-report-comment.ts render       --candidate 16.3.0-rc.1 --run run.json --report-dir dir --out body.md [--state timeout]
+ *   tsx tools/scripts/release-report-comment.ts pick-comment --comments comments.json
  *
  * Everything read from the harness's run, jobs and report is DATA. It came out of a browser session against the
  * candidate's own pages, so a page can put anything into a hunk's summary. Text is never rendered as Markdown or HTML

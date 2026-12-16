@@ -1,7 +1,7 @@
 # JSR forwarding packages
 
 Tutors moved from JSR and Deno to npm and Node (issue #640). The `tutors` npm package
-(`packages/npm/tutors`) is now the one program: `npx tutors build`, `website`, `validate`,
+(`src/apps/cli/npm/tutors`) is now the one program: `npx tutors build`, `website`, `validate`,
 `import`, `rewire` and `create`.
 
 Existing courses still run `deno run -A jsr:@tutors/...` in their `netlify.toml`. Each folder here is

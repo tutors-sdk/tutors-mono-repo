@@ -1,6 +1,6 @@
 [build]
   base = "/"
-  publish = "apps/validator/build"
+  publish = "src/apps/validator/build"
   command = "pnpm install --frozen-lockfile && pnpm check:env --app validator && pnpm --filter tutors-validator... build"
 
 [build.environment]

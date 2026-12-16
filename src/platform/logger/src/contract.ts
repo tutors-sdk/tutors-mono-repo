@@ -1,6 +1,6 @@
 /**
  * The log contract as data, so the container smoke test, the contract tests
- * and the documentation (deploy/README.md, "Log contract") cannot drift apart.
+ * and the documentation (operate/deploy/README.md, "Log contract") cannot drift apart.
  */
 
 /**

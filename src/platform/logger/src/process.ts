@@ -74,7 +74,7 @@ function formatConsoleArgs(args: unknown[]): string {
  *
  * Call it once at the top of `hooks.server.ts`. It does nothing in dev builds
  * (the pretty format is for people) or outside Node, and installing twice is
- * harmless. What it cannot cover is documented in deploy/README.md: output
+ * harmless. What it cannot cover is documented in operate/deploy/README.md: output
  * written before the server module loads, and V8's own fatal errors.
  */
 export function installProcessLogging(options: ProcessLoggingOptions = {}): boolean {

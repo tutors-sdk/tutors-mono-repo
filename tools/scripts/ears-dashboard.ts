@@ -10,7 +10,7 @@
  *   pnpm ears:dashboard --out <file> --json <file>       # where to write the page, and its data as JSON
  *
  * Nothing here is a second parser or a second audit: the page is built from
- * scripts/checks/ears-audit.ts and scripts/checks/lib, so it says what CI says.
+ * tools/scripts/checks/ears-audit.ts and tools/scripts/checks/lib, so it says what CI says.
  * The page needs no server and loads nothing from the network; open the file.
  */
 import { execFileSync } from "node:child_process";
@@ -43,7 +43,7 @@ export const DEFAULT_REPO_URL = "https://github.com/tutors-sdk/tutors-mono-repo"
 
 export const PATTERNS: readonly EarsPattern[] = ["ubiquitous", "event-driven", "state-driven", "unwanted", "optional"];
 
-/** How each EARS pattern reads, as a requirement and as a Rule title. Wording follows guides/testing/EARS-METHODOLOGY.md. */
+/** How each EARS pattern reads, as a requirement and as a Rule title. Wording follows docs/guides/testing/EARS-METHODOLOGY.md. */
 export const PATTERN_GUIDE: Record<EarsPattern, { ears: string; rule: string; use: string }> = {
   ubiquitous: {
     ears: "The <system> shall <response>.",
@@ -659,7 +659,7 @@ function guide() {
     "<h2>What a Rule is</h2><div class=\"card\"><p>Every behaviour of Tutors is written down as a <b>Rule</b> in a Gherkin feature file under <code>tests/bdd/features/&lt;area&gt;/</code>. " +
     "The Rule's title is one requirement in <a href=\"https://alistairmavin.com/ears/\" target=\"_blank\" rel=\"noopener\">EARS</a> form (Easy Approach to Requirements Syntax). The scenarios beneath it are the executable proof: " +
     "a steps file under <code>tests/bdd/steps/</code> runs them with vitest-cucumber, or, for an <code>@ui</code> feature, a Playwright test with the same title runs them in a browser. " +
-    "The full method is in <a href=\"" + esc(D.repoUrl) + "/blob/main/guides/testing/EARS-METHODOLOGY.md\" target=\"_blank\" rel=\"noopener\">guides/testing/EARS-METHODOLOGY.md</a>.</p></div>" +
+    "The full method is in <a href=\"" + esc(D.repoUrl) + "/blob/main/guides/testing/EARS-METHODOLOGY.md\" target=\"_blank\" rel=\"noopener\">docs/guides/testing/EARS-METHODOLOGY.md</a>.</p></div>" +
     "<h2>Anatomy of a Rule</h2><div class=\"card anatomy\"><pre class=\"src\">" + highlight(anatomy, 1, "tests/bdd/features/ui/resource-cards.feature").replace(/href="[^"]*"/g, 'href="#"') + "</pre><ol class=\"steps\">" +
     "<li><code>@rule-NNNN</code>: the Rule's permanent id. Take the next one with <code>pnpm test:ears:audit --next-id</code> (now <b>" + esc(D.nextId) + "</b>). Ids are never reused; a deleted Rule's id goes in <code>tests/bdd/ears-retired-rule-ids.txt</code> (" + D.retiredIds + " so far).</li>" +
     "<li><code>@ears-…</code>: the pattern, which must match the title's first word: When, While, If, Where, or none.</li>" +

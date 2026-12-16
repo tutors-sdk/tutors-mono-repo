@@ -1,7 +1,7 @@
 import ts from "typescript";
 import yaml from "js-yaml";
 import { z } from "zod";
-import { CORE_LOG_KEYS, DEFAULT_LOG_EVENT, LOG_EVENT_FIELDS } from "../../packages/svelte/utils/logger/src/index.ts";
+import { CORE_LOG_KEYS, DEFAULT_LOG_EVENT, LOG_EVENT_FIELDS } from "../../../src/platform/logger/src/index.ts";
 
 /**
  * Observability contracts (runway tier K). Logging and metrics rot silently
@@ -86,7 +86,7 @@ export function parseLogStream(stdout: string): { lines: unknown[]; findings: st
 
 const nullableString = z.string().nullable();
 
-/** The core keys every line from a running container starts with (deploy/README.md, "Log contract"). */
+/** The core keys every line from a running container starts with (operate/deploy/README.md, "Log contract"). */
 const ContainerCoreSchema = z
   .object({
     timestamp: z.iso.datetime(),
@@ -196,7 +196,7 @@ export function requestCorrelationFindings(
 
 /**
  * Every series an app exports itself, exactly. A new app-level metric is added
- * here and to deploy/README.md ("Metrics contract") in the same change.
+ * here and to operate/deploy/README.md ("Metrics contract") in the same change.
  */
 export const APP_SERIES: readonly string[] = [
   "http_request_duration_seconds_bucket",

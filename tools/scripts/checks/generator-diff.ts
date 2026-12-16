@@ -22,7 +22,7 @@
  *
  * Needs git. The base generator is materialised with `git archive`
  * (packages/jsr only), the candidate is copied from the working tree, and each
- * is built into one Node file by scripts/release/tutors-at.mjs, so its @tutors
+ * is built into one Node file by tools/scripts/release/tutors-at.mjs, so its @tutors
  * libraries resolve inside that tree; npm packages come from this checkout.
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -57,14 +57,14 @@ const GENERATOR_PATHS = ["packages/jsr"];
 /** One-character changes the self-test plants in the candidate; each must surface as a hunk in `expect`. */
 const PLANTS: { file: string; from: string; to: string; generator: GeneratorName; expect: RegExp }[] = [
   {
-    file: "packages/jsr/gen/src/utils/llms.ts",
+    file: "src/course/generator/src/utils/llms.ts",
     from: "<SYSTEM> This is the Tutors course ${course.title} by",
     to: "<SYSTEM> This is the Tutors Course ${course.title} by",
     generator: "tutors",
     expect: /^llms\//
   },
   {
-    file: "packages/jsr/gen/src/templates/vento/Note.vto",
+    file: "src/course/generator/src/templates/vento/Note.vto",
     from: 'class="mr-10 ml-10',
     to: 'class="mr-11 ml-10',
     generator: "tutors-lite",
@@ -159,7 +159,7 @@ function materialiseCandidate(plant: boolean): string {
     }
     // A planted template change is what a developer commits after `pnpm generate:vento-templates`:
     // tutors-lite renders from the bundled module, so regenerate it from the planted .vto files.
-    const gen = join(dir, "packages/jsr/gen/src/templates");
+    const gen = join(dir, "src/course/generator/src/templates");
     writeFileSync(join(gen, "vento-templates.ts"), ventoModuleText(readVentoTemplates(join(gen, "vento"))));
   }
   return dir;
@@ -198,13 +198,13 @@ const COURSES = join(tmpdir(), "tutors-generator-diff");
 
 const built = new Map<string, string>();
 
-/** The tree's generator built into one Node file (scripts/release/tutors-at.mjs), once per run. */
+/** The tree's generator built into one Node file (tools/scripts/release/tutors-at.mjs), once per run. */
 function generatorAt(tree: string, generator: GeneratorName): string {
   const key = `${tree}\0${generator}`;
   const known = built.get(key);
   if (known) return known;
   const outfile = join(WORK, "bundles", `${tree.split(/[\\/]/).pop()}-${generator}.mjs`);
-  execFileSync(process.execPath, [join(REPO_ROOT, "scripts/release/tutors-at.mjs"), tree, `packages/jsr/${generator}/main.ts`, outfile], { stdio: "inherit" });
+  execFileSync(process.execPath, [join(REPO_ROOT, "tools/scripts/release/tutors-at.mjs"), tree, `packages/jsr/${generator}/main.ts`, outfile], { stdio: "inherit" });
   built.set(key, outfile);
   return outfile;
 }
@@ -247,7 +247,7 @@ function assertConforms(file: string, label: string) {
   const shown = errors.slice(0, 20).map((error) => `  tutors.json${error}`).join("\n");
   const more = errors.length > 20 ? `\n  ... and ${errors.length - 20} more` : "";
   throw new Error(
-    `${label} wrote a tutors.json that does not conform to TUTORS_JSON_SCHEMA (packages/jsr/types/src/tutors-json.ts). ` +
+    `${label} wrote a tutors.json that does not conform to TUTORS_JSON_SCHEMA (src/course/types/src/tutors-json.ts). ` +
       `Change the schema with the generator, then pnpm generate:tutors-json-schema:\n${shown}${more}`
   );
 }
@@ -260,7 +260,7 @@ function assertConforms(file: string, label: string) {
  * (vento-templates.ts) that was not regenerated after a .vto change.
  */
 function assertLocalTemplates(tree: string, snapshot: Snapshot, label: string) {
-  const expected = snapshotDirectory(join(tree, "packages/jsr/gen/src/templates/vento"));
+  const expected = snapshotDirectory(join(tree, "src/course/generator/src/templates/vento"));
   const mismatched = Object.keys(expected).filter((file) => JSON.stringify(snapshot[`vento/${file}`]) !== JSON.stringify(expected[file]));
   if (mismatched.length > 0) {
     throw new Error(`${label} rendered with templates that are not this tree's (downloaded from GitHub?): ${mismatched.slice(0, 3).join(", ")}`);

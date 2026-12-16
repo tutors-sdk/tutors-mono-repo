@@ -8,7 +8,7 @@
  *
  * Images must be pinned by digest: the overlays name what production runs, and a
  * tag can be pushed again. The pins' own form (a release tag beside the digest,
- * one release across the four apps) is checked by scripts/checks/deploy-pins.ts.
+ * one release across the four apps) is checked by tools/scripts/checks/deploy-pins.ts.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -25,7 +25,7 @@ if (outDir) mkdirSync(outDir, { recursive: true });
 for (const dir of [...overlayDirs(), ...variantDirs()]) {
   const rendered = renderKustomization(dir);
   // overlays/reader -> reader.yaml, variants/kind/reader -> kind-reader.yaml
-  const outName = toPosix(dir, join(REPO_ROOT, "deploy/k8s")).replace(/^(overlays|variants)\//, "").replaceAll("/", "-");
+  const outName = toPosix(dir, join(REPO_ROOT, "operate/deploy/k8s")).replace(/^(overlays|variants)\//, "").replaceAll("/", "-");
   if (outDir) writeFileSync(join(outDir, `${outName}.yaml`), rendered);
   const docs = yaml.loadAll(rendered) as Record<string, unknown>[];
   const findings = [...manifestPolicyFindings(docs, { requireDigest: true }), ...entryPointPolicyFindings(docs)];
@@ -43,6 +43,6 @@ for (const dir of [...overlayDirs(), ...variantDirs()]) {
 }
 
 if (failures > 0) {
-  process.stderr.write(`\n${failures} policy finding(s). Policies and their reasons: scripts/checks/conformance.ts\n`);
+  process.stderr.write(`\n${failures} policy finding(s). Policies and their reasons: tools/scripts/checks/conformance.ts\n`);
   process.exit(1);
 }

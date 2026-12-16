@@ -161,7 +161,7 @@ export async function getTutorsConnectRecentLos(sinceIso: string, limit = 200): 
   return (data ?? []) as TutorsConnectLatestRow[];
 }
 
-/** How much of the day's Live Realtime budget is spent: under 70%, from 70%, from 90% (supabase/migrations/20261016_realtime_live_budget.sql). */
+/** How much of the day's Live Realtime budget is spent: under 70%, from 70%, from 90% (operate/supabase/migrations/20261016_realtime_live_budget.sql). */
 export type LiveBudgetTier = "normal" | "slow" | "paused";
 
 /**

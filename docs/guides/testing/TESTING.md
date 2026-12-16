@@ -1,7 +1,7 @@
 # Testing Guide
 
 The long form. [TESTING-OVERVIEW.md](./TESTING-OVERVIEW.md) is the one-page entry point and
-[../tests/TESTING.md](../../tests/TESTING.md) maps each `tests/` directory to a tier, a runner
+[../tests/TESTING.md](../../../tests/TESTING.md) maps each `tests/` directory to a tier, a runner
 and a command. This document explains, per tier, what it protects, where its code lives, how
 to run it on a laptop, how it proves it can fail, and which baseline it ratchets.
 
@@ -32,7 +32,7 @@ listed with a reason in `NETWORK_ALLOWED_FILES`.
 | Symptom | Cause and fix |
 |---|---|
 | `TZ=Europe/Dublin pnpm test` appears to pass but tests the host zone | MSYS drops or rewrites `TZ` before Node sees it. Use `pnpm test:tz`, which spawns Vitest with both `TZ` and `TZ_MATRIX_ZONE` and asserts in the suite that the zone really applied |
-| `pnpm api-report:check` reports all three reports as fully rewritten | Git checked `etc/*.api.md` out with CRLF and the generator writes LF, so every line differs. CI on Linux is unaffected. Judge the real diff there, or compare with `git diff --ignore-cr-at-eol` after `pnpm api-report` |
+| `pnpm api-report:check` reports all three reports as fully rewritten | Git checked `reports/api/*.api.md` out with CRLF and the generator writes LF, so every line differs. CI on Linux is unaffected. Judge the real diff there, or compare with `git diff --ignore-cr-at-eol` after `pnpm api-report` |
 | `pnpm check:load` and the other Docker checks | Docker Desktop maps volume ownership, so the k6 `--user` flag the Linux runner needs is skipped on Windows. Keep other compose stacks off ports 3000–3003 and 8080 before starting the e2e stack |
 | `pnpm check:k8s`, `pnpm check:container`, `pnpm test:e2e:stack` | Need Docker (and `kustomize` via the script) running. They are CI jobs, not part of the expected local run |
 
@@ -50,8 +50,8 @@ packages, and no file, export or dependency is dead. Violations that predate a r
 (`tests/architecture/known-violations.txt`, `known-knip.txt`); each
 baseline may only shrink, and the suite fails on any entry that no longer occurs.
 
-**Lives in** `.dependency-cruiser.cjs` (layers and rules), `knip.json`,
-`scripts/checks/architecture.ts`, `scripts/checks/knip.ts`,
+**Lives in** `tools/config/.dependency-cruiser.cjs` (layers and rules), `tools/config/knip.json`,
+`tools/scripts/checks/architecture.ts`, `tools/scripts/checks/knip.ts`,
 and the suites in `tests/architecture/`.
 
 ```bash
@@ -76,7 +76,7 @@ timezone.
 **Lives in** `tests/unit/**` (62 files, grouped by package), `tests/fuzz/**`,
 `tests/support/arbitraries/course-tree.ts` (the shared course arbitrary: generator-shaped JSON
 with `{{COURSEURL}}` routes, nested composites, lab steps, Unicode and hidden learning objects),
-`vitest.config.ts` and `vitest.config.fuzz.ts`.
+`vitest.config.ts` and `tools/config/vitest.config.fuzz.ts`.
 
 ```bash
 pnpm exec vitest run tests/unit
@@ -100,10 +100,10 @@ asserting that fast-check reports a replayable seed and path.
 
 **Coverage** is enforced by `pnpm test:coverage` (and `vitest run --coverage` in CI) against the
 thresholds in `vitest.config.ts`. `coverage.include` names every TypeScript source under
-`packages/` and `apps/*/src`, so a module no test imports counts as 0% rather than dropping out
+`packages/` and `src/apps/*/src`, so a module no test imports counts as 0% rather than dropping out
 of the denominator (Rule 0110). The floors live in `tests/suite-health/coverage-floors.json`:
 statements 58, branches 51, functions 58, lines 58 overall, and one set for each of seven packages
-(`packages/jsr/model/src/**` and so on). Vitest fails a run below a floor (Rule 0111), and CI's
+(`src/course/model/src/**` and so on). Vitest fails a run below a floor (Rule 0111), and CI's
 `pnpm check:coverage-floors` also fails once coverage sits 2 points or more above one (Rule
 0112), so raise the floor in the commit that raises the coverage: `pnpm check:coverage-floors
 --update` rewrites the file, and it never lowers a floor.
@@ -112,10 +112,10 @@ Because the denominator is the whole repo, run coverage over the whole suite: `v
 
 ## Tier C — generated output
 
-**Protects** the generator. Any change in what `packages/jsr/gen` produces for a fixed corpus
+**Protects** the generator. Any change in what `src/course/generator` produces for a fixed corpus
 must be claimed, so silent changes to course JSON, zips or the rendered site cannot ship.
 
-**Lives in** `scripts/checks/generator-diff.ts`, `scripts/checks/generator-compare.ts`,
+**Lives in** `tools/scripts/checks/generator-diff.ts`, `tools/scripts/checks/generator-compare.ts`,
 `tests/generator/corpus/synthetic-course/` (one course covering typical topics, panels, media,
 empty and hidden units, Unicode filenames), `tests/generator/corpus.yaml` (the pinned public
 courses used nightly), `tests/generator/claims.yaml` and `tests/generator/generator-compare.test.ts`.
@@ -144,7 +144,7 @@ student, an enrolled student, a course educator and a metrics operator, answers 
 stub, against the built images, in the E2E stack's `signed-in` project (Rule 0621). A `+server` endpoint or form
 action with no row in the matrix fails `vitest` (Rule 0622), so a new route says who may call it before it ships.
 
-**Lives in** `scripts/checks/authorisation.ts`, `tests/e2e-stack/authorisation/`,
+**Lives in** `tools/scripts/checks/authorisation.ts`, `tests/e2e-stack/authorisation/`,
 `tests/e2e-stack/journeys/authorisation.journey.spec.ts`, and the steps in
 `tests/bdd/steps/developer/authorisation-matrix.steps.ts`.
 
@@ -161,8 +161,8 @@ app's unauthenticated `POST /api/sync`, went when the Moodle sync moved to the r
 container images** — not `vite dev` — with a fixture course server so GitHub and Netlify are
 not dependencies. It also owns the axe and reduced-motion audits at every page of every journey.
 
-**Lives in** `playwright.e2e-stack.config.ts` and `tests/e2e-stack/`. Read
-[../tests/e2e-stack/README.md](../../tests/e2e-stack/README.md) for the compose services, the
+**Lives in** `tools/config/playwright.e2e-stack.config.ts` and `tests/e2e-stack/`. Read
+[../tests/e2e-stack/README.md](../../../tests/e2e-stack/README.md) for the compose services, the
 fixture course, the port and URL overrides and the file-by-file map; it is not repeated here.
 
 ```bash
@@ -184,7 +184,7 @@ course turning a student away, preferences surviving a reload, a quiz, a lecture
 reader's educator check), presence and sentiment, Tutors Live, a talk and a notebook, the calendar and the course for
 LLMs, the time dashboard's medians and lab views, a whiteboard stroke saved, and a lecturer syncing Moodle from
 Educator Control (`tests/bdd/features/journeys/signed-in.feature`). Each journey's size and time are in
-[the E2E stack README](../../tests/e2e-stack/README.md#journey-sizes). The resilience journeys
+[the E2E stack README](../../../tests/e2e-stack/README.md#journey-sizes). The resilience journeys
 (`resilience.feature`, Rules 0614-0617) inject a fault where production meets it and hold the outcome to a time
 bound: a course host that never answers shows Course Unavailable within 25 seconds, the reader still shows a lab
 while the data API answers 503 or never answers, `/healthz` answers "degraded" inside the readiness probe's 3
@@ -226,8 +226,8 @@ and read the diff.
 
 ## Tier I — data and migrations
 
-**Protects** the database a release migrates. `scripts/checks/migrations.ts` reads the SQL; this runs it. Every migration
-in `supabase/migrations` is applied in name order to PGlite (Postgres in process, so it runs in `vitest` with no
+**Protects** the database a release migrates. `tools/scripts/checks/migrations.ts` reads the SQL; this runs it. Every migration
+in `operate/supabase/migrations` is applied in name order to PGlite (Postgres in process, so it runs in `vitest` with no
 Docker) holding `tests/data/schema/supabase-baseline.sql` and `supabase-legacy-tables.sql`, the release harness's
 migration-mode fixtures (Rule 0626). The baseline doubles as the inventory of what the schema needs from Supabase.
 Every table the code names in `.from()` and every function it calls with `.rpc()`, with the argument names
@@ -235,7 +235,7 @@ PostgREST matches, must exist in the migrated schema (Rule 0627). Each migration
 rows in `tests/data/schema/seed.sql`, which must keep every row, with the same values, in the columns it had
 (Rule 0628).
 
-**Lives in** `scripts/checks/data-schema.ts`, `tests/data/schema/` and
+**Lives in** `tools/scripts/checks/data-schema.ts`, `tests/data/schema/` and
 `tests/bdd/steps/developer/data-migrations.steps.ts`. The release harness still rehearses a release's migrations
 against the deployed version's (`--mode migration`).
 
@@ -243,8 +243,8 @@ against the deployed version's (`--mode migration`).
 migration creates, and a migration that rewrites stored rows.
 
 **Baselines** `tests/data/schema/known-gaps.txt` (shrink-only): five tables and two functions the code uses that no
-migration creates (the schema predates `supabase/migrations`, and the content locks and whiteboard scenes are
-created by SQL under `packages/svelte/utils/rbac/sql`).
+migration creates (the schema predates `operate/supabase/migrations`, and the content locks and whiteboard scenes are
+created by SQL under `src/platform/rbac/sql`).
 
 ## Tier J — platform conformance
 
@@ -254,8 +254,8 @@ schemas and satisfies the restricted-SCC policies; each overlay's image tag equa
 and only the values in `.env.example`; and every env var the code reads is documented in both
 `.env.example` and the manifests.
 
-**Lives in** `scripts/checks/conformance.ts`, `scripts/checks/k8s-conformance.ts`,
-`scripts/checks/container-smoke.ts`, `tests/conformance/`, `deploy/k8s`.
+**Lives in** `tools/scripts/checks/conformance.ts`, `tools/scripts/checks/k8s-conformance.ts`,
+`tools/scripts/checks/container-smoke.ts`, `tests/conformance/`, `operate/deploy/k8s`.
 
 ```bash
 pnpm exec vitest run tests/conformance
@@ -276,14 +276,14 @@ must reject.
 failed request carries the caller's request id, exactly one error line carries a stack, each app's
 hooks put the request logger first, and every metric a provisioned Grafana alert queries exists in
 `/metrics`. It also pins the two contracts the release harness diffs against
-([deploy/README.md](../../deploy/README.md), "Log contract" and "Metrics contract"): every container
+([operate/deploy/README.md](../../../operate/deploy/README.md), "Log contract" and "Metrics contract"): every container
 line is JSON that starts with the core keys in order and carries exactly its `event` kind's
 fields, a request's lines share the one `x-request-id` the response returns, and `/metrics`
 exports exactly the pinned app-level series with everything else under `process_` or `nodejs_`.
 
-**Lives in** `scripts/checks/observability.ts`, `tests/observability/observability-contracts.test.ts`,
-`tests/unit/utils/logger-contract.test.ts`, `observability/`, and the logger in
-`packages/svelte/utils/logger` (`contract.ts` holds the contract as data).
+**Lives in** `tools/scripts/checks/observability.ts`, `tests/observability/observability-contracts.test.ts`,
+`tests/unit/utils/logger-contract.test.ts`, `operate/observability/`, and the logger in
+`src/platform/logger` (`contract.ts` holds the contract as data).
 
 ```bash
 pnpm exec vitest run tests/observability
@@ -303,10 +303,10 @@ app-level series, a per-process label and a raw path used as a route label.
 **Protects** four ceilings: per-app client bundle size, Lighthouse floors on three reader pages,
 request latency and error rate under load, and memory growth over a soak.
 
-**Lives in** `scripts/checks/bundle-budget.ts`, `scripts/checks/lighthouse.ts`,
-`scripts/checks/load-test.ts`, `scripts/checks/lib/stats.ts`, `tests/performance/` (with
+**Lives in** `tools/scripts/checks/bundle-budget.ts`, `tools/scripts/checks/lighthouse.ts`,
+`tools/scripts/checks/load-test.ts`, `tools/scripts/checks/lib/stats.ts`, `tests/performance/` (with
 `bundle-budgets.json`, `lighthouse.json`, the k6 scripts under `k6/` and an isolated Lighthouse
-runner under `lighthouse/`). See [../tests/performance/README.md](../../tests/performance/README.md)
+runner under `lighthouse/`). See [../tests/performance/README.md](../../../tests/performance/README.md)
 for how samples become baselines.
 
 ```bash
@@ -334,7 +334,7 @@ bite.
 SvelteKit cross-site form check, an inventory of every mutating route with who may call it, and
 dependency advisories.
 
-**Lives in** `scripts/checks/security.ts`, `scripts/checks/dependency-audit.ts`,
+**Lives in** `tools/scripts/checks/security.ts`, `tools/scripts/checks/dependency-audit.ts`,
 `tests/security/` (`header-contract.json`, `mutating-routes.txt`, `audit-allowlist.json`).
 
 ```bash
@@ -362,7 +362,7 @@ orphan, blank, unknown `t("key")`, undeclared locale), theme base tokens and the
 never loaded, icon libraries missing an icon the base library defines, dead relative links and
 dead anchors in tracked Markdown, and app READMEs that disagree with their `@tutors/*` dependencies.
 
-**Lives in** `scripts/checks/completeness.ts` and `tests/completeness/`.
+**Lives in** `tools/scripts/checks/completeness.ts` and `tests/completeness/`.
 
 ```bash
 pnpm exec vitest run tests/completeness
@@ -382,7 +382,7 @@ without an assertion, no `.feature` file that nothing binds, no step a Gherkin p
 drop or scenario the binder would skip, no test file that no Vitest or
 Playwright config collects, and no file over its wall-clock budget.
 
-**Lives in** `scripts/checks/suite-health.ts`, `scripts/checks/test-time-budget.ts`,
+**Lives in** `tools/scripts/checks/suite-health.ts`, `tools/scripts/checks/test-time-budget.ts`,
 `tests/suite-health/` (`time-budgets.json`, fixture roots for the runner and feature scans).
 
 ```bash
@@ -409,7 +409,7 @@ Two different mechanisms, and changing a JSR package's exports means updating **
 
 | Artefact | Generated by | Checked by |
 |---|---|---|
-| `etc/tutors-model-lib.api.md`, `etc/tutors-gen-lib.api.md`, `etc/tutors-time-lib.api.md` | `pnpm api-report` (`scripts/api-surface.ts`) | `pnpm api-report:check`, a step in the PR `build-and-test` job |
+| `reports/api/tutors-model-lib.api.md`, `reports/api/tutors-gen-lib.api.md`, `reports/api/tutors-time-lib.api.md` | `pnpm api-report` (`tools/scripts/api-surface.ts`) | `pnpm api-report:check`, a step in the PR `build-and-test` job |
 | `tests/contract/__snapshots__/{model,gen,time}-lib-api.test.ts.snap` | `pnpm test:contract -u` | `pnpm test:contract`, also the nightly `contract-snapshots` job |
 
 On 17 September a PR added an export, regenerated the snapshot and not the report; `main` went
@@ -443,7 +443,7 @@ equivalent mutants: optional chaining on values that are always defined and a fe
 pnpm test:mutation            # npx stryker run
 ```
 
-It runs its own Vitest config (`vitest.config.mutation.ts`) listing the unit and property files
+It runs its own Vitest config (`tools/config/vitest.config.mutation.ts`) listing the unit and property files
 that cover those modules, with the root config's workspace aliases and setup file (Rule 0115;
 without them the gen suites cannot load and every gen mutant reads as NoCoverage). The nightly `mutation` job runs it and fails below the break
 threshold (Rule 0113), then `pnpm check:mutation-floors` holds each module to its own floor in
@@ -459,8 +459,8 @@ pnpm check:mutation-floors reports/mutation-nightly/mutation.json \
 ```
 
 Stryker over every TypeScript source file under `packages/*/*/src` and `packages/*/*/*/src`
-(`stryker.nightly.config.json`), the same files the coverage run measures, against the unit, BDD
-and contract suites (`vitest.config.mutation-nightly.ts`, Rule 0116). The baseline on 2026-09-26
+(`tools/config/stryker.nightly.config.json`), the same files the coverage run measures, against the unit, BDD
+and contract suites (`tools/config/vitest.config.mutation-nightly.ts`, Rule 0116). The baseline on 2026-09-26
 was 58.5% over 95 modules and 6,073 scored mutants, identical across three runs; 1,896 of those
 mutants sit in code no test reaches, so the report doubles as a map of where tests are missing.
 
@@ -483,7 +483,7 @@ pnpm test:mutation:pr                      # modules changed since the merge bas
 pnpm test:mutation:pr --base <ref>         # ... or MUTATION_BASE_REF=<ref>
 ```
 
-The nightly run finds a weakened module the morning after it merged. `scripts/checks/mutation-pr.ts` mutates only
+The nightly run finds a weakened module the morning after it merged. `tools/scripts/checks/mutation-pr.ts` mutates only
 the library modules a pull request changes, with the nightly configuration, and holds each to its nightly floor
 before it merges (Rules 0618, 0619): below the floor, or a new module with no floor, fails; a module that rose only
 warns. A change that touches no library module passes without running Stryker, and with no base to compare against
@@ -518,12 +518,12 @@ that covers each scenario in part. Every executable scenario sits under a `Rule:
 **What.** The reader's browser behaviour is written as `@ui` EARS Rules in
 `tests/bdd/features/ui/` (33 Rules, 40 scenarios: layout, navigation, cards, reading width,
 themes, course tools, quizzes, notebooks, slides and WCAG 2.1 AA). Each scenario is proved by
-one Playwright test in `apps/reader/tests/e2e/`, titled with the scenario and tagged with the
+one Playwright test in `src/apps/reader/tests/e2e/`, titled with the scenario and tagged with the
 Rule id.
 
 **How.** `pnpm test:ears:audit` binds the two statically: a scenario with no test
 (`unproved-scenario`), a test whose title or Rule id matches no scenario (`orphan-ui-test`) and
-a skipped test (`rule-not-run`) fail it. The tests run with `apps/reader/playwright.config.ts`
+a skipped test (`rule-not-run`) fail it. The tests run with `src/apps/reader/playwright.config.ts`
 against an isolated `vite dev` on port 5173 with authentication enabled and Supabase directed to
 a local discard fixture.
 The config supplies test OAuth credentials and explicitly preloads the shared GitHub stub into the
@@ -545,7 +545,7 @@ pnpm test:e2e:reader --project=chromium -g @rule-0032  # one Rule
 and the audit are required by `ci-success`. Release candidates run it in Chromium, Firefox and
 WebKit.
 
-The catalogue and live apps keep thin smoke tests in `apps/<app>/tests/e2e/smoke.spec.ts`
+The catalogue and live apps keep thin smoke tests in `src/apps/<app>/tests/e2e/smoke.spec.ts`
 (live 5174, catalogue 5175), run locally with `pnpm test:e2e:catalogue` and `:live`. The root has
 no Playwright config on purpose: a bare `playwright test` would collect every Vitest file in the
 repo, so `pnpm test:e2e` chains the per-app configs instead.
@@ -562,7 +562,7 @@ pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=cli --ref=v17.1.
 ```
 
 Gates, comparators, working directories and the go/no-go rule:
-[../tests/release/RELEASE-TESTING.md](../../tests/release/RELEASE-TESTING.md). Branch model and
+[../tests/release/RELEASE-TESTING.md](../../../tests/release/RELEASE-TESTING.md). Branch model and
 versioning: [Release-Strategy.md](../Release-Strategy.md).
 
 ## The release harness
@@ -591,7 +591,7 @@ lands.
 | `dependency-audit` | `pnpm check:audit --base-dir base` on PRs (only new advisories), `pnpm check:audit` on `main` |
 | `mutation-pr` | `pnpm test:mutation:pr` against the PR's base: Stryker over the changed library modules, each held to its nightly floor; the table goes to the job summary |
 | `bundle-budgets` | Build all four apps with `SVELTEKIT_ADAPTER=node`, then `pnpm check:bundle` and `pnpm check:server` |
-| `generator-diff` | Only when the PR touches `packages/jsr/{gen,tutors,tutors-lite,model,types}`, `scripts/release/tutors-at.mjs`, `tests/generator/` or `scripts/checks/generator-*`: the planted-change self-test, then every difference must be claimed |
+| `generator-diff` | Only when the PR touches `packages/jsr/{gen,tutors,tutors-lite,model,types}`, `tools/scripts/release/tutors-at.mjs`, `tests/generator/` or `tools/scripts/checks/generator-*`: the planted-change self-test, then every difference must be claimed |
 | `ears-audit` | `pnpm test:ears:audit`: the structure of the `Rule:` blocks in `tests/bdd/features` (one shall, system name, EARS tag, unique id, a scenario per Rule). Only violations outside `tests/bdd/ears-audit-baseline.txt` fail. It also binds each `@ui` and `@journey` scenario to the Playwright test with its title |
 | `CI success` | Needs every job above; a skipped or cancelled job counts as a failure. The one required check |
 
@@ -635,7 +635,7 @@ preview, then a report that blocks on 6a and 6c and warns on 6b.
 would accept. The same validator runs over the committed file in every PR through
 `tests/conformance/release-claims.test.ts`.
 
-Its second job runs `pnpm check:migrations` (`scripts/checks/migrations.ts`): the migrations added
+Its second job runs `pnpm check:migrations` (`tools/scripts/checks/migrations.ts`): the migrations added
 since `main` may not be destructive unless a `migration` claim covers them, and the layout rules
 (names, order, merged files immutable) hold. Rules and rationale: [MIGRATIONS.md](../MIGRATIONS.md).
 The rules are unit-tested in `tests/conformance/migrations.test.ts`.
@@ -684,11 +684,11 @@ pnpm test:coverage && open coverage/index.html
 ```
 
 Playwright artefacts land in `playwright-report/e2e-stack` and `test-results/e2e-stack` for tier
-G, and in `apps/<app>/playwright-report/` for the smoke configs. CI uploads both on failure.
+G, and in `src/apps/<app>/playwright-report/` for the smoke configs. CI uploads both on failure.
 
 ## Known gaps
 
-- Coverage over every source file is about 58% lines (floors in `tests/suite-health/coverage-floors.json`, Rules 0110 to 0112); `apps/time`, `packages/jsr/create` and the UI component packages are near zero.
+- Coverage over every source file is about 58% lines (floors in `tests/suite-health/coverage-floors.json`, Rules 0110 to 0112); `src/apps/time`, `src/course/creation` and the UI component packages are near zero.
 - `@testing-library/svelte` is an unused dependency; component rendering is covered by the UI
   contract in a real browser instead.
 - Specified scenarios that only a browser can check are prose: [specifications/](../specifications/README.md).

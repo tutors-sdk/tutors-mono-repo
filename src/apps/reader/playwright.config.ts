@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
-import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } from "../../tests/bdd/support/reader-oauth.mjs";
+import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } from "../../../tests/bdd/support/reader-oauth.mjs";
 
 const sessionEnv = {
   PUBLIC_ANON_MODE: "FALSE",
@@ -41,9 +41,9 @@ export default defineConfig({
     { name: "firefox", use: { ...devices["Desktop Firefox"] } }
   ],
   webServer: [
-    { command: process.env.TEST_READER_BUILT === "1" ? "node tests/fixtures/reader-session/serve-built.mjs" : "pnpm dev --strictPort", cwd: fileURLToPath(new URL("../..", import.meta.url)), url: "http://localhost:5173/healthz/live", reuseExistingServer: false, env: oauthEnv },
-    { command: "node ../../tests/fixtures/reader-session/serve.mjs 5178", url: "http://localhost:5178/rest/v1/ready", reuseExistingServer: false, env: oauthEnv },
-    { command: "node ../../tests/fixtures/reader-session/serve.mjs 5179", url: "http://localhost:5179/rest/v1/ready", reuseExistingServer: false,
+    { command: process.env.TEST_READER_BUILT === "1" ? "node tests/fixtures/reader-session/serve-built.mjs" : "pnpm dev --strictPort", cwd: fileURLToPath(new URL("../../..", import.meta.url)), url: "http://localhost:5173/healthz/live", reuseExistingServer: false, env: oauthEnv },
+    { command: "node ../../../tests/fixtures/reader-session/serve.mjs 5178", url: "http://localhost:5178/rest/v1/ready", reuseExistingServer: false, env: oauthEnv },
+    { command: "node ../../../tests/fixtures/reader-session/serve.mjs 5179", url: "http://localhost:5179/rest/v1/ready", reuseExistingServer: false,
       env: { ...sessionEnv, NODE_ENV: "production", NODE_OPTIONS: "", PRIVATE_AUTH_SECRET: "a-production-secret-distinct-from-the-test-fixture" } }
   ]
 });

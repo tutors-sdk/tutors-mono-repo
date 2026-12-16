@@ -2,7 +2,7 @@
  * Service ports: what the apps need from presence, profile and learning-event services, with no
  * framework or database types in them. Today's interfaces (community's `PresenceService`,
  * connect's `ProfileStore`) carry Supabase `RealtimeChannel`s and Svelte state; adapters will
- * implement these instead (step 4 of guides/SHARED-TYPES.md).
+ * implement these instead (step 4 of docs/guides/SHARED-TYPES.md).
  *
  * An identity port belongs with issue #416's proposal and is not defined here.
  */

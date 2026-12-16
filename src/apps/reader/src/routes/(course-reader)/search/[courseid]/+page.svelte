@@ -6,7 +6,7 @@
   import { currentLo } from "@tutors/runes";
   import { rbacService } from "@tutors/rbac";
   import { findResources, highlightParts, withHighlight } from "@tutors/ui-navigators/search/resource-search";
-  import Card from "@tutors/ui-components/learning-objects/layout/Card.svelte";
+  import Card from "@tutors/ui-components/layout/Card.svelte";
   import SecondaryNavigator from "@tutors/ui-navigators/SecondaryNavigator.svelte";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
   import { t } from "@tutors/i18n";

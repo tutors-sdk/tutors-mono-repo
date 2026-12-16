@@ -13,7 +13,7 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const entry = resolve(here, "../../jsr/tutors-cli/src/run.ts");
+const entry = resolve(here, "../../src/run.ts");
 
 /** The npm package a bare import belongs to: `@scope/name/sub` -> `@scope/name`, `name/sub` -> `name`. */
 export function packageOf(specifier) {

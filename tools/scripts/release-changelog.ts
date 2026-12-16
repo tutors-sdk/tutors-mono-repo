@@ -12,7 +12,7 @@
  * back to main and are left out. A first-parent commit with neither is listed as not
  * from a pull request, because nobody reviewed it.
  *
- * The section comes from the paths a pull request changed (apps/reader is the Reader,
+ * The section comes from the paths a pull request changed (src/apps/reader is the Reader,
  * packages/jsr the Shared Packages, deploy and .github Infrastructure, tests, scripts and
  * guides Development), and the heading from its Conventional Commits type: feat is a
  * Feature, fix and perf a Fix, `!` or "BREAKING CHANGE" a Breaking Change, anything else
@@ -26,7 +26,7 @@
  * pull requests into rules.json, where the release harness scorecard reads them.
  *
  * The output is a draft for the release author, not CHANGELOG.md itself: CHANGELOG.md
- * stays curated by hand (guides/Release-Strategy.md#changelog-discipline). It is a
+ * stays curated by hand (docs/guides/Release-Strategy.md#changelog-discipline). It is a
  * function of the two refs and nothing else, so the same refs give the same bytes.
  */
 import { mkdirSync, writeFileSync } from "node:fs";

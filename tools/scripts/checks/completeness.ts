@@ -54,7 +54,7 @@ export function extractTranslationKeys(file: string, text: string): { file: stri
   return [...text.matchAll(/(?<![\w$.])t\(\s*["'`]([A-Za-z0-9_.-]+)["'`]\s*\)/g)].map((m) => ({ file, key: m[1] }));
 }
 
-const I18N_DIR = "packages/svelte/utils/i18n/src";
+const I18N_DIR = "src/platform/i18n/src";
 
 export async function loadRepoMessages(root: string = REPO_ROOT): Promise<{ messages: Messages; declared: string[] }> {
   const dir = join(root, I18N_DIR, "messages");
@@ -247,15 +247,15 @@ export function workspacePackageNames(root: string = REPO_ROOT): Set<string> {
 
 export function repoReadmeFindings(root: string = REPO_ROOT): string[] {
   const workspace = workspacePackageNames(root);
-  return readdirSync(join(root, "apps"))
-    .filter((app) => existsSync(join(root, "apps", app, "package.json")))
+  return readdirSync(join(root, "src/apps"))
+    .filter((app) => existsSync(join(root, "src/apps", app, "package.json")))
     .flatMap((app) => {
-      const manifest = JSON.parse(readText(join(root, "apps", app, "package.json")));
+      const manifest = JSON.parse(readText(join(root, "src/apps", app, "package.json")));
       const deps = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
-      const readmePath = join(root, "apps", app, "README.md");
-      return readmeFindings(`apps/${app}`, existsSync(readmePath) ? readText(readmePath) : undefined, deps, workspace);
+      const readmePath = join(root, "src/apps", app, "README.md");
+      return readmeFindings(`src/apps/${app}`, existsSync(readmePath) ? readText(readmePath) : undefined, deps, workspace);
     })
     .sort();
 }
 
-export const THEMES_DIR = "packages/svelte/themes/src";
+export const THEMES_DIR = "src/ui/themes/src";

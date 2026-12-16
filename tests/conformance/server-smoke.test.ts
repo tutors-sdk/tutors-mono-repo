@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { esmGlobalFindings, parseEnvFile, scanServerBundle, statusFindings } from "../../scripts/checks/server-smoke.ts";
-import { loadHeaderContract } from "../../scripts/checks/security.ts";
+import { esmGlobalFindings, parseEnvFile, scanServerBundle, statusFindings } from "../../tools/scripts/checks/server-smoke.ts";
+import { loadHeaderContract } from "../../tools/scripts/checks/security.ts";
 
 describe("built-server smoke (runway tier J, no Docker)", () => {
   describe("esm-global scan", () => {

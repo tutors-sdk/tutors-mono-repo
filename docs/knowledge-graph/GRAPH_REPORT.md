@@ -292,13 +292,13 @@
 - `tests/generator/claims.yaml` --semantically_similar_to--> `Release Claims File`  [INFERRED] [semantically similar]
   guides/TESTING.md → release/claims.yaml
 - `okf/ knowledge bundle (gitignored)` --semantically_similar_to--> `@tutors/tutors-model-lib API report`  [INFERRED] [semantically similar]
-  docs/okf-guide.md → etc/tutors-model-lib.api.md
+  docs/okf-guide.md → reports/api/tutors-model-lib.api.md
 - `PartyKit presence (pre-monorepo)` --semantically_similar_to--> `Supabase Realtime broadcast channels`  [INFERRED] [semantically similar]
-  CHANGELOG.md → ARCHITECTURE.md
-- `Containerisation (PR #229)` --semantically_similar_to--> `Containers: compose.yaml, deploy/k8s, SVELTEKIT_ADAPTER=node`  [INFERRED] [semantically similar]
+  CHANGELOG.md → docs/ARCHITECTURE.md
+- `Containerisation (PR #229)` --semantically_similar_to--> `Containers: compose.yaml, operate/deploy/k8s, SVELTEKIT_ADAPTER=node`  [INFERRED] [semantically similar]
   CHANGELOG.md → README.md
 - `Contributing to Tutors guide` --conceptually_related_to--> `GitFlow branch strategy (development branch)`  [AMBIGUOUS]
-  CONTRIBUTING.md → ARCHITECTURE.md
+  CONTRIBUTING.md → docs/ARCHITECTURE.md
 
 ## Import Cycles
 - None detected.
@@ -501,7 +501,7 @@ Nodes (27): ref_node_crypto, audit(), CATEGORIES, Category, chromiumPath(), coll
 
 ### Community 43 - "App READMEs & Services"
 Cohesion: 0.13
-Nodes (17): Tutors Catalogue README, Auth.js GitHub OAuth, Catalogue app (apps/catalogue), courseService, Lazy rune initialization pattern, Live app (apps/live), LiveLab, markdownService (+9 more)
+Nodes (17): Tutors Catalogue README, Auth.js GitHub OAuth, Catalogue app (src/apps/catalogue), courseService, Lazy rune initialization pattern, Live app (src/apps/live), LiveLab, markdownService (+9 more)
 
 ### Community 44 - "Server Hooks & Headers"
 Cohesion: 0.11
@@ -625,7 +625,7 @@ Nodes (13): GridCalendarMedianTable, GridCalendarModel, GridCalendarTable, packa
 
 ### Community 76 - "Course Page Walkthrough"
 Cohesion: 0.16
-Nodes (22): ARCHITECTURE.md, Where does this pixel come from? (course page walkthrough), apps/reader app.css stylesheet chain, Card.svelte, cardStyles table (card-styles.ts), Composite.svelte, course/[courseid] +page.ts route (ssr=false), (course-reader) layout wrapping TutorsShell (+14 more)
+Nodes (22): docs/ARCHITECTURE.md, Where does this pixel come from? (course page walkthrough), src/apps/reader app.css stylesheet chain, Card.svelte, cardStyles table (card-styles.ts), Composite.svelte, course/[courseid] +page.ts route (ssr=false), (course-reader) layout wrapping TutorsShell (+14 more)
 
 ### Community 77 - "Model Lib API Report"
 Cohesion: 0.13
@@ -941,7 +941,7 @@ Nodes (3): OnlineCellRenderer, ag-grid-community, ref_svelte
 
 ### Community 160 - "Gen-lib API Report"
 Cohesion: 0.22
-Nodes (7): decorateCourseTree (routes, loIndex, topicIndex, walls), Course generator (packages/jsr/tutors), tutors.json course bundle, @tutors/tutors-gen-lib API report, decorateCourse(), parseCourse(), decorateCourseTree()
+Nodes (7): decorateCourseTree (routes, loIndex, topicIndex, walls), Course generator (src/course/generator/tutors), tutors.json course bundle, @tutors/tutors-gen-lib API report, decorateCourse(), parseCourse(), decorateCourseTree()
 
 ### Community 161 - "UI Primitives Workspace Deps"
 Cohesion: 0.20
@@ -1193,7 +1193,7 @@ Cohesion: 0.67
 Nodes (3): scripts, build, clean
 
 ## Ambiguous Edges - Review These
-- `stryker.config.json` → `Mutation threshold discrepancy`  [AMBIGUOUS]
+- `tools/config/stryker.config.json` → `Mutation threshold discrepancy`  [AMBIGUOUS]
   guides/TESTING.md · relation: references
 - `Contributing to Tutors guide` → `GitFlow branch strategy (development branch)`  [AMBIGUOUS]
   CONTRIBUTING.md · relation: conceptually_related_to
@@ -1206,7 +1206,7 @@ Nodes (3): scripts, build, clean
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **What is the exact relationship between `stryker.config.json` and `Mutation threshold discrepancy`?**
+- **What is the exact relationship between `tools/config/stryker.config.json` and `Mutation threshold discrepancy`?**
   _Edge tagged AMBIGUOUS (relation: references) - confidence is low._
 - **What is the exact relationship between `Contributing to Tutors guide` and `GitFlow branch strategy (development branch)`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._

@@ -12,7 +12,7 @@ How Tutors changed from June 2026 on, with the evidence. How our testing grew is
 ## Presenting the deck
 
 ```bash
-npx @marp-team/marp-cli guides/evolution/tutors-revolution.md --allow-local-files --pdf
+npx @marp-team/marp-cli docs/guides/evolution/tutors-revolution.md --allow-local-files --pdf
 ```
 
 Use `--html` for a browser copy, and `--pdf-notes` to keep the speaker notes.
@@ -22,7 +22,7 @@ Use `--html` for a browser copy, and `--pdf-notes` to keep the speaker notes.
 The charts are drawn from git history, so they can be redrawn for any date.
 
 ```bash
-cd guides/evolution/tools
+cd docs/guides/evolution/tools
 python3 measure.py 2026-08-06 2026-09-16 2026-09-21 2026-09-28 > tests.jsonl  # tests, Rules, CI jobs at each date
 REPOS=/path/to/clones python3 data.py   # commits and merges; needs full clones of every repository it names
 python3 charts.py                       # redraws ../img/*.svg

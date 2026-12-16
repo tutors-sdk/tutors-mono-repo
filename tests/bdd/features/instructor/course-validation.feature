@@ -4,7 +4,7 @@ Feature: Course validation
   I want my course folder checked before I publish it
   So that a misnamed folder or a missing file is named to me instead of silently missing from my course
 
-  The validator is @tutors/course-rules (packages/jsr/course-rules). It reads a course through a
+  The validator is @tutors/course-rules (src/course/rules). It reads a course through a
   file-system port and never writes. Each Rule below has a broken and a fixed course under
   tests/fixtures/validate/<rule>.yaml; the broken course breaks only that rule.
 

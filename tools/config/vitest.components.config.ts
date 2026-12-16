@@ -1,4 +1,5 @@
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 import { workspaceAliases } from "./vitest.aliases";
 
@@ -13,6 +14,8 @@ export default defineConfig({
     conditions: ["browser"]
   },
   test: {
+    // This file is in tools/config; the paths below are from the repository root.
+    root: resolve(__dirname, "../.."),
     name: "components",
     // Same as the root config: a vitest-cucumber When step's mock calls must survive into its Then step.
     clearMocks: false,

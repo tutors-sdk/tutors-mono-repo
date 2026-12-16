@@ -17,15 +17,15 @@ import { defineConfig, devices } from "@playwright/test";
 const SIGNED_IN = ["**/signed-in.journey.spec.ts", "**/resilience.journey.spec.ts", "**/authorisation.journey.spec.ts"];
 
 export default defineConfig({
-  testDir: "./tests/e2e-stack/journeys",
+  testDir: "../../tests/e2e-stack/journeys",
   testMatch: "**/*.journey.spec.ts",
-  outputDir: "./test-results/e2e-stack",
+  outputDir: "../../test-results/e2e-stack",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // No retries (Rule 0620): a journey that needs one is flaky, and that is a finding.
   retries: 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "playwright-report/e2e-stack" }]] : [["list"]],
+  reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "../../playwright-report/e2e-stack" }]] : [["list"]],
   use: {
     trace: "retain-on-failure",
     video: "retain-on-failure",

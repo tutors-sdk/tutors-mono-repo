@@ -66,7 +66,7 @@ try {
     process.stdout.write(`\n=== TZ=${zone} ===\n`);
     const runs: [string, readonly string[]][] = [
       ["unit suite", unitPaths],
-      ["property suites", ["--config", "vitest.config.fuzz.ts"]]
+      ["property suites", ["--config", "tools/config/vitest.config.fuzz.ts"]]
     ];
     for (const [label, args] of runs) {
       const result = run(zone, args, out, index++);

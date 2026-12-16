@@ -101,7 +101,7 @@ reports findings without stopping the push. Its signing identity ends in
 
 The release harness judges the `X.Y.Z-rc.N` images, so a release tag ships
 those images instead of building new ones. On `vX.Y.Z`, per app,
-`scripts/promote-image.ts` looks up the highest `X.Y.Z-rc.N` in the app's
+`tools/scripts/promote-image.ts` looks up the highest `X.Y.Z-rc.N` in the app's
 repository and promotes it only when
 
 1. the git tree of `vX.Y.Z-rc.N` equals the git tree of the `vX.Y.Z` commit
@@ -127,7 +127,7 @@ harness judged`, the same line in the job summary, and `promoted=false` on the
 a promoted one reads `X.Y.Z-rc.N`. Dispatching the workflow on the release tag
 with `require_promotion=true` fails instead of rebuilding. Details and the
 decision table are in
-[Release-Strategy.md](../guides/Release-Strategy.md#final-tag-the-candidate-ships);
+[Release-Strategy.md](../../docs/guides/Release-Strategy.md#final-tag-the-candidate-ships);
 `pnpm promote:image plan --app reader --ref vX.Y.Z --dry-run` shows what a tag
 would do.
 
@@ -200,12 +200,12 @@ candidate builds only, tighten the end of the regexp to `@refs/tags/v.+$`.
 
 ## Staging stack
 
-`deploy/staging/compose.yaml` runs the four published images on one host,
+`operate/deploy/staging/compose.yaml` runs the four published images on one host,
 with the same read-only, capability-dropped posture as the local stack. It
 builds nothing, so `IMAGE_TAG` selects exactly what to run (default `main`):
 
 ```bash
-cd deploy/staging
+cd operate/deploy/staging
 cp .env.example .env               # Supabase, OAuth, Moodle, origins
 IMAGE_TAG=16.3.0-rc.1 docker compose up -d
 docker compose pull && docker compose up -d   # roll forward
@@ -218,7 +218,7 @@ stack. These are runtime environment values; changing them does not rebuild an i
 ## Run locally
 
 A step-by-step walkthrough, including troubleshooting, is in
-[`docs/LOCAL-CONTAINERS.md`](../docs/LOCAL-CONTAINERS.md).
+[`docs/LOCAL-CONTAINERS.md`](../../docs/LOCAL-CONTAINERS.md).
 
 ```bash
 docker compose up --build          # all four apps on ports 3000-3003
@@ -255,7 +255,7 @@ Runtime configuration and overlay metadata:
 | `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` | Supabase project; omit both to run without it |
 | `PUBLIC_ANON_MODE` | `TRUE` disables authentication and analytics |
 | `PRIVATE_AUTH_GITHUB_ID`, `PRIVATE_AUTH_GITHUB_SECRET`, `PRIVATE_AUTH_SECRET` | GitHub OAuth for the reader app |
-| `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` | Reader only: the Supabase service_role key the reader's `/api` routes and educator-only Moodle sync use. It bypasses Row-Level Security; a Secret only ([guides/SERVER-WRITES.md](../guides/SERVER-WRITES.md)) |
+| `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` | Reader only: the Supabase service_role key the reader's `/api` routes and educator-only Moodle sync use. It bypasses Row-Level Security; a Secret only ([docs/guides/SERVER-WRITES.md](../../docs/guides/SERVER-WRITES.md)) |
 | `PRIVATE_API_ALLOWED_ORIGINS` | Reader: origins (the time app) allowed to read `/api/time` with the reader's session cookie |
 | `PRIVATE_TUTORS_ADMINS`, `PRIVATE_COURSE_HOSTS` | Reader: logins that are educators of every course; hosts besides `*.netlify.app` that serve courses |
 | `PUBLIC_READER_URL` | Time: the reader it reads course time data from |
@@ -283,7 +283,7 @@ every comparison. The image keeps that to a known, short list:
   never patches `Date`, so a frozen clock cannot keep an expired session alive.
   The image always runs with `NODE_ENV=production`, so the guard against
   running frozen by accident is that nothing sets the variable: it is absent
-  from `deploy/k8s` and `compose.yaml` (a conformance test fails if it ever
+  from `operate/deploy/k8s` and `compose.yaml` (a conformance test fails if it ever
   appears there), an invalid value is ignored, the app logs a `warn` line at
   startup while it is active, and `GET /version` reports `"clock": "frozen"`.
 - **Headers.** Two identical requests answer identical headers except `Date`
@@ -329,9 +329,9 @@ Because the endpoint sits behind the public Route, set `METRICS_TOKEN` in
 production and give the scraper the same value (Prometheus `authorization`,
 ServiceMonitor `endpoints[].authorization`).
 
-`observability/compose.yaml` starts Prometheus and Grafana, provisioned with
+`operate/observability/compose.yaml` starts Prometheus and Grafana, provisioned with
 the data source, alert rules (per-objective burn-rate alerts generated from
-`release/slo.yaml` by `pnpm slo:alerts`, see [docs/slo.md](../docs/slo.md), plus
+`release/slo.yaml` by `pnpm slo:alerts`, see [docs/slo.md](../../docs/slo.md), plus
 target down) and a contact point template. It scrapes the apps through their host ports, so it
 runs alongside either the local stack or the staging stack:
 
@@ -353,7 +353,7 @@ annotation-driven scrapers.
 ### Metrics contract
 
 Series names and label sets are the same from one start of an image to the
-next under the same traffic. `scripts/checks/observability.ts`
+next under the same traffic. `tools/scripts/checks/observability.ts`
 (`metricsContractFindings`) pins this, in tier K and against every built image
 in `pnpm check:container`.
 
@@ -367,7 +367,7 @@ histogram, `le`. None carries a per-request or per-process value: there is no
 pid, instance or request id label (Prometheus adds `instance` itself when it
 scrapes). `route` is a SvelteKit route id or `unmatched`. Buckets are fixed at
 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5 and 10 seconds. The Grafana alert rules
-in `observability/` query these names, so none of them is renamed lightly.
+in `operate/observability/` query these names, so none of them is renamed lightly.
 
 Requests that adapter-node answers before SvelteKit runs (files under
 `/_app/immutable`, other static and prerendered files) are not counted, logged
@@ -418,7 +418,7 @@ The fields whose value differs between two runs of one image under the same
 traffic are exactly `timestamp`, `hostname`, `pid`, `requestId`,
 `duration_ms`, `slow` and `stack` (frames name content-hashed build files).
 They are listed in code as `VARIABLE_LOG_FIELDS`, next to `CORE_LOG_KEYS` and
-`LOG_EVENT_FIELDS` in `packages/svelte/utils/logger/src`. Key names, key
+`LOG_EVENT_FIELDS` in `src/platform/logger/src`. Key names, key
 order, types, `event`, `message`, `level` (apart from the `slow` case) and
 line counts per event are stable. `pnpm check:container` checks the contract
 against real container output.
@@ -454,7 +454,7 @@ client and the time app's Moodle calls do not yet. `/healthz` probes and
 
 ## Environment variables
 
-`packages/svelte/app-config/src/env-contract.js` lists every variable the apps read and, for each app,
+`src/platform/app-config/src/env-contract.js` lists every variable the apps read and, for each app,
 whether a deployment needs it: `required`, `signed-in` (needed unless `PUBLIC_ANON_MODE=TRUE`) or
 `optional`. Release 17.1.0 went out with two reader variables production lacked, and nothing noticed
 until students did. A missing variable, or a reader service key Supabase refuses, now shows up before that:
@@ -465,7 +465,7 @@ until students did. A missing variable, or a reader service key Supabase refuses
 | `GET /healthz` | 503, `status: "misconfigured"`, `checks.environment.missing` lists the names (never values). Kubernetes keeps the old pods: readiness never passes | 0684 |
 | Netlify build | `pnpm check:env --app <app>` runs before the build. A production build fails, so Netlify keeps the previous deploy; previews warn. Give the site's variables the Builds scope | 0686 |
 | Reader key value | `/healthz` and the reader's Netlify build check `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` itself: it must be a service_role JWT or an `sb_secret_` key, and Supabase must accept it (one HEAD request, `limit=0`). A refused key is 503 and a failed production build; Supabase being unreachable only degrades `/healthz` and warns the build. After 17.1.0 the key was set but refused, and `/api/me` answered 500 | 0690, 0691 |
-| Pull request | `pnpm check:env` (CI, Platform conformance) fails when code reads an undeclared variable, or a variable is missing from `.env.example`, `deploy/staging/.env.example` or an app's overlay | 0687-0689 |
+| Pull request | `pnpm check:env` (CI, Platform conformance) fails when code reads an undeclared variable, or a variable is missing from `.env.example`, `operate/deploy/staging/.env.example` or an app's overlay | 0687-0689 |
 
 To add a variable: add it to the contract with the apps that read it, then to both `.env.example`
 files and, unless it is optional, to the app's overlay (a ConfigMap patch, or a key in its
@@ -475,12 +475,12 @@ same way the Netlify build does.
 
 ## Kubernetes / OpenShift
 
-`deploy/k8s/base` holds a shared Deployment, Service, ConfigMap and
-PodDisruptionBudget. Each overlay under `deploy/k8s/overlays/<app>` sets the
+`operate/deploy/k8s/base` holds a shared Deployment, Service, ConfigMap and
+PodDisruptionBudget. Each overlay under `operate/deploy/k8s/overlays/<app>` sets the
 image, the name prefix, labels and the public `TUTORS_ORIGIN`.
 
-For the parallel `next` deployment, use `deploy/k8s/next/<app>` or its
-`deploy/k8s/variants/<substrate>/next-<app>` entry point. It reuses each
+For the parallel `next` deployment, use `operate/deploy/k8s/next/<app>` or its
+`operate/deploy/k8s/variants/<substrate>/next-<app>` entry point. It reuses each
 production overlay's pinned image and sets runtime ConfigMap URLs:
 
 | App | `TUTORS_ORIGIN` |
@@ -492,8 +492,8 @@ production overlay's pinned image and sets runtime ConfigMap URLs:
 
 Each next ConfigMap also sets all four `PUBLIC_*_ORIGIN` values, so links in
 every app point at the next sites. For example, render or apply the OpenShift
-reader Route with `kubectl kustomize deploy/k8s/variants/openshift/next-reader`
-or `oc apply -k deploy/k8s/variants/openshift/next-reader`. Apply the other
+reader Route with `kubectl kustomize operate/deploy/k8s/variants/openshift/next-reader`
+or `oc apply -k operate/deploy/k8s/variants/openshift/next-reader`. Apply the other
 three `next-<app>` variants the same way. The production image pins still
 control which image runs; no rebuild is needed to change these URLs. Next
 resources have distinct names and pod selectors, so they can run alongside
@@ -502,8 +502,8 @@ production in one namespace. Supply the reader OAuth credentials as a
 `next-<app>-tutors-app-secrets`.
 
 ```bash
-kubectl kustomize deploy/k8s/overlays/reader   # render
-oc apply -k deploy/k8s/overlays/reader          # deploy
+kubectl kustomize operate/deploy/k8s/overlays/reader   # render
+oc apply -k operate/deploy/k8s/overlays/reader          # deploy
 ```
 
 Each overlay points at `quay.io/tutors-sdk/tutors-<app>`, which the image
@@ -548,7 +548,7 @@ pnpm check:deploy-pins --registry # and: each tag still resolves to its digest, 
 Open a pull request with the result. `.github/workflows/deploy.yml` runs the
 registry check on it and again on `main`, and once the rollout is confirmed it
 sets the release harness's `HARNESS_PRODUCTION_TAG` variable and dispatches its
-`deployed` event, see [Deploy and post-deploy](../guides/Release-Strategy.md#deploy-and-post-deploy).
+`deployed` event, see [Deploy and post-deploy](../../docs/guides/Release-Strategy.md#deploy-and-post-deploy).
 To try an unreleased build locally, render an overlay and swap the image on the
 command line (`kubectl kustomize` output piped through your own edit); do not
 commit it. Fill in the ConfigMap values before
@@ -559,7 +559,7 @@ an optional `<app>-tutors-app-secrets` Secret for `METRICS_TOKEN`
 (`base/secrets.yaml.example`). The reader's `MOODLE_WS_TOKEN` goes in its `reader-tutors-app-oauth` Secret.
 
 `pnpm check:k8s` renders every overlay and checks it against the policies in
-`scripts/checks/conformance.ts`: registry-qualified and pinned images (a short
+`tools/scripts/checks/conformance.ts`: registry-qualified and pinned images (a short
 name such as `tutors/reader` is refused by CRI-O, and a nested Quay path cannot
 exist), requests and limits, probes,
 and a security context `restricted-v2` admits. CI also validates the rendered
@@ -573,13 +573,13 @@ OpenShift `restricted-v2` SCC without any extra grants.
 ### Route and Ingress
 
 The overlays expose nothing outside the cluster. The entry point is a
-kustomize component per substrate, and `deploy/k8s/variants/<substrate>/<app>`
+kustomize component per substrate, and `operate/deploy/k8s/variants/<substrate>/<app>`
 is the overlay plus that component, so either renders without editing a file:
 
 ```bash
-kubectl kustomize deploy/k8s/variants/openshift/reader   # overlay + Route
-kubectl kustomize deploy/k8s/variants/kind/reader        # overlay + Ingress
-oc apply -k deploy/k8s/variants/openshift/reader
+kubectl kustomize operate/deploy/k8s/variants/openshift/reader   # overlay + Route
+kubectl kustomize operate/deploy/k8s/variants/kind/reader        # overlay + Ingress
+oc apply -k operate/deploy/k8s/variants/openshift/reader
 ```
 
 | Component | Renders |

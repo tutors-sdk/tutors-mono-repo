@@ -26,9 +26,9 @@ import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, ftruncateSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import yaml from "js-yaml";
-import type { Finding } from "../../packages/jsr/course-rules/src/mod.ts";
-import { diskCourse } from "../../packages/jsr/create/src/course-fs.ts";
-import { runValidate } from "../../packages/jsr/create/src/validate-cli.ts";
+import type { Finding } from "../../../src/course/rules/src/mod.ts";
+import { diskCourse } from "../../../src/course/creation/src/course-fs.ts";
+import { runValidate } from "../../../src/course/creation/src/validate-cli.ts";
 import { REPO_ROOT } from "./lib/repo.ts";
 import { diffCourse, fixSettles, genAgreement, passes, summary, toBaseline, type Baseline, type CourseDiff, type GenAgreement } from "./lib/validate-corpus.ts";
 
@@ -142,7 +142,7 @@ function materialise(course: CorpusCourse): string {
 /** The folders the generator leaves out of the course, from the generator itself (lib/gen-dropped-cli.mts). */
 function droppedByGen(root: string): string[] {
   const tsx = join(REPO_ROOT, "node_modules/tsx/dist/cli.mjs");
-  const out = execFileSync(process.execPath, [tsx, join(REPO_ROOT, "scripts/checks/lib/gen-dropped-cli.mts"), root], {
+  const out = execFileSync(process.execPath, [tsx, join(REPO_ROOT, "tools/scripts/checks/lib/gen-dropped-cli.mts"), root], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],

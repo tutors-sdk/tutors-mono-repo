@@ -7,8 +7,8 @@ import {
   loColours,
   loBorderColour,
   loBackgroundColour,
-} from "../../../packages/jsr/gen/src/templates/styles";
-import type { IconType } from "../../../packages/jsr/gen/src/templates/styles";
+} from "../../../src/course/generator/src/templates/styles";
+import type { IconType } from "../../../src/course/generator/src/templates/styles";
 
 // ---------------------------------------------------------------------------
 // helpers

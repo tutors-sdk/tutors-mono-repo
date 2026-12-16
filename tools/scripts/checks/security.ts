@@ -108,7 +108,7 @@ export interface MutatingRoute {
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-/** `apps/time/src/routes/(group)/api/[id]/+server.ts` -> `/api/[id]`. */
+/** `src/apps/time/src/routes/(group)/api/[id]/+server.ts` -> `/api/[id]`. */
 export function routeIdFromFile(relativeToRoutes: string): string {
   const segments = relativeToRoutes.split("/").slice(0, -1).filter((segment) => !/^\(.+\)$/.test(segment));
   return `/${segments.join("/")}`;
@@ -154,7 +154,7 @@ const HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "
 export function endpointsIn(app: string, fileRelativeToRoutes: string, text: string): MutatingRoute[] {
   const source = ts.createSourceFile(fileRelativeToRoutes, text, ts.ScriptTarget.Latest, true);
   const route = routeIdFromFile(fileRelativeToRoutes);
-  const file = `apps/${app}/src/routes/${fileRelativeToRoutes}`;
+  const file = `src/apps/${app}/src/routes/${fileRelativeToRoutes}`;
   if (fileRelativeToRoutes.endsWith("+server.ts") || fileRelativeToRoutes.endsWith("+server.js")) {
     return exportedNames(source)
       .filter((name) => HTTP_METHODS.has(name))
@@ -186,7 +186,7 @@ export function discoverMutatingRoutes(root: string = REPO_ROOT): MutatingRoute[
 }
 
 function discoverRoutes(root: string, routesIn: typeof endpointsIn): MutatingRoute[] {
-  const appsDir = join(root, "apps");
+  const appsDir = join(root, "src/apps");
   return readdirSync(appsDir)
     .filter((app) => existsSync(join(appsDir, app, "src/routes")))
     .flatMap((app) => {

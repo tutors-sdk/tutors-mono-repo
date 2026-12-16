@@ -9,7 +9,7 @@ import { type LiveBudgetTier } from "../utils/supabase-client.ts";
 /**
  * The reader's server side of Tutors Live (POST /api/live/activity). The browser sends each learning
  * event here instead of broadcasting it; this publishes it only to the Realtime topics a Tutors Live tab
- * is watching, within the day's budget (supabase/migrations/20261016_realtime_live_budget.sql).
+ * is watching, within the day's budget (operate/supabase/migrations/20261016_realtime_live_budget.sql).
  *
  * Each request publishes at once. Batching events over a few seconds needs state that outlives a
  * request, which a Netlify function does not keep; it waits for the reader to run as one long-lived

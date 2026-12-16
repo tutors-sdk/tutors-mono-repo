@@ -46,7 +46,7 @@ real data — the Supabase CLI. On Fedora: `sudo dnf install postgresql`; instal
 the Supabase CLI via its release binary.
 
 ```bash
-cd observability/grafana
+cd operate/observability/grafana
 
 # 1. Bring up a local Supabase with Tutors data (from the repo root)
 supabase start                       # Postgres ends up on localhost:54322
@@ -81,7 +81,7 @@ Fully self-contained; provisions both data sources and the dashboard. Needs
 `podman compose` (or `docker compose`).
 
 ```bash
-cd observability/grafana
+cd operate/observability/grafana
 cp .env.example .env                 # defaults are fine for local
 supabase start                       # if you want local data
 psql "postgresql://postgres:postgres@localhost:54322/postgres" -f sql/reporting_views.sql

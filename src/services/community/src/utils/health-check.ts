@@ -6,7 +6,7 @@
 import { supabase } from "./supabase-client.ts";
 
 /**
- * How long the readiness check waits for Supabase. Kubernetes gives the probe 3 seconds (deploy/k8s/base/deployment.yaml):
+ * How long the readiness check waits for Supabase. Kubernetes gives the probe 3 seconds (operate/deploy/k8s/base/deployment.yaml):
  * a check that waited longer would time the probe out, and a stalled database would take every pod out of service,
  * anonymous readers included. So the check gives up first and answers "degraded" (Rule 0616).
  */

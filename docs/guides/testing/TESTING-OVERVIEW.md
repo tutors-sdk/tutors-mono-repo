@@ -2,7 +2,7 @@
 
 What each tier owns, how to run it, and what blocks a release. The long form is
 [TESTING.md](./TESTING.md). The map from `tests/<dir>` to tier and runner is
-[../tests/TESTING.md](../../tests/TESTING.md).
+[../tests/TESTING.md](../../../tests/TESTING.md).
 
 Two rules hold everywhere:
 
@@ -53,11 +53,11 @@ Every command below exists in the root `package.json`.
 | `pnpm test:coverage` | The same run with v8 coverage over every source file, against the floors in `tests/suite-health/coverage-floors.json` |
 | `pnpm test:bdd` | The executable features: `tests/bdd/steps/` bound to `tests/bdd/features/` |
 | `pnpm test:contract` | `tests/contract/` — API surface snapshots and Zod shape checks |
-| `pnpm test:fuzz` | The property suites, on the threads pool (`vitest.config.fuzz.ts`) |
+| `pnpm test:fuzz` | The property suites, on the threads pool (`tools/config/vitest.config.fuzz.ts`) |
 | `pnpm test:tz` | Unit and property suites under UTC, Europe/Dublin and Pacific/Auckland |
 | `pnpm test:runway` | The repo-level suites: architecture, suite-health, completeness, observability, conformance, security, performance |
 | `pnpm test:mutation` | Stryker over the twelve targeted modules (break at 90%), then `pnpm check:mutation-floors` |
-| `pnpm test:mutation:nightly` | Stryker over every library source file against the unit, BDD and contract suites, in place (`stryker.nightly.config.json`) |
+| `pnpm test:mutation:nightly` | Stryker over every library source file against the unit, BDD and contract suites, in place (`tools/config/stryker.nightly.config.json`) |
 | `pnpm test:e2e` | The three per-app Playwright configs in sequence, each against `vite dev` |
 | `pnpm test:e2e:reader` | The reader's UI contract plus signed-session browser regressions. Uses isolated OAuth fixtures; runs on PRs targeting `main` in Chromium |
 | `pnpm test:e2e:catalogue` / `:live` | One app's smoke config. Local only |
@@ -65,7 +65,7 @@ Every command below exists in the root `package.json`.
 | `pnpm e2e:stack:up` / `:down` | The tier G compose stack |
 | `pnpm test:e2e:stack` | The journeys against the running stack |
 | `pnpm test:e2e:stack:ratchet` | Fails on stale lines in the journey baselines |
-| `pnpm api-report` / `api-report:check` | Regenerate / verify `etc/*.api.md` |
+| `pnpm api-report` / `api-report:check` | Regenerate / verify `reports/api/*.api.md` |
 | `pnpm architecture-report` | Every dependency-cruiser violation, baselined ones included |
 | `pnpm check:knip` | Unused files, exports and dependencies |
 | `pnpm check:audit` | `pnpm audit` against `tests/security/audit-allowlist.json` |
@@ -80,7 +80,7 @@ Every command below exists in the root `package.json`.
 | `pnpm check:all` | `check`, `test`, `test:contract`, `build` — currently fails at the first step, because the root `check` script is broken (see the long form) |
 
 Before opening a PR the expected local run is `pnpm lint` and `pnpm test`; see
-[../CONTRIBUTING.md](../../CONTRIBUTING.md).
+[../CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
 ## Where does my new test go
 
@@ -92,9 +92,9 @@ Before opening a PR the expected local run is `pnpm lint` and `pnpm test`; see
 | A public export of a JSR package | `pnpm api-report`, then update the contract snapshot | Contract |
 | Something a user does in a browser | `tests/e2e-stack/journeys/` | G |
 | A difference in generated course output | `tests/generator/corpus/`, claimed in `tests/generator/claims.yaml` | C |
-| A rule about the repository — config, manifests, docs, logs, headers | A pure function in `scripts/checks/`, a suite in `tests/<area>/` with negative fixtures | A, J, K, M, N, O |
+| A rule about the repository — config, manifests, docs, logs, headers | A pure function in `tools/scripts/checks/`, a suite in `tests/<area>/` with negative fixtures | A, J, K, M, N, O |
 | A ceiling or floor — bundle size, Lighthouse, latency | The JSON beside the suite in `tests/performance/` | L |
-| Something a student sees or does in the reader | A `@ui` Rule in `tests/bdd/features/ui/`, proved by a Playwright test in `apps/reader/tests/e2e/` | UI contract |
+| Something a student sees or does in the reader | A `@ui` Rule in `tests/bdd/features/ui/`, proved by a Playwright test in `src/apps/reader/tests/e2e/` | UI contract |
 
 New repo-level checks are written as a pure function plus a suite that runs it against a
 deliberately broken fixture first, then against the real repo.
@@ -134,7 +134,7 @@ it.skip("flaky in webkit", () => { ... });
 `bundle-budgets`, `generator-diff`, `validate-corpus`, `ears-audit`, `ui-contract`, `mutation-pr`, `static-reader`, the generator, tutors program and tutors-from-npm jobs on each platform.
 It treats a skipped or cancelled job as a failure. It is the one required status check in the
 ruleset on `main` (with one approving review), so adding a job to its `needs` extends the gate
-without touching repository settings. [CONTRIBUTING.md](../../CONTRIBUTING.md#what-ci-checks-on-your-pull-request)
+without touching repository settings. [CONTRIBUTING.md](../../../CONTRIBUTING.md#what-ci-checks-on-your-pull-request)
 lists each job with the command that runs it locally.
 
 ## What blocks a release

@@ -3,7 +3,7 @@
 // its url and checks its SHA-256, and pins the tutors npm package (the generator, tutors-lite and every other command)
 // and the Node the release was made with. Schema 2 (issue #640): schema 1 named JSR packages and Deno.
 //
-//   node scripts/release/release-manifest.mjs write <sums folder> <assets file> <out file> <tag> <commit> <repository>
+//   node tools/scripts/release/release-manifest.mjs write <sums folder> <assets file> <out file> <tag> <commit> <repository>
 //       reads every *.SHA256SUMS in <sums folder> and the release's asset names (one per line) from <assets file>,
 //       and writes the manifest to <out file>; exit 1, naming each part, when a sum and the release disagree
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -92,11 +92,11 @@ if (process.argv[1]?.endsWith("release-manifest.mjs")) {
       tag,
       commit,
       repository,
-      program: versionOf("packages/npm/tutors/package.json"),
+      program: versionOf("src/apps/cli/npm/tutors/package.json"),
       node: readFileSync(".nvmrc", "utf8").trim(),
       sums,
       assets: readFileSync(assetsFile, "utf8").split("\n").filter(Boolean),
-      targets: JSON.parse(readFileSync("packages/jsr/tutors-cli/targets.json", "utf8"))
+      targets: JSON.parse(readFileSync("src/apps/cli/targets.json", "utf8"))
     });
     writeFileSync(out, `${JSON.stringify(manifest, null, 2)}\n`);
     process.stdout.write(`${out}: ${manifest.parts.length} parts of ${tag}\n`);

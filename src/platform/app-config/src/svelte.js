@@ -101,7 +101,7 @@ export function createSvelteKitOptions(overrides = {}) {
 
     adapter,
     ...(buildName ? { version: { name: buildName } } : {}),
-    env: { dir: '../..' },
+    env: { dir: '../../..' },
     ...overrides
   };
 }
