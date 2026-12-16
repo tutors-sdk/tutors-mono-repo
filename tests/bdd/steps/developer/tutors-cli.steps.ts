@@ -60,7 +60,7 @@ describeFeature(feature, ({ Rule }) => {
           const targets = JSON.parse(readFileSync("src/apps/cli/targets.json", "utf8")) as Record<string, string>;
           const built = [...workflow.matchAll(/^\s+targets: (.+)$/gm)].flatMap((m) => m[1]!.trim().split(/\s+/));
           expect(built.sort()).toEqual(Object.keys(targets).sort());
-          expect(workflow).toMatch(/node scripts\/release\/tutors-program\.mjs dist --target "\$target" --official-node/);
+          expect(workflow).toMatch(/node tools\/scripts\/release\/tutors-program\.mjs dist --target "\$target" --official-node/);
           expect(readFileSync("tools/scripts/release/tutors-program.mjs", "utf8")).toContain('"--build-sea"');
         });
         And("it signs each macOS executable", () => {

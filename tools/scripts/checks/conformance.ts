@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import yaml from "js-yaml";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
+import { SVELTE_ROOTS, inSveltePackage, isWebApp } from "../lib/layout.mjs";
 
 /**
  * Container and platform conformance (runway tier J): configuration the code
@@ -93,15 +94,18 @@ export function configCompletenessFindings(
 
 export function repoConfigCompletenessFindings(root: string = REPO_ROOT): string[] {
   const sourceRoots = [
-    ...readdirSync(join(root, "src/apps")).map((app) => join(root, "src/apps", app, "src")),
-    join(root, "packages/svelte")
+    ...readdirSync(join(root, "src/apps"))
+      .filter(isWebApp)
+      .map((app) => join(root, "src/apps", app, "src")),
+    ...SVELTE_ROOTS.map((dir) => join(root, dir))
   ];
   const sources = sourceRoots
     .flatMap((dir) => walk(dir, (name) => /\.(ts|js|svelte)$/.test(name) && !/\.(test|spec)\.ts$/.test(name)))
     .filter((path) => !/[\\/](__tests__|tests)[\\/]/.test(path))
+    .filter((path) => toPosix(path, root).startsWith("src/apps/") || inSveltePackage(toPosix(path, root)))
     // Build-time config (the shared Vite/SvelteKit helpers): read while the
     // image is built, never by a running pod, so outside the runtime env contract.
-    .filter((path) => !/[\\/]packages[\\/]svelte[\\/]app-config[\\/]/.test(path))
+    .filter((path) => !/[\\/]src[\\/]platform[\\/]app-config[\\/]/.test(path))
     .map((path) => ({ file: toPosix(path, root), text: readText(path) }));
   const k8sFiles = walk(join(root, "operate/deploy/k8s"), (name) => /\.ya?ml(\.example)?$/.test(name)).map((path) => ({
     file: toPosix(path, root),

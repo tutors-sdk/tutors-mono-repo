@@ -591,7 +591,7 @@ lands.
 | `dependency-audit` | `pnpm check:audit --base-dir base` on PRs (only new advisories), `pnpm check:audit` on `main` |
 | `mutation-pr` | `pnpm test:mutation:pr` against the PR's base: Stryker over the changed library modules, each held to its nightly floor; the table goes to the job summary |
 | `bundle-budgets` | Build all four apps with `SVELTEKIT_ADAPTER=node`, then `pnpm check:bundle` and `pnpm check:server` |
-| `generator-diff` | Only when the PR touches `packages/jsr/{gen,tutors,tutors-lite,model,types}`, `tools/scripts/release/tutors-at.mjs`, `tests/generator/` or `tools/scripts/checks/generator-*`: the planted-change self-test, then every difference must be claimed |
+| `generator-diff` | Only when the PR touches `src/course/{generator,model,types}`, `tools/scripts/release/tutors-at.mjs`, `tests/generator/` or `tools/scripts/checks/generator-*`: the planted-change self-test, then every difference must be claimed |
 | `ears-audit` | `pnpm test:ears:audit`: the structure of the `Rule:` blocks in `tests/bdd/features` (one shall, system name, EARS tag, unique id, a scenario per Rule). Only violations outside `tests/bdd/ears-audit-baseline.txt` fail. It also binds each `@ui` and `@journey` scenario to the Playwright test with its title |
 | `CI success` | Needs every job above; a skipped or cancelled job counts as a failure. The one required check |
 
