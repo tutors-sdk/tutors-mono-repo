@@ -54,7 +54,7 @@ The **Tutors Monorepo** is a comprehensive workspace containing the complete Tut
 
 This monorepo contains **4 distinct subsystems**:
 
-1. **Foundation packages** (`packages/jsr/`) - TypeScript libraries for course generation and data models, shipped to lecturers as the `tutors` npm package
+1. **Foundation packages** (mostly `src/course/`) - TypeScript libraries for course generation and data models, shipped to lecturers as the `tutors` npm package
 2. **Svelte Packages** - UI components and services for web applications
 3. **Applications** - End-user facing applications (reader, catalogue, live, time)
 4. **Services** - Backend infrastructure (Supabase Realtime for presence)
@@ -76,11 +76,19 @@ The repository uses **pnpm workspaces** for package management, enabling:
 
 ```yaml
 packages:
-  - "packages/jsr/*"
-  - "packages/svelte/*"
-  - "packages/svelte/utils/*"
   - "src/apps/*"
+  - "src/apps/cli/npm/*"
+  - "src/course/*"
+  - "src/course/generator/*"
+  - "src/ui/*"
+  - "src/services/*"
+  - "src/services/community/*"
+  - "src/services/identity/*"
+  - "src/platform/*"
 ```
+
+Packages are grouped by area under `src/` (see [README.md](../README.md#structure)). On top of the layers below,
+one rule keeps the areas apart: `course ← platform ← services ← ui ← apps`.
 
 ### Architectural Layers
 
@@ -218,7 +226,7 @@ tutors-mono-repo/
 
 ## JSR Subsystem
 
-The foundation layer (`packages/jsr/`, named for when it was published to JSR) holds the core data models, course generation tools and CLI utilities. They run on Node; lecturers get them as the `tutors` npm package.
+The foundation layer (the Node packages, mostly in `src/course/`; the section keeps its name from when they were published to JSR) holds the core data models, course generation tools and CLI utilities. They run on Node; lecturers get them as the `tutors` npm package.
 
 ### Architecture Overview
 
@@ -1075,8 +1083,8 @@ This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives`
 
 #### Component Categories
 
-**Learning Object Components** (`learning-objects/`):
-- `content/` - Lab, Notebook, Talk, Video, Calendar, Note
+**Learning Object Components**:
+- `content/` - Lab, Notebook, Talk, Video, Calendar, Note, and the quiz (`content/quiz/`)
 - `layout/` - Cards, Panels, Wall, Units
 - `structure/` - Context, LoContext, CourseContext
 
@@ -1093,23 +1101,23 @@ src/ui/components/src/
 ├── styles.css              # Tailwind/Skeleton entry point (with @source directives)
 ├── _dynamic-classes.css    # Safelist for @apply directives
 ├── _safelist.svelte        # Safelist for dynamic template classes
-├── learning-objects/
-│   ├── content/
-│   ├── layout/
-│   └── structure/
+├── content/                # what a learning object shows; content/quiz/ is the quiz
+├── layout/
+├── structure/
 ├── time/
+├── validation/
 └── utils/
 ```
 
-### 9. Utility Packages (`packages/svelte/utils/`)
+### 9. Utility Packages (`src/platform/` and `src/ui/`)
 
-**Logger** (`logger/`):
+**Logger** (`src/platform/logger/`):
 - `@tutors/logger` - Structured logging (JSON in production, request lifecycle hooks)
 
-**Accessibility** (`a11y/`):
+**Accessibility** (`src/ui/accessibility/`):
 - `@tutors/a11y` - Reduced motion detection
 
-**Internationalization** (`i18n/`):
+**Internationalization** (`src/platform/i18n/`):
 - `@tutors/i18n` - Multi-language support (EN, DE, ES, FR, IT)
 
 ---
@@ -1321,11 +1329,11 @@ The reader's own pages call all three. Tutors Live's origin (`PUBLIC_LIVE_ORIGIN
 
 The server reads a course's `tutors.json` only from its Netlify site (`https://<id>.netlify.app`, redirects not followed), so a course id cannot point it at another host; a private course (`auth` 1 or more with a whitelist) takes requests only from its whitelist and educators, and a course it cannot read takes none.
 
-Requests live in `assistance_requests` (`operate/supabase/migrations/20261020_assistance_requests.sql`), with RLS on and no policy, so the reader's server reaches them with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`; without it the routes answer 503. A learner has one live request per course (a partial unique index); a request still live after 4 hours withdraws itself when the queue is next read. After each change the server calls `realtime_claim_assistance_publish(course_id)` and, while a Live tab watches `topics.helpQueue(courseId)` and the day's budget is not paused, publishes `{ courseId, id, state }` there, charged to Live's budget like the activity feeds. The topic is readable with the public key, so the notice never names the student, the step or the kind; the queue itself comes from `GET /api/assistance`.
+Requests live in `assistance_requests` (`operate/supabase/migrations/20261216000100_assistance_requests.sql`), with RLS on and no policy, so the reader's server reaches them with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`; without it the routes answer 503. A learner has one live request per course (a partial unique index); a request still live after 4 hours withdraws itself when the queue is next read. After each change the server calls `realtime_claim_assistance_publish(course_id)` and, while a Live tab watches `topics.helpQueue(courseId)` and the day's budget is not paused, publishes `{ courseId, id, state }` there, charged to Live's budget like the activity feeds. The topic is readable with the public key, so the notice never names the student, the step or the kind; the queue itself comes from `GET /api/assistance`.
 
 In the browser, `@tutors/community/assistance/help` is the student's help control state (`helpService`): a lab step's `HelpButton` asks, changes the kind, withdraws or marks it solved, and `HelpNotice` shows a lecturer's typed hint on the step it was asked from and asks once whether the help helped (kept as `helped`). The student's own request is read again every 30 seconds while it is live and they are on a lab. `@tutors/community/assistance/queue` is Tutors Live's queue (`helpQueueService`, `HelpQueue` on the course page): it reads `GET /api/assistance` every 60 seconds and again on each notice from `topics.helpQueue(courseId)`, drops a closed request as soon as its notice arrives, and reports the tab as a watcher of that topic through `realtime_watch` every minute. Both reach the reader through `readerHelpDesk` (`desk.ts`); neither imports the server's Supabase code.
 
-Operator steps: apply the migrations (`20261020_assistance_requests.sql`, then `20261021_assistance_helped.sql`), then set `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` (Supabase, Settings, API) on the reader only, never as a `PUBLIC_` variable, and make sure the reader's `PUBLIC_LIVE_ORIGIN` names the deployed Tutors Live.
+Operator steps: apply the migrations (`20261216000100_assistance_requests.sql`, then `20261216000200_assistance_helped.sql`), then set `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` (Supabase, Settings, API) on the reader only, never as a `PUBLIC_` variable, and make sure the reader's `PUBLIC_LIVE_ORIGIN` names the deployed Tutors Live.
 
 ---
 
@@ -1766,10 +1774,10 @@ pnpm --filter @tutors/course check
 
 ```bash
 # Create package directory
-mkdir -p packages/svelte/my-package/src
+mkdir -p src/services/my-package/src   # the area it belongs in: course, platform, services or ui
 
 # Create package.json
-cat > packages/svelte/my-package/package.json << EOF
+cat > src/services/my-package/package.json << EOF
 {
   "name": "@tutors/my-package",
   "version": "0.0.1",

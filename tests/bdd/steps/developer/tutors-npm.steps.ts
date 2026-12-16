@@ -6,6 +6,7 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { bundle } from "../../../../src/apps/cli/npm/tutors/build.mjs";
 import { trackedFiles } from "../../../../tools/scripts/checks/completeness.ts";
+import { NODE_PACKAGES } from "../../../../tools/scripts/lib/layout.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/tutors-npm.feature");
 
@@ -103,7 +104,7 @@ describeFeature(feature, ({ Rule }) => {
           expect(ci).toMatch(/npm install [^\n]*"\$tgz"/);
         });
         And("it builds the corpus course with the installed tutors and with the generator run from source, and compares them", () => {
-          expect(ci).toMatch(/tsx\/dist\/cli\.mjs" "\$repo\/packages\/jsr\/tutors\/main\.ts"/);
+          expect(ci).toMatch(/tsx\/dist\/cli\.mjs" "\$repo\/src\/course\/generator\/tutors\/main\.ts"/);
           expect(ci).toMatch(/\$tutors" build/);
           expect(ci).toContain("tools/scripts/checks/platform-outputs.mjs compare");
         });
@@ -182,8 +183,8 @@ describeFeature(feature, ({ Rule }) => {
         });
       });
       RuleScenario("The course tools import packages by their npm names", ({ Given, Then }) => {
-        Given("the sources of the packages in packages/jsr", () => {
-          files = trackedFiles().filter((file) => file.startsWith("packages/jsr/") && /\.(ts|mts|js|mjs)$/.test(file));
+        Given("the sources of the Node packages", () => {
+          files = trackedFiles().filter((file) => NODE_PACKAGES.some((dir) => file.startsWith(`${dir}/`)) && /\.(ts|mts|js|mjs)$/.test(file));
           expect(files.length).toBeGreaterThan(50);
         });
         Then('none imports an "npm:" or "jsr:" specifier', () => {

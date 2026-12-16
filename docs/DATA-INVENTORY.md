@@ -187,10 +187,10 @@ Client/server error aggregation for observability. Authoritative columns from `o
 **Access:** browsers may insert rows with the anon key; since `20261017000100_restrict_app_errors_reads.sql` nobody holding the anon key can read them (Rule 0069). `/healthz` reads per-app counts only, through `get_error_counts`.
 
 ### Who can reach student rows
-Every write and every read of a student's own data goes through the reader's `/api` routes, which check the verified identity (locals.actor) and use the service_role key ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md)). The old anon access is removed by `operate/supabase/contracts/revoke_anon_student_data.sql` in the release after that, once no older pod or tab uses it; until then the anon key can still reach these tables.
+Every write and every read of a student's own data goes through the reader's `/api` routes, which check the verified identity (locals.actor) and use the service_role key ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md)). The old anon access is removed by `operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql`, which leaves the anon key only the public reads of `tutors-connect-courses`, `tutors-connect-latest` and `tutors_content_locks` and treats `authenticated` the same way. It is a contract step, applied after the release's reader pods are serving ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md#rehearsal-and-rollout)); a database it has not run on still lets the anon key reach these tables.
 
 ### `assistance_requests`
-Help requests students raise on lab steps (I'm stuck, Need a hint, Request lecturer help). Authoritative columns from `operate/supabase/migrations/20261020_assistance_requests.sql` and `20261021_assistance_helped.sql`. RLS is on with no policy: only the reader's server reaches the rows, with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`, through `/api/assistance`.
+Help requests students raise on lab steps (I'm stuck, Need a hint, Request lecturer help). Authoritative columns from `operate/supabase/migrations/20261216000100_assistance_requests.sql` and `20261216000200_assistance_helped.sql`. RLS is on with no policy: only the reader's server reaches the rows, with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`, through `/api/assistance`.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
@@ -204,7 +204,7 @@ Help requests students raise on lab steps (I'm stuck, Need a hint, Request lectu
 | acknowledged_by, closed_by | string | Yes | GitHub login of the educator (or student) who acted; `system` for an expiry |
 | closed_reason | string | No | `resolved`, `hint`, `withdrawn` or `expired` |
 | hint_text | string | Yes | The lecturer's typed hint (free text) |
-| helped | boolean | No | Once resolved, whether the student said the help helped; null until they answer (`20261021_assistance_helped.sql`) |
+| helped | boolean | No | Once resolved, whether the student said the help helped; null until they answer (`20261216000200_assistance_helped.sql`) |
 
 **Legal basis:** Legitimate interest (teaching support the student asks for)
 **Consent required:** No — the student raises each request themselves

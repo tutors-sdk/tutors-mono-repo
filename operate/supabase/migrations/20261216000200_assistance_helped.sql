@@ -3,7 +3,7 @@
 -- the student answers.
 --
 -- Expand only: one nullable column and one index on assistance_requests
--- (20261020_assistance_requests.sql). The previous release never reads them.
+-- (20261216000100_assistance_requests.sql). The previous release never reads them.
 
 ALTER TABLE public.assistance_requests ADD COLUMN IF NOT EXISTS helped boolean;
 

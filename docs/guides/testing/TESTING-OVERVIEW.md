@@ -131,7 +131,7 @@ it.skip("flaky in webkit", () => { ... });
 
 `ci.yml` ends in one job, **`CI success`**, which needs `build-and-test`,
 `platform-conformance`, `container-smoke`, `container-smoke-fixtures`, `dependency-audit`,
-`bundle-budgets`, `generator-diff`, `validate-corpus`, `ears-audit`, `ui-contract`, `mutation-pr`, `static-reader`, the generator, tutors program and tutors-from-npm jobs on each platform.
+`bundle-budgets`, `generator-diff`, `validate-corpus`, `ears-audit`, `ui-contract`, `mutation-pr`, `static-reader`, the generator, tutors program and tutors-from-npm jobs on each platform (the tutors program's macOS job runs on `main` only, not on pull requests).
 It treats a skipped or cancelled job as a failure. It is the one required status check in the
 ruleset on `main` (with one approving review), so adding a job to its `needs` extends the gate
 without touching repository settings. [CONTRIBUTING.md](../../../CONTRIBUTING.md#what-ci-checks-on-your-pull-request)

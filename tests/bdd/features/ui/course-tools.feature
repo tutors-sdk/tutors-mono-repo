@@ -52,6 +52,13 @@ Feature: Course tools
       When a student opens the course calendar and shows assessments
       Then 3 of the 16 weeks are listed
 
+  @rule-0863 @ears-ubiquitous
+  Rule: The reader shall draw the course calendar's Show filter with one arrow.
+
+    Scenario: Calendar filter draws one arrow
+      When a student opens the course calendar
+      Then the Show filter draws either its native arrow or the theme's, not both
+
   @rule-0043 @ears-event-driven
   Rule: When a student selects "This week" in the course calendar, the reader shall list every week and move focus to the current week.
 
