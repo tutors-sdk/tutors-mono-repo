@@ -86,7 +86,7 @@ function main() {
     htmlReporter: { fileName: `${PR_REPORT_DIR}/index.html` },
     tempDirName: ".stryker-tmp-pr"
   };
-  const configPath = `${PR_REPORT_DIR}/tools/config/stryker.config.json`;
+  const configPath = `${PR_REPORT_DIR}/stryker.config.json`;
   writeFileSync(resolve(REPO_ROOT, configPath), JSON.stringify(prConfig, null, 2) + "\n");
   const stryker = spawnSync("pnpm", ["exec", "stryker", "run", configPath], { cwd: REPO_ROOT, stdio: "inherit" });
   if (stryker.status !== 0) {
