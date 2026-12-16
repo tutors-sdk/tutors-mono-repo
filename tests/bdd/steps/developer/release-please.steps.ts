@@ -90,7 +90,8 @@ describeFeature(feature, ({ Rule }) => {
         Given("the pull request title check", theCheck);
         Then("its types are the types of the release-please configuration's changelog sections", () => {
           const config = JSON.parse(text(".github/release-please/config.json")) as { "changelog-sections": { type: string }[] };
-          expect([...TYPES].sort()).toEqual(config["changelog-sections"].map((s) => s.type).sort());
+          const byName = (a: string, b: string) => a.localeCompare(b);
+          expect([...TYPES].sort(byName)).toEqual(config["changelog-sections"].map((s) => s.type).sort(byName));
         });
       });
     }

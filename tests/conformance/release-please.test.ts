@@ -23,6 +23,7 @@ const json = <T>(path: string): T => JSON.parse(readFileSync(join(REPO_ROOT, pat
 const config = json<Config>(".github/release-please/config.json");
 const manifest = json<Record<string, string>>(".github/release-please/manifest.json");
 const root = json<{ version: string }>("package.json");
+const byName = (a: string, b: string) => a.localeCompare(b);
 const apps = readdirSync(join(REPO_ROOT, "src/apps"))
   .map((app) => `src/apps/${app}/package.json`)
   .filter((path) => existsSync(join(REPO_ROOT, path)));
@@ -41,12 +42,12 @@ describe("release-please configuration", () => {
   });
 
   it("bumps every app that carries the product version, and nothing else", () => {
-    const carried = apps.filter((path) => json<{ version?: string }>(path).version === root.version).sort();
+    const carried = apps.filter((path) => json<{ version?: string }>(path).version === root.version).sort(byName);
     const bumped = (config.packages["."]!["extra-files"] ?? []).map((file) => {
       expect(file).toMatchObject({ type: "json", jsonpath: "$.version" });
       return file.path;
     });
-    expect(bumped.sort()).toEqual(carried);
+    expect(bumped.sort(byName)).toEqual(carried);
     // The tutors program keeps its own semver line: courses run `npx tutors@5`.
     expect(bumped).not.toContain("src/apps/cli/package.json");
   });
