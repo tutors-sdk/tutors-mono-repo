@@ -5,3 +5,11 @@
 # course (core) reads the icon library from themeService (feature).
 # Removed by the "break package cycles" move in PR #228.
 layer-core: src/services/course/src/course/services/lo-tree.ts -> src/ui/themes/src/index.ts
+
+# The area rule (course <- platform <- services <- ui <- apps) came with the move into src/<area>
+# (docs/REPO-RESTRUCTURE.md). These three imports broke it on the day it arrived.
+# course reads the icon library from themes: the same import as the layer-core entry above.
+area-services: src/services/course/src/course/services/lo-tree.ts -> src/ui/themes/src/index.ts
+# rbac's lock store reaches the database client and the data API itself. Likely fix: pass the lock store in.
+area-platform: src/platform/rbac/src/lock-store.ts -> src/services/community/src/utils/supabase-client.ts
+area-platform: src/platform/rbac/src/lock-store.ts -> src/services/data/src/index.ts

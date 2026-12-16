@@ -15,6 +15,11 @@ import { rune } from "@tutors/runes";
 import type { IconType } from "@tutors/tutors-model-lib";
 import log from "@tutors/logger";
 
+// The choices the Appearance menu and the card style switcher offer. A stored value can be anything (an old
+// version's, or one typed into the console), so anything else falls back to the default, as a theme does.
+const displayModes = ["light", "dark"];
+const cardStyles: CardStyleType[] = ["portrait", "landscape", "circular"];
+
 /**
  * Implementation of the ThemeService interface.
  * Manages application theming, icon sets, and theme-specific effects.
@@ -73,7 +78,7 @@ export const themeService: ThemeService = {
    * @param mode - Display mode to set
    */
   setDisplayMode(mode: string): void {
-    if (!mode) {
+    if (!displayModes.includes(mode)) {
       mode = "light";
     }
     this.lightMode.value = mode;
@@ -122,7 +127,7 @@ export const themeService: ThemeService = {
    * @param style - Card style to set (portrait/landscape)
    */
   setCardStyle(style: CardStyleType): void {
-    if (!style) {
+    if (!cardStyles.includes(style)) {
       style = "portrait";
     }
     this.cardStyle.value = style;

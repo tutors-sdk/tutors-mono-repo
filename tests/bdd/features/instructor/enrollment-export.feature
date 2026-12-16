@@ -84,6 +84,12 @@ Feature: Export course enrollment
         | activity   |
         | names      |
 
+    Scenario: Without the server's database key the export is unavailable
+      Given the reader has no server database key
+      And "alice" has visited "pf1"
+      When "lecturer" requests the enrollment export
+      Then the export shall fail with status 503
+
   @rule-0374 @ears-unwanted
   Rule: If an export request supplies a course identifier outside the supported Netlify forms, then the data API shall reject it before fetching course content.
 
