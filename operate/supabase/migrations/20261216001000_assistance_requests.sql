@@ -15,10 +15,6 @@
 -- partial unique index refuses a second one, so two tabs asking at once cannot both win.
 --
 -- Expand only: one new table, its indexes and one new function. The previous release never calls them.
--- Its only REVOKEs are on objects it creates, which no release has used; check:migrations counts any
--- REVOKE from anon as a contract step, so it names v18.0.0, the release that reads no student data
--- with the anon key.
--- contract-for: v18.0.0
 -- The release harness rehearses this on a database that has only app_errors, so the function is
 -- plpgsql and the grant to service_role, a role the harness lacks, sits in a guarded DO block.
 
