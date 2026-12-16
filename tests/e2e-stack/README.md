@@ -24,7 +24,7 @@ Ports in use locally? Every published port has an override
 
 | File | Purpose |
 | --- | --- |
-| `fixture-course/build.mts` | Builds the course with the repo's scaffolder (`packages/jsr/create`) and generator (`packages/jsr/gen`) |
+| `fixture-course/build.mts` | Builds the course with the repo's scaffolder (`src/course/creation`) and generator (`src/course/generator`) |
 | `fixture-course/serve.mjs` | Static server with CORS; `FIXTURE_FAULT=500` makes `tutors.json` fail |
 | `compose.yaml` | The stack: `proxy`, `reader`, `reader-unconfigured`, `catalogue`, `live`, `course`, `course-broken` |
 | `journeys/journeys.ts` | The journeys, role and accessible-name selectors only, calling `onPage(key)` at each page |

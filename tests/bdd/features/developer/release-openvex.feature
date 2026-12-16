@@ -6,7 +6,7 @@ Feature: Release OpenVEX exceptions
 
   The file is release/openvex.json, an OpenVEX document (https://openvex.dev). The release harness fetches it from
   beside release/claims.yaml and hands it to grype with --vex on both sides; from harness 1.23.0 it refuses a file it
-  cannot use before any stack starts. The command is scripts/checks/openvex.ts (pnpm check:openvex), which holds the
+  cannot use before any stack starts. The command is tools/scripts/checks/openvex.ts (pnpm check:openvex), which holds the
   same rules as the harness so a release push fails first. A product is a package URL because the harness scans each
   image's SBOM, and grype matches a statement by the vulnerable package's purl.
 

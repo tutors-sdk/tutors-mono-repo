@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 
-vi.mock("../../../apps/validator/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({
+vi.mock("../../../src/apps/validator/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({
   sequence:
     (...handles: Array<(input: { event: unknown; resolve: (event: unknown) => unknown }) => unknown>) =>
     ({ event, resolve }: { event: unknown; resolve: (event: unknown) => unknown }) =>
@@ -22,12 +22,12 @@ vi.mock("@tutors/metrics", () => ({
   metricsEndpoint: async () => new Response("metrics")
 }));
 
-import { handle, handleError, init } from "../../../apps/validator/src/hooks.server.ts";
-import { handleError as clientError } from "../../../apps/validator/src/hooks.client.ts";
-import { GET as readiness } from "../../../apps/validator/src/routes/healthz/+server.ts";
-import { GET as liveness } from "../../../apps/validator/src/routes/healthz/live/+server.ts";
-import { GET as metrics } from "../../../apps/validator/src/routes/metrics/+server.ts";
-import { GET as version } from "../../../apps/validator/src/routes/version/+server.ts";
+import { handle, handleError, init } from "../../../src/apps/validator/src/hooks.server.ts";
+import { handleError as clientError } from "../../../src/apps/validator/src/hooks.client.ts";
+import { GET as readiness } from "../../../src/apps/validator/src/routes/healthz/+server.ts";
+import { GET as liveness } from "../../../src/apps/validator/src/routes/healthz/live/+server.ts";
+import { GET as metrics } from "../../../src/apps/validator/src/routes/metrics/+server.ts";
+import { GET as version } from "../../../src/apps/validator/src/routes/version/+server.ts";
 import { logRequestError, logServiceStart } from "@tutors/logger";
 
 it("serves validation without a database or authentication dependency", async () => {

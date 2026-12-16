@@ -4,8 +4,8 @@ Feature: Rewiring a course for compliance
   I want to reorder, move, retitle, hide and remove items and keep a course Tutors accepts
   So that arranging a course never leaves a folder Tutors skips or a name it rejects
 
-  The planners live in @tutors/course-rules (packages/jsr/course-rules/src/rewire.ts), beside planFixes, so
-  `tutors rewire` (packages/jsr/create/src/rewire-cli.ts) and Tutors Studio plan the same file operations.
+  The planners live in @tutors/course-rules (src/course/rules/src/rewire.ts), beside planFixes, so
+  `tutors rewire` (src/course/creation/src/rewire-cli.ts) and Tutors Studio plan the same file operations.
   A plan only moves and writes; removing an item moves it into the course's .tutors-bin folder, which the
   generator never reads. Scenarios run the command over a course on disk and build it with the generator.
 

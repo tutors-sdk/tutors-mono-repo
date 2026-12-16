@@ -1,9 +1,9 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { BaseCalendarModel } from "../../../../packages/jsr/time/src/services/base-calendar-model.ts";
-import type { CalendarEntry, CalendarRow } from "../../../../packages/jsr/time/src/types/calendar-types.ts";
-import { heatColor } from "../../../../packages/jsr/time/src/utils/calendar-utils.ts";
-import { whenLayoutSettled } from "../../../../packages/svelte/ui-components/src/time/heatmap-layout.ts";
+import { BaseCalendarModel } from "../../../../src/services/time/src/services/base-calendar-model.ts";
+import type { CalendarEntry, CalendarRow } from "../../../../src/services/time/src/types/calendar-types.ts";
+import { heatColor } from "../../../../src/services/time/src/utils/calendar-utils.ts";
+import { whenLayoutSettled } from "../../../../src/ui/components/src/time/heatmap-layout.ts";
 import { calendarEntries, calendarEntriesByStudent, cells, type TableRow } from "../../support/time.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/analytics-calendar.feature");

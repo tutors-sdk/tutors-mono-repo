@@ -8,7 +8,7 @@ Feature: A static reader that needs no server
   PUBLIC_ANON_MODE=TRUE. The root load used to be a server load (+layout.server.ts), so every navigation asked the
   server for __data.json; it is now a universal load that works the actor and locale out in the browser. A hosted
   reader that has sign-in on asks GET /actor once per load instead, which the release harness sees as a network
-  difference. Rule 0773 is proved by Playwright over a real static build (apps/reader/playwright.static.config.ts).
+  difference. Rule 0773 is proved by Playwright over a real static build (src/apps/reader/playwright.static.config.ts).
 
   @rule-0770 @ears-optional
   Rule: Where SVELTEKIT_ADAPTER is "static", Tutors shall build each app with SvelteKit's static adapter into a folder of files that answers every unknown path with the fallback page 200.html.

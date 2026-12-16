@@ -3,9 +3,9 @@ import { join } from "node:path";
 import yaml from "js-yaml";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import type { TutorsJsonCourse, TutorsJsonLo, TutorsJsonStep } from "../../../../packages/jsr/types/src/tutors-json.ts";
-import { diffSnapshots, matchClaims, normaliseFile, parseClaims, type Claim, type ClaimResult } from "../../../../scripts/checks/generator-compare.ts";
-import { tutorsJsonErrors } from "../../../../scripts/checks/lib/tutors-json.ts";
+import type { TutorsJsonCourse, TutorsJsonLo, TutorsJsonStep } from "../../../../src/course/types/src/tutors-json.ts";
+import { diffSnapshots, matchClaims, normaliseFile, parseClaims, type Claim, type ClaimResult } from "../../../../tools/scripts/checks/generator-compare.ts";
+import { tutorsJsonErrors } from "../../../../tools/scripts/checks/lib/tutors-json.ts";
 import { descendants, syntheticTutorsJson } from "../../../support/synthetic-course.ts";
 
 const feature = await loadFeature("tests/bdd/features/generator/course-json.feature");

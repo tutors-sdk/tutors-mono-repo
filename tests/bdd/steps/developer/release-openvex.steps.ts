@@ -2,8 +2,8 @@ import { resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
-import { REPO_ROOT, readText } from "../../../../scripts/checks/lib/repo.ts";
-import { validateOpenVexText } from "../../../../scripts/checks/openvex.ts";
+import { REPO_ROOT, readText } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { validateOpenVexText } from "../../../../tools/scripts/checks/openvex.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/release-openvex.feature");
 

@@ -4,9 +4,9 @@ Feature: Keeping the JSR names working after the move to npm
   I want those names to keep building my course after Tutors leaves JSR and Deno for npm and Node
   So that a course I set up years ago still deploys, with the same code as npx tutors
 
-  Issues #602 and #640. packages/jsr-forward holds one small package per JSR name a course's build command uses;
+  Issues #602 and #640. tools/jsr-forward holds one small package per JSR name a course's build command uses;
   each runs the matching command of the tutors npm package. npm-publish.yml publishes them after the npm package,
-  with OIDC and provenance, planned by scripts/release/jsr-publish.mjs.
+  with OIDC and provenance, planned by tools/scripts/release/jsr-publish.mjs.
 
   Publishing waits on the repository variable PUBLISH_JSR_FORWARDERS, unset until `npx tutors` has settled. A
   version on JSR cannot be withdrawn, only yanked, so the forwarders are held back rather than shipped early:
@@ -19,7 +19,7 @@ Feature: Keeping the JSR names working after the move to npm
       Given the forwarding packages in the repository
       And JSR serves every version except "@tutors/tutors@5.4.0" and "@tutors/tutors-create@5.4.0"
       When the publish is planned
-      Then the plan is "packages/jsr-forward/tutors, packages/jsr-forward/tutors-create"
+      Then the plan is "tools/jsr-forward/tutors, tools/jsr-forward/tutors-create"
 
     Scenario: Nothing is published when JSR has every version
       Given the forwarding packages in the repository

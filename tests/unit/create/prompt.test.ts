@@ -14,7 +14,7 @@ vi.mock("node:fs", async (original) => ({
   }
 }));
 
-const { prompt } = await import("../../../packages/jsr/create/src/prompt.ts");
+const { prompt } = await import("../../../src/course/creation/src/prompt.ts");
 
 const bytes = (text: string) => [...Buffer.from(text, "utf8")];
 

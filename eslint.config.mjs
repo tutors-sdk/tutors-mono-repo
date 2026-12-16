@@ -85,7 +85,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["packages/svelte/utils/logger/**"],
+    files: ["src/platform/logger/**"],
     rules: {
       "no-console": "off",
     },
@@ -101,7 +101,12 @@ export default tseslint.config(
       "**/.netlify/**",
       "**/coverage/**",
       "**/static/**",
-      "packages/jsr/**",
+      "src/course/{types,model,rules,creation,generator}/**",
+      "src/apps/cli/*.ts",
+      "src/apps/cli/src/**",
+      "src/services/time/**",
+      "src/services/community/realtime/**",
+      "src/platform/identity/**",
       "services/**",
       ".claude/**",
       ".generator-diff/**",

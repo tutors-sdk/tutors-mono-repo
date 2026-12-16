@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 
 // i18n reads its locale from a rune; the stub stands in for Svelte's compiler.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
 
-import { courseTimeHref, describeDateRange, rangeOf, readDateRange, withDateRange } from "../../../apps/time/src/lib/dateRange.ts";
-import { load as courseRedirect } from "../../../apps/time/src/routes/[courseid]/+page.ts";
-import { load as calendarRedirect } from "../../../apps/time/src/routes/[courseid]/(calendar-lab)/calendar/+page.ts";
-import { load as labRedirect } from "../../../apps/time/src/routes/[courseid]/(calendar-lab)/lab/+page.ts";
+import { courseTimeHref, describeDateRange, rangeOf, readDateRange, withDateRange } from "../../../src/apps/time/src/lib/dateRange.ts";
+import { load as courseRedirect } from "../../../src/apps/time/src/routes/[courseid]/+page.ts";
+import { load as calendarRedirect } from "../../../src/apps/time/src/routes/[courseid]/(calendar-lab)/calendar/+page.ts";
+import { load as labRedirect } from "../../../src/apps/time/src/routes/[courseid]/(calendar-lab)/lab/+page.ts";
 
 // Issue #526: the reporting period lives in the address, so every route and link in Tutors Time
 // must read it from there and carry it on. Rule 0655 and 0656 prove the loaders; this file pins

@@ -5,7 +5,7 @@ Feature: Quizzes, notebooks and slides
   So that I can work through it at my own pace
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0047 @ears-event-driven
   Rule: When a student moves between quiz questions, the reader shall keep the answers the student has chosen.

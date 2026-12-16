@@ -1,16 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
-import { rulesInWorkingTree } from "../../scripts/checks/lib/rules-index.ts";
-import { ARTEFACTS, isBroad, parseArgs, validateClaimsText } from "../../scripts/checks/release-claims.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
+import { rulesInWorkingTree } from "../../tools/scripts/checks/lib/rules-index.ts";
+import { ARTEFACTS, isBroad, parseArgs, validateClaimsText } from "../../tools/scripts/checks/release-claims.ts";
 
 /**
  * A snapshot of ARTEFACTS in tutors-release-harness src/types.ts, as of harness 1.36.0 (`bus`,
  * `image-manifest`, `sbom`, `vulns`, `runtime` and `startup` were added in contract 1.2.0, the policy
  * family `image-hardening`, `build-provenance` and `vuln-ceiling` in 1.22.0, `timing-tolerance` in 1.26.0, `asset-graph` in 1.27.0, `replay` in 1.28.0, `slo` in 1.34.0 and `realtime` in 1.36.0). It is copied, never fetched: the harness is not reachable at test
  * time. When the harness changes its list, this fails on purpose: update this snapshot and ARTEFACTS in
- * scripts/checks/release-claims.ts together, then the tables in release/README.md, CONTRIBUTING.md,
+ * tools/scripts/checks/release-claims.ts together, then the tables in release/README.md, CONTRIBUTING.md,
  * CHANGELOG.md and release/claims.yaml.
  */
 const HARNESS_ARTEFACTS = [
