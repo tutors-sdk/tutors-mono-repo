@@ -41,6 +41,12 @@ export function watchHelpQueue(courseId: string, onChange: (change: HelpQueueCha
   };
 }
 
-const desk = readerHelpDesk((env.PUBLIC_READER_ORIGIN || "https://tutors.dev").replace(/\/$/, ""));
+/** The reader's origin: PUBLIC_READER_ORIGIN, or what Live's course page passes to readerAt (siteUrls.reader) before it starts the queue. */
+let desk = readerHelpDesk((env.PUBLIC_READER_ORIGIN ?? "").replace(/\/$/, ""));
+
+/** Where the queue reaches the reader's /api/assistance; Live's course page sets it from the shared shell's links. */
+export function readerAt(origin: string): void {
+  desk = readerHelpDesk(origin.replace(/\/$/, ""));
+}
 
 export const helpQueueService = createHelpQueueService(() => ({ desk, nowMs: () => Date.now(), watch: watchHelpQueue }));

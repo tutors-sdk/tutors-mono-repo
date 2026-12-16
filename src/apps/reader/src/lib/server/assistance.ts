@@ -24,6 +24,7 @@ import {
   type StepRef
 } from "@tutors/community/assistance";
 import { supabaseAssistanceFeed, supabaseAssistanceStore, type AssistanceClient } from "@tutors/community/assistance/server";
+import { siteUrls } from "@tutors/ui-primitives/utils/site-urls";
 import { courseJsonUrl } from "#lib/server/api/authorization.ts";
 import { serviceSupabase } from "#lib/server/supabase-service.ts";
 
@@ -194,9 +195,9 @@ export function answer(status: number, body: unknown, headers: CorsHeaders = {})
   return new Response(JSON.stringify(body), { status, headers: { ...headers, "content-type": "application/json", "cache-control": "private, no-store" } });
 }
 
-/** Tutors Live's origin (PUBLIC_LIVE_ORIGIN), as the shared shell links to it. */
+/** Tutors Live's origin (PUBLIC_LIVE_ORIGIN), as the shared shell links to it (siteUrls). */
 export function liveOrigin(): string {
-  return (publicEnv.PUBLIC_LIVE_ORIGIN || "https://live.tutors.dev").replace(/\/$/, "");
+  return siteUrls.live;
 }
 
 /**

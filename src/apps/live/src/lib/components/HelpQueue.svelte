@@ -6,9 +6,10 @@
    * acknowledges, answers a Need-a-hint request with a hint they type, or resolves.
    */
   import { untrack } from "svelte";
-  import { helpQueueService } from "@tutors/community/assistance/queue";
+  import { helpQueueService, readerAt } from "@tutors/community/assistance/queue";
   import type { HelpKind } from "@tutors/community/assistance/help";
   import { t, type MessageKey } from "@tutors/i18n";
+  import { siteUrls } from "@tutors/ui-primitives/utils/site-urls";
 
   let { courseId, online }: { courseId: string; online: (login: string) => boolean } = $props();
 
@@ -17,6 +18,7 @@
   $effect(() => {
     const id = courseId;
     if (!id) return;
+    readerAt(siteUrls.reader);
     untrack(() => void helpQueueService.start(id));
     return () => untrack(() => helpQueueService.reset());
   });
