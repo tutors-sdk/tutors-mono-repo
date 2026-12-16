@@ -136,11 +136,13 @@ describeFeature(feature, ({ Rule }) => {
     return job.steps!.slice(at + 1);
   };
 
-  // Every package source file the coverage run measures, repo-relative.
-  const packageSources = () =>
-    walk(resolve(REPO_ROOT, "packages"), (name) => name.endsWith(".ts"))
+  // Every TypeScript file of the packages (src/ without the SvelteKit apps), repo-relative.
+  const packageFiles = () =>
+    walk(resolve(REPO_ROOT, "src"), (name) => name.endsWith(".ts"))
       .map((file) => toPosix(file))
-      .filter(measured);
+      .filter((file) => !/^src\/apps\/(?!cli\/)/.test(file));
+  // Every package source file the coverage run measures, repo-relative.
+  const packageSources = () => packageFiles().filter(measured);
   const nightlyStryker = () => {
     expect(nightlyStrykerConfig().testRunner).toBe("vitest");
   };
@@ -476,7 +478,7 @@ describeFeature(feature, ({ Rule }) => {
         And("it shall not add type-check suppressions to files it does not mutate", () => {
           const { disableTypeChecks, mutate } = nightlyStrykerConfig();
           expect(typeof disableTypeChecks).toBe("string");
-          const files = walk(resolve(REPO_ROOT, "packages"), (name) => name.endsWith(".ts")).map((file) => toPosix(file));
+          const files = packageFiles();
           const suppressed = files.filter((file) => matchesGlob(file, disableTypeChecks as string));
           expect(suppressed.length).toBeGreaterThan(50);
           expect(suppressed.filter((file) => !strykerMutates(mutate, file))).toEqual([]);

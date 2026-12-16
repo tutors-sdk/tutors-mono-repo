@@ -42,6 +42,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
 import { REPO_ROOT } from "./lib/repo.ts";
+import { pathIn } from "../lib/layout.mjs";
 
 export const MIGRATIONS_DIR = "operate/supabase/migrations";
 
@@ -409,8 +410,37 @@ function resolveBase(explicit?: string): string | undefined {
   return undefined;
 }
 
+/** Where the migrations were at `base`: supabase/migrations before the move to operate/, MIGRATIONS_DIR after it. */
+function migrationsDirAt(base: string): string {
+  return git(["ls-tree", "--name-only", base, "--", MIGRATIONS_DIR]).trim() ? MIGRATIONS_DIR : pathIn("packages", MIGRATIONS_DIR);
+}
+
+/** The migration files `base` had: name -> blob. */
+function filesAt(base: string, dir: string): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const row of git(["ls-tree", base, `${dir}/`]).split("\n").filter(Boolean)) {
+    const [info, path] = row.split("\t");
+    files.set(path.replace(`${dir}/`, ""), info.split(" ")[2]);
+  }
+  return files;
+}
+
 function changesSince(base: string): Change[] {
   const changes: Change[] = [];
+  const atBase = migrationsDirAt(base);
+  if (atBase !== MIGRATIONS_DIR) {
+    // The base is from before the move: compare the files by name and content rather than by path.
+    const before = filesAt(base, atBase);
+    const dir = join(REPO_ROOT, MIGRATIONS_DIR);
+    const now = existsSync(dir) ? readdirSync(dir) : [];
+    for (const file of now) {
+      const blob = git(["hash-object", "--path", `${MIGRATIONS_DIR}/${file}`, join(dir, file)]).trim();
+      if (!before.has(file)) changes.push({ status: "A", file });
+      else if (before.get(file) !== blob) changes.push({ status: "M", file });
+    }
+    for (const file of before.keys()) if (!now.includes(file)) changes.push({ status: "D", file });
+    return changes;
+  }
   const diff = git(["diff", "--name-status", "--no-renames", base, "--", MIGRATIONS_DIR]);
   for (const row of diff.split("\n").filter(Boolean)) {
     const [status, path] = row.split("\t");
@@ -433,7 +463,8 @@ function main(): void {
   let existing: string[] = [];
   let changes: Change[];
   if (base) {
-    existing = git(["ls-tree", "--name-only", base, `${MIGRATIONS_DIR}/`]).split("\n").filter(Boolean).map((p) => p.replace(`${MIGRATIONS_DIR}/`, ""));
+    const atBase = migrationsDirAt(base);
+    existing = git(["ls-tree", "--name-only", base, `${atBase}/`]).split("\n").filter(Boolean).map((p) => p.replace(`${atBase}/`, ""));
     changes = changesSince(base);
   } else {
     process.stdout.write(`No base to compare with${all ? " (--all)" : ""}: every migration is treated as new.` + "\n");

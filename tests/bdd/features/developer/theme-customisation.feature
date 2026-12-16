@@ -41,6 +41,16 @@ Feature: Theme Customisation
       Then the display mode shall return to "light"
       And the document shall not have the "dark" class
 
+  @rule-0860 @ears-unwanted
+  Rule: If a stored display mode or card style is not one tutors offers, then tutors shall use and store light mode or the portrait card style in its place.
+
+    Scenario: A display mode and a card style tutors does not offer fall back to the defaults
+      Given the browser has stored the display mode "sepia" and the card style "huge"
+      When the application starts again in a later session
+      Then the display mode shall be "light"
+      And the document shall not have the "dark" class
+      And the card style shall be "portrait"
+
   @rule-0498 @ears-event-driven
   Rule: When the reader renders a fenced code block, the reader shall highlight it for its language in the selected code style.
 

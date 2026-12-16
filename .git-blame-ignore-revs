@@ -1,0 +1,5 @@
+# Commits that only move code or rewrite references to moved files. GitHub's blame
+# view skips them; locally, run: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# chore(repo): rewrite references to the moved files (docs/REPO-RESTRUCTURE.md)
+8268bab89e40a624673b3e8cd7e9d7a914dfde5e
