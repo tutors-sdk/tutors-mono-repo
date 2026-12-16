@@ -215,7 +215,7 @@ export function compressFolderToZip(srcFolder: string, outputPath: string): Prom
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     const output = fs.createWriteStream(outputPath);
-    const archive = archiver("zip", {
+    const archive = new ZipArchive({
       zlib: { level: 9 }, // Maximum compression level
     });
     output.on("close", () => resolve());

@@ -10,7 +10,7 @@ loTypes.forEach((type) => loSignatures.push(`/${type}`));
 
 let root = "";
 
-function getLoType(route: string): string {
+export function getLoType(route: string): string {
   let lotype = findLastMatchingString(loSignatures, route, root);
   if (lotype === "book") {
     lotype = "lab";
