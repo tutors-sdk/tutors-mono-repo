@@ -1,6 +1,6 @@
 /**
  * Help requests on Supabase, for the reader's server only (a .server.ts file: no browser code imports it). `supabaseAssistanceStore` keeps them in
- * `assistance_requests` (operate/supabase/migrations/20261216000100_assistance_requests.sql), whose Row-Level
+ * `assistance_requests` (operate/supabase/migrations/20261216001000_assistance_requests.sql), whose Row-Level
  * Security admits no anon call, so the client handed in carries the service role key: only
  * POST /api/assistance writes, after it has checked who is asking (Rule 0390). A second live
  * request of a learner in a course is refused by the table's partial unique index, and `replace` is
