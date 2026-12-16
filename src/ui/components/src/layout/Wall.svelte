@@ -28,6 +28,8 @@
 <div class="ui-page">
   <p class="ui-eyebrow">{t("shell.resources")}</p>
   <h1 class="ui-title wall-title capitalize">{type}</h1>
+  <!-- The cards' titles are level-3 headings, so a level 2 sits between them and the page title. -->
+  <h2 class="sr-only">{t("shell.resources")}</h2>
   {#key los}
     {#if type !== "video" && type !== "podcast"}
       <Cards {los} />

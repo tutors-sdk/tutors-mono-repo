@@ -152,17 +152,19 @@ The three UI packages have no build step: the apps import their source (componen
 
 | ...this | look in |
 |---|---|
-| How a card looks | `ui-components/src/learning-objects/layout/Card.svelte` and `themes/src/styles/card-styles.ts` |
-| Which cards appear, or their order | `layout/Cards.svelte`, `layout/Units.svelte`, and the `units`/`sides` split in `src/course/model/src/utils/lo-utils.ts` |
-| The icon or colour for a learning-object type | `themes/src/icons/fluent-icons.ts`, `themeService.getTypeColour` in `themes/src/services/themes.svelte.ts` |
-| How `tutors.json` becomes a tree | `course/src/course/services/lo-tree.ts` and the helpers in `src/course/model/src/utils/` |
+| How a card looks | `src/ui/components/src/layout/Card.svelte` and `src/ui/themes/src/styles/card-styles.ts` |
+| Which cards appear, or their order | `src/ui/components/src/layout/Cards.svelte` and `Units.svelte`, and the `units`/`sides` split in `src/course/model/src/utils/lo-utils.ts` |
+| The icon or colour for a learning-object type | `src/ui/themes/src/icons/fluent-icons.ts`, `themeService.getTypeColour` in `src/ui/themes/src/services/themes.svelte.ts` |
+| How `tutors.json` becomes a tree | `src/services/course/src/course/services/lo-tree.ts` and the helpers in `src/course/model/src/utils/` |
 | The fields a learning object has | `src/course/model/src/types/learning-objects.ts` |
-| The top bar, breadcrumbs or footer | `ui-navigators/src/MainNavigator.svelte`, `SecondaryNavigator.svelte`, `footers/Footer.svelte` |
+| The top bar, breadcrumbs or footer | `src/ui/navigation/src/MainNavigator.svelte`, `SecondaryNavigator.svelte`, `footers/Footer.svelte` |
 | Any visible string | `src/platform/i18n/src/messages/en.ts`, then the other five locales |
-| A theme, or a new one | `themes/src/styles/`, registered in `themes/src/services/themes.svelte.ts` |
+| A theme, or a new one | `src/ui/themes/src/styles/`, registered in `src/ui/themes/src/services/themes.svelte.ts` |
 | What the reader does on first load | `src/apps/reader/src/routes/+layout.svelte` and `(course-reader)/+layout.svelte` |
 
-All `packages/svelte/...` paths above are shortened to their last segments.
+Each path starts with its area: `src/ui` for what you see, `src/services` for loading and rendering, `src/platform` for
+shared state and strings, `src/course` for the course model, and `src/apps` for the routes. The README in each area
+folder lists its packages.
 
 ## 9. The whole path on one screen
 
