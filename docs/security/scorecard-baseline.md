@@ -46,10 +46,10 @@ here), so one point on a High check is worth +0.07, on a Medium check +0.05 and 
 
 | Change | Moves | Expected gain |
 |---|---|---|
-| Scorecard v5.7.0 (scorecard-action v2.6.0) | Lets immutable releases count for Signed-Releases and Pinned-Dependencies, and a ruleset merge queue count as "up to date" for Branch-Protection; osv-scanner 2.7.1 | none by itself; makes the settings below count |
+| Scorecard v5.7.0, scorecard-action v2.6.0 (#703) | Lets immutable releases count for Signed-Releases and Pinned-Dependencies, and a ruleset merge queue count as "up to date" for Branch-Protection; osv-scanner 2.7.1 | none by itself; makes the settings below count |
 | vite 8.3.8, Lighthouse 13.8.0, the Lighthouse runner in Dependabot (#701) | Vulnerabilities 6 → 9 | +0.21 |
 | semver 7.8.6 (#692) | Vulnerabilities 9 → 10 | +0.07 |
-| Attest each release's parts and attach `tutors-X.Y.Z.sigstore.json` | Signed-Releases 0 → 8, by 1.6 for each new release until the last five all carry one | +0.11 a release, +0.57 in all |
+| Attest each release's parts and attach `tutors-X.Y.Z.sigstore.json` (#704) | Signed-Releases 0 → 8, by 1.6 for each new release until the last five all carry one | +0.11 a release, +0.57 in all |
 
 Not changed, on purpose:
 
