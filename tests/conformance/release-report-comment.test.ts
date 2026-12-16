@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import yaml from "js-yaml";
 import { afterAll, describe, expect, it } from "vitest";
-import { REPO_ROOT, readText } from "../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT, readText } from "../../tools/scripts/checks/lib/repo.ts";
 import {
   COMMENT_AUTHOR,
   MARKER,
@@ -23,7 +23,7 @@ import {
   titleNames,
   type HarnessReport,
   type WorkflowRun
-} from "../../scripts/release-report-comment.ts";
+} from "../../tools/scripts/release-report-comment.ts";
 
 const ZW = String.fromCharCode(0x200b); // zero-width space, the guard after every @
 const roots: string[] = [];
@@ -428,12 +428,12 @@ describe("release-report-comment: workflow structure", () => {
   it("names the artifact and the marker the script and the harness contract use", () => {
     expect(source).toContain("release-report");
     expect(MARKER).toBe("<!-- tutors-release-harness-report -->");
-    expect(readText(join(REPO_ROOT, "scripts/release-report-comment.ts"))).toContain('export const REPORT_ARTIFACT = "release-report"');
+    expect(readText(join(REPO_ROOT, "tools/scripts/release-report-comment.ts"))).toContain('export const REPORT_ARTIFACT = "release-report"');
   });
 
   it("has a package.json entry for the script", () => {
     const pkg = JSON.parse(readText(join(REPO_ROOT, "package.json"))) as { scripts: Record<string, string> };
-    expect(pkg.scripts["release:report-comment"]).toBe("tsx scripts/release-report-comment.ts");
+    expect(pkg.scripts["release:report-comment"]).toBe("tsx tools/scripts/release-report-comment.ts");
     expect(source).toContain("pnpm --silent release:report-comment find-run");
   });
 });

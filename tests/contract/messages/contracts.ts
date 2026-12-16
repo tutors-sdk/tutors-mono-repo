@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { LoRecordSchema, WhiteboardCursorUpdateSchema, WhiteboardPresenceSchema, WhiteboardSceneUpdateSchema } from "../support/schemas.ts";
-import { REPO_ROOT } from "../../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT } from "../../../tools/scripts/checks/lib/repo.ts";
 
 export interface MessageContract {
   /** The event name on the wire (`presence` for what an editor tracks). */
@@ -36,7 +36,7 @@ export const MESSAGE_CONTRACTS: MessageContract[] = [
   {
     name: "lo-event",
     channel: "Realtime broadcast on a course id topic and on tutors-all-course-access, published by the reader's server",
-    producer: "the reader's presence service, through POST /api/live/activity (packages/svelte/community/src/services/live-activity.server.ts)",
+    producer: "the reader's presence service, through POST /api/live/activity (src/services/community/src/services/live-activity.server.ts)",
     consumers: ["the reader's server (parseLiveActivity)", "Tutors Live's course and platform pages (live.svelte.ts)", "the reader's online list (presence.svelte.ts)"],
     version: 1,
     accepts: [1],
@@ -45,8 +45,8 @@ export const MESSAGE_CONTRACTS: MessageContract[] = [
   {
     name: "scene-update",
     channel: "Realtime broadcast on wb:<room id>",
-    producer: "apps/reader/static/excalidraw-editor.html",
-    consumers: ["apps/reader/static/excalidraw-editor.html"],
+    producer: "src/apps/reader/static/excalidraw-editor.html",
+    consumers: ["src/apps/reader/static/excalidraw-editor.html"],
     version: 1,
     accepts: [1],
     schema: WhiteboardSceneUpdateSchema
@@ -54,8 +54,8 @@ export const MESSAGE_CONTRACTS: MessageContract[] = [
   {
     name: "cursor-update",
     channel: "Realtime broadcast on wb:<room id>",
-    producer: "apps/reader/static/excalidraw-editor.html",
-    consumers: ["apps/reader/static/excalidraw-editor.html"],
+    producer: "src/apps/reader/static/excalidraw-editor.html",
+    consumers: ["src/apps/reader/static/excalidraw-editor.html"],
     version: 1,
     accepts: [1],
     schema: WhiteboardCursorUpdateSchema
@@ -63,8 +63,8 @@ export const MESSAGE_CONTRACTS: MessageContract[] = [
   {
     name: "presence",
     channel: "Realtime presence on wb:<room id>",
-    producer: "apps/reader/static/excalidraw-editor.html",
-    consumers: ["apps/reader/static/excalidraw-editor.html"],
+    producer: "src/apps/reader/static/excalidraw-editor.html",
+    consumers: ["src/apps/reader/static/excalidraw-editor.html"],
     version: 1,
     accepts: [1],
     schema: WhiteboardPresenceSchema

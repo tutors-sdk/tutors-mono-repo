@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // No Supabase configured (or anon mode): the client module leaves `supabase` undefined.
-vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", () => ({ supabase: undefined }));
+vi.mock("../../../src/services/community/src/utils/supabase-client.ts", () => ({ supabase: undefined }));
 
-vi.mock("../../../packages/svelte/utils/logger/src/index.ts", () => ({
+vi.mock("../../../src/platform/logger/src/index.ts", () => ({
   default: {
     error: vi.fn(),
     debug: vi.fn(),
@@ -13,8 +13,8 @@ vi.mock("../../../packages/svelte/utils/logger/src/index.ts", () => ({
   }
 }));
 
-import { catalogueService } from "../../../packages/svelte/community/src/services/catalogue.ts";
-import log from "../../../packages/svelte/utils/logger/src/index.ts";
+import { catalogueService } from "../../../src/services/community/src/services/catalogue.ts";
+import log from "../../../src/platform/logger/src/index.ts";
 
 beforeEach(() => {
   vi.clearAllMocks();

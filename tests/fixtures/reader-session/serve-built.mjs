@@ -10,7 +10,7 @@ await once(listener, "listening");
 const port = listener.address().port;
 await new Promise((resolve) => listener.close(resolve));
 const reader = spawn(process.execPath, ["build/index.js"], {
-  cwd: fileURLToPath(new URL("../../../apps/reader/", import.meta.url)),
+  cwd: fileURLToPath(new URL("../../../src/apps/reader/", import.meta.url)),
   env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), PROTOCOL_HEADER: "x-forwarded-proto", HOST_HEADER: "x-forwarded-host" },
   stdio: "inherit"
 });

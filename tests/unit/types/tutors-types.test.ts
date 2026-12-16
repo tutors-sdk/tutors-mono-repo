@@ -15,9 +15,9 @@ import {
   parseSentiment,
   parseSharing,
   SENTIMENTS
-} from "../../../packages/jsr/types/src/index.ts";
-import { COURSE_SENTIMENT_IDS, loCompositeTypes, simpleTypes } from "../../../packages/jsr/model/src/types/index.ts";
-import { REPO_ROOT } from "../../../scripts/checks/lib/repo.ts";
+} from "../../../src/course/types/src/index.ts";
+import { COURSE_SENTIMENT_IDS, loCompositeTypes, simpleTypes } from "../../../src/course/model/src/types/index.ts";
+import { REPO_ROOT } from "../../../tools/scripts/checks/lib/repo.ts";
 
 describe("@tutors/tutors-types vocabularies", () => {
   it("lists the same learning-object kinds as model-lib", () => {
@@ -100,9 +100,9 @@ describe("@tutors/tutors-types type checks", () => {
             types: [],
             skipLibCheck: true,
             // connect's types import model-lib by name; point it at the type files, not the markdown runtime.
-            paths: { "@tutors/tutors-model-lib": [resolve(REPO_ROOT, "packages/jsr/model/src/types/index.ts")] }
+            paths: { "@tutors/tutors-model-lib": [resolve(REPO_ROOT, "src/course/model/src/types/index.ts")] }
           },
-          files: [resolve(REPO_ROOT, "packages/jsr/types/src/index.ts"), resolve(REPO_ROOT, "tests/unit/types/fixtures/compat.ts")]
+          files: [resolve(REPO_ROOT, "src/course/types/src/index.ts"), resolve(REPO_ROOT, "tests/unit/types/fixtures/compat.ts")]
         })
       );
       const tsc = spawnSync(process.execPath, [resolve(REPO_ROOT, "node_modules/@typescript/native/bin/tsc"), "-p", tsconfig, "--pretty", "false"], {

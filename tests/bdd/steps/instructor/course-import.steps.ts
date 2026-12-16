@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, expect } from "vitest";
-import { proposeShape, validate, type ShapeProposal } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { diskCourse } from "../../../../packages/jsr/create/src/course-fs.ts";
-import { runImport } from "../../../../packages/jsr/create/src/import-cli.ts";
+import { proposeShape, validate, type ShapeProposal } from "../../../../src/course/rules/src/mod.ts";
+import { diskCourse } from "../../../../src/course/creation/src/course-fs.ts";
+import { runImport } from "../../../../src/course/creation/src/import-cli.ts";
 import { importCase, type CorpusCase } from "../../../support/import-corpus.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-import.feature");

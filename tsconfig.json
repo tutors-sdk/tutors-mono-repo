@@ -1,11 +1,11 @@
 {
   "files": [],
   "references": [
-    { "path": "apps/catalogue" },
-    { "path": "apps/live" },
-    { "path": "apps/reader" },
-    { "path": "apps/time" },
-    { "path": "apps/validator" },
+    { "path": "src/apps/catalogue" },
+    { "path": "src/apps/live" },
+    { "path": "src/apps/reader" },
+    { "path": "src/apps/time" },
+    { "path": "src/apps/validator" },
     { "path": "scripts" }
   ]
 }

@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { linkOf, MemoryFileSystem, proposeShape, validate, weekOf, type ShapeProposal } from "../../../packages/jsr/course-rules/src/mod.ts";
-import { importLayout } from "../../../packages/jsr/create/src/import-course.ts";
-import { importSummary, parseImportArgs, readImportFolder, runImport } from "../../../packages/jsr/create/src/import-cli.ts";
-import { defaultSpec, type CourseSpec } from "../../../packages/jsr/create/src/types.ts";
+import { linkOf, MemoryFileSystem, proposeShape, validate, weekOf, type ShapeProposal } from "../../../src/course/rules/src/mod.ts";
+import { importLayout } from "../../../src/course/creation/src/import-course.ts";
+import { importSummary, parseImportArgs, readImportFolder, runImport } from "../../../src/course/creation/src/import-cli.ts";
+import { defaultSpec, type CourseSpec } from "../../../src/course/creation/src/types.ts";
 import { importCorpus } from "../../support/import-corpus.ts";
 
 describe("weekOf", () => {

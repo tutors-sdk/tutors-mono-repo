@@ -3,8 +3,8 @@ import { assertEquals, assertStringIncludes } from "../../support/std-assert.ts"
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { defaultSpec, writeCourseToFilesystem } from "../../../packages/jsr/create/src/scaffolder.ts";
-import { runValidate } from "../../../packages/jsr/create/src/validate-cli.ts";
+import { defaultSpec, writeCourseToFilesystem } from "../../../src/course/creation/src/scaffolder.ts";
+import { runValidate } from "../../../src/course/creation/src/validate-cli.ts";
 
 async function validateFolder(dir: string, ...flags: string[]) {
   let out = "";

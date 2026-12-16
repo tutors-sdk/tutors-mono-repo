@@ -5,7 +5,7 @@ Feature: Content locks
   So that students cannot open them early, and only see them coming if I choose
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0052 @ears-state-driven
   Rule: While a resource is locked, the reader shall leave it out of a student's cards, course tree, search results and LLM export.

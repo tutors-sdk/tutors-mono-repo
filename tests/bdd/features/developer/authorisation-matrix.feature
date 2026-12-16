@@ -4,7 +4,7 @@ Feature: Authorisation matrix completeness
   I want the authorisation matrix to list every server route the apps declare
   So that a new route cannot ship without saying who may call it and what everyone else gets
 
-  The check is scripts/checks/authorisation.ts. It discovers every endpoint exported by a +server file and every form
+  The check is tools/scripts/checks/authorisation.ts. It discovers every endpoint exported by a +server file and every form
   action, as tests/security/mutating-routes.txt does for writes, and compares them with
   tests/e2e-stack/authorisation/matrix.json. The E2E stack proves the statuses (Rule 0621).
 

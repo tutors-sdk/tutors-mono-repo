@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const rows: Record<string, unknown> = {};
 const loadTime = vi.fn();
 
-vi.mock("../../../packages/jsr/time/src/services/supabase", () => ({
+vi.mock("../../../src/services/time/src/services/supabase", () => ({
   getSupabase: () => ({
     from: (table: string) => {
       const query = {
@@ -19,7 +19,7 @@ vi.mock("../../../packages/jsr/time/src/services/supabase", () => ({
   }),
 }));
 
-vi.mock("../../../packages/jsr/time/src/services/course-time", () => ({
+vi.mock("../../../src/services/time/src/services/course-time", () => ({
   CourseTime: class {
     id = "";
     title = "";
@@ -49,7 +49,7 @@ vi.mock("../../../packages/jsr/time/src/services/course-time", () => ({
 }));
 
 const { TutorsTime } =
-  await import("../../../packages/jsr/time/src/services/tutors-time");
+  await import("../../../src/services/time/src/services/tutors-time");
 
 beforeEach(() => {
   for (const key of Object.keys(rows)) delete rows[key];

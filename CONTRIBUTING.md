@@ -22,9 +22,9 @@ Contributions are not limited to code. Here are some ways you can help:
 |------|----------|----------|
 | **Code** | Bug fixes, features, refactoring | Developers familiar with Svelte/TypeScript |
 | **Documentation** | Guides, API docs, README improvements | Writers, new contributors learning the codebase |
-| **Translation** | Adding new locales to `packages/svelte/utils/i18n` | Multilingual contributors |
+| **Translation** | Adding new locales to `src/platform/i18n` | Multilingual contributors |
 | **Testing** | Writing tests, improving coverage, E2E scenarios | QA-focused contributors |
-| **Accessibility** | Auditing and improving a11y in `packages/svelte/utils/a11y` | UX and accessibility specialists |
+| **Accessibility** | Auditing and improving a11y in `src/ui/accessibility` | UX and accessibility specialists |
 | **Bug Reports** | Filing detailed, reproducible issues | Anyone using Tutors |
 | **Design** | UI/UX improvements, visual regression | Designers and frontend developers |
 
@@ -45,7 +45,7 @@ Before starting work on a significant change, please open an issue or comment on
 - Node.js >= 26.13.0 (the `engines` field in `package.json` is the source of truth; `.nvmrc` pins the version CI uses)
 - pnpm 11.24.0, the version `packageManager` in `package.json` pins. install it directly with npm as shown below; an older global pnpm may refuse to install the workspace
 - Git
-- `kubectl` or `kustomize` on your `PATH`. Three platform conformance tests in `pnpm test` render the overlays in `deploy/k8s` and fail without one ("Install kustomize or kubectl")
+- `kubectl` or `kustomize` on your `PATH`. Three platform conformance tests in `pnpm test` render the overlays in `operate/deploy/k8s` and fail without one ("Install kustomize or kubectl")
 
 ### Quick start
 
@@ -64,13 +64,13 @@ What just happened:
 
 - `pnpm install` resolves the whole workspace. It is large (over 800 MB of `node_modules`); the devcontainer in `.devcontainer/` avoids the local install. A warning that it cannot create the `vitest-cucumber` bin is harmless: nothing calls that bin.
 - The copied `.env` sits at the repository root and every app reads it: each app's Vite config calls `createViteConfig` from `@tutors/app-config/vite`, which sets Vite's `envDir` there and the SvelteKit plugin's `env.dir` to match, so `$app/env/public` and `$app/env/private` resolve from the same file. It has `PUBLIC_ANON_MODE=TRUE`, which turns off authentication, presence and analytics. No Supabase project or GitHub OAuth app is needed. The other values in the file are placeholders and are ignored in anon mode.
-- If you set up Tutors before the root `.env` change, delete any leftover per-app files such as `apps/reader/.env`. No app reads them, so editing one has no effect.
+- If you set up Tutors before the root `.env` change, delete any leftover per-app files such as `src/apps/reader/.env`. No app reads them, so editing one has no effect.
 - `pnpm dev` starts the reader. The UI packages (`ui-primitives`, `ui-navigators`, `ui-components`) have no build step: they export their `src/` files and the apps compile them with the rest of their own code, so an edit to a component shows up straight away.
 - `reference-course` is a published Tutors course. The reader fetches `https://reference-course.netlify.app/tutors.json` and renders it. Any published course id works in the same URL.
 
 ### If the course does not load
 
-A **404 Page Not Found** on the reference course usually means the browser could not reach `reference-course.netlify.app`. Offline, a firewall and a mistyped id look the same to the reader (`packages/svelte/course/src/course/services/course.svelte.ts` maps all three to "not found"). Serve a course from your own machine instead; the reader treats `localhost:<port>` as a course host:
+A **404 Page Not Found** on the reference course usually means the browser could not reach `reference-course.netlify.app`. Offline, a firewall and a mistyped id look the same to the reader (`src/services/course/src/course/services/course.svelte.ts` maps all three to "not found"). Serve a course from your own machine instead; the reader treats `localhost:<port>` as a course host:
 
 ```bash
 # a generated course that ships with the tests
@@ -105,7 +105,7 @@ In anonymous mode the catalogue, live and time apps start but show no courses or
 
 ### Editing a UI package
 
-`packages/svelte/ui-primitives`, `ui-navigators` and `ui-components` export their source, so `pnpm dev` picks up an edit there like an edit in the app itself. There is nothing to rebuild.
+`src/ui/primitives`, `ui-navigators` and `ui-components` export their source, so `pnpm dev` picks up an edit there like an edit in the app itself. There is nothing to rebuild.
 
 ### Building
 
@@ -118,7 +118,7 @@ pnpm build
 
 Read [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) first. It follows one course page from the URL to the rendered cards and names every file on the way. Most changes people want to make (how a page looks, what a card shows, how navigation behaves) live on that path.
 
-[ARCHITECTURE.md](ARCHITECTURE.md) is the full reference: every package, service and data flow. Use it to look things up, not as a first read.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the full reference: every package, service and data flow. Use it to look things up, not as a first read.
 
 The [Documentation](README.md#documentation) table in the README indexes everything else.
 
@@ -142,7 +142,7 @@ The repository has several test tiers. You are expected to run three things befo
 pnpm lint                        # oxlint, then ESLint for the Svelte rules
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
 pnpm check                       # svelte-check on the reader, catalogue, live and time apps
-pnpm typecheck                   # TypeScript 7 (tsc -b) over every app and scripts/
+pnpm typecheck                   # TypeScript 7 (tsc -b) over every app and tools/scripts/
 ```
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
@@ -170,14 +170,14 @@ A pull request merges with one approving review and a green **CI success** check
 Three of these surprise people:
 
 - **Coverage floors work both ways.** `tests/suite-health/coverage-floors.json` holds a floor per scope. CI fails when coverage drops below a floor, and also when it sits 2 or more points above one (Rules 0111 and 0112). If your new tests raise coverage, raise the floor in the same PR.
-- **Baselines only shrink.** Files such as `tests/completeness/known-gaps.txt` list problems that predate a check. Fixing one (for example, adding missing Irish translations) fails CI until you delete its line. [TESTING-OVERVIEW.md](guides/testing/TESTING-OVERVIEW.md#ratchets-baselines-and-quarantine) lists every baseline.
-- **A new library module needs a mutation floor.** The mutation job fails a new module with no floor in `tests/mutation/nightly-mutation-floors.json`. [MUTATION-TESTING.md](guides/testing/MUTATION-TESTING.md#when-to-run) says how to measure one and add it with `--update` in the same PR.
+- **Baselines only shrink.** Files such as `tests/completeness/known-gaps.txt` list problems that predate a check. Fixing one (for example, adding missing Irish translations) fails CI until you delete its line. [TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md#ratchets-baselines-and-quarantine) lists every baseline.
+- **A new library module needs a mutation floor.** The mutation job fails a new module with no floor in `tests/mutation/nightly-mutation-floors.json`. [MUTATION-TESTING.md](docs/guides/testing/MUTATION-TESTING.md#when-to-run) says how to measure one and add it with `--update` in the same PR.
 
 ### New behaviour needs an EARS Rule
 
-Every requirement in Tutors is a `Rule:` in a feature file under `tests/bdd/features`, written in [EARS](guides/testing/EARS-METHODOLOGY.md) form with exactly one "shall", a `@rule-NNNN` id and an `@ears-*` tag, and bound to steps that exercise product code. A PR that adds or changes behaviour a student, lecturer or operator can observe adds or updates its Rule. Bug fixes, refactors and docs need none.
+Every requirement in Tutors is a `Rule:` in a feature file under `tests/bdd/features`, written in [EARS](docs/guides/testing/EARS-METHODOLOGY.md) form with exactly one "shall", a `@rule-NNNN` id and an `@ears-*` tag, and bound to steps that exercise product code. A PR that adds or changes behaviour a student, lecturer or operator can observe adds or updates its Rule. Bug fixes, refactors and docs need none.
 
-Take an id with `pnpm test:ears:audit --next-id`. It only sees `main`, so before using it search the open pull requests for `@rule-` and take the next id none of them uses; otherwise two PRs collide. [EARS-METHODOLOGY.md](guides/testing/EARS-METHODOLOGY.md#adding-new-ears-tagged-tests) walks through writing one, and `pnpm ears:dashboard` lets you browse the existing Rules.
+Take an id with `pnpm test:ears:audit --next-id`. It only sees `main`, so before using it search the open pull requests for `@rule-` and take the next id none of them uses; otherwise two PRs collide. [EARS-METHODOLOGY.md](docs/guides/testing/EARS-METHODOLOGY.md#adding-new-ears-tagged-tests) walks through writing one, and `pnpm ears:dashboard` lets you browse the existing Rules.
 
 ### Pull requests from a fork
 
@@ -191,7 +191,7 @@ pnpm exec vitest                                   # watch mode
 pnpm exec vitest run tests/unit/utils/i18n.test.ts # one file
 ```
 
-[guides/testing/TESTING-OVERVIEW.md](guides/testing/TESTING-OVERVIEW.md) explains the tiers and where a new test belongs.
+[docs/guides/testing/TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md) explains the tiers and where a new test belongs.
 
 ### Commit Messages
 
@@ -207,7 +207,7 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `security`, `perf`
 
 ### Changelog Entries
 
-`CHANGELOG.md` is written by hand at release time from the merged PRs (see [guides/Release-Strategy.md](guides/Release-Strategy.md#changelog-discipline)). `pnpm release:changelog --from <production tag> --to <release ref>` drafts it: every merged PR, grouped by app and by its Conventional Commits type, with the EARS Rules it added or changed; the release author curates the draft into `CHANGELOG.md`. A PR title in Conventional Commits form with its artefact hint, `fix(reader): raise nav contrast (axe, dom)`, lands in the draft as `Raise nav contrast (axe, dom) (PR #301)` under Reader, Fixes. Each entry that changes something a student, lecturer or operator can observe **names the artefacts it expects to move**, in a trailing parenthesis, so the release author can turn the line into a claim for the [release harness](release/README.md) without guessing:
+`CHANGELOG.md` is written by hand at release time from the merged PRs (see [docs/guides/Release-Strategy.md](docs/guides/Release-Strategy.md#changelog-discipline)). `pnpm release:changelog --from <production tag> --to <release ref>` drafts it: every merged PR, grouped by app and by its Conventional Commits type, with the EARS Rules it added or changed; the release author curates the draft into `CHANGELOG.md`. A PR title in Conventional Commits form with its artefact hint, `fix(reader): raise nav contrast (axe, dom)`, lands in the draft as `Raise nav contrast (axe, dom) (PR #301)` under Reader, Fixes. Each entry that changes something a student, lecturer or operator can observe **names the artefacts it expects to move**, in a trailing parenthesis, so the release author can turn the line into a claim for the [release harness](release/README.md) without guessing:
 
 ```markdown
 - Nav bar: link contrast raised to 4.5:1 on the dark theme (axe, dom) (PR #301)
@@ -229,7 +229,7 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `security`, `perf`
 | `timing` | response or load-time distributions |
 | `persistence` | what a page writes to Supabase |
 | `bus` | messages on the live bus, per journey and topic |
-| `migration` | a contract migration, see [guides/MIGRATIONS.md](guides/MIGRATIONS.md) |
+| `migration` | a contract migration, see [docs/guides/MIGRATIONS.md](docs/guides/MIGRATIONS.md) |
 | `upgrade` | what survives an upgrade from the production release (the upgrade rehearsal) |
 | `image-manifest` | an image's base, platform, user, ports, entrypoint, layers, size or labels |
 | `sbom` | the packages in an image: one added, removed or bumped |
@@ -254,7 +254,7 @@ Rules of thumb:
 - The same words help in the commit subject and PR title (`fix(reader): raise nav contrast (axe, dom)`), so the entry is easy to write from them.
 - CI checks the PR title's hint against the diff (`.github/workflows/changelog-hint.yml`, Rules 0664-0666). A change to an app's or a package's `dependencies` needs `sbom`, a Dockerfile instruction `image-manifest`, a new `log.error` or `log.warn` call `logs`. On a branch of this repository it adds what is missing to the title and comments why; on a fork it fails with the title to use. It never removes an artefact you declared, and the release harness reads the title's hint before the body's CHANGELOG line. `pnpm check:changelog-hint --base origin/main` runs it locally (with `PR_TITLE` set).
 
-Database changes follow their own rules: read [guides/MIGRATIONS.md](guides/MIGRATIONS.md) before adding a file under `supabase/migrations/`.
+Database changes follow their own rules: read [docs/guides/MIGRATIONS.md](docs/guides/MIGRATIONS.md) before adding a file under `operate/supabase/migrations/`.
 
 ## Pull Request Process
 
@@ -286,7 +286,7 @@ A [pull request template](.github/PULL_REQUEST_TEMPLATE.md) is filled in for you
 - **TypeScript** for all new code
 - **Svelte 5** with runes for reactive state
 - **Tailwind CSS** for styling via the Skeleton UI framework
-- Follow the layered architecture documented in [ARCHITECTURE.md](ARCHITECTURE.md)
+- Follow the layered architecture documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - No comments unless the WHY is non-obvious
 
 ## Project Structure
@@ -295,7 +295,7 @@ The tables in [README.md](README.md#structure) list every package with its direc
 
 ```
 tutors-mono-repo/
-├── apps/                    # Deployable applications (pnpm)
+├── src/apps/                    # Deployable applications (pnpm)
 │   ├── reader/              # Main course reader        → tutors-reader
 │   ├── catalogue/           # Course catalog            → tutors-catalogue
 │   ├── live/                # Live classroom            → tutors-live
@@ -327,7 +327,7 @@ tutors-mono-repo/
 │       ├── ui-components/   # Domain UI components
 │       └── utils/           # logger, metrics, runtime, a11y, i18n, rbac, privacy, tour
 ├── docs/                    # Walkthrough, containers, privacy, data inventory
-├── guides/                  # Testing, EARS, RBAC, release strategy
+├── docs/guides/                  # Testing, EARS, RBAC, release strategy
 └── tests/                   # Test suites
     ├── unit/                # Unit tests
     ├── bdd/                 # BDD feature tests

@@ -18,9 +18,9 @@ import {
   parseArgs,
   shrinkBaseline,
   type Violation
-} from "../../scripts/checks/ears-audit.ts";
-import { parseGherkin, ruleId } from "../../scripts/checks/lib/gherkin-rules.ts";
-import { readText } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/ears-audit.ts";
+import { parseGherkin, ruleId } from "../../tools/scripts/checks/lib/gherkin-rules.ts";
+import { readText } from "../../tools/scripts/checks/lib/repo.ts";
 
 const ROOT = resolve(__dirname, "fixtures/ears-audit/root");
 const feature = (name: string) => `tests/bdd/features/student/${name}.feature`;
@@ -184,7 +184,7 @@ describe("EARS audit: browser-proved (@ui) features", () => {
   const doc = parseGherkin(readText(resolve(ROOT, uiFeature)));
   const uiTests = indexUiTests(ROOT);
 
-  it("reads Playwright tests' titles, tags, modifiers and lines under apps/<app>/tests/e2e", () => {
+  it("reads Playwright tests' titles, tags, modifiers and lines under src/apps/<app>/tests/e2e", () => {
     expect(uiTests.map((t) => [t.title, t.tags, t.modifier ?? "", t.line])).toEqual([
       ["proved in a browser", ["@rule-0920"], "", 3],
       ["skipped in a browser", ["@smoke", "@rule-0922"], "skip", 4],
@@ -192,7 +192,7 @@ describe("EARS audit: browser-proved (@ui) features", () => {
       ["cites a Rule that is not in a @ui feature", ["@rule-0999"], "", 6],
       ["carries no Rule id", ["@smoke"], "", 7]
     ]);
-    expect(uiTests[0].file).toBe("apps/reader/tests/e2e/ui.spec.ts");
+    expect(uiTests[0].file).toBe("src/apps/reader/tests/e2e/ui.spec.ts");
   });
 
   it("binds each scenario to a test with its title and Rule id, and needs no steps file", () => {
