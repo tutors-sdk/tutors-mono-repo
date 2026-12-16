@@ -43,6 +43,9 @@ export const SOURCE_MOVES = [
   ["packages/svelte/utils/privacy", "src/platform/privacy"],
   ["packages/svelte/utils/rbac", "src/platform/rbac"],
   ["packages/svelte/utils/runtime", "src/platform/runtime"],
+  // Packages added on a branch that predates the move (#341), moved as the other packages/svelte/utils packages were.
+  ["packages/svelte/utils/xapi", "src/platform/xapi"],
+  ["packages/svelte/utils/badges", "src/platform/badges"],
   // Inside @tutors/ui-components, as in rung 10: the only change to an import path.
   ["packages/svelte/ui-components/src/learning-objects/content", "src/ui/components/src/content"],
   ["packages/svelte/ui-components/src/learning-objects/layout", "src/ui/components/src/layout"],
