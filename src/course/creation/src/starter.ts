@@ -293,7 +293,7 @@ export function starterReadme(answers: StarterAnswers): string {
       : waiting.map((place) => `- [ ] \`${place.folder}/\`: the ${KIND_WORDS[place.kind].name.toLowerCase()} for "${place.title}" (${place.topic})`).join("\n") + "\n";
   return `# ${answers.courseName.trim()}
 
-A Tutors course made at tutors.dev/create. Each topic is a folder; each card in it is a folder of its own.
+A Tutors course made with the Start a course page (/create). Each topic is a folder; each card in it is a folder of its own.
 
 ## Where your PDFs go
 
