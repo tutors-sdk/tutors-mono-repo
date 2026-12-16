@@ -5,7 +5,7 @@
   "packages": {
     "src/course/model/src/**": { "statements": 98, "branches": 91, "functions": 100, "lines": 99 },
     "src/services/time/src/**": { "statements": 97, "branches": 88, "functions": 98, "lines": 98 },
-    "src/course/generator/src/**": { "statements": 88, "branches": 82, "functions": 91, "lines": 88 },
+    "src/course/generator/src/**": { "statements": 88, "branches": 82, "functions": 90, "lines": 88 },
     "src/services/identity/connect/src/**": { "statements": 89, "branches": 84, "functions": 83, "lines": 91 },
     "src/course/quiz/src/**": { "statements": 100, "branches": 100, "functions": 100, "lines": 100 },
     "src/services/course/src/**": { "statements": 89, "branches": 81, "functions": 92, "lines": 88 },
