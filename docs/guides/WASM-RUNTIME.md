@@ -187,7 +187,7 @@ like every other write since the move off browser Supabase writes (docs/guides/S
 
 Who teaches the course comes from the course's own `enrollment.yaml` (or
 `PRIVATE_TUTORS_ADMINS`), read by the reader's authorization module, so a page cannot claim it.
-`playground_snapshots` (`operate/supabase/migrations/20261210000200_create_playground_snapshots.sql`) has
+`playground_snapshots` (`operate/supabase/migrations/20261216000200_create_playground_snapshots.sql`) has
 row-level security on and no policy at all: anon reaches nothing, and the reader writes with the
 service key. A student keeps at most 500 hand-ins; a hand-in is at most 1 MiB and 50 files.
 
