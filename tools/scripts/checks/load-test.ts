@@ -24,7 +24,8 @@ import { fileURLToPath } from "node:url";
 import { compareSamples } from "./lib/stats.ts";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
 
-export const K6_IMAGE = "grafana/k6@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d"; // 1.3.0
+// From mirror.gcr.io, not Docker Hub; pinned in .github/ci-images/Dockerfile, which Dependabot watches.
+export const K6_IMAGE = "mirror.gcr.io/grafana/k6:1.3.0@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d";
 
 /* ---------------- pure helpers ---------------- */
 
