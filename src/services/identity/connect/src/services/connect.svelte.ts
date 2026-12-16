@@ -66,14 +66,16 @@ export const tutorsConnectService: TutorsConnectService = {
     if (anonMode) return;
     if (user) {
       this.profile = supabaseProfile;
-      tutorsId.value = { ...user, share: "true", sentiment: "neutral" };
+      // Nothing is shared until the student's setting is known: the first page after sign-in would otherwise
+      // report a student who turned sharing off while their setting loads (Rule 0896).
+      tutorsId.value = { ...user, share: "false", sentiment: "neutral" };
       tutorsId.value.sentiment! = (await getTutorsConnectUserSentiment(user.login)) ?? "neutral";
-      tutorsId.value.share = (await getTutorsConnectUserOnlineStatus(user.login)) ?? "online";
+      const stored = await getTutorsConnectUserOnlineStatus(user.login);
       addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
       if (browser) {
-        if (!localStorage.share) {
-          localStorage.share = true;
-        }
+        // Sharing is on unless the student turned it off, in this browser or in the setting stored with their
+        // profile, which follows them to a new browser (Rule 0897).
+        localStorage.share = stored === "offline" || localStorage.share === "false" ? "false" : "true";
         tutorsId.value.share = localStorage.share;
         if (localStorage.loginCourse) {
           const courseId = localStorage.loginCourse;
