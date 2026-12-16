@@ -11,9 +11,9 @@ import {
   sortFindings,
   validate,
   type Finding
-} from "../../../packages/jsr/course-rules/src/mod.ts";
-import { joinPath, readText } from "../../../packages/jsr/course-rules/src/ports.ts";
-import { extensionOf, holdsOnlyImages, isImage, isSkippedFolder } from "../../../packages/jsr/course-rules/src/tree.ts";
+} from "../../../src/course/rules/src/mod.ts";
+import { joinPath, readText } from "../../../src/course/rules/src/ports.ts";
+import { extensionOf, holdsOnlyImages, isImage, isSkippedFolder } from "../../../src/course/rules/src/tree.ts";
 
 const course = (files: Record<string, string>) => new MemoryFileSystem({ "course.md": "# C\n", ...files });
 /** The V001-V006 corners below look at errors only: their minimal courses also draw V007-V012 warnings, tested in course-warnings.test.ts. */

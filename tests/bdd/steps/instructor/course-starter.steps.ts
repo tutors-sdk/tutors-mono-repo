@@ -1,11 +1,11 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { strFromU8, unzipSync } from "fflate";
 import { expect } from "vitest";
-import { POST } from "../../../../apps/reader/src/routes/(create)/create/course.zip/+server.ts";
-import { fetchStarterZip } from "../../../../apps/reader/src/routes/(create)/create/download-starter.ts";
-import { MemoryFileSystem, validate } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { newItem, starterCourseFiles, type StarterAnswers } from "../../../../packages/jsr/create/src/starter.ts";
-import type { GeneratedFile } from "../../../../packages/jsr/create/src/generate.ts";
+import { POST } from "../../../../src/apps/reader/src/routes/(create)/create/course.zip/+server.ts";
+import { fetchStarterZip } from "../../../../src/apps/reader/src/routes/(create)/create/download-starter.ts";
+import { MemoryFileSystem, validate } from "../../../../src/course/rules/src/mod.ts";
+import { newItem, starterCourseFiles, type StarterAnswers } from "../../../../src/course/creation/src/starter.ts";
+import type { GeneratedFile } from "../../../../src/course/creation/src/generate.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-starter.feature");
 

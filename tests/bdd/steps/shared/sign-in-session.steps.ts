@@ -11,7 +11,7 @@ vi.hoisted(() => {
 // SvelteKit request store. Everything from hooks.server.ts down is product code.
 vi.mock("$app/env/private", async () => (await import("../../support/reader-auth.ts")).privateEnv);
 vi.mock("$app/env/public", async () => (await import("../../support/reader-auth.ts")).publicEnv);
-vi.mock("../../../../apps/reader/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({
+vi.mock("../../../../src/apps/reader/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({
   sequence:
     (...handles: Array<(input: { event: unknown; resolve: (event: unknown) => unknown }) => unknown>) =>
     ({ event, resolve }: { event: unknown; resolve: (event: unknown) => unknown }) =>

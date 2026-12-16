@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { preOrder } from "../../../packages/jsr/model/src/types/type-utils.ts";
-import type { TutorsJsonLo } from "../../../packages/jsr/types/src/tutors-json.ts";
+import { preOrder } from "../../../src/course/model/src/types/type-utils.ts";
+import type { TutorsJsonLo } from "../../../src/course/types/src/tutors-json.ts";
 import { descendants, syntheticTutorsJson } from "../../support/synthetic-course.ts";
 
 /**
- * buildCourse (packages/jsr/gen/src/services/course-builder.ts) over the synthetic corpus course, read
+ * buildCourse (src/course/generator/src/services/course-builder.ts) over the synthetic corpus course, read
  * back as the tutors.json the CLI writes. One test per thing a kind adds, so a change to a builder
  * function fails here with the kind's name rather than only as a differential hunk.
  */

@@ -4,9 +4,9 @@ Feature: Starting a course from topics
   I want to make a course by naming its topics and what is in each
   So that I have a course students can open, the shape of tutors-starter, before I have learnt how Tutors lays out folders
 
-  The starter course is @tutors/tutors-create's ./starter (packages/jsr/create/src/starter.ts), the shape Tutors
+  The starter course is @tutors/tutors-create's ./starter (src/course/creation/src/starter.ts), the shape Tutors
   Studio's starter wizard makes. The reader's /create page asks the questions and its server builds the .zip
-  (apps/reader/src/routes/(create)/create/course.zip/+server.ts). Only words are sent: the lecturer adds PDFs after.
+  (src/apps/reader/src/routes/(create)/create/course.zip/+server.ts). Only words are sent: the lecturer adds PDFs after.
 
   @rule-0811 @ears-ubiquitous
   Rule: Tutors shall make a starter course as tutors-create's course root, a README, and one topic-NN folder at the course root per topic, holding the topic's card page and, for each card, a talk-NN folder for slides, a tutorial-NN folder for a lab sheet or a web-NN folder with its weburl for a link, with no unit, side unit or calendar.

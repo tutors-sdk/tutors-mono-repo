@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { CourseTime } from "../../../packages/jsr/time/src/services/course-time.ts";
+import { CourseTime } from "../../../src/services/time/src/services/course-time.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 

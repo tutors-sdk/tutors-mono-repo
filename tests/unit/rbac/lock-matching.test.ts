@@ -1,11 +1,11 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 
-vi.mock("../../../packages/svelte/utils/rbac/src/lock-store.ts", () => ({
+vi.mock("../../../src/platform/rbac/src/lock-store.ts", () => ({
   getLocksForCourse: vi.fn(),
   upsertLock: vi.fn(),
 }));
 
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return {
     rune,
@@ -17,9 +17,9 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
   };
 });
 
-import { contentLocks, currentCourse, isEducator, locksLoaded } from "../../../packages/svelte/runes/src/index.svelte.ts";
-import { getLocksForCourse, upsertLock } from "../../../packages/svelte/utils/rbac/src/lock-store.ts";
-import { isLoRouteLocked, rbacService, SHOW_LOCKED_KEY } from "../../../packages/svelte/utils/rbac/src/rbac-service.svelte.ts";
+import { contentLocks, currentCourse, isEducator, locksLoaded } from "../../../src/platform/runes/src/index.svelte.ts";
+import { getLocksForCourse, upsertLock } from "../../../src/platform/rbac/src/lock-store.ts";
+import { isLoRouteLocked, rbacService, SHOW_LOCKED_KEY } from "../../../src/platform/rbac/src/rbac-service.svelte.ts";
 import type { Lo } from "@tutors/tutors-model-lib";
 
 describe("isLoRouteLocked", () => {

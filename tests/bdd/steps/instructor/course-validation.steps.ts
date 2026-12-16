@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { fixCourse, MemoryFileSystem, validate, type Finding } from "../../../../packages/jsr/course-rules/src/mod.ts";
+import { fixCourse, MemoryFileSystem, validate, type Finding } from "../../../../src/course/rules/src/mod.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-validation.feature");

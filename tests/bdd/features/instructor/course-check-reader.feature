@@ -4,7 +4,7 @@ Feature: Checking a course in the reader
   I want the reader to check a course the way tutors validate does
   So that I find a misnamed folder before my students do, with nothing to install
 
-  The checks run in the browser through @tutors/course-rules (apps/reader/src/routes/(create)/create/check.ts),
+  The checks run in the browser through @tutors/course-rules (src/apps/reader/src/routes/(create)/create/check.ts),
   the same core as the CLI, CI and Tutors Studio. Nothing is uploaded.
 
   @rule-0720 @ears-event-driven

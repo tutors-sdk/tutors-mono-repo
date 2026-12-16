@@ -24,7 +24,7 @@ import {
   waitingForPdfs,
   type StarterAnswers,
   type StarterItem
-} from "../../../packages/jsr/create/src/starter.ts";
+} from "../../../src/course/creation/src/starter.ts";
 
 const item = (kind: StarterItem["kind"], title: string, extra: Partial<StarterItem> = {}): StarterItem => ({ ...newItem(kind), title, ...extra });
 

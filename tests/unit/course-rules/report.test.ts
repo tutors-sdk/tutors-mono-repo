@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { exitCodeFor, jsonReport, MemoryFileSystem, report, rulesVersion, sarifReport, textReport, validate, type Finding } from "../../../packages/jsr/course-rules/src/mod.ts";
-import { generateCourseFiles } from "../../../packages/jsr/create/src/generate.ts";
-import { defaultSpec, type CourseSpec } from "../../../packages/jsr/create/src/types.ts";
-import { parseValidateArgs, runValidate, validateUsage } from "../../../packages/jsr/create/src/validate-cli.ts";
+import { exitCodeFor, jsonReport, MemoryFileSystem, report, rulesVersion, sarifReport, textReport, validate, type Finding } from "../../../src/course/rules/src/mod.ts";
+import { generateCourseFiles } from "../../../src/course/creation/src/generate.ts";
+import { defaultSpec, type CourseSpec } from "../../../src/course/creation/src/types.ts";
+import { parseValidateArgs, runValidate, validateUsage } from "../../../src/course/creation/src/validate-cli.ts";
 
 const f = (rule: Finding["rule"], severity: Finding["severity"], path: string, message = "m"): Finding => ({ rule, severity, path, message });
 
@@ -50,7 +50,7 @@ describe("reports", () => {
   });
 
   it("rulesVersion matches package.json", () => {
-    expect(rulesVersion).toBe(JSON.parse(readFileSync("packages/jsr/course-rules/package.json", "utf-8")).version);
+    expect(rulesVersion).toBe(JSON.parse(readFileSync("src/course/rules/package.json", "utf-8")).version);
   });
 });
 

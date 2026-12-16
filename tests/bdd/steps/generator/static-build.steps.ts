@@ -3,15 +3,15 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import { copyAssets, generateStaticCourse, parseCourse } from "../../../../packages/jsr/gen/src/tutors.ts";
-import { ventoTemplates } from "../../../../packages/jsr/gen/src/templates/vento-templates.ts";
-import { runTutorsLite } from "../../../../packages/jsr/tutors-lite/src/run.ts";
-import { versionLine } from "../../../../packages/jsr/tutors-lite/src/version.ts";
+import { copyAssets, generateStaticCourse, parseCourse } from "../../../../src/course/generator/src/tutors.ts";
+import { ventoTemplates } from "../../../../src/course/generator/src/templates/vento-templates.ts";
+import { runTutorsLite } from "../../../../src/course/generator/tutors-lite/src/run.ts";
+import { versionLine } from "../../../../src/course/generator/tutors-lite/src/version.ts";
 
 const feature = await loadFeature("tests/bdd/features/generator/static-build.feature");
 
-const ventoFolder = resolve(__dirname, "../../../../packages/jsr/gen/src/templates/vento");
-const tutorsLiteDir = resolve(__dirname, "../../../../packages/jsr/tutors-lite");
+const ventoFolder = resolve(__dirname, "../../../../src/course/generator/src/templates/vento");
+const tutorsLiteDir = resolve(__dirname, "../../../../src/course/generator/tutors-lite");
 
 /** Every file under `dir`, keyed by its path relative to `dir` with forward slashes. */
 function filesUnder(dir: string, prefix = ""): Record<string, string> {
@@ -135,7 +135,7 @@ describeFeature(feature, ({ AfterEachScenario, Rule }) => {
 
       RuleScenario("The bundled templates are the template files in the generator", ({ Given, Then }) => {
         let files: Record<string, string>;
-        Given("the template files under packages/jsr/gen/src/templates/vento", () => {
+        Given("the template files under src/course/generator/src/templates/vento", () => {
           root = "";
           files = filesUnder(ventoFolder);
           expect(Object.keys(files).length).toBeGreaterThan(0);
