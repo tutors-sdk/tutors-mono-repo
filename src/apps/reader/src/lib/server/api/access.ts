@@ -1,7 +1,7 @@
 import { error } from "@sveltejs/kit";
 import * as env from "$app/env/private";
 import type { Permission } from "@tutors/rbac/types";
-import { AuthorizationUnavailableError, createAuthorization, listFromEnv, type Actor, type Authorization, type Resource } from "./authorization.ts";
+import { AuthorizationUnavailableError, createAuthorization, listFromEnv, type Actor, type Authorization, type CourseFacts, type Resource } from "./authorization.ts";
 
 let instance: Authorization | undefined;
 
@@ -21,6 +21,16 @@ export async function authorize(actor: Actor | null, action: Permission, resourc
     return await authorization().can(actor, action, resource);
   } catch (e) {
     if (e instanceof AuthorizationUnavailableError) error(503, "Could not read who teaches this course from its host; try again shortly");
+    throw e;
+  }
+}
+
+/** course(), for a route: the course's published facts, null when no course has that id, 503 when its host cannot be read. */
+export async function publishedCourse(courseId: string): Promise<CourseFacts | null> {
+  try {
+    return await authorization().course(courseId);
+  } catch (e) {
+    if (e instanceof AuthorizationUnavailableError) error(503, "Could not read this course from its host; try again shortly");
     throw e;
   }
 }

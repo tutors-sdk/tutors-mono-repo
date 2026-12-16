@@ -449,4 +449,45 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     });
   });
+  const sharesPresence = async (courseId: string, claim: boolean | undefined) => {
+    const lab = firstLab();
+    const payload = { courseId, loRoute: lab.route, title: lab.title, type: "lab", isPrivate: claim, user: { id: "alice", sentiment: "neutral" } };
+    await answer(await readerRequest("POST", "/api/presence", { courseId, payload }));
+  };
+  const noPresence = () => expect(recorder.rows("tutors-connect-latest")).toEqual([]);
+
+  Rule("If a signed-in student shares presence on a course that is not published, then the reader shall answer 404 and store no presence row.", ({ RuleScenario }) => {
+    RuleScenario("Presence on a course that is not published is refused", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When("the browser shares presence on the course {string}, which is not published", (_ctx, courseId: string) => sharesPresence(courseId, false));
+      Then("the reader answers {number}", readerAnswers);
+      And("no presence row is stored", noPresence);
+    });
+  });
+
+  Rule("While a published course is private, the reader shall store no shared presence for that course, whatever privacy the request claims.", ({ RuleScenario }) => {
+    const sharesClaiming = (_ctx: unknown, courseId: string, claim: string) => {
+      expectCourse(courseId);
+      return sharesPresence(courseId, claim === "private");
+    };
+
+    RuleScenario("Presence claiming a private course is public is not stored", ({ Given, When, Then, And }) => {
+      Given("the private course {string} is published with {number} lab", (_ctx, courseId: string, labCount: number) => {
+        course = publishedCourse(courseId, labCount, { private: 1 });
+      });
+      And("{string} is signed in to the reader", signedIn);
+      When("the browser shares presence on the first lab of {string} saying the course is {word}", sharesClaiming);
+      Then("the reader answers {number}", readerAnswers);
+      And("no presence row is stored", noPresence);
+    });
+
+    RuleScenario("Presence on a public course is stored as public whatever it claims", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When("the browser shares presence on the first lab of {string} saying the course is {word}", sharesClaiming);
+      Then("the reader answers {number}", readerAnswers);
+      And("the presence row of {string} on {string} is marked public", (_ctx, login: string, courseId: string) => {
+        expect(recorder.rows("tutors-connect-latest")).toMatchObject([{ course_id: courseId, student_id: login, payload: { isPrivate: false } }]);
+      });
+    });
+  });
 });

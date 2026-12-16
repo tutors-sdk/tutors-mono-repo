@@ -192,3 +192,77 @@ Feature: Tutors Live within a daily Realtime budget
       When a client sends the reader's server a learning event for "Alice"
       Then the reader's server answers with status 202
       And the course feed has 1 broadcasts for "Alice"
+
+  @rule-0890 @ears-unwanted
+  Rule: If a learning event reaches the reader's server without a signed-in session, then the reader shall reject it with status 401 and publish nothing.
+
+    Scenario: A client with no session cannot post activity
+      Given a live dashboard is watching the course feed
+      When a client with no session sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 401
+      And the course feed has 0 broadcasts for "Alice"
+      And the day's Live spend is 0 messages
+
+  @rule-0891 @ears-event-driven
+  Rule: When the reader's server publishes a learning event, the reader shall name the student by the login, name and avatar of the session that sent it, whatever the event names.
+
+    Scenario: An event naming another student is published under the sender
+      Given a live dashboard is watching the course feed
+      When "Mallory" sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 202
+      And the course feed has 0 broadcasts for "Alice"
+      And the course feed has 1 broadcasts for "Mallory" with the login, name and avatar of "Mallory"
+
+  @rule-0899 @ears-unwanted
+  Rule: If a signed-in student sends the reader's server more than 60 learning events within a minute, then the reader shall reject the rest of that minute's events with status 429 and publish none of them.
+
+    Scenario: The 61st event within a minute is refused
+      Given a live dashboard is watching the course feed
+      When "Alice" sends the reader's server 61 learning events within a minute
+      Then the reader's server answers with status 429 and asks to retry after at most 60 seconds
+      And the course feed has 60 broadcasts for "Alice"
+
+    Scenario: Another student is not held back by the first
+      Given a live dashboard is watching the course feed
+      And "Alice" sends the reader's server 61 learning events within a minute
+      When "Bob" sends the reader's server a learning event for "Bob"
+      Then the reader's server answers with status 202
+      And the course feed has 1 broadcasts for "Bob"
+
+    Scenario: Events are accepted again once the minute has passed
+      Given a live dashboard is watching the course feed
+      And "Alice" sends the reader's server 61 learning events within a minute
+      When 60 seconds pass
+      And "Alice" sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 202
+      And the course feed has 61 broadcasts for "Alice"
+
+  @rule-0913 @ears-unwanted
+  Rule: If a learning event sent to the reader's server names a course that is not published, then the reader shall reject it with status 404 and publish nothing.
+
+    Scenario: An event for a course that is not published is refused
+      Given the course "gone-101" is not published
+      And a live dashboard is watching the course feed
+      When "Alice" sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 404
+      And the course feed has 0 broadcasts for "Alice"
+      And the day's Live spend is 0 messages
+
+  @rule-0914 @ears-state-driven
+  Rule: While a published course is private, the reader shall publish none of that course's learning events, whatever privacy the event claims.
+
+    @active
+    Scenario: An event claiming a private course is public is not published
+      Given the private course "secret-101" is published with 1 lab
+      And a live dashboard is watching the course feed
+      When "Alice" sends the reader's server a learning event for "Alice" that says the course is public
+      Then the reader's server answers with status 204
+      And the course feed has 0 broadcasts for "Alice"
+      And the day's Live spend is 0 messages
+
+    @inactive
+    Scenario: A public course's event is published as public whatever it claims
+      Given a live dashboard is watching the course feed
+      When "Alice" sends the reader's server a learning event for "Alice" that says the course is private
+      Then the reader's server answers with status 202
+      And the course feed has 1 broadcasts for "Alice" marked public

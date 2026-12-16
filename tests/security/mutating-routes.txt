@@ -12,7 +12,7 @@ reader PUT /api/me | who: a signed-in user, for their own tutors-connect-users r
 reader PATCH /api/me | who: a signed-in user, for their own sentiment and online status (Rule 0072)
 reader PUT /api/profile | who: a signed-in user, for their own course-visit history
 reader POST /api/courses/visit | who: anyone viewing a course; counts a visit to a course the server finds published, with title and credits from that course
-reader POST /api/presence | who: a signed-in student who shares presence; stored under the session's login (Rule 0072)
+reader POST /api/presence | who: a signed-in student who shares presence; stored under the session's login (Rule 0072); the course must be published, else 404 (Rule 0915), and a private course stores nothing, its privacy read from the published course (Rule 0916)
 reader PUT /api/locks | who: a signed-in educator of the course (enrollment.yaml educators or PRIVATE_TUTORS_ADMINS), else 403 (Rule 0065)
 reader DELETE /api/locks | who: a signed-in educator of the course, else 403 (Rule 0065)
 reader PUT /api/whiteboard | who: a signed-in user; a personal room is always the session's own (Rule 0068)
@@ -22,5 +22,5 @@ reader POST /api/auth/sign-out | hook | who: session holder; Better Auth verifie
 reader POST /api/auth/get-session | hook | who: session holder; Better Auth verifies cookies and renews the session
 reader POST /api/auth/update-user | hook | who: session holder; Better Auth verifies origin, adapter rejects githubId/login changes including null
 reader PUT /api/courses/[courseid]/locks | who: signed-in educators of the published course (requireEducator; Rules 0630-0632); locked_by comes from the session
-reader POST /api/live/activity | who: anyone, as the anon key it replaces allowed; the body is validated (4 KB, LoRecord shape) and published only to watched topics within the day's Live budget
+reader POST /api/live/activity | who: a signed-in student (verified identity (locals.actor), else 401; Rule 0890); published under the session's login, name and avatar (Rule 0891); at most 60 a minute per login and reader process, else 429 with Retry-After (Rule 0899); the course must be published, else 404 (Rule 0913), and a private course publishes nothing, its privacy read from the published course (Rule 0914); the body is validated (4 KB, LoRecord shape) and published only to watched topics within the day's Live budget
 reader POST /api/courses/[courseid]/moodle-sync | who: signed-in educators of the published course (requireEducator, checked before Moodle is contacted)

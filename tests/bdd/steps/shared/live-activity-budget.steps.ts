@@ -27,6 +27,7 @@ import {
   storedActivity
 } from "../../support/connect.ts";
 import { publicEnv, recorder, settle } from "../../support/supabase-recorder.ts";
+import { serveCourseJson } from "../../support/reader-api.ts";
 import type { Course } from "../../../../src/course/model/src/tutors.ts";
 import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
@@ -38,7 +39,7 @@ const feature = await loadFeature("tests/bdd/features/shared/live-activity-budge
 
 describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   let course: Course;
-  let answer: { status: number; answer: unknown } | undefined;
+  let answer: { status: number; answer: unknown; retryAfter?: string | null } | undefined;
   /** Which page of Tutors Live the scenario has open: the platform feed (home) or a course page. */
   let shown: "platform" | "course" = "platform";
   let watchers = 0;
@@ -94,7 +95,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   const readTimes = (_ctx: unknown, count: number) => expect(onlineListLoads()).toBe(count);
   const answers = (_ctx: unknown, status: number) => expect(answer?.status).toBe(status);
   const sendsFor = async (_ctx: unknown, name: string) => {
-    answer = await postToReaderServer(JSON.stringify(learningEvent(name)));
+    answer = await postToReaderServer(JSON.stringify(learningEvent(name)), githubUser(name));
   };
 
   AfterEachScenario(() => {
@@ -275,7 +276,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
             "a 5000 byte body": () => JSON.stringify({ ...event, img: "x".repeat(5000 - JSON.stringify(event).length) }),
             "a body that is not JSON": () => "{ not json"
           };
-          answer = await postToReaderServer(faults[fault]());
+          answer = await postToReaderServer(faults[fault](), githubUser("Alice"));
         });
         Then("the reader's server answers with status {number}", answers);
         And("the course feed has {number} broadcasts for {string}", courseFeedHas);
@@ -313,6 +314,125 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       When("a client sends the reader's server a learning event for {string}", sendsFor);
       Then("the reader's server answers with status {number}", answers);
       And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+    });
+  });
+  Rule("If a learning event reaches the reader's server without a signed-in session, then the reader shall reject it with status 401 and publish nothing.", ({ RuleScenario }) => {
+    RuleScenario("A client with no session cannot post activity", ({ Given, When, Then, And }) => {
+      Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+      When("a client with no session sends the reader's server a learning event for {string}", async (_ctx, name: string) => {
+        answer = await postToReaderServer(JSON.stringify(learningEvent(name)), null);
+      });
+      Then("the reader's server answers with status {number}", answers);
+      And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      And("the day's Live spend is {number} messages", spendIs);
+    });
+  });
+
+  Rule(
+    "When the reader's server publishes a learning event, the reader shall name the student by the login, name and avatar of the session that sent it, whatever the event names.",
+    ({ RuleScenario }) => {
+      RuleScenario("An event naming another student is published under the sender", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server a learning event for {string}", async (_ctx, sender: string, named: string) => {
+          answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+        });
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+        And("the course feed has {number} broadcasts for {string} with the login, name and avatar of {string}", (_ctx, count: number, name: string, sender: string) => {
+          const user = githubUser(sender);
+          const sent = broadcastsFor(course.courseId, name);
+          expect(sent).toHaveLength(count);
+          expect((sent[0].payload as LoRecord).user).toEqual({ id: user.login, fullName: user.name, avatar: user.image, sentiment: "neutral" });
+        });
+      });
+    }
+  );
+  Rule(
+    "If a signed-in student sends the reader's server more than 60 learning events within a minute, then the reader shall reject the rest of that minute's events with status 429 and publish none of them.",
+    ({ RuleScenario }) => {
+      const sendsMany = async (_ctx: unknown, name: string, count: number) => {
+        for (let i = 0; i < count; i++) answer = await postToReaderServer(JSON.stringify(learningEvent(name)), githubUser(name));
+      };
+      const sendsOne = async (_ctx: unknown, sender: string, named: string) => {
+        answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+      };
+
+      RuleScenario("The 61st event within a minute is refused", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        Then("the reader's server answers with status {number} and asks to retry after at most {number} seconds", (_ctx, status: number, seconds: number) => {
+          expect(answer?.status).toBe(status);
+          const retry = Number(answer?.retryAfter);
+          expect(retry).toBeGreaterThan(0);
+          expect(retry).toBeLessThanOrEqual(seconds);
+        });
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+
+      RuleScenario("Another student is not held back by the first", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        And("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        When("{string} sends the reader's server a learning event for {string}", sendsOne);
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+
+      RuleScenario("Events are accepted again once the minute has passed", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        And("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        When("{number} seconds pass", async (_ctx, seconds: number) => {
+          await vi.advanceTimersByTimeAsync(seconds * 1000);
+        });
+        And("{string} sends the reader's server a learning event for {string}", sendsOne);
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+    }
+  );
+  Rule(
+    "If a learning event sent to the reader's server names a course that is not published, then the reader shall reject it with status 404 and publish nothing.",
+    ({ RuleScenario }) => {
+      RuleScenario("An event for a course that is not published is refused", ({ Given, When, Then, And }) => {
+        Given("the course {string} is not published", (_ctx, courseId: string) => {
+          course = publishedCourse(courseId, 1);
+          serveCourseJson(courseId, undefined);
+        });
+        And("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server a learning event for {string}", async (_ctx, sender: string, named: string) => {
+          answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+        });
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+        And("the day's Live spend is {number} messages", spendIs);
+      });
+    }
+  );
+
+  Rule("While a published course is private, the reader shall publish none of that course's learning events, whatever privacy the event claims.", ({ RuleScenario }) => {
+    const sendsClaiming = async (_ctx: unknown, sender: string, named: string, claim: string) => {
+      answer = await postToReaderServer(JSON.stringify({ ...learningEvent(named), isPrivate: claim === "private" }), githubUser(sender));
+    };
+
+    RuleScenario("An event claiming a private course is public is not published", ({ Given, When, Then, And }) => {
+      Given("the private course {string} is published with {number} lab", (_ctx, courseId: string, labCount: number) => {
+        course = publishedCourse(courseId, labCount, { private: 1 });
+      });
+      And("a live dashboard is watching the course feed", watching(() => course.courseId));
+      When("{string} sends the reader's server a learning event for {string} that says the course is {word}", sendsClaiming);
+      Then("the reader's server answers with status {number}", answers);
+      And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      And("the day's Live spend is {number} messages", spendIs);
+    });
+
+    RuleScenario("A public course's event is published as public whatever it claims", ({ Given, When, Then, And }) => {
+      Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+      When("{string} sends the reader's server a learning event for {string} that says the course is {word}", sendsClaiming);
+      Then("the reader's server answers with status {number}", answers);
+      And("the course feed has {number} broadcasts for {string} marked public", (_ctx, count: number, name: string) => {
+        const sent = broadcastsFor(course.courseId, name);
+        expect(sent).toHaveLength(count);
+        expect((sent[0].payload as LoRecord).isPrivate).toBe(false);
+      });
     });
   });
 });
