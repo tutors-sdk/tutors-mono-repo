@@ -232,7 +232,7 @@ export class RecordingChannel {
   }
 }
 
-const DEFAULT_LIVE_SETTINGS = { live_daily_budget: 120000, slow_at: 0.7, pause_at: 0.9, watcher_ttl_seconds: 90 };
+const DEFAULT_LIVE_SETTINGS = { live_daily_budget: 120000, slow_at: 0.7, pause_at: 0.9, watcher_ttl_seconds: 90, max_watchers_per_topic: 50 };
 /** topics.platformActivity() in @tutors/realtime. */
 const PLATFORM_TOPIC = "tutors-all-course-access";
 
@@ -322,8 +322,9 @@ export class RecordingSupabase {
       const watchers = this.rows("realtime_watchers");
       const at = watchers.findIndex((w) => w.topic === args.p_topic && w.watcher === args.p_watcher);
       const row = { topic: args.p_topic, watcher: args.p_watcher, seen_at: new Date().toISOString() };
+      // 20261217000100_cap_live_watchers_per_topic.sql: a new watcher counts only below the topic's cap.
       if (at >= 0) watchers[at] = row;
-      else watchers.push(row);
+      else if (watchers.filter((w) => w.topic === args.p_topic).length < this.liveSettings.max_watchers_per_topic) watchers.push(row);
       return Promise.resolve({ data: { tier: this.liveTier() }, error: null });
     }
     if (fn === "realtime_claim_live_publish") return Promise.resolve({ data: this.claimLivePublish(String(args.p_course_id)), error: null });
