@@ -58,6 +58,6 @@ await writeFile(
 // The generator resolves course files relative to the working directory, as the tutors CLI does.
 process.chdir(courseDir);
 const [course, lr] = parseCourse(courseDir);
-generateDynamicCourse(course, outDir);
+await generateDynamicCourse(course, outDir);
 copyAssets(lr, outDir);
 process.stdout.write(`fixture course written to ${outDir}\n`);

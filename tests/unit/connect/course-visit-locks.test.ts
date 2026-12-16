@@ -39,7 +39,7 @@ vi.mock("../../../src/services/identity/connect/src/services/supabaseProfile.sve
 }));
 
 vi.mock("../../../src/services/identity/connect/src/utils/allCourseAccess.ts", () => ({
-  updateCourseList: vi.fn()
+  updateCourseList: vi.fn(async () => undefined)
 }));
 
 vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {

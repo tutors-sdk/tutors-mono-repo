@@ -246,8 +246,8 @@ export function getVideoConfig(lo: Lo): VideoIdentifier {
       config.service = normalized.service;
       config.id = normalized.id;
     } else {
-      const parts = lo.video?.split("/") || [];
-      const pathId = parts.pop() || parts.pop() || "";
+      // The last non-empty path segment, so a trailing slash still finds the id.
+      const pathId = (lo.video?.split("/") ?? []).slice(-2).filter((part) => part !== "").pop() ?? "";
       const fromPath = normalizeVideoEntry("youtube", pathId);
       if (HOSTED_VIDEO_SERVICES.has(fromPath.service)) {
         config.service = fromPath.service;
