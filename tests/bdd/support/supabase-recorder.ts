@@ -291,7 +291,7 @@ export class RecordingSupabase {
    * field; `record_page_view` and `record_heartbeat` are the single-request writes in
    * operate/supabase/migrations/20261014_record_page_view_and_heartbeat.sql; `realtime_watch` and
    * `realtime_claim_live_publish` are Tutors Live's budget in 20261016_realtime_live_budget.sql;
-   * `save_whiteboard_scene` is the whiteboard save in 20261019100000_save_whiteboard_scene.sql. A function named in
+   * `save_whiteboard_scene` is the whiteboard save in 20261216190100_save_whiteboard_scene.sql. A function named in
    * `missingFunctions` answers as PostgREST does for one the database lacks.
    */
   rpc(fn: string, args: Row = {}, key?: string) {

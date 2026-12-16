@@ -205,7 +205,7 @@ export class WhiteboardSceneTooLarge extends StoreError {}
 
 /**
  * One atomic write of a whiteboard save (Rules 0653, 0654): save_whiteboard_scene, in
- * operate/supabase/migrations/20261019100000_save_whiteboard_scene.sql, keeps the files the new elements
+ * operate/supabase/migrations/20261216190100_save_whiteboard_scene.sql, keeps the files the new elements
  * reference, from those sent and then those already stored, so a peer whose editor never received an
  * image's bytes does not erase them.
  */
