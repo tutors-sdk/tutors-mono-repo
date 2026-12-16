@@ -1,0 +1,16 @@
+{
+  "name": "@tutors/tutors-cli",
+  "version": "5.4.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "The one tutors program; published to npm as tutors by packages/npm/tutors",
+  "exports": {
+    ".": "./src/run.ts"
+  },
+  "dependencies": {
+    "@tutors/tutors": "workspace:*",
+    "@tutors/tutors-create": "workspace:*",
+    "@tutors/tutors-lite": "workspace:*"
+  }
+}
