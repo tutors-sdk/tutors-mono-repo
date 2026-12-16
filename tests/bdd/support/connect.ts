@@ -9,6 +9,7 @@ import { tutorsConnectService } from "../../../src/services/identity/connect/src
 import { localStorageProfile } from "../../../src/services/identity/connect/src/services/localStorageProfile.ts";
 import { supabaseProfile } from "../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts";
 import { recordingFunctions } from "../../../src/apps/reader/src/lib/server/api/store.ts";
+import { liveActivityLimit } from "../../../src/apps/reader/src/lib/server/api/rate-limit.ts";
 import { currentCourse, currentLo, tutorsId } from "../../../src/platform/runes/src/index.svelte.ts";
 import { materialiseCourse } from "../../support/arbitraries/course-tree.ts";
 import { labShape, shape } from "./course.ts";
@@ -49,13 +50,13 @@ async function readerFetch(input: Parameters<typeof fetch>[0], init?: Parameters
  * Sends a body to the reader's server as any client could, not only the reader's own pages: with the
  * session cookie of `as`, or with none.
  */
-export async function postToReaderServer(body: string, as: TutorsId | null): Promise<{ status: number; answer: unknown }> {
+export async function postToReaderServer(body: string, as: TutorsId | null): Promise<{ status: number; answer: unknown; retryAfter: string | null }> {
   const response = await postLiveActivity({
     request: new Request("https://reader.invalid/api/live/activity", { method: "POST", headers: { "content-type": "application/json" }, body }),
     locals: readerLocals(as)
   } as Parameters<typeof postLiveActivity>[0]);
   const text = await response.text();
-  return { status: response.status, answer: text ? JSON.parse(text) : null };
+  return { status: response.status, answer: text ? JSON.parse(text) : null, retryAfter: response.headers.get("retry-after") };
 }
 
 /** A Tutors Live tab, in another browser, reported itself as a watcher of `topic` `secondsAgo` before now. */
@@ -72,6 +73,7 @@ export function freshBrowser(): void {
   recorder.reset();
   resetReaderApi();
   recordingFunctions.missing = false;
+  liveActivityLimit.reset();
   const storage = browserStorage();
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("window", { localStorage: storage });

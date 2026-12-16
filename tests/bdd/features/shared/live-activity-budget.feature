@@ -212,3 +212,27 @@ Feature: Tutors Live within a daily Realtime budget
       Then the reader's server answers with status 202
       And the course feed has 0 broadcasts for "Alice"
       And the course feed has 1 broadcasts for "Mallory" with the login, name and avatar of "Mallory"
+
+  @rule-0899 @ears-unwanted
+  Rule: If a signed-in student sends the reader's server more than 60 learning events within a minute, then the reader shall reject the rest of that minute's events with status 429 and publish none of them.
+
+    Scenario: The 61st event within a minute is refused
+      Given a live dashboard is watching the course feed
+      When "Alice" sends the reader's server 61 learning events within a minute
+      Then the reader's server answers with status 429 and asks to retry after at most 60 seconds
+      And the course feed has 60 broadcasts for "Alice"
+
+    Scenario: Another student is not held back by the first
+      Given a live dashboard is watching the course feed
+      And "Alice" sends the reader's server 61 learning events within a minute
+      When "Bob" sends the reader's server a learning event for "Bob"
+      Then the reader's server answers with status 202
+      And the course feed has 1 broadcasts for "Bob"
+
+    Scenario: Events are accepted again once the minute has passed
+      Given a live dashboard is watching the course feed
+      And "Alice" sends the reader's server 61 learning events within a minute
+      When 60 seconds pass
+      And "Alice" sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 202
+      And the course feed has 61 broadcasts for "Alice"
