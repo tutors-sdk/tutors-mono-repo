@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { course, seedOneOnline, signInAs } from "./support";
+import { course, duringReferenceSemester, seedOneOnline, signInAs } from "./support";
 
 // Proves tests/bdd/features/ui/course-tools.feature: one test per scenario, titled and tagged to match.
 
@@ -7,6 +7,7 @@ const manual = "/course/tutors-reference-manual";
 
 async function openCalendar(page: Page) {
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await duringReferenceSemester(page);
   await page.goto(course);
   await page.locator(".shell-navigation").getByRole("button", { name: "View Calendar for this course" }).click();
   const calendar = page.getByRole("dialog", { name: "Semester 1 · 2026", exact: true });
