@@ -21,6 +21,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { currentPath } from "../lib/layout.mjs";
 import { ARTEFACTS } from "./release-claims.ts";
 import { REPO_ROOT } from "./lib/repo.ts";
 
@@ -47,9 +48,10 @@ export interface Origin {
 
 export type Action = "edit" | "fail" | "warn" | "pass";
 
-const MANIFEST = /^(apps\/[^/]+|packages\/.+)\/package\.json$/;
+// Tested on the path in the current layout, so a branch from before the move to src/ is read the same way.
+const MANIFEST = /^src\/.+\/package\.json$/;
 const DOCKERFILE = /(^|\/)Dockerfile[^/]*$/;
-const SOURCE = /^(apps\/[^/]+|packages\/.+)\/src\/.+\.(ts|js|svelte)$/;
+const SOURCE = /^src\/.+\/src\/.+\.(ts|js|svelte)$/;
 const TEST = /(\.(test|spec)\.[a-z]+$)|(\/(tests?|e2e|__tests__)\/)/;
 const LOG_CALL = /\blog(?:ger)?\.(?:error|warn)\s*\(/;
 const HINT = /\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
@@ -95,9 +97,10 @@ export function requiredHints(changes: FileChange[]): Requirement[] {
     if (!found.has(artefact)) found.set(artefact, because);
   };
   for (const c of changes) {
-    if (MANIFEST.test(c.path) && dependencies(c.before) !== dependencies(c.after)) need("sbom", `${c.path} changes its dependencies`);
+    const path = currentPath(c.path);
+    if (MANIFEST.test(path) && dependencies(c.before) !== dependencies(c.after)) need("sbom", `${c.path} changes its dependencies`);
     if (DOCKERFILE.test(c.path) && instructions(c.before) !== instructions(c.after)) need("image-manifest", `${c.path} changes an instruction`);
-    if (SOURCE.test(c.path) && !TEST.test(c.path) && addedLines(c.before, c.after).some((line) => LOG_CALL.test(line))) need("logs", `${c.path} adds an error or warning log call`);
+    if (SOURCE.test(path) && !TEST.test(path) && addedLines(c.before, c.after).some((line) => LOG_CALL.test(line))) need("logs", `${c.path} adds an error or warning log call`);
   }
   return (ARTEFACTS as readonly string[])
     .filter((a) => found.has(a as Requirement["artefact"]))
@@ -202,7 +205,7 @@ export function changesBetween(base: string, head: string): FileChange[] {
     .filter(Boolean)
     .map((line) => line.split("\t"))
     .map((cols) => (cols[0]!.startsWith("R") ? { from: cols[1]!, path: cols[2]! } : { from: cols[1]!, path: cols[1]! }))
-    .filter(({ path }) => MANIFEST.test(path) || DOCKERFILE.test(path) || SOURCE.test(path))
+    .filter(({ path }) => MANIFEST.test(currentPath(path)) || DOCKERFILE.test(path) || SOURCE.test(currentPath(path)))
     .map(({ from, path }) => ({ path, before: at(mergeBase, from), after: at(head, path) }));
 }
 

@@ -44,6 +44,7 @@ export const workspaceAliases: Record<string, string> = {
   "$app/env": resolve(root, "tests/support/sveltekit-stubs.ts"),
   "$app/navigation": resolve(root, "tests/support/sveltekit-stubs.ts"),
   "$app/paths": resolve(root, "tests/support/sveltekit-stubs.ts"),
+  "$app/state": resolve(root, "tests/support/sveltekit-stubs.ts"),
   // gen-lib's npm imports, pinned to one copy each across the suites
   "front-matter": require.resolve("front-matter"),
   "js-yaml": jsYaml,

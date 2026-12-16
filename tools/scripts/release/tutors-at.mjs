@@ -1,6 +1,7 @@
-// Builds a Tutors generator or program from any tree of packages/jsr (the working tree, or a release tag or base
+// Builds a Tutors generator or program from any tree of the Node packages (the working tree, or a release tag or base
 // ref materialised with git archive) into one Node file, so two generators can be run side by side with nothing
 // installed in the older tree (tools/scripts/checks/generator-diff.ts; tests/release/scripts/generate-baseline.ts).
+// A tree is in either layout (tools/scripts/lib/layout.mjs): src/course/... now, packages/jsr/... up to 18.0.0.
 //
 //   node tools/scripts/release/tutors-at.mjs <tree> <entry, e.g. src/course/generator/tutors/main.ts> <outfile>
 //
@@ -12,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NODE_PACKAGES, layoutOfTree } from "../lib/layout.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const { build } = createRequire(join(REPO_ROOT, "src/apps/cli/npm/tutors/package.json"))("esbuild");
@@ -29,17 +31,22 @@ export function npmName(specifier) {
   return npm ? npm[1] + (npm[2] ?? "") : specifier;
 }
 
-/** Each @tutors library in a tree's packages/jsr: its name -> its folder and exports. */
+/** The folders of a tree's Node packages: packages/jsr/* in the old layout, their folders under src/ in the new. */
+function packageFolders(tree) {
+  if (layoutOfTree(tree) === "packages") return readdirSync(join(tree, "packages/jsr")).map((dir) => join(tree, "packages/jsr", dir));
+  return NODE_PACKAGES.map((dir) => join(tree, dir)).filter((dir) => existsSync(dir));
+}
+
+/** Each @tutors library among a tree's Node packages: its name -> its folder and exports. */
 export function librariesIn(tree) {
   const libraries = new Map();
-  const root = join(tree, "packages/jsr");
-  for (const dir of readdirSync(root)) {
+  for (const dir of packageFolders(tree)) {
     for (const manifest of ["package.json", "deno.json"]) {
-      const file = join(root, dir, manifest);
+      const file = join(dir, manifest);
       if (!existsSync(file)) continue;
       const { name, exports } = JSON.parse(readFileSync(file, "utf8"));
       if (!name?.startsWith("@tutors/") || libraries.has(name)) continue;
-      libraries.set(name, { dir: join(root, dir), exports: typeof exports === "string" ? { ".": exports } : (exports ?? {}) });
+      libraries.set(name, { dir, exports: typeof exports === "string" ? { ".": exports } : (exports ?? {}) });
     }
   }
   return libraries;
@@ -59,8 +66,7 @@ export function resolveLibrary(libraries, specifier) {
 /** Every folder an npm package of this checkout is installed in, for the bundler to look in. */
 function installedPackages() {
   const folders = [join(REPO_ROOT, "node_modules"), join(REPO_ROOT, "src/apps/cli/npm/tutors/node_modules")];
-  const jsr = join(REPO_ROOT, "packages/jsr");
-  for (const dir of readdirSync(jsr)) if (existsSync(join(jsr, dir, "node_modules"))) folders.push(join(jsr, dir, "node_modules"));
+  for (const dir of packageFolders(REPO_ROOT)) if (existsSync(join(dir, "node_modules"))) folders.push(join(dir, "node_modules"));
   return folders;
 }
 
@@ -73,7 +79,7 @@ export async function bundleTutorsAt(tree, entry, outfile) {
       b.onResolve({ filter: /^(@tutors\/|@vento\/vento$|jsr:|npm:)/ }, (args) => {
         if (args.path.startsWith("@tutors/")) {
           const path = resolveLibrary(libraries, args.path);
-          return path ? { path } : { errors: [{ text: `${args.path} is not a library in ${tree}/packages/jsr` }] };
+          return path ? { path } : { errors: [{ text: `${args.path} is not a library in ${tree}` }] };
         }
         const mapped = denoEra[args.path] ?? npmName(args.path);
         if (mapped.startsWith("jsr:")) return { errors: [{ text: `${args.path} has no npm equivalent in tools/scripts/release/tutors-at.mjs` }] };

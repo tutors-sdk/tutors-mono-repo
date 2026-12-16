@@ -17,9 +17,10 @@ import {
   type HeaderContract
 } from "../../tools/scripts/checks/security.ts";
 import { REPO_ROOT, readBaseline, readText } from "../../tools/scripts/checks/lib/repo.ts";
+import { isWebApp } from "../../tools/scripts/lib/layout.mjs";
 
 const contract = loadHeaderContract();
-const APPS = readdirSync(join(REPO_ROOT, "src/apps"));
+const APPS = readdirSync(join(REPO_ROOT, "src/apps")).filter(isWebApp);
 
 /** Headers that satisfy the whole committed contract. */
 function compliantHeaders(): Headers {
