@@ -135,7 +135,7 @@ Per-submission records synced from Moodle. Keyed on `id`.
 **Deletion impact:** Removes a student's assessment submission history. **Identifier is the Moodle `external_userid`, not the GitHub login** — see the deletion note below.
 
 ### `moodle_syncs`
-When each Moodle sync last completed, used to throttle repeats. Authoritative columns from `operate/supabase/migrations/20261019152400_moodle_syncs.sql`. No PII.
+When each Moodle sync last completed, used to throttle repeats. Authoritative columns from `operate/supabase/migrations/20261216190000_moodle_syncs.sql`. No PII.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
