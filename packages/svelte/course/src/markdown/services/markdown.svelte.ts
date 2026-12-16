@@ -6,32 +6,15 @@
 
 import type { Course, Lab, Note, Lo } from "@tutors/tutors-model-lib";
 import { convertMdToHtml, filter, markdownIt } from "@tutors/tutors-model-lib";
-import { browser } from "$app/env";
 import type { MarkdownService } from "../types.ts";
-import { rune } from "@tutors/runes";
 import { courseProtocolOf } from "../../course/services/lo-tree.ts";
+import { codeThemes, currentCodeTheme, isCodeTheme, AUTO_CODE_THEME } from "./code-themes.ts";
+import { prepareCodeTheme } from "./code-highlighter.ts";
 
-/**
- * The code styles the reader offers, in menu order. Each name is a Shiki theme that
- * shiki-highlighter.ts registers; the themes themselves load with the highlighter.
- */
-const codeThemes = [
-  { name: "ayu-dark", displayName: "Ayu Dark" },
-  { name: "monokai", displayName: "Monokai" },
-  { name: "github-dark", displayName: "GitHub Dark" },
-  { name: "night-owl", displayName: "Night Owl" },
-  { name: "solarized-light", displayName: "Solarized Light" },
-  { name: "github-light", displayName: "GitHub Light" },
-  { name: "catppuccin-latte", displayName: "Catppuccin Latte" }
-];
+export { currentCodeTheme };
 
-/** Currently selected code theme */
-export const currentCodeTheme = rune("ayu-dark");
-
-// Restore user's preferred code theme
-if (browser && localStorage.codeTheme) {
-  currentCodeTheme.value = localStorage.codeTheme;
-}
+/** The value of `title="..."` in a fence's info string (Rule 0827). */
+const TITLE = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)')/;
 
 const defaultFence = markdownIt.renderer.rules.fence!;
 markdownIt.renderer.rules.fence = (tokens: any, idx: any, options: any, env: any, self: any) => {
@@ -40,7 +23,11 @@ markdownIt.renderer.rules.fence = (tokens: any, idx: any, options: any, env: any
     const escaped = token.content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return `<div class="mermaid">${escaped}</div>`;
   }
-  return defaultFence(tokens, idx, options, env, self);
+  const code = defaultFence(tokens, idx, options, env, self);
+  const title = TITLE.exec(token.info);
+  if (!title) return code;
+  const caption = escapeHtml(title[1] ?? title[2]);
+  return `<figure class="code-block"><figcaption class="code-block-title">${caption}</figcaption>${code.trimEnd()}</figure>\n`;
 };
 
 export const markdownService: MarkdownService = {
@@ -48,16 +35,18 @@ export const markdownService: MarkdownService = {
   codeThemes: codeThemes,
 
   /**
-   * Sets and persists the syntax highlighting theme
-   * @param theme - Theme name to set
+   * Sets and persists the code style, after downloading its colours (Rule 0832). A name the
+   * reader does not offer falls back to Match light/dark.
+   * @param theme - Code style to set
+   * @param reconvert - Converts cached pages again; it runs in the same task as the change of
+   *   style, so pages keyed on the style re-render with the new HTML rather than the old.
    */
-  setCodeTheme(theme: string): void {
-    if (codeThemes.find((t) => t.name === theme)) {
-      currentCodeTheme.value = theme;
-    } else {
-      currentCodeTheme.value = "ayu-dark";
-    }
-    localStorage.codeTheme = currentCodeTheme.value;
+  async setCodeTheme(theme: string, reconvert?: () => void): Promise<void> {
+    const chosen = isCodeTheme(theme) ? theme : AUTO_CODE_THEME;
+    await prepareCodeTheme(chosen);
+    currentCodeTheme.value = chosen;
+    localStorage.codeTheme = chosen;
+    reconvert?.();
   },
 
   /**

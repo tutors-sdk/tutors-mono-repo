@@ -5,9 +5,9 @@ import {
 } from "@tutors/tutors-gen-lib";
 import * as fs from "node:fs";
 import process from "node:process";
-import denoConfig from "./deno.json" with { type: "json" };
+import packageJson from "./package.json" with { type: "json" };
 
-const versionStr = `tutors: ${denoConfig.version}`;
+const versionStr = `tutors: ${packageJson.version}`;
 
 if (!fs.existsSync("course.md")) {
   process.stdout.write("Cannot locate course.md. Please change to course folder and try again.\n");

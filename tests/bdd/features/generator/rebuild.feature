@@ -55,3 +55,17 @@ Feature: Rebuilding a course writes only what changed
       And the lecturer has swapped the two talks
       When the course is built again
       Then the build wrote the zip again
+
+  @rule-0833 @ears-event-driven
+  Rule: When tutors zips the same PDFs in two builds, tutors shall write the same bytes in both zips.
+
+    Scenario: Two copies of a course give the same zip
+      Given the talk PDFs "review.pdf, forms.pdf, labs.pdf, tables.pdf, layout.pdf, grid.pdf" in two copies of a course
+      And the second copy was made 4 seconds after the first
+      When each copy is built
+      Then the two zips hold the same bytes
+
+    Scenario: The zip lists its PDFs in the order of their talks
+      Given the talk PDFs "review.pdf, forms.pdf, labs.pdf, tables.pdf, layout.pdf, grid.pdf" in two copies of a course
+      When each copy is built
+      Then each zip lists "00-review.pdf, 01-forms.pdf, 02-labs.pdf, 03-tables.pdf, 04-layout.pdf, 05-grid.pdf" in that order
