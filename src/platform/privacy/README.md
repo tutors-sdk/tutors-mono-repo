@@ -24,7 +24,7 @@ Change a choice through `tutorsConnectService.setConsent(...)` rather than `save
 
 1. Decide which choice covers it, or whether it is essential. If neither fits, it needs a new choice and new wording in the dialog.
 2. Check `consent.value?.analytics` or `tutorsId.value?.share === "true"` in `tutorsConnectService`, where every analytics and presence call already passes, not in the Supabase helper.
-3. Add the table to [docs/DATA-INVENTORY.md](../../../docs/DATA-INVENTORY.md) and, if it is keyed by the student's login, to `STUDENT_TABLES` in `@tutors/community/utils/supabase-client`, so it appears in the student's download.
+3. Add the table to [docs/DATA-INVENTORY.md](../../../docs/DATA-INVENTORY.md) and, if it is keyed by the student's login, to `STUDENT_TABLES` in the reader's `src/lib/server/privacy.ts`, so it appears in the student's download.
 4. State it in a Rule in `tests/bdd/features/student/privacy.feature`.
 
 ## Data download
