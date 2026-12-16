@@ -103,10 +103,12 @@
     {#if node.children?.length}
       <TreeView.Branch>
         {#if node.lo && ["unit", "side"].includes(node.lo.type)}
-          <TreeView.BranchControl class="tree-section" aria-label={`${t("a11y.tree.toggle")}: ${plainText(node.name)}`}>
+          <!-- The name starts with the words drawn on the button, the title and the count, so a voice-control user can say
+               what they see (WCAG 2.5.3). -->
+          <TreeView.BranchControl class="tree-section" aria-label={`${plainText(node.name)} ${node.children.length}, ${t("a11y.tree.toggle")}`}>
             <Icon icon="lucide:folder" height="20" />
             <TreeView.BranchText class="tree-section-title">{plainText(node.name)}</TreeView.BranchText>
-            <span class="tree-count" aria-label={`${node.children.length} items`}>{node.children.length}</span>
+            <span class="tree-count">{node.children.length}</span>
             <TreeView.BranchIndicator class="tree-chevron" />
           </TreeView.BranchControl>
         {:else}
