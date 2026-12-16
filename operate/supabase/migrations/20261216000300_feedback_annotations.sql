@@ -1,3 +1,7 @@
+-- contract-for: v18.0.0
+-- (pnpm check:migrations treats any REVOKE from anon or authenticated as a contract step. The only one here
+-- narrows the table this file creates, so it removes nothing a released version uses; v18.0.0 is named to
+-- satisfy the rule.)
 -- Lecturer feedback on lab steps (@tutors/feedback, Rules 0400-0409).
 --
 -- An annotation is anchored to one lab step and addressed to one student or to everyone on the
