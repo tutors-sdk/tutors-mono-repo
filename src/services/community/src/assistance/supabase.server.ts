@@ -13,12 +13,14 @@
  * GET /api/assistance by an educator of the course (Rule 0392). It publishes only while a Live tab
  * watches the topic, charged to Live's daily budget.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { topics } from "@tutors/realtime";
 import { supabaseRealtimeAdapter } from "@tutors/realtime-supabase";
 import log from "@tutors/logger";
 import type { HelpClosure, HelpRequest, NewHelpRequest } from "./help-request.ts";
 import type { AssistanceFeed, AssistanceStore } from "./ports.ts";
+
+/** The Supabase client the reader's server hands in, typed through the Realtime adapter that already takes one. */
+type SupabaseClient = Parameters<typeof supabaseRealtimeAdapter>[0];
 
 const TABLE = "assistance_requests";
 const COLUMNS =
