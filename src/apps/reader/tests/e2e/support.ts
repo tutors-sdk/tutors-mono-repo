@@ -51,7 +51,7 @@ export async function seedOneOnline(page: Page, { online = 1 } = {}): Promise<vo
       const { tutorsId, isEducator } = await import(runes);
       const { presenceService } = await import(urls.find(url => url.includes("/community/src/services/presence.svelte.ts"))!);
       // A preview identity with no privacy choice would open the privacy dialog over the page.
-      const { consent } = await import(runes.replace("/runes/src/index.svelte.ts", "/utils/privacy/src/consent.ts"));
+      const { consent } = await import(runes.replace("/runes/src/index.svelte.ts", "/privacy/src/consent.ts"));
       consent.value = { analytics: false, presence: true, decidedAt: new Date().toISOString() };
       tutorsId.value = { login: "ui-preview", name: "UI Preview", share: "true", sentiment: "neutral" };
       isEducator.value = false;
