@@ -712,6 +712,12 @@ importers:
         specifier: workspace:*
         version: link:..
 
+  src/course/generator/tutors-scorm:
+    dependencies:
+      '@tutors/tutors-gen-lib':
+        specifier: workspace:*
+        version: link:..
+
   src/course/model:
     dependencies:
       '@mdit/plugin-katex':
