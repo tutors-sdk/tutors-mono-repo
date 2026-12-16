@@ -20,7 +20,7 @@ import {
   type HelpRequest,
   type NewHelpRequest,
   type StepRef
-} from "../../../packages/svelte/community/src/assistance/index.ts";
+} from "../../../src/services/community/src/assistance/index.ts";
 
 const copy = <T>(value: T): T => structuredClone(value);
 

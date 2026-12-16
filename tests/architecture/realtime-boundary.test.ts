@@ -7,13 +7,13 @@ import { describe, expect, it } from "vitest";
  * The whiteboard editor is a static page that cannot import workspace packages; it carries the same
  * budget inline until phase 4 (#477) hands it a token through the parent.
  */
-const ALLOWED = ["packages/svelte/realtime-supabase/src/index.ts", "apps/reader/static/excalidraw-editor.html"];
+const ALLOWED = ["src/services/community/realtime-supabase/src/index.ts", "src/apps/reader/static/excalidraw-editor.html"];
 
 describe("realtime boundary", () => {
   it("drives Realtime channels only from the realtime adapter", () => {
     const output = execFileSync(
       "git",
-      ["grep", "--untracked", "-l", "-E", String.raw`\.(channel|removeChannel|httpSend|removeAllChannels)\(`, "--", "apps", "packages", ":!**/node_modules/**"],
+      ["grep", "--untracked", "-l", "-E", String.raw`\.(channel|removeChannel|httpSend|removeAllChannels)\(`, "--", "src", ":!**/node_modules/**"],
       { encoding: "utf8" }
     ).trim();
     const files = output ? output.split("\n") : [];

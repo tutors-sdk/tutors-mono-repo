@@ -7,7 +7,7 @@ import {
   convertNoteToHtml,
   initHighlighter,
   mayContainMath,
-} from "../../../packages/jsr/model/src/utils/markdown-utils";
+} from "../../../src/course/model/src/utils/markdown-utils";
 
 // ---------------------------------------------------------------------------
 // Helpers

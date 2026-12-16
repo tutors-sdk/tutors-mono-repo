@@ -1,6 +1,6 @@
 /**
  * Property tests for the course model (runway tier B), run against the real
- * `packages/jsr/model` code with courses from the shared arbitrary.
+ * `src/course/model` code with courses from the shared arbitrary.
  *
  * Every property is a factory over the implementation it checks, so the
  * negative fixtures below can run the same property against a deliberately
@@ -10,7 +10,7 @@
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { decorateCourseTree, flattenLos, searchHits, type Composite, type Course, type Lo } from "../../packages/jsr/model/src/tutors.ts";
+import { decorateCourseTree, flattenLos, searchHits, type Composite, type Course, type Lo } from "../../src/course/model/src/tutors.ts";
 import { courseArbitrary, courseIdArbitrary, fuzzParameters, type RawCourse } from "../support/arbitraries/course-tree.ts";
 
 type Decorate = (course: Course, courseId: string, courseUrl: string) => void;

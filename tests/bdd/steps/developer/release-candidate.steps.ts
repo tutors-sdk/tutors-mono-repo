@@ -8,10 +8,10 @@ import {
   readOverlays,
   type DeployedRecord,
   type Pin
-} from "../../../../scripts/checks/deploy-pins.ts";
-import { REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
+} from "../../../../tools/scripts/checks/deploy-pins.ts";
+import { REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
 import yaml from "js-yaml";
-import { archiveClaims, type ClaimsArchive } from "../../../../scripts/release-claims-archive.ts";
+import { archiveClaims, type ClaimsArchive } from "../../../../tools/scripts/release-claims-archive.ts";
 import {
   CandidateRefused,
   planCandidate,
@@ -20,7 +20,7 @@ import {
   type CandidatePlan,
   type Executor,
   type Step
-} from "../../../../scripts/release-candidate.ts";
+} from "../../../../tools/scripts/release-candidate.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/release-candidate.feature");
 

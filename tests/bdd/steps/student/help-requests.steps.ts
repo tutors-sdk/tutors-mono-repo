@@ -1,7 +1,7 @@
 /** Help requests in labs (Rules 0385, 0386), through the Assistance use cases over the in-memory adapters. */
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import type { HelpKind, StepRef } from "../../../../packages/svelte/community/src/assistance/index.ts";
+import type { HelpKind, StepRef } from "../../../../src/services/community/src/assistance/index.ts";
 import { assistanceWorld, type AssistanceWorld } from "../../support/assistance.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/help-requests.feature");

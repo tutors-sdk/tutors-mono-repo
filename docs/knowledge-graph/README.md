@@ -12,7 +12,7 @@ Snapshot: 19 Sep 2026, `main` at `0d705cf`, graphify 0.9.64. The graph has 4,807
 ## What the report is good for
 
 - **Finding your way in.** "Community Hubs" and "Communities" group the repo by what files do, not by folder. Each community lists its members and a cohesion score between 0 and 1. A higher score means the members link to each other more tightly.
-- **God nodes.** These are the most-connected symbols. Apart from test tooling (`vitest`, `readText()`, `REPO_ROOT`), they are the model types `Course` and `Lo`. That matches [ARCHITECTURE.md](../../ARCHITECTURE.md): almost everything depends on `@tutors/tutors-model-lib`.
+- **God nodes.** These are the most-connected symbols. Apart from test tooling (`vitest`, `readText()`, `REPO_ROOT`), they are the model types `Course` and `Lo`. That matches [docs/ARCHITECTURE.md](../ARCHITECTURE.md): almost everything depends on `@tutors/tutors-model-lib`.
 - **Hyperedges.** These are flows that span several files and that no single import shows, such as the release-candidate flow, the course page load-and-render path, the RBAC content-lock flow and the shrink-only baseline files.
 - **Knowledge gaps and suggested questions.** These list nodes with at most one connection, and edges the model could not classify with confidence (marked `AMBIGUOUS`). They are worth a look when you work on docs.
 
@@ -21,9 +21,9 @@ Every edge is tagged `EXTRACTED` (found directly in the source), `INFERRED` (the
 ## Known limits of this snapshot
 
 - **Svelte markup is only partly parsed.** 157 `.svelte` files hit tree-sitter syntax errors. Their `<script>` symbols and imports are captured, but template-level usage is not. As a result, component-to-component edges are thinner than in reality.
-- **SQL is not parsed.** The 3 migration files (`supabase/migrations/`, `packages/svelte/utils/rbac/sql/`) contributed nothing, because the optional `tree_sitter_sql` grammar was not installed.
+- **SQL is not parsed.** The 3 migration files (`operate/supabase/migrations/`, `src/platform/rbac/sql/`) contributed nothing, because the optional `tree_sitter_sql` grammar was not installed.
 - **Vendored bundles are excluded.** [`.graphifyignore`](../../.graphifyignore) skips `*.min.js` and `*.min.mjs`. Without it, the three copies of `pdf.worker.min.mjs` added about 10,000 nodes and swamped the real code.
-- **Excluded or dropped files.** The `deploy/k8s/**/secrets.yaml.example` files are skipped by graphify's sensitive-file filter. Anything in `.gitignore` is excluded too.
+- **Excluded or dropped files.** The `operate/deploy/k8s/**/secrets.yaml.example` files are skipped by graphify's sensitive-file filter. Anything in `.gitignore` is excluded too.
 - **Dangling edges.** 344 edges point at nodes outside the graph, mostly external npm and Deno packages. They were dropped when the graph was built.
 
 ## Regenerating

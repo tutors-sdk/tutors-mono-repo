@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gzipSync } from "node:zlib";
-import { ArchiveError, child, children, descendants, entryPath, parseXml, textOf, untar, unzip } from "../../../packages/jsr/create/src/archive.ts";
+import { ArchiveError, child, children, descendants, entryPath, parseXml, textOf, untar, unzip } from "../../../src/course/creation/src/archive.ts";
 import { tar, zip } from "../../support/course-archives.ts";
 
 const read = (files: Map<string, Uint8Array>) => Object.fromEntries([...files].map(([path, bytes]) => [path, new TextDecoder().decode(bytes)]));

@@ -2,12 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { parseCourse } from "../../../packages/jsr/gen/src/tutors.ts";
-import { droppedByGen } from "../../../scripts/checks/lib/gen-dropped.mts";
-import { MemoryFileSystem, validate } from "../../../packages/jsr/course-rules/src/mod.ts";
+import { parseCourse } from "../../../src/course/generator/src/tutors.ts";
+import { droppedByGen } from "../../../tools/scripts/checks/lib/gen-dropped.mts";
+import { MemoryFileSystem, validate } from "../../../src/course/rules/src/mod.ts";
 import { VALIDATE_RULES, validateFixture } from "../../support/validate-fixtures.ts";
-import type { Lo } from "../../../packages/jsr/model/src/tutors.ts";
-import { isMarpContent } from "../../../packages/jsr/gen/src/services/marp-renderer.ts";
+import type { Lo } from "../../../src/course/model/src/tutors.ts";
+import { isMarpContent } from "../../../src/course/generator/src/services/marp-renderer.ts";
 
 /**
  * The validator's truth source is the generator: V002 must name exactly the folders gen leaves out of a

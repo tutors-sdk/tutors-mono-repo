@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import yaml from "js-yaml";
 import { describe, expect, it } from "vitest";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 
 /**
  * image-build.yml attaches SLSA v1 build provenance to every image it builds, keyless under the same identity as the
@@ -30,7 +30,7 @@ const WRITE = "Write the SLSA provenance predicate";
 const ATTEST = "Attest the SLSA provenance to the pushed digest";
 /** The harness's test for "built by the monorepo's publishing workflow" (src/compare/policy.ts, PUBLISHING_WORKFLOW). */
 const PUBLISHING_WORKFLOW = /\.github\/workflows\/image-build\.ya?ml/;
-/** The identity deploy/README.md documents and the harness verifies signatures and attestations under. */
+/** The identity operate/deploy/README.md documents and the harness verifies signatures and attestations under. */
 const IDENTITY = "^https://github.com/tutors-sdk/tutors-mono-repo/\\.github/workflows/image-build\\.yml@";
 
 /** Run the predicate step's script as the runner would on a push to main, with the step's env resolved. */
@@ -79,7 +79,7 @@ describe(".github/workflows/image-build.yml attests SLSA build provenance", () =
     const regexp = /--certificate-identity-regexp "([^"]+)"/.exec(step.run!)?.[1];
     const resolved = regexp?.replace("${GITHUB_SERVER_URL}", "https://github.com").replace("${GITHUB_REPOSITORY}", "tutors-sdk/tutors-mono-repo");
     expect(resolved).toBe(IDENTITY);
-    expect(readFileSync(join(REPO_ROOT, "deploy/README.md"), "utf8")).toContain(`'${IDENTITY}'`);
+    expect(readFileSync(join(REPO_ROOT, "operate/deploy/README.md"), "utf8")).toContain(`'${IDENTITY}'`);
     // the predicate file the write step produced is the one attested
     expect(step.env?.PREDICATE).toBe(steps[at(WRITE)]!.env?.PREDICATE);
   });

@@ -51,7 +51,7 @@ RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm-workspace.yaml's patchedDependencies (dev tooling only) must resolve for the lockfile to install.
-COPY patches ./patches
+COPY tools/patches ./tools/patches
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm fetch
 

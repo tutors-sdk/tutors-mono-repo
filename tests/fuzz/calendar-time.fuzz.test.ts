@@ -1,6 +1,6 @@
 /**
  * Property tests for time aggregation (runway tier B), run against the real
- * `packages/jsr/time` code. Timezone bugs live here, so `pnpm test:tz` runs
+ * `src/services/time` code. Timezone bugs live here, so `pnpm test:tz` runs
  * this file (and the rest of the time tests) under UTC, Europe/Dublin and
  * Pacific/Auckland; the dates below deliberately cluster on week, year and
  * daylight-saving boundaries in those zones.
@@ -9,9 +9,9 @@
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BaseCalendarModel } from "../../packages/jsr/time/src/services/base-calendar-model.ts";
-import { formatDateShort, getMondayForDate } from "../../packages/jsr/time/src/utils/calendar-utils.ts";
-import type { CalendarEntry, CalendarModel } from "../../packages/jsr/time/src/types/index.ts";
+import { BaseCalendarModel } from "../../src/services/time/src/services/base-calendar-model.ts";
+import { formatDateShort, getMondayForDate } from "../../src/services/time/src/utils/calendar-utils.ts";
+import type { CalendarEntry, CalendarModel } from "../../src/services/time/src/types/index.ts";
 import { fuzzParameters } from "../support/arbitraries/course-tree.ts";
 
 type BuildModel = (entries: CalendarEntry[]) => CalendarModel;
@@ -125,7 +125,7 @@ const realModel: BuildModel = (list) => new BaseCalendarModel(list, null);
 
 describe("time aggregation properties (runway tier B)", () => {
   it("runs in the timezone the matrix asked for", () => {
-    // Set by scripts/checks/tz-matrix.ts. Checked against what the runtime resolved, because a
+    // Set by tools/scripts/checks/tz-matrix.ts. Checked against what the runtime resolved, because a
     // shell that drops TZ would otherwise run every zone of the matrix as the host zone.
     const requested = process.env.TZ_MATRIX_ZONE ?? process.env.TZ;
     const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;

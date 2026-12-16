@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import yaml from "js-yaml";
 import { describe, expect, it } from "vitest";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 import {
   REBUILT_NOTICE,
   applyPromotion,
@@ -19,7 +19,7 @@ import {
   type Plan,
   type Publisher,
   type RegistryReader
-} from "../../scripts/promote-image.ts";
+} from "../../tools/scripts/promote-image.ts";
 
 const IMAGE = "quay.io/tutors-sdk/tutors-reader";
 const RC_COMMIT = "a".repeat(40);
@@ -350,7 +350,7 @@ describe(".github/workflows/image-build.yml promotes without a build step", () =
   it("decides before it does anything else that publishes", () => {
     expect(planAt).toBeGreaterThan(0);
     expect(steps[planAt].if).toBe("steps.what.outputs.final == 'true'");
-    expect(steps[planAt].run).toContain("scripts/promote-image.ts plan");
+    expect(steps[planAt].run).toContain("tools/scripts/promote-image.ts plan");
     expect(steps.filter(isBuild).every((step) => steps.indexOf(step) > planAt)).toBe(true);
   });
 
@@ -366,7 +366,7 @@ describe(".github/workflows/image-build.yml promotes without a build step", () =
     expect(promotionPath.map(label)).toEqual(["Run Trivy vulnerability scan (promoted digest)", "Login to Quay.io (promotion)", "Promote the release candidate's image"]);
     for (const step of promotionPath) expect(isBuild(step), label(step)).toBe(false);
     for (const step of steps.slice(0, planAt + 1)) expect(isBuild(step), label(step)).toBe(false);
-    expect(promotionPath.at(-1)?.run).toContain("scripts/promote-image.ts apply");
+    expect(promotionPath.at(-1)?.run).toContain("tools/scripts/promote-image.ts apply");
   });
 
   it("a built image is pushed by digest and tagged only after it is signed and attested", () => {
