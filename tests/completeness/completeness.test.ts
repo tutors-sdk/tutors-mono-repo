@@ -24,6 +24,7 @@ import { FluentIconLib } from "../../src/ui/themes/src/icons/fluent-icons.ts";
 import { HeroIconLib } from "../../src/ui/themes/src/icons/hero-icons.ts";
 import { EasterIcons } from "../../src/ui/themes/src/icons/easter-icons.ts";
 import { FestiveIcons } from "../../src/ui/themes/src/icons/festive-icons.ts";
+import { SVELTE_ROOTS, inSveltePackage } from "../../tools/scripts/lib/layout.mjs";
 
 const BASELINE = "tests/completeness/known-gaps.txt";
 const STYLES = join(REPO_ROOT, THEMES_DIR, "styles");
@@ -132,8 +133,9 @@ describe("completeness (runway tier N)", () => {
 
   it("the repo adds no gaps beyond the baseline, and the baseline has no stale entries", async () => {
     const { messages, declared } = await loadRepoMessages();
-    const used = ["apps", "packages/svelte"]
+    const used = ["src/apps", ...SVELTE_ROOTS]
       .flatMap((dir) => walk(join(REPO_ROOT, dir), (name) => /\.(svelte|ts)$/.test(name)))
+      .filter((path) => /^src\/apps\/(?!cli\/)/.test(toPosix(path)) || inSveltePackage(toPosix(path)))
       .flatMap((path) => extractTranslationKeys(toPosix(path), readText(path)));
 
     const themes = ["classic", "dyslexia", "high-contrast", "easter"].map((name) => ({ name, css: readText(join(STYLES, `${name}.css`)) }));

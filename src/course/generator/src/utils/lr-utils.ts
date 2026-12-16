@@ -92,8 +92,8 @@ export function getPodcastEpisode(lr: LearningResource): PodcastEpisodeIdentifie
     const entry = readFirstLineFromFile(episodeFile);
     if (entry !== "" && entry.includes("=")) {
       const nameValue = entry.split("=");
-      const name = nameValue[0].trim().replace("\r", "");
-      const value = nameValue[1].trim().replace("\r", "");
+      const name = nameValue[0].trim().replaceAll("\r", "");
+      const value = nameValue[1].trim().replaceAll("\r", "");
       podcastConfig.service = name;
       podcastConfig.id = value;
     }
@@ -191,8 +191,8 @@ export function getMarkdown(
 function parseProperty(nv: string): VideoIdentifier {
   const idx = nv.indexOf("=");
   return {
-    service: nv.slice(0, idx).replace("\r", ""),
-    id: nv.slice(idx + 1).replace("\r", ""),
+    service: nv.slice(0, idx).replaceAll("\r", ""),
+    id: nv.slice(idx + 1).replaceAll("\r", ""),
   };
 }
 

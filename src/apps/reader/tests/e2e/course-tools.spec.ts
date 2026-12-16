@@ -60,6 +60,17 @@ test("Calendar filters to assessment weeks", { tag: "@rule-0042" }, async ({ pag
   await expect(calendar.locator("tbody tr")).toHaveCount(3);
 });
 
+test("Calendar filter draws one arrow", { tag: "@rule-0863" }, async ({ page }) => {
+  const calendar = await openCalendar(page);
+  const filter = calendar.getByRole("combobox", { name: "Show", exact: true });
+  const { appearance, backgroundImage } = await filter.evaluate(select => {
+    const style = getComputedStyle(select);
+    return { appearance: style.appearance, backgroundImage: style.backgroundImage };
+  });
+  // A select draws the browser's own arrow unless its appearance is none; the theme's forms layer adds a second as a background image.
+  expect(appearance === "none" || backgroundImage === "none", `appearance ${appearance}, background ${backgroundImage}`).toBe(true);
+});
+
 test("This week focuses the current week", { tag: "@rule-0043" }, async ({ page }) => {
   const calendar = await openCalendar(page);
   await calendar.getByRole("combobox", { name: "Show", exact: true }).selectOption("assessments");
