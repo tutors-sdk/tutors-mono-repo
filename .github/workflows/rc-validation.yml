@@ -203,15 +203,17 @@ jobs:
           fi
           echo "OK: No critical vulnerabilities"
 
+  # The reader's @ui Rules (src/apps/reader/tests/e2e) in every browser the reader's Playwright config defines.
+  # ci.yml's ui-contract job runs them in Chromium on every PR; a release candidate adds Firefox. The reader config
+  # has no WebKit project: WebKit is covered by the e2e stack's journeys (nightly.yml e2e-stack-nightly).
   e2e-cross-browser:
-    name: "Gate 4: E2E (${{ matrix.browser }} / ${{ matrix.app }})"
+    name: "Gate 4: E2E (${{ matrix.browser }} / reader)"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-        app: [reader]
+        browser: [chromium, firefox]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -234,18 +236,16 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Build all packages and apps
-        run: pnpm build
-
+      # The reader's Playwright config starts its own dev server and fixture servers, as in ci.yml's ui-contract.
       - name: Run E2E tests
-        run: pnpm --filter tutors-${{ matrix.app }} test:e2e -- --project=${{ matrix.browser }}
+        run: pnpm test:e2e:reader --project=${{ matrix.browser }}
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: playwright-report-${{ matrix.app }}-${{ matrix.browser }}
-          path: "src/apps/${{ matrix.app }}/playwright-report/"
+          name: playwright-report-reader-${{ matrix.browser }}
+          path: src/apps/reader/playwright-report/
           retention-days: 30
 
   artifact-regression:
