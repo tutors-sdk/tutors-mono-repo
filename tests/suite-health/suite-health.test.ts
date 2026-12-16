@@ -117,6 +117,14 @@ describe("suite health (runway tier O)", () => {
       expect(() => readRunner(config, readText(join(REPO_ROOT, config)))).toThrow("include is not a string literal");
     });
 
+    it("reads a config kept outside the root from the folder it names: Vitest's root, Playwright's testDir", () => {
+      const vitest = readRunner("tools/config/vitest.x.config.ts", 'export default { test: { root: resolve(__dirname, "../.."), include: ["tests/fuzz/**/*.fuzz.test.ts"] } };');
+      expect(vitest.include.some((p) => p.test("tests/fuzz/a.fuzz.test.ts"))).toBe(true);
+      expect(vitest.include.some((p) => p.test("tools/config/tests/fuzz/a.fuzz.test.ts"))).toBe(false);
+      const playwright = readRunner("tools/config/playwright.x.config.ts", 'export default defineConfig({ testDir: "../../tests/e2e-stack/journeys", testMatch: "*.journey.spec.ts" });');
+      expect(playwright.include.some((p) => p.test("tests/e2e-stack/journeys/student.journey.spec.ts"))).toBe(true);
+    });
+
     it("matches cucumber path globs", () => {
       expect(globToRegExp("features/**/*.feature").test("features/0001-course.feature")).toBe(true);
       expect(globToRegExp("features/**/*.feature").test("features/student/0002-search.feature")).toBe(true);
