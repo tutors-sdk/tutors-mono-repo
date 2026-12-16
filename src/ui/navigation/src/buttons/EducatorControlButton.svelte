@@ -7,6 +7,7 @@
   import { Tabs, Switch } from "@skeletonlabs/skeleton-svelte";
   import type { Lo, Composite } from "@tutors/tutors-model-lib";
   import { reportLockChange } from "./lock-change";
+  import BroadcastPanel from "../panels/BroadcastPanel.svelte";
 
   // Administration only: the course summary is its own Course Info row in the same menu, so this
   // panel no longer carries a copy of it and opens on Content Locks. Mount it for educators only -
@@ -98,6 +99,7 @@
       <Tabs.Trigger value="locks">{t("lecturer.locks.title")}</Tabs.Trigger>
       <Tabs.Trigger value="enrollment">{t("lecturer.enrollment.title")}</Tabs.Trigger>
       <Tabs.Trigger value="access">{t("lecturer.access.title")}</Tabs.Trigger>
+      <Tabs.Trigger value="notices">{t("broadcast.title")}</Tabs.Trigger>
       <Tabs.Indicator />
     </Tabs.List>
 
@@ -248,6 +250,10 @@
           </div>
         {/if}
       </div>
+    </Tabs.Content>
+
+    <Tabs.Content value="notices">
+      <div class="p-2"><BroadcastPanel /></div>
     </Tabs.Content>
   </Tabs>
 {/snippet}

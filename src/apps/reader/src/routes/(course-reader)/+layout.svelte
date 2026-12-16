@@ -1,5 +1,6 @@
 <script lang="ts">
   import CourseShell from "@tutors/ui-navigators/TutorsShell.svelte";
+  import ShareSnippet from "./ShareSnippet.svelte";
   import { onDestroy, type Snippet } from "svelte";
   import { tutorsConnectService } from "@tutors/connect";
   import { presenceService } from "@tutors/community";
@@ -102,4 +103,5 @@
   <span id="content-panel"></span>
 
   {@render children()}
+  <ShareSnippet />
 </CourseShell>
