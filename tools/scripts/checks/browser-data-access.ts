@@ -5,12 +5,13 @@
  * RPC) belongs behind a data API route. Realtime channels are not table access and are not checked.
  *
  * Lexical, like the other checks: it finds `.from("table")` and `.rpc("fn")` calls in browser code
- * (everything under packages/svelte and src/apps/<app>/src except server-only files) and reads the
+ * (the Svelte packages and src/apps/<app>/src, except server-only files) and reads the
  * method chained after each `.from(...)`.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { REPO_ROOT } from "./lib/repo.ts";
+import { SVELTE_ROOTS, inSveltePackage, isWebApp } from "../lib/layout.mjs";
 
 /** Tables browser code may read, and what else it may do to them. */
 export const BROWSER_TABLES: Readonly<Record<string, readonly string[]>> = {
@@ -60,10 +61,11 @@ function walk(dir: string, out: string[]): void {
 /** Every finding in the repository's browser code. */
 export function scanBrowserCode(root: string = REPO_ROOT): DataAccessFinding[] {
   const files: string[] = [];
-  walk(join(root, "packages/svelte"), files);
-  for (const app of readdirSync(join(root, "src/apps"))) walk(join(root, "src/apps", app, "src"), files);
+  for (const dir of SVELTE_ROOTS) walk(join(root, dir), files);
+  for (const app of readdirSync(join(root, "src/apps")).filter(isWebApp)) walk(join(root, "src/apps", app, "src"), files);
   return files
     .map((path) => relative(root, path))
+    .filter((file) => file.startsWith(join("src", "apps")) || inSveltePackage(file.replaceAll("\\", "/")))
     .filter((file) => !SERVER_ONLY.test(file))
     .flatMap((file) => scanBrowserSource(file, readFileSync(join(root, file), "utf8")));
 }

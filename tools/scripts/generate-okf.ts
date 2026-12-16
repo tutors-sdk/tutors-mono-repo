@@ -267,11 +267,16 @@ function extractComponents(): ComponentInfo[] {
   return components;
 }
 
+/** The TypeScript files of every package: src/ without the SvelteKit apps (one level deeper than packages/ was). */
+function packageTsFiles(): string[] {
+  return findFiles(path.join(ROOT, "src"), /\.(?:svelte\.)?ts$/, 6).filter((f) => !/[\\/]src[\\/]apps[\\/](?!cli[\\/])/.test(f.slice(ROOT.length)));
+}
+
 function extractTypes(): TypeInfo[] {
   const seen = new Map<string, TypeInfo>();
 
   // Scan ALL packages for TypeScript files, excluding test and build artifacts
-  const tsFiles = findFiles(path.join(ROOT, "packages"), /\.(?:svelte\.)?ts$/).filter((f) => {
+  const tsFiles = packageTsFiles().filter((f) => {
     const n = f.replace(/\\/g, "/");
     return !n.includes("/__tests__/") && !n.includes("/test/") && !n.includes(".test.") && !n.includes(".spec.");
   });
@@ -404,7 +409,7 @@ function extractSchemas(): SchemaInfo[] {
   // Collect all TypeScript files to scan for schemas
   const allTsFiles = [
     path.join(ROOT, "tests/contract/support/schemas.ts"),
-    ...findFiles(path.join(ROOT, "packages"), /\.(?:svelte\.)?ts$/).filter((f) => {
+    ...packageTsFiles().filter((f) => {
       const n = f.replace(/\\/g, "/");
       return !n.includes("/__tests__/") && !n.includes("/test/") && !n.includes(".test.") && !n.includes(".spec.");
     }),
