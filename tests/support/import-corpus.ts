@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import yaml from "js-yaml";
-import type { ImportFile, ShapeKind } from "../../packages/jsr/course-rules/src/mod.ts";
+import type { ImportFile, ShapeKind } from "../../src/course/rules/src/mod.ts";
 
 export interface CorpusCase {
   name: string;

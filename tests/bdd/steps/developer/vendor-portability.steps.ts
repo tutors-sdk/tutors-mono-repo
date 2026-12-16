@@ -2,9 +2,9 @@ import { resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
-import { isProductSource, lineTies, PORTABILITY_BASELINE, portabilityTies } from "../../../../scripts/checks/portability.ts";
-import { ratchet, type RatchetResult } from "../../../../scripts/checks/lib/ratchet.ts";
-import { REPO_ROOT, readBaseline, readText } from "../../../../scripts/checks/lib/repo.ts";
+import { isProductSource, lineTies, PORTABILITY_BASELINE, portabilityTies } from "../../../../tools/scripts/checks/portability.ts";
+import { ratchet, type RatchetResult } from "../../../../tools/scripts/checks/lib/ratchet.ts";
+import { REPO_ROOT, readBaseline, readText } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/vendor-portability.feature");
 

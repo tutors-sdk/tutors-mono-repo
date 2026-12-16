@@ -1,5 +1,5 @@
 {
-  "$comment": "The authorisation matrix (Rules 0621, 0622; scripts/checks/authorisation.ts). One entry per server endpoint: the request the E2E stack sends and the status each role gets. '*' covers every role not named. A new +server.ts endpoint fails pnpm test:bdd until it has a row here.",
+  "$comment": "The authorisation matrix (Rules 0621, 0622; tools/scripts/checks/authorisation.ts). One entry per server endpoint: the request the E2E stack sends and the status each role gets. '*' covers every role not named. A new +server.ts endpoint fails pnpm test:bdd until it has a row here.",
   "entries": [
     {
       "key": "catalogue GET /healthz",

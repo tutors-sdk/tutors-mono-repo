@@ -1,8 +1,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { extractQuizBlock } from "../../../packages/jsr/course-rules/src/quiz/content";
-import { parseQuizMarkdown } from "../../../packages/jsr/course-rules/src/quiz/parser";
-import { QuizDraftError, writeQuizBlock, writeQuizPage, type QuizDraft } from "../../../packages/jsr/course-rules/src/quiz/writer";
+import { extractQuizBlock } from "../../../src/course/rules/src/quiz/content";
+import { parseQuizMarkdown } from "../../../src/course/rules/src/quiz/parser";
+import { QuizDraftError, writeQuizBlock, writeQuizPage, type QuizDraft } from "../../../src/course/rules/src/quiz/writer";
 
 /** What the reader shows of typed text: \n line breaks, the ends trimmed. */
 const normal = (text: string) => text.replace(/\r\n?/g, "\n").trim();

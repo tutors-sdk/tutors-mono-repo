@@ -28,7 +28,7 @@ import {
   reportLoViewed,
   reportServiceUsed,
   startLiveEvents
-} from "../../../packages/svelte/connect/src/services/live-events.ts";
+} from "../../../src/services/identity/connect/src/services/live-events.ts";
 
 /** The events `act` added to the queue. */
 function emittedBy(act: () => void) {

@@ -1,5 +1,5 @@
 /**
- * Generates JSON artifacts using the generator in this checkout (packages/jsr/tutors/main.ts, under tsx).
+ * Generates JSON artifacts using the generator in this checkout (src/course/generator/tutors/main.ts, under tsx).
  * These are compared against the baseline to detect regressions.
  */
 import { existsSync, renameSync, rmSync } from "node:fs";
@@ -10,7 +10,7 @@ const REPO_ROOT = resolve(".");
 const WORK_DIR = resolve("./tests/release/.release-work");
 const COURSE_DIR = resolve(`${WORK_DIR}/reference-course`);
 const OUTPUT_DIR = resolve(`${WORK_DIR}/candidate`);
-const LOCAL_CLI = resolve(`${REPO_ROOT}/packages/jsr/tutors/main.ts`);
+const LOCAL_CLI = resolve(`${REPO_ROOT}/src/course/generator/tutors/main.ts`);
 
 process.stdout.write("[candidate] Generating with local CLI...\n");
 process.stdout.write(`[candidate] CLI: ${LOCAL_CLI}\n`);

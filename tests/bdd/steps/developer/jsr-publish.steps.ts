@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { forwardersAt, publishPlan } from "../../../../scripts/release/jsr-publish.mjs";
-import { REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
+import { forwardersAt, publishPlan } from "../../../../tools/scripts/release/jsr-publish.mjs";
+import { REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/jsr-publish.feature");
 
@@ -56,7 +56,7 @@ describeFeature(feature, ({ Rule }) => {
         Then("its JSR job needs the npm job", () => {
           const jsr = job(workflow, "jsr-forward");
           expect(jsr).toMatch(/\n {4}needs: publish\n/);
-          expect(jsr).toContain("node scripts/release/jsr-publish.mjs plan");
+          expect(jsr).toContain("node tools/scripts/release/jsr-publish.mjs plan");
           expect(jsr).toMatch(/deno publish --dry-run && deno publish/);
           expect(jsr).toMatch(/id-token: write/);
         });
@@ -96,7 +96,7 @@ describeFeature(feature, ({ Rule }) => {
       RuleScenarioOutline("Each JSR name runs its tutors command", ({ Given, Then, And }, variables) => {
         Given("the forwarding package {string}", () => theForwarder(undefined, variables.name));
         Then("it imports only the tutors npm package, at that package's version", () => {
-          const { version } = JSON.parse(readFileSync("packages/npm/tutors/package.json", "utf8")) as { version: string };
+          const { version } = JSON.parse(readFileSync("src/apps/cli/npm/tutors/package.json", "utf8")) as { version: string };
           expect(forwarder!.forwardsTo).toEqual([`npm:tutors@^${version}`]);
           expect(forwarder!.version).toBe(version);
         });

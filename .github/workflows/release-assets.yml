@@ -11,7 +11,7 @@ name: Release assets
 #                  repository dispatch, which starts its manifest bot (Studio ADR 0055); only when the
 #                  STUDIO_DISPATCH_TOKEN secret is set (a fine-grained token with Contents: write on that repository)
 #
-# A final release is created by hand from its tag (guides/Release-Strategy.md, Final Release), and publishing it
+# A final release is created by hand from its tag (docs/guides/Release-Strategy.md, Final Release), and publishing it
 # starts this workflow. A candidate's prerelease is made by release-dispatch.yml with GITHUB_TOKEN, which starts
 # no workflow, so release-dispatch.yml calls this one. Run it by hand to rebuild a release's assets.
 
@@ -82,7 +82,7 @@ jobs:
           mkdir -p sums
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.SHA256SUMS' --dir sums
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name' > assets.txt
-          node scripts/release/release-manifest.mjs write sums assets.txt tutors-release.json \
+          node tools/scripts/release/release-manifest.mjs write sums assets.txt tutors-release.json \
             "$TAG" "$(git rev-parse HEAD)" "$GITHUB_REPOSITORY"
           gh release upload "$TAG" tutors-release.json --repo "$GITHUB_REPOSITORY" --clobber
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/tutors-release.json"

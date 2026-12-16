@@ -19,18 +19,18 @@ vi.mock("$app/env/private", () => ({
   LIVE_TERMS: undefined
 }));
 
-const { liveContext } = await import("../../../apps/live/src/lib/server/live.ts");
-const { cached, cacheHeaders, CACHE_TTL_MS } = await import("../../../apps/live/src/lib/server/cache.ts");
-const format = await import("../../../apps/live/src/lib/format.ts");
-const client = await import("../../../apps/live/src/lib/client/live-api.ts");
-const events = await import("../../../apps/live/src/routes/api/live/events/+server.ts");
-const now = await import("../../../apps/live/src/routes/api/live/now/+server.ts");
-const stats = await import("../../../apps/live/src/routes/api/live/stats/+server.ts");
-const activity = await import("../../../apps/live/src/routes/api/live/activity/+server.ts");
-const heatmap = await import("../../../apps/live/src/routes/api/live/heatmap/+server.ts");
-const observations = await import("../../../apps/live/src/routes/api/live/observations/+server.ts");
-const courses = await import("../../../apps/live/src/routes/api/live/courses/+server.ts");
-const stream = await import("../../../apps/live/src/routes/api/live/stream/+server.ts");
+const { liveContext } = await import("../../../src/apps/live/src/lib/server/live.ts");
+const { cached, cacheHeaders, CACHE_TTL_MS } = await import("../../../src/apps/live/src/lib/server/cache.ts");
+const format = await import("../../../src/apps/live/src/lib/format.ts");
+const client = await import("../../../src/apps/live/src/lib/client/live-api.ts");
+const events = await import("../../../src/apps/live/src/routes/api/live/events/+server.ts");
+const now = await import("../../../src/apps/live/src/routes/api/live/now/+server.ts");
+const stats = await import("../../../src/apps/live/src/routes/api/live/stats/+server.ts");
+const activity = await import("../../../src/apps/live/src/routes/api/live/activity/+server.ts");
+const heatmap = await import("../../../src/apps/live/src/routes/api/live/heatmap/+server.ts");
+const observations = await import("../../../src/apps/live/src/routes/api/live/observations/+server.ts");
+const courses = await import("../../../src/apps/live/src/routes/api/live/courses/+server.ts");
+const stream = await import("../../../src/apps/live/src/routes/api/live/stream/+server.ts");
 
 type Handler = (event: never) => Response | Promise<Response>;
 const call = (handler: unknown, path: string, init?: RequestInit) => {

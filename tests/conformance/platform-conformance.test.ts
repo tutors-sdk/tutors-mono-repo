@@ -12,9 +12,9 @@ import {
   parseImage,
   repoConfigCompletenessFindings,
   repoFrozenClockFindings
-} from "../../scripts/checks/conformance.ts";
-import { entryPointPolicyFindings, renderKustomization, variantDirs } from "../../scripts/checks/conformance.ts";
-import { REPO_ROOT, readText, toPosix } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/conformance.ts";
+import { entryPointPolicyFindings, renderKustomization, variantDirs } from "../../tools/scripts/checks/conformance.ts";
+import { REPO_ROOT, readText, toPosix } from "../../tools/scripts/checks/lib/repo.ts";
 
 type Obj = Record<string, unknown>;
 
@@ -203,15 +203,15 @@ describe("platform conformance (runway tier J)", () => {
     });
 
     it("every app has a kind (Ingress) and an openshift (Route) variant of its overlay", () => {
-      const apps = overlayDirs().map((dir) => toPosix(dir, join(REPO_ROOT, "deploy/k8s/overlays")));
+      const apps = overlayDirs().map((dir) => toPosix(dir, join(REPO_ROOT, "operate/deploy/k8s/overlays")));
       const expected = ["kind", "openshift"].flatMap((substrate) => [...apps.map((app) => `${substrate}/${app}`), ...apps.map((app) => `${substrate}/next-${app}`)].sort());
-      expect(variantDirs().map((dir) => toPosix(dir, join(REPO_ROOT, "deploy/k8s/variants")))).toEqual(expected);
+      expect(variantDirs().map((dir) => toPosix(dir, join(REPO_ROOT, "operate/deploy/k8s/variants")))).toEqual(expected);
     });
 
     it("every variant renders its overlay unchanged plus one entry point named and labelled like the Service", () => {
       for (const dir of variantDirs()) {
-        const [substrate, app] = toPosix(dir, join(REPO_ROOT, "deploy/k8s/variants")).split("/");
-        const overlay = yaml.loadAll(renderKustomization(join(REPO_ROOT, app.startsWith("next-") ? "deploy/k8s/next" : "deploy/k8s/overlays", app.replace(/^next-/, "")))) as Obj[];
+        const [substrate, app] = toPosix(dir, join(REPO_ROOT, "operate/deploy/k8s/variants")).split("/");
+        const overlay = yaml.loadAll(renderKustomization(join(REPO_ROOT, app.startsWith("next-") ? "operate/deploy/k8s/next" : "operate/deploy/k8s/overlays", app.replace(/^next-/, "")))) as Obj[];
         const variant = yaml.loadAll(renderKustomization(dir)) as Obj[];
         const rendered = new Set(overlay.map((doc) => JSON.stringify(doc)));
         const added = variant.filter((doc) => !rendered.has(JSON.stringify(doc)));
@@ -226,8 +226,8 @@ describe("platform conformance (runway tier J)", () => {
     it("next reuses production images and links all four next hosts", () => {
       const hosts = { reader: "next.tutors.dev", catalogue: "next.catalogue.tutors.dev", live: "next.live.tutors.dev", time: "next.time.tutors.dev" };
       for (const app of Object.keys(hosts) as (keyof typeof hosts)[]) {
-        const production = yaml.loadAll(renderKustomization(join(REPO_ROOT, "deploy/k8s/overlays", app))) as Obj[];
-        const next = yaml.loadAll(renderKustomization(join(REPO_ROOT, "deploy/k8s/next", app))) as Obj[];
+        const production = yaml.loadAll(renderKustomization(join(REPO_ROOT, "operate/deploy/k8s/overlays", app))) as Obj[];
+        const next = yaml.loadAll(renderKustomization(join(REPO_ROOT, "operate/deploy/k8s/next", app))) as Obj[];
         const config = next.find((doc) => doc.kind === "ConfigMap")!.data as Record<string, string>;
         expect(config.TUTORS_ORIGIN).toBe(`https://${hosts[app]}`);
         for (const [name, host] of Object.entries(hosts)) expect(config[`PUBLIC_${name.toUpperCase()}_ORIGIN`]).toBe(`https://${host}`);
@@ -281,8 +281,8 @@ describe("platform conformance (runway tier J)", () => {
       );
       expect(findings).toEqual([
         "undocumented-env: .env.example: NEW_FLAG (read in apps/x/src/a.ts)",
-        "undocumented-env: deploy/k8s: NEW_FLAG (read in apps/x/src/a.ts)",
-        "undocumented-env: deploy/k8s: ONLY_IN_DOTENV (read in apps/x/src/b.ts)"
+        "undocumented-env: operate/deploy/k8s: NEW_FLAG (read in apps/x/src/a.ts)",
+        "undocumented-env: operate/deploy/k8s: ONLY_IN_DOTENV (read in apps/x/src/b.ts)"
       ]);
     });
 
@@ -295,10 +295,10 @@ describe("platform conformance (runway tier J)", () => {
     it("negative fixture: a manifest that sets HARNESS_NOW is reported", () => {
       expect(
         frozenClockFindings([
-          { file: "deploy/k8s/base/configmap.yaml", text: "data:\n  HARNESS_NOW: 2026-09-16T09:05:00.000Z\n" },
-          { file: "deploy/k8s/base/service.yaml", text: "kind: Service\n" }
+          { file: "operate/deploy/k8s/base/configmap.yaml", text: "data:\n  HARNESS_NOW: 2026-09-16T09:05:00.000Z\n" },
+          { file: "operate/deploy/k8s/base/service.yaml", text: "kind: Service\n" }
         ])
-      ).toEqual(["frozen-clock-in-deployment: deploy/k8s/base/configmap.yaml: HARNESS_NOW"]);
+      ).toEqual(["frozen-clock-in-deployment: operate/deploy/k8s/base/configmap.yaml: HARNESS_NOW"]);
     });
 
     it("no deployment manifest or compose file in the repo can freeze the clock", () => {

@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Window } from "happy-dom";
 import type { Course, Notebook } from "@tutors/tutors-model-lib";
-import { currentLo } from "../../../packages/svelte/runes/src/index.svelte.ts";
-import { addTransport, removeTransport, type LogEntry } from "../../../packages/svelte/utils/logger/src/index.ts";
-import { COURSE_FETCH_TIMEOUT_MS, CourseNotFoundError, courseService, setCourseNotFoundHandler, setCourseTimedOutHandler, setCourseUnreachableHandler } from "../../../packages/svelte/course/src/course/services/course.svelte.ts";
+import { currentLo } from "../../../src/platform/runes/src/index.svelte.ts";
+import { addTransport, removeTransport, type LogEntry } from "../../../src/platform/logger/src/index.ts";
+import { COURSE_FETCH_TIMEOUT_MS, CourseNotFoundError, courseService, setCourseNotFoundHandler, setCourseTimedOutHandler, setCourseUnreachableHandler } from "../../../src/services/course/src/course/services/course.svelte.ts";
 
 // `rune()` wraps a value in `$state`, which needs the Svelte compiler; the service only reads and writes `.value`.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(value: T) => ({ value });
   return { rune, courseProtocol: rune("https://"), currentCourse: rune(null), currentLo: rune(null), isEducator: rune(false) };
 });

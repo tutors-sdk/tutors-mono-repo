@@ -10,7 +10,7 @@ The dashboard has three layers: **Now** (who is reading this minute), **Recent**
 reader (browser)
   │  POST /api/live/events        batched, beacon on page hide
   ▼
-apps/live  /api/live/events  ──publish──▶  bus  ──▶  ingest consumer
+src/apps/live  /api/live/events  ──publish──▶  bus  ──▶  ingest consumer
   │                                                    │
   │                                          ┌─────────┴─────────┐
   │                                          ▼                   ▼
@@ -111,7 +111,7 @@ See the `PUBLIC_LIVE_EVENTS_URL` and `LIVE_*` block in [.env.example](../.env.ex
 |---|---|
 | Event contract, catalogue, session token, browser emitter | `packages/svelte/utils/live-events` |
 | Bus, presence store, warehouse, metrics, heat maps, rules, ingest | `packages/svelte/utils/live-store` |
-| Reader wiring | `packages/svelte/connect/src/services/live-events.ts` |
-| Read API and dashboard | `apps/live` |
+| Reader wiring | `src/services/identity/connect/src/services/live-events.ts` |
+| Read API and dashboard | `src/apps/live` |
 | Standalone consumer | [services/live-ingest](../services/live-ingest/README.md) |
 | Tests | `tests/unit/live`, `tests/unit/connect/live-events-wiring.test.ts` |

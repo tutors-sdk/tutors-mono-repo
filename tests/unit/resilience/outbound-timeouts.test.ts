@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OUTBOUND_TIMEOUT_MS, withTimeout } from "../../../packages/svelte/utils/logger/src/index.ts";
-import { SUPABASE_TIMEOUT_MS, timedFetch } from "../../../packages/jsr/time/src/services/supabase.ts";
-import { COURSE_FETCH_TIMEOUT_MS, courseService, setCourseTimedOutHandler } from "../../../packages/svelte/course/src/course/services/course.svelte.ts";
+import { OUTBOUND_TIMEOUT_MS, withTimeout } from "../../../src/platform/logger/src/index.ts";
+import { SUPABASE_TIMEOUT_MS, timedFetch } from "../../../src/services/time/src/services/supabase.ts";
+import { COURSE_FETCH_TIMEOUT_MS, courseService, setCourseTimedOutHandler } from "../../../src/services/course/src/course/services/course.svelte.ts";
 
 // `rune()` wraps a value in `$state`, which needs the Svelte compiler; the service only reads and writes `.value`.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(value: T) => ({ value });
   return { rune, courseProtocol: rune("https://"), currentCourse: rune(null), currentLo: rune(null), isEducator: rune(false) };
 });

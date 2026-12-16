@@ -2,12 +2,12 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { strToU8, zipSync } from "fflate";
 import { flushSync, mount, tick, unmount } from "svelte";
 import { expect } from "vitest";
-import Findings from "../../../../packages/svelte/ui-components/src/validation/Findings.svelte";
-import PreviewStep from "../../../../apps/reader/src/routes/(create)/create/PreviewStep.svelte";
-import CheckPage from "../../../../apps/reader/src/routes/(create)/create/check/+page.svelte";
-import { checkGeneratedFiles, checkZip } from "../../../../apps/reader/src/routes/(create)/create/check.ts";
-import { validate, MemoryFileSystem, type Finding } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { defaultSpec, generateCourseFiles, type GeneratedFile } from "../../../../packages/jsr/create/src/generate.ts";
+import Findings from "../../../../src/ui/components/src/validation/Findings.svelte";
+import PreviewStep from "../../../../src/apps/reader/src/routes/(create)/create/PreviewStep.svelte";
+import CheckPage from "../../../../src/apps/reader/src/routes/(create)/create/check/+page.svelte";
+import { checkGeneratedFiles, checkZip } from "../../../../src/apps/reader/src/routes/(create)/create/check.ts";
+import { validate, MemoryFileSystem, type Finding } from "../../../../src/course/rules/src/mod.ts";
+import { defaultSpec, generateCourseFiles, type GeneratedFile } from "../../../../src/course/creation/src/generate.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-check-reader.feature");

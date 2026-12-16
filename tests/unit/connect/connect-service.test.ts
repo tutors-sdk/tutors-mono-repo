@@ -16,7 +16,7 @@ vi.mock("$app/env/public", () => ({
 }));
 vi.mock("$app/env", () => ({ browser: true }));
 vi.mock("$app/navigation", () => ({ goto: vi.fn(), browser: true }));
-vi.mock("../../../packages/svelte/connect/src/services/live-events.ts", () => ({
+vi.mock("../../../src/services/identity/connect/src/services/live-events.ts", () => ({
   optInToLiveEvents: async (login: string) => {
     seams.live.optedIn.push(login);
   },
@@ -31,13 +31,13 @@ vi.mock("../../../packages/svelte/connect/src/services/live-events.ts", () => ({
     return () => seams.live.stopped++;
   }
 }));
-vi.mock("../../../packages/svelte/community/src/index.ts", () => ({
+vi.mock("../../../src/services/community/src/index.ts", () => ({
   analyticsService: { updatePageCount: (...args: unknown[]) => seams.updatePageCount(...args) },
   presenceService: { startCourseRoster: async () => {}, stopPresenceListener: () => {} }
 }));
 vi.mock("@tutors/community/utils/supabase-client", () => ({ updateTutorsConnectUserOnlineStatus: async () => {} }));
-vi.mock("../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts", () => ({ supabaseProfile: {} }));
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts", () => ({ supabaseProfile: {} }));
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return {
     currentCourse: rune({ courseId: "cs101" }),
@@ -46,13 +46,13 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
     isEducator: rune(false)
   };
 });
-vi.mock("../../../packages/svelte/utils/rbac/src/index.ts", () => ({ rbacService: {} }));
+vi.mock("../../../src/platform/rbac/src/index.ts", () => ({ rbacService: {} }));
 
-type ConnectService = typeof import("../../../packages/svelte/connect/src/services/connect.svelte.ts").tutorsConnectService;
+type ConnectService = typeof import("../../../src/services/identity/connect/src/services/connect.svelte.ts").tutorsConnectService;
 const loadService = async (anonMode = "FALSE"): Promise<ConnectService> => {
   seams.anonMode = anonMode;
   vi.resetModules();
-  return (await import("../../../packages/svelte/connect/src/services/connect.svelte.ts")).tutorsConnectService;
+  return (await import("../../../src/services/identity/connect/src/services/connect.svelte.ts")).tutorsConnectService;
 };
 
 /**
@@ -249,7 +249,7 @@ describe("connect-service: Tutors Live", () => {
   });
 
   it("reads no course or learning object once neither is open", async () => {
-    const runes = await import("../../../packages/svelte/runes/src/index.svelte.ts");
+    const runes = await import("../../../src/platform/runes/src/index.svelte.ts");
     const service = await loadService();
     service.startTimer();
     const [course, lo] = [runes.currentCourse.value, runes.currentLo.value];
@@ -265,7 +265,7 @@ describe("connect-service: Tutors Live", () => {
   });
 
   it("opts the learner out when they stop sharing, and back in with their login when they share again", async () => {
-    const runes = await import("../../../packages/svelte/runes/src/index.svelte.ts");
+    const runes = await import("../../../src/platform/runes/src/index.svelte.ts");
     vi.stubGlobal("localStorage", {});
     const service = await loadService();
     const id = runes.tutorsId as { value: { login?: string; share?: string } };
