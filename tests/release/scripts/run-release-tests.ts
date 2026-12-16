@@ -3,17 +3,16 @@
  * Runs the full regression pipeline: fetch → generate → compare.
  *
  * Usage:
- *   deno run -A tests/release/scripts/run-release-tests.ts --mode=cli
- *   deno run -A tests/release/scripts/run-release-tests.ts --mode=reader
- *   deno run -A tests/release/scripts/run-release-tests.ts --mode=all
+ *   pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=cli --ref=v17.1.0
+ *   pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=reader
+ *   pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=all --ref=v17.1.0
  */
 
-import { parseArgs } from "jsr:@std/cli/parse-args";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { flags, tsx } from "./lib.ts";
 
-const args = parseArgs(Deno.args, {
-  string: ["mode", "version"],
-  default: { mode: "all", version: "latest" },
-});
+const args = flags({ mode: "all", ref: "" });
 
 const mode = args.mode as "cli" | "reader" | "all";
 
@@ -26,27 +25,22 @@ interface StepResult {
 
 const results: StepResult[] = [];
 
-async function runStep(name: string, script: string, extraArgs: string[] = []): Promise<boolean> {
+function runStep(name: string, script: string, extraArgs: string[] = []): boolean {
   process.stdout.write(`\n${"═".repeat(60)}\n`);
   process.stdout.write(`  ${name}\n`);
   process.stdout.write(`${"═".repeat(60)}\n\n`);
 
   const start = performance.now();
-  const cmd = new Deno.Command("deno", {
-    args: ["run", "-A", script, ...extraArgs],
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-
-  const result = await cmd.output();
+  const [node, cli] = tsx(resolve("."));
+  const result = spawnSync(node, [cli, script, ...extraArgs], { stdio: "inherit" });
   const duration = performance.now() - start;
 
-  const passed = result.success;
+  const passed = result.status === 0;
   results.push({
     name,
     passed,
     duration,
-    error: passed ? undefined : `Exit code: ${result.code}`,
+    error: passed ? undefined : `Exit code: ${result.status}`,
   });
 
   if (!passed) {
@@ -58,27 +52,27 @@ async function runStep(name: string, script: string, extraArgs: string[] = []): 
   return passed;
 }
 
-async function runCli(): Promise<boolean> {
-  const fetchOk = await runStep(
+function runCli(): boolean {
+  const fetchOk = runStep(
     "Fetch Reference Course",
     "tests/release/scripts/fetch-reference-course.ts"
   );
   if (!fetchOk) return false;
 
-  const baselineOk = await runStep(
-    "Generate Baseline (published CLI)",
+  const baselineOk = runStep(
+    "Generate Baseline (generator at the release tag)",
     "tests/release/scripts/generate-baseline.ts",
-    [`--version=${args.version}`]
+    [`--ref=${args.ref}`]
   );
   if (!baselineOk) return false;
 
-  const candidateOk = await runStep(
+  const candidateOk = runStep(
     "Generate Candidate (local CLI)",
     "tests/release/scripts/generate-candidate.ts"
   );
   if (!candidateOk) return false;
 
-  const compareOk = await runStep(
+  const compareOk = runStep(
     "Compare CLI Artifacts",
     "tests/release/scripts/compare-artifacts.ts"
   );
@@ -86,30 +80,30 @@ async function runCli(): Promise<boolean> {
   return compareOk;
 }
 
-async function runReader(): Promise<boolean> {
-  const compareOk = await runStep(
+function runReader(): boolean {
+  const compareOk = runStep(
     "Compare Reader Builds",
     "tests/release/scripts/compare-reader-builds.ts"
   );
   return compareOk;
 }
 
-async function run() {
+function run() {
   process.stdout.write("╔══════════════════════════════════════════════════════╗\n");
   process.stdout.write("║          Tutors Release Regression Tests             ║\n");
   process.stdout.write("╚══════════════════════════════════════════════════════╝\n");
   process.stdout.write(`\n  Mode:    ${mode}\n`);
-  process.stdout.write(`  Version: ${args.version}\n\n`);
+  process.stdout.write(`  Baseline: ${args.ref || "(none given)"}\n\n`);
 
   let allPassed = true;
 
   if (mode === "cli" || mode === "all") {
-    const cliPassed = await runCli();
+    const cliPassed = runCli();
     if (!cliPassed) allPassed = false;
   }
 
   if (mode === "reader" || mode === "all") {
-    const readerPassed = await runReader();
+    const readerPassed = runReader();
     if (!readerPassed) allPassed = false;
   }
 
@@ -140,7 +134,7 @@ async function run() {
   }
 
   process.stdout.write("\n");
-  Deno.exit(allPassed ? 0 : 1);
+  process.exit(allPassed ? 0 : 1);
 }
 
-await run();
+run();
