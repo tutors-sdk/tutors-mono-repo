@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  MemoryFileSystem,
-  mermaidBlocks,
-  mermaidDiagrams,
-  messages,
-  ruleCatalogue,
-  validate,
-  type DiagramCheck,
-  type DiagramPort
-} from "../../../src/course/rules/src/mod.ts";
+import { MemoryFileSystem, mermaidBlocks, mermaidDiagrams, messages, ruleCatalogue, validate, type DiagramCheck, type DiagramPort } from "../../../src/course/rules/src/mod.ts";
 import { frontMatterOf, withoutCode } from "../../../src/course/rules/src/rich.ts";
 
 const NETLIFY = '[build]\n  publish = "json"\n';
