@@ -54,7 +54,7 @@ The **Tutors Monorepo** is a comprehensive workspace containing the complete Tut
 
 This monorepo contains **4 distinct subsystems**:
 
-1. **Foundation packages** (`packages/jsr/`) - TypeScript libraries for course generation and data models, shipped to lecturers as the `tutors` npm package
+1. **Foundation packages** (mostly `src/course/`) - TypeScript libraries for course generation and data models, shipped to lecturers as the `tutors` npm package
 2. **Svelte Packages** - UI components and services for web applications
 3. **Applications** - End-user facing applications (reader, catalogue, live, time)
 4. **Services** - Backend infrastructure (Supabase Realtime for presence)
@@ -76,11 +76,19 @@ The repository uses **pnpm workspaces** for package management, enabling:
 
 ```yaml
 packages:
-  - "packages/jsr/*"
-  - "packages/svelte/*"
-  - "packages/svelte/utils/*"
   - "src/apps/*"
+  - "src/apps/cli/npm/*"
+  - "src/course/*"
+  - "src/course/generator/*"
+  - "src/ui/*"
+  - "src/services/*"
+  - "src/services/community/*"
+  - "src/services/identity/*"
+  - "src/platform/*"
 ```
+
+Packages are grouped by area under `src/` (see [README.md](../README.md#structure)). On top of the layers below,
+one rule keeps the areas apart: `course ← platform ← services ← ui ← apps`.
 
 ### Architectural Layers
 
@@ -218,7 +226,7 @@ tutors-mono-repo/
 
 ## JSR Subsystem
 
-The foundation layer (`packages/jsr/`, named for when it was published to JSR) holds the core data models, course generation tools and CLI utilities. They run on Node; lecturers get them as the `tutors` npm package.
+The foundation layer (the Node packages, mostly in `src/course/`; the section keeps its name from when they were published to JSR) holds the core data models, course generation tools and CLI utilities. They run on Node; lecturers get them as the `tutors` npm package.
 
 ### Architecture Overview
 
@@ -1075,8 +1083,8 @@ This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives`
 
 #### Component Categories
 
-**Learning Object Components** (`learning-objects/`):
-- `content/` - Lab, Notebook, Talk, Video, Calendar, Note
+**Learning Object Components**:
+- `content/` - Lab, Notebook, Talk, Video, Calendar, Note, and the quiz (`content/quiz/`)
 - `layout/` - Cards, Panels, Wall, Units
 - `structure/` - Context, LoContext, CourseContext
 
@@ -1093,23 +1101,23 @@ src/ui/components/src/
 ├── styles.css              # Tailwind/Skeleton entry point (with @source directives)
 ├── _dynamic-classes.css    # Safelist for @apply directives
 ├── _safelist.svelte        # Safelist for dynamic template classes
-├── learning-objects/
-│   ├── content/
-│   ├── layout/
-│   └── structure/
+├── content/                # what a learning object shows; content/quiz/ is the quiz
+├── layout/
+├── structure/
 ├── time/
+├── validation/
 └── utils/
 ```
 
-### 9. Utility Packages (`packages/svelte/utils/`)
+### 9. Utility Packages (`src/platform/` and `src/ui/`)
 
-**Logger** (`logger/`):
+**Logger** (`src/platform/logger/`):
 - `@tutors/logger` - Structured logging (JSON in production, request lifecycle hooks)
 
-**Accessibility** (`a11y/`):
+**Accessibility** (`src/ui/accessibility/`):
 - `@tutors/a11y` - Reduced motion detection
 
-**Internationalization** (`i18n/`):
+**Internationalization** (`src/platform/i18n/`):
 - `@tutors/i18n` - Multi-language support (EN, DE, ES, FR, IT)
 
 ---
@@ -1777,10 +1785,10 @@ pnpm --filter @tutors/course check
 
 ```bash
 # Create package directory
-mkdir -p packages/svelte/my-package/src
+mkdir -p src/services/my-package/src   # the area it belongs in: course, platform, services or ui
 
 # Create package.json
-cat > packages/svelte/my-package/package.json << EOF
+cat > src/services/my-package/package.json << EOF
 {
   "name": "@tutors/my-package",
   "version": "0.0.1",

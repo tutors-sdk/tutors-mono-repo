@@ -3,7 +3,9 @@
 # migration"). claims.yaml is reset for every release, so this file is the lasting record that lets
 # tests/conformance/migrations.test.ts tell a reviewed contract step from an accidental one.
 #
-# Format: `<file> <scope> | <the claim's reason>`. The test fails on an entry that matches nothing.
+# Format: `<file> <scope> | <the claim's reason>`. The test fails on an entry that matches nothing. A contract step
+# written as one DO block is recorded with the scope `do-block`, and its reason lists what it drops and revokes.
 # Changes are owned through CODEOWNERS like release/claims.yaml: an entry waives a failure.
 
 20261017000100_restrict_app_errors_reads.sql app_errors:anon_select_app_errors | CHANGELOG Unreleased: app_errors is no longer readable with the anon key; the table has never existed on tutors-prod
+20261216000000_revoke_anon_student_data.sql do-block | CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration). Drops every permissive policy letting anon, authenticated or PUBLIC write tutors-connect-users, tutors-connect-profiles, tutors-connect-latest, tutors-connect-courses, learning_records, calendar, assignments, assignments_submissions, tutors_content_locks and whiteboard_scenes, and read the personal ones among them (anon_select, anon_insert, anon_update, anon_delete, content_locks_insert, content_locks_update, content_locks_delete and the old whiteboard policies); revokes table privileges from anon, authenticated and PUBLIC, keeping SELECT on tutors-connect-courses, tutors-connect-latest and tutors_content_locks; revokes EXECUTE on get_count_learning_records, increment_calendar, record_page_view and record_heartbeat. Contracts for v18.0.0

@@ -5,6 +5,10 @@
 // ui-components -> apps, one direction only. A module may import from its own
 // layer or any layer beneath it, never from a layer above.
 //
+// On top of the layers, one coarse rule follows the folders under src/:
+// course <- platform <- services <- ui <- apps. Code imports from its own area or
+// one to its left (AREAS below).
+//
 //   pnpm test:runway                 # the gate: fails on new violations or stale baseline entries
 //   pnpm architecture-report         # every violation, including the known ones
 //
@@ -82,10 +86,24 @@ const layerRules = LAYERS.slice(0, -1).map((layer, index) => ({
   to: { path: anyOf(LAYERS.slice(index + 1).flatMap((l) => l.paths)) }
 }));
 
+/** The areas under src/, leftmost first. Code may import from its own area or one to its left. See src/README files. */
+const AREAS = ["course", "platform", "services", "ui", "apps"];
+
+const areaRules = AREAS.slice(0, -1).map((area, index) => ({
+  name: `area-${area}`,
+  comment: `src/${area} must not import from an area to its right (${AREAS.slice(index + 1)
+    .map((a) => `src/${a}`)
+    .join(", ")}): course <- platform <- services <- ui <- apps.`,
+  severity: "error",
+  from: { path: `^src/${area}/` },
+  to: { path: `^src/(${AREAS.slice(index + 1).join("|")})/` }
+}));
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
     ...layerRules,
+    ...areaRules,
     {
       name: "identity-provider-only-in-adapter",
       comment: "Better Auth belongs to the identity adapter; consumers depend on identity contracts.",
