@@ -1,7 +1,13 @@
 import type { CourseSpec } from "./types.ts";
 import { slugify, defaultSpec } from "./types.ts";
 import { writeCourseToFilesystem, nextStepsMessage, CourseDirectoryExistsError } from "./scaffolder.ts";
-import denoConfig from "../deno.json" with { type: "json" };
+import { prompt as readLine } from "./prompt.ts";
+import packageJson from "../package.json" with { type: "json" };
+
+/** Asks one question and returns the answer line, or null at the end of input. Tests pass their own. */
+export type Ask = (message: string) => string | null;
+
+let prompt: Ask = readLine;
 
 function promptRequired(message: string): string {
   const value = prompt(message);
@@ -29,8 +35,9 @@ function promptYesNo(message: string, fallback: boolean): boolean {
   return value.toLowerCase().startsWith("y");
 }
 
-export function runCli(outputDir = "."): void {
-  process.stdout.write(`\n  Welcome to Tutors Course Creator (${denoConfig.version})\n`);
+export function runCli(outputDir = ".", ask: Ask = readLine): void {
+  prompt = ask;
+  process.stdout.write(`\n  Welcome to Tutors Course Creator (${packageJson.version})\n`);
 
   const courseName = promptRequired("  Course name:");
   const lecturerName = prompt("  Your name (optional):") || "";

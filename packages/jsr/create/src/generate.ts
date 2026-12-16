@@ -49,7 +49,7 @@ function labFiles(labDir: string, labName: string): GeneratedFile[] {
 
 /**
  * Build the complete course as an in-memory array of files. Pure and free of
- * any filesystem dependency, so it can run in Deno, Node, or the browser.
+ * any filesystem dependency, so it can run in Node or the browser.
  */
 export function generateCourseFiles(spec: CourseSpec): GeneratedFile[] {
   if (spec.pattern) return generatePatternCourse(spec, spec.pattern);

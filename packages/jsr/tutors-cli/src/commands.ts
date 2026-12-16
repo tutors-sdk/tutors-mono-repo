@@ -1,6 +1,6 @@
 /**
  * The commands of the one `tutors` program (Rule 0777, issue #603): each names the package that does the work,
- * so the program is a thin front door and `deno run jsr:...` stays the same code.
+ * so the program is a thin front door over the same code the JSR forwarding packages run.
  */
 export type Command =
   | { kind: "build" }

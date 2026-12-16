@@ -2,6 +2,7 @@
   "name": "@tutors/tutors-create",
   "version": "5.4.0",
   "license": "MIT",
+  "private": true,
   "type": "module",
   "exports": {
     ".": "./main.ts",
