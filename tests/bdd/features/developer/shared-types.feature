@@ -12,9 +12,8 @@ Feature: Shared types
   Rule: Tutors shall keep its shared types package free of runtime dependencies, with every import inside the package's own files.
 
     Scenario: The shared types package declares no dependencies
-      Given the manifests of the shared types package
+      Given the manifest of the shared types package
       Then its package.json declares no "dependencies, peerDependencies, optionalDependencies"
-      And its deno.json declares no imports
 
     Scenario: The shared types package imports only its own files
       Given the source files of the shared types package

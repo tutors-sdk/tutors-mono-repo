@@ -153,7 +153,7 @@ describeFeature(feature, ({ AfterEachScenario, Rule }) => {
       let manifestVersion: string;
       Given("the tutors-lite package manifest", () => {
         root = "";
-        manifestVersion = JSON.parse(readFileSync(join(tutorsLiteDir, "deno.json"), "utf8")).version;
+        manifestVersion = JSON.parse(readFileSync(join(tutorsLiteDir, "package.json"), "utf8")).version;
         expect(manifestVersion).toMatch(/^\d+\.\d+\.\d+/);
       });
       Then("the version line tutors-lite prints names the manifest's version", () => {
