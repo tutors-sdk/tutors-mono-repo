@@ -35,7 +35,7 @@ Create a separate Netlify project connected to `tutors-sdk/tutors-mono-repo`; ke
 5. Deploy and share the generated `https://<site-name>.netlify.app` URL. Test a published course, then drop a source ZIP and confirm the success/warning/error report appears.
 6. To use `validator.tutors.dev`, add it under **Domain management**, then follow Netlify's DNS instructions for that subdomain. With external DNS this is normally a CNAME named `validator` pointing at `<site-name>.netlify.app`; with Netlify DNS use its project/domain assignment. Wait for DNS verification and the HTTPS certificate, then make it the primary domain.
 
-The config includes the publish path and build command. The SvelteKit Netlify adapter generates the function and routing configuration; no manual SPA redirect is needed. The CSP allows browser requests to course hosts and the validation worker. No server-side URL proxy or file-upload endpoint is provided.
+Set the publish directory in the Netlify UI. The build command is defined in `netlify.toml`. The SvelteKit Netlify adapter generates the function and routing configuration; no manual SPA redirect is needed. The CSP allows browser requests to course hosts and the validation worker. No server-side URL proxy or file-upload endpoint is provided.
 
 References: [Netlify monorepo configuration](https://docs.netlify.com/build/configure-builds/monorepos/), [SvelteKit on Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/sveltekit/).
 
