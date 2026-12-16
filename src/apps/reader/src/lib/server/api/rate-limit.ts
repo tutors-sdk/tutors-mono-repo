@@ -47,5 +47,5 @@ export function createRateLimiter(options: { limit: number; windowMs: number; ma
  * Learning events a signed-in student may post to /api/live/activity: 60 a minute. The reader posts one
  * per learning object opened, so a student reading normally stays far below it.
  */
-export const LIVE_ACTIVITY_PER_MINUTE = 60;
+const LIVE_ACTIVITY_PER_MINUTE = 60;
 export const liveActivityLimit = createRateLimiter({ limit: LIVE_ACTIVITY_PER_MINUTE, windowMs: 60_000 });
