@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { TutorsId } from "../../../packages/jsr/model/src/tutors.ts";
+import type { TutorsId } from "../../../src/course/model/src/tutors.ts";
 
 
 export const READER_ORIGIN = "https://reader.test";
@@ -7,7 +7,7 @@ export const READER_ORIGIN = "https://reader.test";
 type Handler = (event: unknown) => Response | Promise<Response>;
 type RouteModule = Record<string, Handler | unknown>;
 
-const routeModules = import.meta.glob<RouteModule>("../../../apps/reader/src/routes/api/**/+server.ts");
+const routeModules = import.meta.glob<RouteModule>("../../../src/apps/reader/src/routes/api/**/+server.ts");
 
 const routes = Object.entries(routeModules).map(([file, load]) => {
   const id = file.replace(/^.*\/apps\/reader\/src\/routes/, "").replace(/\/\+server\.ts$/, "");

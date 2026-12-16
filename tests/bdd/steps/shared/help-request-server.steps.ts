@@ -4,17 +4,17 @@ import { expect, vi } from "vitest";
 // The seams: Supabase (by the path product code resolves, and by name for a hoisted install), the
 // environments and the course's published tutors.json. Everything between them and the reader's
 // route handlers is product code.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("$app/env/public", async () => (await import("../../support/supabase-recorder.ts")).publicEnv);
 vi.mock("$app/env/private", () => ({ PRIVATE_SUPABASE_SERVICE_ROLE_KEY: "service-role-key" }));
 
-import type { HelpRequest, QueueEntry } from "../../../../packages/svelte/community/src/assistance/index.ts";
-import { GET as getQueue, POST as postHelp } from "../../../../apps/reader/src/routes/api/assistance/+server.ts";
-import { GET as getMine } from "../../../../apps/reader/src/routes/api/assistance/mine/+server.ts";
-import { forgetCourseAccess, tutorsJsonUrl } from "../../../../apps/reader/src/lib/server/assistance.ts";
+import type { HelpRequest, QueueEntry } from "../../../../src/services/community/src/assistance/index.ts";
+import { GET as getQueue, POST as postHelp } from "../../../../src/apps/reader/src/routes/api/assistance/+server.ts";
+import { GET as getMine } from "../../../../src/apps/reader/src/routes/api/assistance/mine/+server.ts";
+import { forgetCourseAccess, tutorsJsonUrl } from "../../../../src/apps/reader/src/lib/server/assistance.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
 
 const feature = await loadFeature("tests/bdd/features/shared/help-request-server.feature");

@@ -5,10 +5,10 @@ import { dirname, join, resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { afterAll, expect, vi } from "vitest";
-import { buildChangelog, renderEntry, renderMarkdown, type Entry, type ReleaseChangelog } from "../../../../scripts/release-changelog.ts";
-import { rulesJsonAtRef, type RulesJson } from "../../../../scripts/release-rules.ts";
-import { gitIn } from "../../../../scripts/checks/lib/rules-index.ts";
-import { REPO_ROOT, readText } from "../../../../scripts/checks/lib/repo.ts";
+import { buildChangelog, renderEntry, renderMarkdown, type Entry, type ReleaseChangelog } from "../../../../tools/scripts/release-changelog.ts";
+import { rulesJsonAtRef, type RulesJson } from "../../../../tools/scripts/release-rules.ts";
+import { gitIn } from "../../../../tools/scripts/checks/lib/rules-index.ts";
+import { REPO_ROOT, readText } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 // Building the history shells out to git; under a full parallel run that alone can pass the 5s default.
 vi.setConfig({ testTimeout: 30_000 });
@@ -50,24 +50,24 @@ function exampleHistory(): string {
   git("tag", "v1");
 
   merge("feat/quiz-wall", 10, "feat(reader): quiz wall (dom, screenshot)", () => {
-    write("apps/reader/src/quiz-wall.ts", "export {};\n");
+    write("src/apps/reader/src/quiz-wall.ts", "export {};\n");
     write(
       "tests/bdd/features/student/a.feature",
       featureWith([rule("0001", "The reader shall show a footer.", "the footer is shown"), rule("0002", "The reader shall list quizzes on a wall.", "the quizzes are listed")])
     );
   });
   merge("fix/presence-poll-interval", 11, undefined, () => {
-    write("packages/jsr/model/src/presence.ts", "export {};\n");
-    write("packages/jsr/model/src/presence-poll.ts", "export {};\n");
+    write("src/course/model/src/presence.ts", "export {};\n");
+    write("src/course/model/src/presence-poll.ts", "export {};\n");
     write("tests/presence.test.ts", "export {};\n");
   });
-  write("apps/live/src/menus.ts", "export {};\n");
+  write("src/apps/live/src/menus.ts", "export {};\n");
   write(
     "tests/bdd/features/student/a.feature",
     featureWith([rule("0001", "The reader shall show a footer.", "the footer is shown in bold"), rule("0002", "The reader shall list quizzes on a wall.", "the quizzes are listed")])
   );
   commitAll("Tidy the live menus");
-  merge("release/1.0.1", 12, "Release 1.0.1", () => write("apps/reader/src/version.ts", "export const version = '1.0.1';\n"));
+  merge("release/1.0.1", 12, "Release 1.0.1", () => write("src/apps/reader/src/version.ts", "export const version = '1.0.1';\n"));
   write("package.json", "{}\n");
   commitAll("chore: bump eslint (#13)");
   return dir;

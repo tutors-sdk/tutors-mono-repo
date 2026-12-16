@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("$app/env/private", () => ({ PRIVATE_SUPABASE_SERVICE_ROLE_KEY: "service-role-key" }));
 vi.mock("$app/env/public", () => ({ PUBLIC_SUPABASE_URL: "https://supabase.invalid", PUBLIC_ANON_MODE: "FALSE" }));
 
-import { insights } from "../../../apps/reader/src/lib/server/insights.ts";
+import { insights } from "../../../src/apps/reader/src/lib/server/insights.ts";
 
 describe("the course an insights read names", () => {
   it("is read without following a redirect, so a course site cannot send the server to another host", async () => {

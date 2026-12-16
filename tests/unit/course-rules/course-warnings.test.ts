@@ -16,10 +16,10 @@ import {
   type FileOp,
   type FileSystemPort,
   type Finding
-} from "../../../packages/jsr/course-rules/src/mod.ts";
-import { bodyOf, imageSources, resolveSource } from "../../../packages/jsr/course-rules/src/warnings.ts";
-import { netlifyToml as createNetlifyToml } from "../../../packages/jsr/create/src/templates.ts";
-import { fixSummary, runValidate } from "../../../packages/jsr/create/src/validate-cli.ts";
+} from "../../../src/course/rules/src/mod.ts";
+import { bodyOf, imageSources, resolveSource } from "../../../src/course/rules/src/warnings.ts";
+import { netlifyToml as createNetlifyToml } from "../../../src/course/creation/src/templates.ts";
+import { fixSummary, runValidate } from "../../../src/course/creation/src/validate-cli.ts";
 
 const NETLIFY = '[build]\n  publish = "json"\n';
 const course = (files: Record<string, string | Uint8Array>) => new MemoryFileSystem({ "course.md": "# C\n", "netlify.toml": NETLIFY, ...files });

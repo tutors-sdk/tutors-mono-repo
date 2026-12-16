@@ -213,7 +213,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         expect(answer?.ok && answer.value).toEqual({ learnerId: "frank", requestsRaised: raised, hintsRead: hints, annotationsReceived: received });
       });
       And("the student page shall carry the help and feedback panel after the calendar and lab analytics", () => {
-        const page = readFileSync("apps/time/src/routes/[courseid]/[studentid]/+page.svelte", "utf8");
+        const page = readFileSync("src/apps/time/src/routes/[courseid]/[studentid]/+page.svelte", "utf8");
         const panel = page.indexOf("<StudentInsights");
         expect(panel).toBeGreaterThan(page.indexOf("<Tables"));
         expect(page.indexOf("<Tables")).toBeGreaterThan(page.indexOf("<HeatMaps"));
@@ -245,11 +245,11 @@ describeFeature(feature, ({ Background, Rule }) => {
     });
   });
 
-  Rule("Tutors shall name every insights view in ARCHITECTURE.md with the module that reads it.", ({ RuleScenario }) => {
+  Rule("Tutors shall name every insights view in docs/ARCHITECTURE.md with the module that reads it.", ({ RuleScenario }) => {
     RuleScenario("The insights views are in the architecture document", ({ Given, Then }) => {
       let doc = "";
       Given("the architecture document", () => {
-        doc = readFileSync("ARCHITECTURE.md", "utf8");
+        doc = readFileSync("docs/ARCHITECTURE.md", "utf8");
       });
       Then("it shall name {string} and {string} with {string}", (_ctx, a: string, b: string, owner: string) => {
         for (const view of [a, b]) {

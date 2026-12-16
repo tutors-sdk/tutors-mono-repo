@@ -278,7 +278,7 @@ export class RecordingChannel {
 
 /**
  * The views product code reads, as their migrations declare them: each is its table's rows through
- * these columns (supabase/migrations/20261022_insights_views.sql).
+ * these columns (operate/supabase/migrations/20261022_insights_views.sql).
  */
 const VIEWS: Record<string, { table: string; columns: string[] }> = {
   insights_help_requests: {
@@ -302,7 +302,7 @@ export class RecordingSupabase {
   missingFunctions = new Set<string>();
   /** Views the database lacks, as on a deployment whose migration has not run. */
   missingViews = new Set<string>();
-  /** realtime_settings, as supabase/migrations/20261016_realtime_live_budget.sql seeds it. */
+  /** realtime_settings, as operate/supabase/migrations/20261016_realtime_live_budget.sql seeds it. */
   liveSettings = { ...DEFAULT_LIVE_SETTINGS };
   private tables = new Map<string, Row[]>();
 
@@ -358,7 +358,7 @@ export class RecordingSupabase {
    * The database functions the reader calls, doing what their SQL does. `get_count_learning_records`
    * reports the stored value of a learning record field; `increment_calendar` adds one to a calendar
    * field; `record_page_view` and `record_heartbeat` are the single-request writes in
-   * supabase/migrations/20261014_record_page_view_and_heartbeat.sql; `realtime_watch` and
+   * operate/supabase/migrations/20261014_record_page_view_and_heartbeat.sql; `realtime_watch` and
    * `realtime_claim_live_publish` are Tutors Live's budget in 20261016_realtime_live_budget.sql, and
    * `realtime_claim_assistance_publish` its help queue's share in 20261020_assistance_requests.sql. A function named in
    * `missingFunctions` answers as PostgREST does for one the database lacks.

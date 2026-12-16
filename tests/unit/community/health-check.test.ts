@@ -5,13 +5,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // (which has no rpc).
 let client: unknown;
 
-vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", () => ({
+vi.mock("../../../src/services/community/src/utils/supabase-client.ts", () => ({
   get supabase() {
     return client;
   }
 }));
 
-import { HEALTH_CHECK_TIMEOUT_MS, checkSupabase, getRecentErrorCounts } from "../../../packages/svelte/community/src/utils/health-check.ts";
+import { HEALTH_CHECK_TIMEOUT_MS, checkSupabase, getRecentErrorCounts } from "../../../src/services/community/src/utils/health-check.ts";
 
 function clientReturning({ select, rpc }: { select?: unknown; rpc?: unknown } = {}) {
   return {

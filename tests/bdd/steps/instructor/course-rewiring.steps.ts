@@ -4,13 +4,13 @@ import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
-import { validate, type FileOp } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { diskCourse } from "../../../../packages/jsr/create/src/course-fs.ts";
-import { runRewire } from "../../../../packages/jsr/create/src/rewire-cli.ts";
-import { runValidate } from "../../../../packages/jsr/create/src/validate-cli.ts";
+import { validate, type FileOp } from "../../../../src/course/rules/src/mod.ts";
+import { diskCourse } from "../../../../src/course/creation/src/course-fs.ts";
+import { runRewire } from "../../../../src/course/creation/src/rewire-cli.ts";
+import { runValidate } from "../../../../src/course/creation/src/validate-cli.ts";
 import { onlyIn } from "../../../support/only-in.ts";
-import { parseCourse } from "../../../../packages/jsr/gen/src/tutors.ts";
-import type { Lo } from "../../../../packages/jsr/model/src/tutors.ts";
+import { parseCourse } from "../../../../src/course/generator/src/tutors.ts";
+import type { Lo } from "../../../../src/course/model/src/tutors.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-rewiring.feature");
 

@@ -2,16 +2,17 @@
 * @tutors-sdk/maintainers
 
 # Applications
-/apps/reader/ @tutors-sdk/maintainers
-/apps/catalogue/ @tutors-sdk/maintainers
-/apps/live/ @tutors-sdk/maintainers
-/apps/time/ @tutors-sdk/maintainers
+/src/apps/reader/ @tutors-sdk/maintainers
+/src/apps/catalogue/ @tutors-sdk/maintainers
+/src/apps/live/ @tutors-sdk/maintainers
+/src/apps/time/ @tutors-sdk/maintainers
 
-# Foundation packages
-/packages/jsr/ @tutors-sdk/maintainers
-
-# Svelte packages
-/packages/svelte/ @tutors-sdk/maintainers
+# Packages, by area
+/src/apps/cli/ @tutors-sdk/maintainers
+/src/course/ @tutors-sdk/maintainers
+/src/ui/ @tutors-sdk/maintainers
+/src/services/ @tutors-sdk/maintainers
+/src/platform/ @tutors-sdk/maintainers
 
 # Infrastructure and CI
 /.github/ @tutors-sdk/maintainers
@@ -26,4 +27,4 @@
 /release/SOP.md @tutors-sdk/maintainers
 
 # Security-sensitive files
-SECURITY.md @tutors-sdk/maintainers
+.github/SECURITY.md @tutors-sdk/maintainers

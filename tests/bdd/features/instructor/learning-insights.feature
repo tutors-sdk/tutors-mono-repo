@@ -120,7 +120,7 @@ Feature: Learning insights
       And the page shall not say that only counts are shown
 
   @rule-0418 @ears-ubiquitous
-  Rule: Tutors shall name every insights view in ARCHITECTURE.md with the module that reads it.
+  Rule: Tutors shall name every insights view in docs/ARCHITECTURE.md with the module that reads it.
 
     Scenario: The insights views are in the architecture document
       Given the architecture document

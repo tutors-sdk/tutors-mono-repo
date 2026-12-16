@@ -1,7 +1,7 @@
 /** The help queue (Rules 0387 to 0389), through the Assistance use cases over the in-memory adapters. */
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import type { HelpKind, HelpResult, QueueEntry, StepRef } from "../../../../packages/svelte/community/src/assistance/index.ts";
+import type { HelpKind, HelpResult, QueueEntry, StepRef } from "../../../../src/services/community/src/assistance/index.ts";
 import { assistanceWorld, type AssistanceWorld } from "../../support/assistance.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/help-queue.feature");

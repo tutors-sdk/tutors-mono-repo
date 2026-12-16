@@ -1,6 +1,6 @@
 /**
  * The FeedbackStore over Supabase's `feedback_annotations`
- * (supabase/migrations/20261018_feedback_annotations.sql). The table is closed to the anon key every
+ * (operate/supabase/migrations/20261018_feedback_annotations.sql). The table is closed to the anon key every
  * browser holds, so only the reader's server reads and writes it, with the service-role client.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";

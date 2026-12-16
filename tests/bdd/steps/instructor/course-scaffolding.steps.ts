@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import { runCli } from "../../../../packages/jsr/create/src/cli.ts";
-import { defaultSpec, generateCourseFiles, writeCourseToFilesystem, type CourseSpec } from "../../../../packages/jsr/create/src/scaffolder.ts";
+import { runCli } from "../../../../src/course/creation/src/cli.ts";
+import { defaultSpec, generateCourseFiles, writeCourseToFilesystem, type CourseSpec } from "../../../../src/course/creation/src/scaffolder.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-scaffolding.feature");
 

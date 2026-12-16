@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import type { Composite, Course } from "../../../../packages/jsr/model/src/tutors.ts";
+import type { Composite, Course } from "../../../../src/course/model/src/tutors.ts";
 import type { LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { labShape, loadCourse, shape } from "../../support/course.ts";
 

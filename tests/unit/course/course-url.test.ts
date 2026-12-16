@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Course, Lab } from "@tutors/tutors-model-lib";
-import { courseProtocol } from "../../../packages/svelte/runes/src/index.svelte.ts";
-import { courseService } from "../../../packages/svelte/course/src/course/services/course.svelte.ts";
-import { courseProtocolOf, determineCourseUrl } from "../../../packages/svelte/course/src/course/services/lo-tree.ts";
-import { markdownService } from "../../../packages/svelte/course/src/markdown/index.ts";
+import { courseProtocol } from "../../../src/platform/runes/src/index.svelte.ts";
+import { courseService } from "../../../src/services/course/src/course/services/course.svelte.ts";
+import { courseProtocolOf, determineCourseUrl } from "../../../src/services/course/src/course/services/lo-tree.ts";
+import { markdownService } from "../../../src/services/course/src/markdown/index.ts";
 import { labShape, shape } from "../../bdd/support/course.ts";
 import { publishedCourseJson } from "../../bdd/support/reader-loading.ts";
 
 // `rune()` wraps a value in `$state`, which needs the Svelte compiler; the service only reads and writes `.value`.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
 
 /** Issue #528: one address form, one fetch URL, one cache id, and a protocol that belongs to the course. */
 describe("determineCourseUrl", () => {

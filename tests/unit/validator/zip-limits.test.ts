@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { expect, it } from "vitest";
-import { checkZip, courseFromZip, MAX_ZIP_BYTES } from "../../../packages/svelte/course/src/validation/check.ts";
+import { checkZip, courseFromZip, MAX_ZIP_BYTES } from "../../../src/services/course/src/validation/check.ts";
 
 it("rejects archives beyond the compressed size limit before decompression", () => {
   expect(() => courseFromZip({ byteLength: MAX_ZIP_BYTES + 1 } as Uint8Array)).toThrow("1 GB");

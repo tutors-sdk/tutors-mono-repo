@@ -5,21 +5,21 @@ import { expect, vi } from "vitest";
 
 // The seams: Supabase, the environments and the course's published tutors.json. Everything between
 // them and the reader's route handlers is product code.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("$app/env/public", async () => ({ ...(await import("../../support/supabase-recorder.ts")).publicEnv, PUBLIC_TIME_ORIGIN: "https://time.invalid" }));
 vi.mock("$app/env/private", () => ({ PRIVATE_SUPABASE_SERVICE_ROLE_KEY: "service-role-key" }));
 
-import { GET as getInsights, OPTIONS as preflight } from "../../../../apps/reader/src/routes/api/insights/+server.ts";
-import { GET as getQueue } from "../../../../apps/reader/src/routes/api/assistance/+server.ts";
-import { tutorsJsonUrl } from "../../../../apps/reader/src/lib/server/assistance.ts";
+import { GET as getInsights, OPTIONS as preflight } from "../../../../src/apps/reader/src/routes/api/insights/+server.ts";
+import { GET as getQueue } from "../../../../src/apps/reader/src/routes/api/assistance/+server.ts";
+import { tutorsJsonUrl } from "../../../../src/apps/reader/src/lib/server/assistance.ts";
 import { courseJsonUrl } from "../../../../packages/svelte/utils/feedback/src/server/index.ts";
 import { readerInsightsDesk, type CourseInsights } from "../../../../packages/svelte/utils/insights/src/index.ts";
 import { ANNOTATIONS_VIEW, HELP_VIEW } from "../../../../packages/svelte/utils/insights/src/server/index.ts";
-import { REFUSAL_MESSAGES } from "../../../../apps/time/src/lib/components/insights/format.ts";
-import en from "../../../../packages/svelte/utils/i18n/src/messages/en.ts";
+import { REFUSAL_MESSAGES } from "../../../../src/apps/time/src/lib/components/insights/format.ts";
+import en from "../../../../src/platform/i18n/src/messages/en.ts";
 import { at, FREE_TEXT, plus, seedAnnotation, seedRequest } from "../../support/insights.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
 
@@ -137,9 +137,9 @@ describeFeature(feature, ({ Background, Rule }) => {
         }
       });
       And("each view's table shall have an index on the course and the time it filters on", () => {
-        const sql = readdirSync("supabase/migrations")
+        const sql = readdirSync("operate/supabase/migrations")
           .filter((f) => f.endsWith(".sql"))
-          .map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"))
+          .map((f) => readFileSync(`operate/supabase/migrations/${f}`, "utf8"))
           .join("\n")
           .replace(/\s+/g, " ");
         expect(sql).toContain("ON public.assistance_requests (course_id, requested_at)");
