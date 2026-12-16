@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_ANON_MODE: "", PUBLIC_SUPABASE_URL: "", PUBLIC_SUPABASE_ANON_KEY: "" }));
-import { updateTutorsConnectUserOnlineStatus } from "../../../packages/svelte/community/src/utils/supabase-client.ts";
+import { updateTutorsConnectUserOnlineStatus } from "../../../src/services/community/src/utils/supabase-client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 

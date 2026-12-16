@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import yaml from "js-yaml";
 import { describe, expect, it } from "vitest";
-import { renderKustomization } from "../../scripts/checks/conformance.ts";
-import { overlayPinFindings, pinOverlayText, readOverlays, registryPinFindings, type Overlay, type Pin } from "../../scripts/checks/deploy-pins.ts";
-import { COSIGN_IDENTITY } from "../../scripts/checks/lib/registry.ts";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
-import { COSIGN_IDENTITY_REGEXP, identityAt } from "../../scripts/promote-image.ts";
+import { renderKustomization } from "../../tools/scripts/checks/conformance.ts";
+import { overlayPinFindings, pinOverlayText, readOverlays, registryPinFindings, type Overlay, type Pin } from "../../tools/scripts/checks/deploy-pins.ts";
+import { COSIGN_IDENTITY } from "../../tools/scripts/checks/lib/registry.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
+import { COSIGN_IDENTITY_REGEXP, identityAt } from "../../tools/scripts/promote-image.ts";
 
 const DIGESTS = {
   reader: `sha256:${"1".repeat(64)}`,
@@ -19,7 +19,7 @@ const DIGESTS = {
 function pinnedOverlays(): Overlay[] {
   return (Object.keys(DIGESTS) as (keyof typeof DIGESTS)[]).map((app) => ({
     app,
-    file: `deploy/k8s/overlays/${app}/kustomization.yaml`,
+    file: `operate/deploy/k8s/overlays/${app}/kustomization.yaml`,
     images: [{ name: "tutors-app", newName: `quay.io/tutors-sdk/tutors-${app}`, newTag: "16.2.2", digest: DIGESTS[app] }]
   }));
 }
@@ -40,7 +40,7 @@ describe("deploy overlays are pinned to what production runs, by digest", () => 
     it("render as <name>:<tag>@<digest>: readable, and the runtime pulls by digest", () => {
       for (const overlay of readOverlays()) {
         const [{ newName, newTag, digest }] = overlay.images;
-        const rendered = renderKustomization(join(REPO_ROOT, "deploy/k8s/overlays", overlay.app));
+        const rendered = renderKustomization(join(REPO_ROOT, "operate/deploy/k8s/overlays", overlay.app));
         expect(rendered).toContain(`image: ${newName}:${newTag}@${digest}`);
       }
     });
@@ -50,9 +50,9 @@ describe("deploy overlays are pinned to what production runs, by digest", () => 
     // beside newTag must not break it.
     it("still yield the production tag to release-dispatch.yml", () => {
       const dispatch = readFileSync(join(REPO_ROOT, ".github/workflows/release-dispatch.yml"), "utf8");
-      expect(dispatch).toContain("deploy/k8s/overlays/reader/kustomization.yaml?ref=main");
+      expect(dispatch).toContain("operate/deploy/k8s/overlays/reader/kustomization.yaml?ref=main");
       expect(dispatch).toContain("newTag:");
-      const overlay = readFileSync(join(REPO_ROOT, "deploy/k8s/overlays/reader/kustomization.yaml"), "utf8");
+      const overlay = readFileSync(join(REPO_ROOT, "operate/deploy/k8s/overlays/reader/kustomization.yaml"), "utf8");
       const tags = [...overlay.matchAll(/^[ \t]*newTag:[ \t]*"?([^"\s]*)"?[ \t]*$/gm)].map((match) => match[1]);
       expect(tags).toEqual([readOverlays().find((o) => o.app === "reader")!.images[0].newTag]);
     });

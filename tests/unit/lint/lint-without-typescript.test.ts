@@ -1,9 +1,9 @@
 // The lint pass parses TypeScript without the `typescript` package
-// (scripts/lint), so a TypeScript major does not wait on typescript-eslint.
+// (tools/scripts/lint), so a TypeScript major does not wait on typescript-eslint.
 import { describe, expect, it } from "vitest";
 import { parse } from "svelte/compiler";
-import { keepTypeImports, parseForESLint, typescript } from "../../../scripts/lint/strip-types-parser.mjs";
-import plugin, { typeReferences } from "../../../scripts/lint/svelte-typescript-plugin.mjs";
+import { keepTypeImports, parseForESLint, typescript } from "../../../tools/scripts/lint/strip-types-parser.mjs";
+import plugin, { typeReferences } from "../../../tools/scripts/lint/svelte-typescript-plugin.mjs";
 
 describe("strip-types parser", () => {
   it("keeps every offset when it strips types", () => {

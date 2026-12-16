@@ -5,7 +5,7 @@ Feature: Course tools
   So that I can find my way around a course and build new ones
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0375 @ears-event-driven
   Rule: When an educator activates Export enrollment.yaml in the Enrollment tab, the reader shall download the enrollment draft.

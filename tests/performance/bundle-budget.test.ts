@@ -11,7 +11,7 @@ import {
   readBudgets,
   slackNotes,
   type BundleBudget
-} from "../../scripts/checks/bundle-budget.ts";
+} from "../../tools/scripts/checks/bundle-budget.ts";
 
 /** Deterministic, poorly compressible content so gzip sizes are meaningful. */
 function noise(bytes: number, seed: number): string {

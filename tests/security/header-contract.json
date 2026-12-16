@@ -1,5 +1,5 @@
 {
-  "$comment": "Response headers every Tutors app must send on every response (runway tier M). Checked against the built image by scripts/checks/container-smoke.ts --app <name>. Known gaps live in known-response-gaps.txt, which may only shrink.",
+  "$comment": "Response headers every Tutors app must send on every response (runway tier M). Checked against the built image by tools/scripts/checks/container-smoke.ts --app <name>. Known gaps live in known-response-gaps.txt, which may only shrink.",
   "headers": {
     "X-Frame-Options": {
       "equals": "SAMEORIGIN",

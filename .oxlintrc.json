@@ -206,13 +206,13 @@
       }
     },
     {
-      "files": ["packages/svelte/utils/logger/**"],
+      "files": ["src/platform/logger/**"],
       "rules": {
         "no-console": "off"
       }
     },
     {
-      "files": ["apps/**"],
+      "files": ["src/apps/**"],
       "globals": {
         "APP_VERSION": "readonly"
       }

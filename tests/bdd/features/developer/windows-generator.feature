@@ -6,7 +6,7 @@ Feature: The generator on Windows
 
   Issue #604 (M7 of #599). CI (ci.yml, job "Generator on Windows and Linux") builds both corpus courses with the
   generator and tutors-lite from this tree on ubuntu-latest and windows-latest, in a folder whose path has
-  spaces and accents, and compares every file each wrote with scripts/checks/platform-outputs.mjs.
+  spaces and accents, and compares every file each wrote with tools/scripts/checks/platform-outputs.mjs.
 
   @rule-0774 @ears-unwanted
   Rule: If the generator or tutors-lite writes a file on Windows that differs from the file it writes on Linux for the same corpus course, then tutors shall fail the platform check and name each file that differs.
