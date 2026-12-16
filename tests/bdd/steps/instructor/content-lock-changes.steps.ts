@@ -3,25 +3,25 @@ import { expect, vi } from "vitest";
 
 // Only the databases and the published course fetch are replaced; the route, the educator check and the lock store are product code.
 const service = vi.hoisted(() => ({ configured: true }));
-vi.mock("../../../../apps/reader/src/lib/server/supabase-service.ts", async () => {
+vi.mock("../../../../src/apps/reader/src/lib/server/supabase-service.ts", async () => {
   const { recorder } = await import("../../support/supabase-recorder.ts");
   return { serviceSupabase: () => (service.configured ? recorder : null) };
 });
 vi.mock("@tutors/community/utils/supabase-client", async () => ({ supabase: (await import("../../support/supabase-recorder.ts")).recorder }));
 // Educator Control's lock state lives in Svelte runes; plain boxes stand in for them outside a component.
-vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return { rune, contentLocks: rune(new Map()), isEducator: rune(true), locksLoaded: rune(false), tutorsId: rune(null), currentCourse: rune(null) };
 });
 // The toast is the one thing outside product code: the steps read what the reader asked it to show.
-vi.mock("../../../../packages/svelte/ui-primitives/src/utils/toaster.ts", () => ({ toaster: { error: vi.fn() } }));
+vi.mock("../../../../src/ui/primitives/src/utils/toaster.ts", () => ({ toaster: { error: vi.fn() } }));
 
-import { PUT } from "../../../../apps/reader/src/routes/api/courses/[courseid]/locks/+server.ts";
-import { upsertLock } from "../../../../packages/svelte/utils/rbac/src/lock-store.ts";
-import { rbacService, SHOW_LOCKED_KEY } from "../../../../packages/svelte/utils/rbac/src/rbac-service.svelte.ts";
-import { reportLockChange } from "../../../../packages/svelte/ui-navigators/src/buttons/lock-change.ts";
-import { toaster } from "../../../../packages/svelte/ui-primitives/src/utils/toaster.ts";
-import { contentLocks } from "../../../../packages/svelte/runes/src/index.svelte.ts";
+import { PUT } from "../../../../src/apps/reader/src/routes/api/courses/[courseid]/locks/+server.ts";
+import { upsertLock } from "../../../../src/platform/rbac/src/lock-store.ts";
+import { rbacService, SHOW_LOCKED_KEY } from "../../../../src/platform/rbac/src/rbac-service.svelte.ts";
+import { reportLockChange } from "../../../../src/ui/navigation/src/buttons/lock-change.ts";
+import { toaster } from "../../../../src/ui/primitives/src/utils/toaster.ts";
+import { contentLocks } from "../../../../src/platform/runes/src/index.svelte.ts";
 import { browserStorage, recorder } from "../../support/supabase-recorder.ts";
 import type { Lo } from "@tutors/tutors-model-lib";
 

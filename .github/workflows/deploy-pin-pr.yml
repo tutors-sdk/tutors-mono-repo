@@ -24,7 +24,7 @@ name: Deploy Pin PR
 # The pull request is opened with the release app's token when the RELEASE_APP_CLIENT_ID
 # variable and RELEASE_APP_PRIVATE_KEY secret are set (guides/Release-Capability.md),
 # so its CI starts by itself. Without them GITHUB_TOKEN opens it and its CI waits until
-# someone pushes to the branch or re-runs it. guides/Release-Strategy.md#deploy-and-post-deploy.
+# someone pushes to the branch or re-runs it. docs/guides/Release-Strategy.md#deploy-and-post-deploy.
 
 # Called, not triggered by workflow_run: a workflow_run job runs with the base
 # repository's write token whatever started the run (zizmor: dangerous-triggers).
@@ -148,7 +148,7 @@ jobs:
             exit 1
           fi
           pnpm --silent deploy:pin "$VERSION"
-          git add deploy/k8s/overlays release/deployed.json release/claims.yaml release/claims
+          git add operate/deploy/k8s/overlays release/deployed.json release/claims.yaml release/claims
           git commit -m "deploy: pin production to $VERSION" -m "pnpm deploy:pin $VERSION, opened by deploy-pin-pr.yml after image-build.yml published v$VERSION."
 
       - name: Mint the release app token

@@ -4,7 +4,7 @@ import { expect, vi } from "vitest";
 // The seams: Supabase (by the path product code resolves, and by name; the reader's server builds its service client from it), the public and
 // private env, and SvelteKit. The whiteboard's save helpers, the data API, the /api/whiteboard route and
 // the store are product code.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("$app/env/public", async () => (await import("../../support/supabase-recorder.ts")).publicEnv);
 vi.mock("$app/env/private", async () => (await import("../../support/supabase-recorder.ts")).privateEnv);
@@ -13,9 +13,9 @@ vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
 import { recorder } from "../../support/supabase-recorder.ts";
 import { installReaderFetch, resetReaderApi, setReaderSession } from "../../support/reader-api.ts";
 import { mountWhiteboardEditor } from "../../support/whiteboard-editor.ts";
-import { dataApi } from "../../../../packages/svelte/data-api/src/index.ts";
-import { saveStatusOf, sceneToSave } from "../../../../packages/svelte/ui-components/src/learning-objects/content/whiteboard/whiteboard-scene.ts";
-import { saveWhiteboardScene, whiteboardRoomId } from "../../../../apps/reader/src/lib/server/api/store.ts";
+import { dataApi } from "../../../../src/services/data/src/index.ts";
+import { saveStatusOf, sceneToSave } from "../../../../src/ui/components/src/content/whiteboard/whiteboard-scene.ts";
+import { saveWhiteboardScene, whiteboardRoomId } from "../../../../src/apps/reader/src/lib/server/api/store.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/whiteboard-saving.feature");
 

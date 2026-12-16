@@ -13,8 +13,8 @@ import {
   locksLoaded,
   rune,
   tutorsId
-} from "../../../packages/svelte/runes/src/index.svelte.ts";
-import type { Course, Lo } from "../../../packages/jsr/model/src/tutors.ts";
+} from "../../../src/platform/runes/src/index.svelte.ts";
+import type { Course, Lo } from "../../../src/course/model/src/tutors.ts";
 
 describe("@tutors/runes", () => {
   it("a rune holds its initial value until it is set", () => {
@@ -53,7 +53,7 @@ describe("@tutors/runes", () => {
   it("the first write creates the value without a read before it", async () => {
     // A fresh module instance: its lazy values have never been read.
     vi.resetModules();
-    const fresh = await import("../../../packages/svelte/runes/src/index.svelte.ts");
+    const fresh = await import("../../../src/platform/runes/src/index.svelte.ts");
     fresh.currentLabStepIndex.value = 5;
     fresh.currentNotebookCellIndex.value = 6;
     fresh.adobeLoaded.value = true;

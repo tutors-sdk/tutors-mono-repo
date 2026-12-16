@@ -244,7 +244,7 @@ export class RecordingSupabase {
   /** Whether the broker confirms joins; off plays a broker that accepts the socket but never the join. */
   confirmJoins = true;
   missingFunctions = new Set<string>();
-  /** realtime_settings, as supabase/migrations/20261016_realtime_live_budget.sql seeds it. */
+  /** realtime_settings, as operate/supabase/migrations/20261016_realtime_live_budget.sql seeds it. */
   liveSettings = { ...DEFAULT_LIVE_SETTINGS };
   private tables = new Map<string, Row[]>();
 
@@ -289,7 +289,7 @@ export class RecordingSupabase {
    * The database functions the reader calls, doing what their SQL does. `get_count_learning_records`
    * reports the stored value of a learning record field; `increment_calendar` adds one to a calendar
    * field; `record_page_view` and `record_heartbeat` are the single-request writes in
-   * supabase/migrations/20261014_record_page_view_and_heartbeat.sql; `realtime_watch` and
+   * operate/supabase/migrations/20261014_record_page_view_and_heartbeat.sql; `realtime_watch` and
    * `realtime_claim_live_publish` are Tutors Live's budget in 20261016_realtime_live_budget.sql;
    * `save_whiteboard_scene` is the whiteboard save in 20261019100000_save_whiteboard_scene.sql. A function named in
    * `missingFunctions` answers as PostgREST does for one the database lacks.

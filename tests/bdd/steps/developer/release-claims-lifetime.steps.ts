@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
-import { validateClaimsText } from "../../../../scripts/checks/release-claims.ts";
+import { validateClaimsText } from "../../../../tools/scripts/checks/release-claims.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/release-claims-lifetime.feature");
 

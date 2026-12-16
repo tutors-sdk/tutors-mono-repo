@@ -16,8 +16,8 @@ import {
   zipEntries,
   type Hunk,
   type Snapshot
-} from "../../scripts/checks/generator-compare.ts";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/generator-compare.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 
 /** A one-entry zip with a given modification time, built by hand so the test controls every byte. */
 function zip(name: string, content: string, dosTime: number, compress = false): Buffer {

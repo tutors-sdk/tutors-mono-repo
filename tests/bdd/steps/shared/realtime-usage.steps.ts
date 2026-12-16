@@ -2,7 +2,7 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 vi.mock("$app/env/private", async () => (await import("../../support/supabase-recorder.ts")).privateEnv);
 
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
@@ -12,10 +12,10 @@ vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
 import { ALL_COURSES_CHANNEL, freshBrowser, githubUser, labsOf, liveWatcher, loEventArrives, onlineListLoads, openLo, publishedCourse, signIn, storedActivity } from "../../support/connect.ts";
 import { recorder, settle, type RecordingChannel } from "../../support/supabase-recorder.ts";
 import { mountWhiteboardEditor } from "../../support/whiteboard-editor.ts";
-import { liveService } from "../../../../packages/svelte/community/src/services/live.svelte.ts";
-import { presenceService } from "../../../../packages/svelte/community/src/services/presence.svelte.ts";
-import { tutorsConnectService } from "../../../../packages/svelte/connect/src/services/connect.svelte.ts";
-import { tutorsId } from "../../../../packages/svelte/runes/src/index.svelte.ts";
+import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
+import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
+import { tutorsConnectService } from "../../../../src/services/identity/connect/src/services/connect.svelte.ts";
+import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
 
 const feature = await loadFeature("tests/bdd/features/shared/realtime-usage.feature");
 

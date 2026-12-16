@@ -1,15 +1,15 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import { catalogueService } from "../../../../packages/svelte/community/src/services/catalogue.ts";
-import { supabase } from "../../../../packages/svelte/community/src/utils/supabase-client.ts";
-import { courseService } from "../../../../packages/svelte/course/src/course/services/course.svelte.ts";
+import { catalogueService } from "../../../../src/services/community/src/services/catalogue.ts";
+import { supabase } from "../../../../src/services/community/src/utils/supabase-client.ts";
+import { courseService } from "../../../../src/services/course/src/course/services/course.svelte.ts";
 import type { MockSupabaseClient } from "../../support/mocks.ts";
 import { captureLogs, courseHost, publishedCourseJson, type CourseHost, type LogCapture } from "../../support/reader-loading.ts";
 
 // `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
-vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
+vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
 // Supabase is the network: the in-memory client stands in for it, and the catalogue service under test is the real one.
-vi.mock("../../../../packages/svelte/community/src/utils/supabase-client.ts", async () => {
+vi.mock("../../../../src/services/community/src/utils/supabase-client.ts", async () => {
   const { MockSupabaseClient } = await import("../../support/mocks.ts");
   return { supabase: new MockSupabaseClient() };
 });
@@ -134,7 +134,7 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
       And("the course count shall fall back to {number}", async (_ctx, count: number) => {
         expect(await catalogueService.getCatalogueCount()).toBe(count);
       });
-      // The entry's message only: the logger drops the Supabase error's own text (normalizeArgs in packages/svelte/utils/logger spreads it into the entry, whose own message overwrites it).
+      // The entry's message only: the logger drops the Supabase error's own text (normalizeArgs in src/platform/logger spreads it into the entry, whose own message overwrites it).
       And("the catalogue service shall log the error {string}", logged);
       When("Supabase recovers and the catalogue is read again", async () => {
         client.clearAllErrors();

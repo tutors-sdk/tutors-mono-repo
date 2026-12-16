@@ -6,10 +6,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // These tests shell out to git and tsx; under a full parallel run that alone can pass the 5s default.
 vi.setConfig({ testTimeout: 30_000 });
-import { validateClaimsText } from "../../scripts/checks/release-claims.ts";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
-import { gitIn } from "../../scripts/checks/lib/rules-index.ts";
-import { parseArgs, renderRulesJson, rulesJsonAtRef, type RulesJson } from "../../scripts/release-rules.ts";
+import { validateClaimsText } from "../../tools/scripts/checks/release-claims.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
+import { gitIn } from "../../tools/scripts/checks/lib/rules-index.ts";
+import { parseArgs, renderRulesJson, rulesJsonAtRef, type RulesJson } from "../../tools/scripts/release-rules.ts";
 
 const feature = (rules: string[]) => `Feature: F\n\n${rules.join("\n")}`;
 const rule = (id: string, title: string, then: string) =>
@@ -177,7 +177,7 @@ describe("release rules.json for this repository", () => {
     const dir = mkdtempSync(join(tmpdir(), "release-rules-cli-"));
     try {
       const out = join(dir, "nested", "rules.json");
-      execFileSync(process.execPath, ["--import", "tsx", "scripts/release-rules.ts", "--ref", "HEAD", "--out", out], { cwd: REPO_ROOT, stdio: "pipe" });
+      execFileSync(process.execPath, ["--import", "tsx", "tools/scripts/release-rules.ts", "--ref", "HEAD", "--out", out], { cwd: REPO_ROOT, stdio: "pipe" });
       expect(existsSync(out)).toBe(true);
       expect(readFileSync(out, "utf8")).toBe(text);
     } finally {

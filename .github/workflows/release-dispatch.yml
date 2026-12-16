@@ -13,7 +13,7 @@ name: Release Candidate Dispatch
 #                 the harness's verdict on the release pull request
 #
 # Setup, the HARNESS_TOKEN secret and the payload are documented in
-# guides/Release-Strategy.md#release-harness.
+# docs/guides/Release-Strategy.md#release-harness.
 #
 # Two things this workflow is careful about:
 #
@@ -106,7 +106,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           production="$(gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$GITHUB_REPOSITORY/contents/deploy/k8s/overlays/reader/kustomization.yaml?ref=main" \
+            "repos/$GITHUB_REPOSITORY/contents/operate/deploy/k8s/overlays/reader/kustomization.yaml?ref=main" \
             | sed -n 's/^[[:space:]]*newTag:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}[[:space:]]*$/\1/p' | head -n 1)"
           if ! printf '%s' "$production" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$'; then
             echo "::error::Could not read images[].newTag from the reader overlay on main (got '$production')."
@@ -137,7 +137,7 @@ jobs:
           digests='{}'
           for app in reader catalogue live time; do
             digest="$(gh api -H 'Accept: application/vnd.github.raw+json' \
-              "repos/$GITHUB_REPOSITORY/contents/deploy/k8s/overlays/$app/kustomization.yaml?ref=main" 2>/dev/null \
+              "repos/$GITHUB_REPOSITORY/contents/operate/deploy/k8s/overlays/$app/kustomization.yaml?ref=main" 2>/dev/null \
               | sed -n 's/^[[:space:]]*digest:[[:space:]]*"\{0,1\}\(sha256:[0-9a-f]\{64\}\)"\{0,1\}[[:space:]]*\(#.*\)\{0,1\}$/\1/p' | head -n 1)" || digest=""
             if [ -z "$digest" ]; then
               echo "::notice::The $app overlay on main has no readable digest; production_digests is left out of the dispatch."
@@ -377,7 +377,7 @@ jobs:
           RULES_URL: ${{ needs.rules.outputs.rules_url }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::The HARNESS_TOKEN secret is not set. See guides/Release-Strategy.md#release-harness."
+            echo "::error::The HARNESS_TOKEN secret is not set. See docs/guides/Release-Strategy.md#release-harness."
             exit 1
           fi
           claims_url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/release/claims.yaml"

@@ -1,5 +1,5 @@
 {
-  "note": "Lighthouse reference pages for runway tier L (scripts/checks/lighthouse.ts). Floors apply to the median score over runs. {course} is LIGHTHOUSE_COURSE and {lab} is LIGHTHOUSE_LAB (nightly: the tier G fixture course). Lower a floor only with a reason in the PR.",
+  "note": "Lighthouse reference pages for runway tier L (tools/scripts/checks/lighthouse.ts). Floors apply to the median score over runs. {course} is LIGHTHOUSE_COURSE and {lab} is LIGHTHOUSE_LAB (nightly: the tier G fixture course). Lower a floor only with a reason in the PR.",
   "runs": 3,
   "preset": "desktop",
   "pages": [

@@ -3,8 +3,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { toSnakeCase, generateLlms } from "../../../packages/jsr/gen/src/utils/llms.ts";
-import * as fileUtils from "../../../packages/jsr/gen/src/utils/file-utils.ts";
+import { toSnakeCase, generateLlms } from "../../../src/course/generator/src/utils/llms.ts";
+import * as fileUtils from "../../../src/course/generator/src/utils/file-utils.ts";
 
 describe("llms: toSnakeCase", () => {
   it("converts spaces to hyphens", () => {

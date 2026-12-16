@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { decorateCourseTree, type Composite, type Course, type Lo } from "../../../packages/jsr/model/src/tutors.ts";
+import { decorateCourseTree, type Composite, type Course, type Lo } from "../../../src/course/model/src/tutors.ts";
 
 /**
  * decorateLoTree points a top-level unit or side at the course page. The generator
- * (buildUnit/buildSide in packages/jsr/gen) routes a unit to its parent's page, so a
+ * (buildUnit/buildSide in src/course/generator) routes a unit to its parent's page, so a
  * unit directly under the course arrives as `/topic/{{COURSEURL}}/`.
  */
 function lo(type: string, route: string, los: Lo[] = []): Lo {

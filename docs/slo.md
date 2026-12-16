@@ -7,7 +7,7 @@ page explains them. Rules 0295 to 0299 (`tests/bdd/features/developer/service-le
 **The targets are indicative.** They are what the college aims for, not a contract: it may never want
 "99s", and they will move as real traffic says what is achievable. Two things read them:
 
-- **Production alerting.** `observability/grafana/provisioning/alerting/alerts.yml` is generated from
+- **Production alerting.** `operate/observability/grafana/provisioning/alerting/alerts.yml` is generated from
   `release/slo.yaml` (`pnpm slo:alerts`), so every alert maps to an objective and no threshold drifts
   from its target. `pnpm check:slo` fails when the two differ.
 - **The release harness** (harness 1.34.0 and later) fetches `slo.yaml` from beside
@@ -74,7 +74,7 @@ Proposed in issue #170 and agreed when this page merges; it applies to productio
 ## Runbook
 
 Every alert links here by objective. First, for any of them: open the Tutors dashboard
-(`observability/grafana/dashboards/tutors-overview.json`), find the app, and check whether a deploy
+(`operate/observability/grafana/dashboards/tutors-overview.json`), find the app, and check whether a deploy
 landed when the burn started (`release/deployed.json` on main, the deploy job's log). A burn that
 started with a deploy is rolled back first and diagnosed after.
 

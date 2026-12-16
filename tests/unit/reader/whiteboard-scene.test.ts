@@ -7,9 +7,9 @@ import {
   saveStatusOf,
   sceneToSave,
   TOO_LARGE_STATUS
-} from "../../../packages/svelte/ui-components/src/learning-objects/content/whiteboard/whiteboard-scene";
-import { getWhiteboardScene, saveWhiteboardScene, WhiteboardSceneTooLarge } from "../../../apps/reader/src/lib/server/api/store";
-import { whiteboardElements, whiteboardFiles } from "../../../apps/reader/src/lib/server/api/validate";
+} from "../../../src/ui/components/src/content/whiteboard/whiteboard-scene";
+import { getWhiteboardScene, saveWhiteboardScene, WhiteboardSceneTooLarge } from "../../../src/apps/reader/src/lib/server/api/store";
+import { whiteboardElements, whiteboardFiles } from "../../../src/apps/reader/src/lib/server/api/validate";
 
 type Db = Parameters<typeof saveWhiteboardScene>[0];
 const db = recorder as unknown as Db;

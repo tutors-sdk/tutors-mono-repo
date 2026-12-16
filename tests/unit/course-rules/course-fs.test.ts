@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { diskCourse } from "../../../packages/jsr/create/src/course-fs.ts";
+import { diskCourse } from "../../../src/course/creation/src/course-fs.ts";
 
 it("diskCourse lists, reads, writes into new folders, moves, and never moves onto something that exists", async () => {
   const root = mkdtempSync(join(tmpdir(), "tutors-course-fs-"));
