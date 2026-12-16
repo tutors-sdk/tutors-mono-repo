@@ -38,6 +38,7 @@ const LAYERS = [
     paths: [
       "src/ui/themes",
       "src/services/community",
+      "src/services/feedback",
       "src/services/identity/connect",
       "src/services/identity/sveltekit",
       "src/services/community/realtime-supabase",

@@ -1,7 +1,7 @@
 -- Learning insights in Tutors Time (@tutors/insights, Rules 0410 to 0417).
 --
 -- Insights write nothing (Rule 0410); they read the rows of assistance_requests
--- (20261216000200_assistance_requests.sql) and feedback_annotations (20261216000100_feedback_annotations.sql)
+-- (20261216001000_assistance_requests.sql) and feedback_annotations (20261216001200_feedback_annotations.sql)
 -- through these two views, never the tables. Each view is the rows' facts without their free text:
 -- no student name, no hint, no annotation body, so nothing written to one student can reach a page
 -- of numbers. The numbers themselves (ranks, medians, percentiles and their withholding for a small

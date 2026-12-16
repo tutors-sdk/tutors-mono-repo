@@ -278,7 +278,7 @@ export class RecordingChannel {
 
 /**
  * The views product code reads, as their migrations declare them: each is its table's rows through
- * these columns (operate/supabase/migrations/20261216000300_insights_views.sql).
+ * these columns (operate/supabase/migrations/20261216001300_insights_views.sql).
  */
 const VIEWS: Record<string, { table: string; columns: string[] }> = {
   insights_help_requests: {

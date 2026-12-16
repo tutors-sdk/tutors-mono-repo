@@ -1,6 +1,6 @@
 /**
  * The one read insights compute from (Rule 0410): a course's stored help requests and annotations
- * over a bounded period, through the views of operate/supabase/migrations/20261216000300_insights_views.sql. It
+ * over a bounded period, through the views of operate/supabase/migrations/20261216001300_insights_views.sql. It
  * has no write method. The views carry no free text and are closed to the anon key, so only the
  * reader's server reads them, with the service-role client. Every read names the course and the
  * period, over an index that leads with both (Rule 0417).
