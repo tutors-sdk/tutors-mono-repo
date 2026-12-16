@@ -10,6 +10,7 @@ rules and runtime seams.
 | `i18n`       | `@tutors/i18n`       | Translations (six locales)                                                  |
 | `logger`     | `@tutors/logger`     | Logging, and the server request logger                                      |
 | `metrics`    | `@tutors/metrics`    | Prometheus registry, request middleware and `/metrics`                      |
+| `live-events` | `@tutors/live-events` | Tutors Live event contract, service catalogue, rotating session token and browser emitter |
 | `privacy`    | `@tutors/privacy`    | Consent management                                                          |
 | `rbac`       | `@tutors/rbac`       | Roles and content locking ([RBAC.md](../../docs/guides/RBAC.md))            |
 | `runes`      | `@tutors/runes`      | Svelte 5 state shared across packages                                       |

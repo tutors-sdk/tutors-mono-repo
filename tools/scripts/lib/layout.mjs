@@ -68,7 +68,8 @@ export function inSveltePackage(path) {
 
 /**
  * Whether an entry of src/apps is one of the SvelteKit apps. src/apps also holds the tutors command-line program
- * (src/apps/cli, a Node package, packages/jsr/tutors-cli before the move), which the checks of the apps leave out,
- * and files such as its README.
+ * (src/apps/cli, a Node package, packages/jsr/tutors-cli before the move) and the Tutors Live ingest consumer
+ * (src/apps/live-ingest, a Node service), which the checks of the apps leave out, and files such as its README.
  */
-export const isWebApp = (name) => name !== "cli" && !name.includes(".");
+const NODE_APPS = ["cli", "live-ingest"];
+export const isWebApp = (name) => !NODE_APPS.includes(name) && !name.includes(".");

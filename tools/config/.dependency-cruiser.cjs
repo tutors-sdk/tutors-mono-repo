@@ -26,7 +26,9 @@ const LAYERS = [
       "src/services/community/realtime",
       "src/platform/identity",
       "src/platform/logger",
-      "src/platform/metrics"
+      "src/platform/metrics",
+      "src/platform/live-events",
+      "src/services/live-store"
     ]
   },
   {
