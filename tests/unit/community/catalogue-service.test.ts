@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MockSupabaseClient } from "../../bdd/support/mocks";
 
-vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", async () => {
+vi.mock("../../../src/services/community/src/utils/supabase-client.ts", async () => {
   const { MockSupabaseClient } = await import("../../bdd/support/mocks");
   return { supabase: new MockSupabaseClient() };
 });
 
-vi.mock("../../../packages/svelte/utils/logger/src/index.ts", () => ({
+vi.mock("../../../src/platform/logger/src/index.ts", () => ({
   default: {
     error: vi.fn(),
     debug: vi.fn(),
@@ -16,9 +16,9 @@ vi.mock("../../../packages/svelte/utils/logger/src/index.ts", () => ({
   }
 }));
 
-import { supabase } from "../../../packages/svelte/community/src/utils/supabase-client.ts";
-import { catalogueService } from "../../../packages/svelte/community/src/services/catalogue.ts";
-import log from "../../../packages/svelte/utils/logger/src/index.ts";
+import { supabase } from "../../../src/services/community/src/utils/supabase-client.ts";
+import { catalogueService } from "../../../src/services/community/src/services/catalogue.ts";
+import log from "../../../src/platform/logger/src/index.ts";
 
 const mockClient = supabase as unknown as MockSupabaseClient;
 

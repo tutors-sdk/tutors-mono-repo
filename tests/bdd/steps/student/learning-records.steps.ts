@@ -2,8 +2,8 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 
 import { labShape, loadCourse, shape } from "../../support/course.ts";
-import type { Course, Lo } from "../../../../packages/jsr/model/src/tutors.ts";
-import { createLrsClient, createStatementRecorder, experiencedStatement, type XapiStatement } from "../../../../packages/svelte/utils/xapi/src/index.ts";
+import type { Course, Lo } from "../../../../src/course/model/src/tutors.ts";
+import { createLrsClient, createStatementRecorder, experiencedStatement, type XapiStatement } from "../../../../src/platform/xapi/src/index.ts";
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 

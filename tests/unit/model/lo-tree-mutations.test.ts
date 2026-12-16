@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decorateCourseTree, decorateLoTree } from "../../../packages/jsr/model/src/services/lo-tree";
+import { decorateCourseTree, decorateLoTree } from "../../../src/course/model/src/services/lo-tree";
 
 // ---------------------------------------------------------------------------
 // Helper: build a minimal Lo-compatible object. Leaves have no `los` array.

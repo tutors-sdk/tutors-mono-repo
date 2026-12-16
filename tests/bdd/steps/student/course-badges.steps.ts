@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import yaml from "js-yaml";
 
 import { labShape, loadCourse, shape } from "../../support/course.ts";
-import type { Course, Lo } from "../../../../packages/jsr/model/src/tutors.ts";
+import type { Course, Lo } from "../../../../src/course/model/src/tutors.ts";
 import {
   BadgesFileError,
   createSigningClient,
@@ -14,7 +14,7 @@ import {
   type CourseNode,
   type Issuer,
   type OpenBadgeCredential
-} from "../../../../packages/svelte/utils/badges/src/index.ts";
+} from "../../../../src/platform/badges/src/index.ts";
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 

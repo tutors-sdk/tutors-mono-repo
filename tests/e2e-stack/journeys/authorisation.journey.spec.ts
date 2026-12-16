@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { ROLES, cellFindings, parseGaps, parseMatrix, splitKey, type Observation, type Role } from "../../../scripts/checks/authorisation.ts";
+import { ROLES, cellFindings, parseGaps, parseMatrix, splitKey, type Observation, type Role } from "../../../tools/scripts/checks/authorisation.ts";
 import { fixture, stack } from "./stack.ts";
 import { contextFor, persistence, signInToCourse, signedIn, stackNow } from "./signed-in.ts";
 

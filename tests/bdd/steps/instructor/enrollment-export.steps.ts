@@ -5,7 +5,7 @@ import { load } from "js-yaml";
 // Only the database and published course fetch are replaced; the request handler and YAML generation are product code.
 vi.mock("@tutors/community/utils/supabase-client", async () => ({ supabase: (await import("../../support/supabase-recorder.ts")).recorder }));
 
-import { GET } from "../../../../apps/reader/src/routes/api/courses/[courseid]/enrollment/+server.ts";
+import { GET } from "../../../../src/apps/reader/src/routes/api/courses/[courseid]/enrollment/+server.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/enrollment-export.feature");

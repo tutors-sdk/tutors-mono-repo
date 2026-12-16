@@ -11,14 +11,14 @@ Actions specifically) with a broader repository-level view.
 - **CI:** [`.github/workflows/scorecard.yml`](../../.github/workflows/scorecard.yml)
   runs weekly (and on pushes to `main`), publishes to the public OpenSSF
   dashboard, and uploads SARIF to GitHub code scanning.
-- **Locally:** [`scripts/scorecard-local.sh`](../../scripts/scorecard-local.sh)
+- **Locally:** [`tools/scripts/scorecard-local.sh`](../../tools/scripts/scorecard-local.sh)
   reuses your `gh` login token. It uses `scorecard` from `PATH`, else Docker,
   else downloads the released binary to `~/.cache/scorecard`.
 
   ```bash
-  scripts/scorecard-local.sh                 # full run
-  scripts/scorecard-local.sh --checks SAST   # single check
-  SCORECARD_FORMAT=json scripts/scorecard-local.sh > scorecard.json
+  tools/scripts/scorecard-local.sh                 # full run
+  tools/scripts/scorecard-local.sh --checks SAST   # single check
+  SCORECARD_FORMAT=json tools/scripts/scorecard-local.sh > scorecard.json
   ```
 
 ## Baseline results
@@ -36,7 +36,7 @@ using a standard user token.
 | 10/10 | Fuzzing | Project is fuzzed. |
 | 10/10 | License | License file present. |
 | 10/10 | Pinned-Dependencies | All dependencies pinned (result of the zizmor hardening). |
-| 10/10 | Security-Policy | `SECURITY.md` present. |
+| 10/10 | Security-Policy | `.github/SECURITY.md` present. |
 | 10/10 | Token-Permissions | Workflow tokens follow least privilege. |
 |  6/10 | Contributors | 2 contributing organizations. |
 |  5/10 | CI-Tests | 6 of 12 recent merged PRs had a CI check. |

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../apps/reader/src/lib/server/supabase-service.ts", async () => {
+vi.mock("../../../src/apps/reader/src/lib/server/supabase-service.ts", async () => {
   const { recorder } = await import("../../bdd/support/supabase-recorder.ts");
   return { serviceSupabase: () => recorder };
 });
 
-import { PUT } from "../../../apps/reader/src/routes/api/courses/[courseid]/locks/+server.ts";
+import { PUT } from "../../../src/apps/reader/src/routes/api/courses/[courseid]/locks/+server.ts";
 import { recorder } from "../../bdd/support/supabase-recorder.ts";
 
 async function change(enrollment: unknown, locked: boolean, login: string | null = "lecturer") {

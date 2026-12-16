@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 
-import { badgeCredential, badgeSvg, shareLinks, shareText, type BadgeDefinition, type ShareableBadge } from "../../../../packages/svelte/utils/badges/src/index.ts";
+import { badgeCredential, badgeSvg, shareLinks, shareText, type BadgeDefinition, type ShareableBadge } from "../../../../src/platform/badges/src/index.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/badge-sharing.feature");
 

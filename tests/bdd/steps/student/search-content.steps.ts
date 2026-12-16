@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { searchHits, type Course, type ResultType } from "../../../../packages/jsr/model/src/tutors.ts";
+import { searchHits, type Course, type ResultType } from "../../../../src/course/model/src/tutors.ts";
 import type { LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { labShape, loadCourse, shape } from "../../support/course.ts";
 import { searchableLos } from "../../support/reader.ts";

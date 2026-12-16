@@ -12,7 +12,7 @@ import type {
   TutorsConnectUserRow,
   LearningRecordRow,
   TutorsTableName,
-} from "../../../../packages/jsr/types/src/index.ts";
+} from "../../../../src/course/types/src/index.ts";
 import type {
   Archive,
   Course,
@@ -33,9 +33,9 @@ import type {
   Unit,
   Web,
   Whiteboard,
-} from "../../../../packages/jsr/model/src/types/index.ts";
-import type { CourseDisplayInfo, LearningRecord, TutorsConnectCourse, TutorsConnectUser } from "../../../../packages/jsr/time/src/types/index.ts";
-import type { CourseVisit as ConnectCourseVisit } from "../../../../packages/svelte/connect/src/types.ts";
+} from "../../../../src/course/model/src/types/index.ts";
+import type { CourseDisplayInfo, LearningRecord, TutorsConnectCourse, TutorsConnectUser } from "../../../../src/services/time/src/types/index.ts";
+import type { CourseVisit as ConnectCourseVisit } from "../../../../src/services/identity/connect/src/types.ts";
 
 type Assert<T extends true> = T;
 type Extends<A, B> = [A] extends [B] ? true : false;

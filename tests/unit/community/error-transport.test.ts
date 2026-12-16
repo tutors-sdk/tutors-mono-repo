@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { insert } = vi.hoisted(() => ({ insert: vi.fn() }));
 
 vi.mock(
-  "../../../packages/svelte/community/src/utils/supabase-client.ts",
+  "../../../src/services/community/src/utils/supabase-client.ts",
   () => ({
     supabase: { from: () => ({ insert }) },
   }),
@@ -14,7 +14,7 @@ vi.mock("$app/env/public", () => ({
   PUBLIC_SUPABASE_ANON_KEY: "anon-key",
 }));
 
-import { createSupabaseErrorTransport } from "../../../packages/svelte/community/src/utils/error-transport.ts";
+import { createSupabaseErrorTransport } from "../../../src/services/community/src/utils/error-transport.ts";
 
 // The flush on page unload: tutors.dev answered it with 400 because the URL carried `Prefer=return=none`,
 // which PostgREST parses as a filter (release harness rollback report, tutors-release-harness#38).

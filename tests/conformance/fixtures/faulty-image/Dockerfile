@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Negative fixture for scripts/checks/container-smoke.ts. Healthy by default;
+# Negative fixture for tools/scripts/checks/container-smoke.ts. Healthy by default;
 # FIXTURE_FAULT reproduces the two ways an image passes locally as root but
 # fails under OpenShift's restricted SCC:
 #   readonly  writes to its own filesystem at startup (read-only root)

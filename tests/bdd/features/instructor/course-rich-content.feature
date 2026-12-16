@@ -4,7 +4,7 @@ Feature: Quizzes, Marp decks and Mermaid diagrams checked and written
   I want my quizzes, slide decks and diagrams checked the way the reader shows them, and my quizzes written for me
   So that no question, slide or diagram goes missing in front of students without me hearing about it
 
-  The checks are V013-V017 of @tutors/course-rules (packages/jsr/course-rules/src/rich.ts); the quiz format
+  The checks are V013-V017 of @tutors/course-rules (src/course/rules/src/rich.ts); the quiz format
   (parse, diagnose, write) is @tutors/course-rules/quiz, which the reader's @tutors/quiz re-exports. Each
   check Rule has a broken and a fixed course under tests/fixtures/validate/<rule>.yaml. Mermaid diagrams are
   checked with the reader's own Mermaid, through the DiagramPort a shell supplies.

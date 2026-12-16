@@ -11,8 +11,8 @@ import {
   resolvePagePath,
   type LighthouseConfig,
   type LighthouseRun
-} from "../../scripts/checks/lighthouse.ts";
-import { REPO_ROOT, readText } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/lighthouse.ts";
+import { REPO_ROOT, readText } from "../../tools/scripts/checks/lib/repo.ts";
 
 /** The parts of a Lighthouse result (LHR) the runner reads. */
 function lhr(performance: number, lcp: number, extra: Record<string, unknown> = {}) {
