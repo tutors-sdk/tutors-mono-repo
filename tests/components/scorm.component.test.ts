@@ -1,7 +1,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import Scorm from "../../packages/svelte/ui-components/src/learning-objects/content/Scorm.svelte";
-import { scormPlayerUrl } from "../../packages/svelte/ui-components/src/learning-objects/content/scorm-player.ts";
+import Scorm from "../../src/ui/components/src/content/Scorm.svelte";
+import { scormPlayerUrl } from "../../src/ui/components/src/content/scorm-player.ts";
 
 let component: ReturnType<typeof mount> | undefined;
 afterEach(() => {

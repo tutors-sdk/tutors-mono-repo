@@ -1,16 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { TUTORS_JSON_SCHEMA, type TutorsJsonLo } from "../../../packages/jsr/types/src/tutors-json.ts";
-import { tutorsJsonErrors } from "../../../scripts/checks/lib/tutors-json.ts";
-import { schemaText } from "../../../scripts/generate-tutors-json-schema.ts";
-import { REPO_ROOT } from "../../../scripts/checks/lib/repo.ts";
+import { TUTORS_JSON_SCHEMA, type TutorsJsonLo } from "../../../src/course/types/src/tutors-json.ts";
+import { tutorsJsonErrors } from "../../../tools/scripts/checks/lib/tutors-json.ts";
+import { schemaText } from "../../../tools/scripts/generate-tutors-json-schema.ts";
+import { REPO_ROOT } from "../../../tools/scripts/checks/lib/repo.ts";
 import { descendants, syntheticTutorsJson } from "../../support/synthetic-course.ts";
 
 /**
  * The tutors.json contract, held against what the generator really writes.
  *
- * The producer is packages/jsr/gen (parseCourse, then JSON.stringify in generateDynamicCourse); the
+ * The producer is src/course/generator (parseCourse, then JSON.stringify in generateDynamicCourse); the
  * consumer is the reader's course service. The schema is TUTORS_JSON_SCHEMA in @tutors/tutors-types.
  * Rule 0263 states the requirement; these tests pin the schema's edges.
  */
@@ -20,7 +20,7 @@ describe("tutors.json contract", () => {
   });
 
   it("the published tutors-json.schema.json is the schema in @tutors/tutors-types (pnpm generate:tutors-json-schema)", () => {
-    const published = readFileSync(join(REPO_ROOT, "packages/jsr/types/tutors-json.schema.json"), "utf8");
+    const published = readFileSync(join(REPO_ROOT, "src/course/types/tutors-json.schema.json"), "utf8");
     expect(published.replaceAll("\r\n", "\n")).toBe(schemaText());
     expect(JSON.parse(published)).toEqual(TUTORS_JSON_SCHEMA);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { trimRuns } from "../../../packages/jsr/course-rules/src/trim.ts";
-import { slugify } from "../../../packages/jsr/course-rules/src/mod.ts";
+import { trimRuns } from "../../../src/course/rules/src/trim.ts";
+import { slugify } from "../../../src/course/rules/src/mod.ts";
 
 describe("trimRuns", () => {
   it("drops runs of the character at both ends, or only the end", () => {

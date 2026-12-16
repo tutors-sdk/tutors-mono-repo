@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Composite, Lab, Lo } from "../../../packages/jsr/model/src/tutors.ts";
-import { parseCourse } from "../../../packages/jsr/gen/src/tutors.ts";
+import type { Composite, Lab, Lo } from "../../../src/course/model/src/tutors.ts";
+import { parseCourse } from "../../../src/course/generator/src/tutors.ts";
 
 /** parseCourse over a real course folder on disk, as the tutors and tutors-lite CLIs run it. */
 
@@ -75,7 +75,7 @@ describe("parseCourse: titles", () => {
 
 describe("tutors-lite templates", () => {
   it("Note.vto renders nothing after the note card", () => {
-    const template = readFileSync(join(__dirname, "../../../packages/jsr/gen/src/templates/vento/Note.vto"), "utf8");
+    const template = readFileSync(join(__dirname, "../../../src/course/generator/src/templates/vento/Note.vto"), "utf8");
     expect(template).toMatch(/\{\{ noteCard\(lo\) \}\}\r?\n/);
   });
 });

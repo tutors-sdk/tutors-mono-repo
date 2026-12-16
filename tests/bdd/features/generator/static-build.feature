@@ -4,7 +4,7 @@ Feature: Static HTML build with tutors-lite
   I want a failed build to end with a failing exit status
   So that a partial html/ folder is never published as if it were complete
 
-  tutors-lite (packages/jsr/tutors-lite) builds a course folder into html/. CI and publishing scripts read only its
+  tutors-lite (src/course/generator/tutors-lite) builds a course folder into html/. CI and publishing scripts read only its
   exit status, so that status is the contract. The scenarios run the tutors-lite build (runTutorsLite, which main.ts
   calls) over a small course written to a temporary folder. The same outcomes are proved against the real CLI process,
   and with a template that throws while rendering, by tests/unit/tutors-lite/run.test.ts.
@@ -45,7 +45,7 @@ Feature: Static HTML build with tutors-lite
       And the templates written for the build are the bundled templates, file for file
 
     Scenario: The bundled templates are the template files in the generator
-      Given the template files under packages/jsr/gen/src/templates/vento
+      Given the template files under src/course/generator/src/templates/vento
       Then the bundled template module is generated from exactly those files
 
   @rule-0694 @ears-event-driven

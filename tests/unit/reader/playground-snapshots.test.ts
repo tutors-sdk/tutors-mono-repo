@@ -64,12 +64,12 @@ function fakeDb() {
 
 const state = vi.hoisted(() => ({ db: null as unknown, educators: ["grace"] }));
 
-vi.mock("../../../apps/reader/src/lib/server/api/service-client.ts", () => ({ serviceClient: () => state.db }));
-vi.mock("../../../apps/reader/src/lib/server/api/access.ts", () => ({
+vi.mock("../../../src/apps/reader/src/lib/server/api/service-client.ts", () => ({ serviceClient: () => state.db }));
+vi.mock("../../../src/apps/reader/src/lib/server/api/access.ts", () => ({
   authorize: async (actor: { login: string } | null, action: string) => action === "playground:view" && !!actor && state.educators.includes(actor.login)
 }));
 
-const route = await import("../../../apps/reader/src/routes/api/courses/[courseid]/playground/+server.ts");
+const route = await import("../../../src/apps/reader/src/routes/api/courses/[courseid]/playground/+server.ts");
 
 const actor = (login: string, name = login) => ({ login, name, email: null, image: null });
 
@@ -125,7 +125,7 @@ describe("handing in a playground", () => {
   });
 
   it("caps how many playgrounds one student keeps", async () => {
-    const { MAX_SNAPSHOTS_PER_STUDENT } = await import("../../../apps/reader/src/lib/server/api/playground.ts");
+    const { MAX_SNAPSHOTS_PER_STUDENT } = await import("../../../src/apps/reader/src/lib/server/api/playground.ts");
     for (let i = 0; i < MAX_SNAPSHOTS_PER_STUDENT; i++) db.rows.push({ student_id: "ada", course_id: "course.test", lo_id: `/playground/x/${i}` });
     expect((await call("PUT", "ada", { body: workspace })).status).toBe(409);
     // An exercise already handed in can still be handed in again.
@@ -173,7 +173,7 @@ describe("withdrawing a hand-in", () => {
 describe("the playground_snapshots migration", () => {
   it("turns row-level security on and grants the anonymous role nothing", async () => {
     const { readFileSync } = await import("node:fs");
-    const sql = readFileSync("supabase/migrations/20261210000200_create_playground_snapshots.sql", "utf8");
+    const sql = readFileSync("operate/supabase/migrations/20261210000200_create_playground_snapshots.sql", "utf8");
     expect(sql).toContain("ENABLE ROW LEVEL SECURITY");
     expect(sql).not.toMatch(/CREATE POLICY/i);
   });

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { load } from "js-yaml";
 import { expect } from "vitest";
-import { REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/runtime-image.feature");
 
@@ -68,10 +68,10 @@ function fromLines(): { image: string; stage?: string }[] {
 /** Compose files and the devcontainer that name images (Production hardening 1.3, Rule 0668). */
 const PINNED_IMAGE_FILES = [
   "compose.yaml",
-  "observability/compose.yaml",
-  "observability/grafana/docker-compose.yml",
+  "operate/observability/compose.yaml",
+  "operate/observability/grafana/docker-compose.yml",
   "tests/e2e-stack/compose.yaml",
-  "deploy/staging/compose.yaml",
+  "operate/deploy/staging/compose.yaml",
   ".devcontainer/Dockerfile"
 ];
 

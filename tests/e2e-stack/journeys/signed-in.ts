@@ -77,7 +77,7 @@ export async function contextFor(browser: Browser, role: Role): Promise<BrowserC
 /**
  * Better Auth refuses a fourth sign-in from one client within 10 seconds of the third (its limiter on the sign-in
  * paths: 3 per 10 s, counted again only after a quiet 10 s). The journeys sign in from one runner, so they pace
- * themselves under it, as the release harness does; the project runs them one at a time (playwright.e2e-stack.config.ts).
+ * themselves under it, as the release harness does; the project runs them one at a time (tools/config/playwright.e2e-stack.config.ts).
  */
 const LIMIT = { max: 3, quietMs: 11_500 };
 let paced = { count: 0, last: -Infinity };

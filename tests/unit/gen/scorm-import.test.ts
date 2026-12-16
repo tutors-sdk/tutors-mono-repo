@@ -2,17 +2,17 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildTree, copyAssetFiles } from "../../../packages/jsr/gen/src/services/resource-builder";
-import { buildCourse } from "../../../packages/jsr/gen/src/services/course-builder";
-import { extractScormPackage, SCORM_CONTENT_FOLDER } from "../../../packages/jsr/gen/src/scorm/package";
-import { preOrder, simpleTypes } from "../../../packages/jsr/model/src/types/type-utils";
-import { icons, loColours } from "../../../packages/jsr/gen/src/templates/styles";
-import { FluentIconLib } from "../../../packages/svelte/themes/src/icons/fluent-icons";
-import { HeroIconLib } from "../../../packages/svelte/themes/src/icons/hero-icons";
-import { FestiveIcons } from "../../../packages/svelte/themes/src/icons/festive-icons";
-import { EasterIcons } from "../../../packages/svelte/themes/src/icons/easter-icons";
+import { buildTree, copyAssetFiles } from "../../../src/course/generator/src/services/resource-builder";
+import { buildCourse } from "../../../src/course/generator/src/services/course-builder";
+import { extractScormPackage, SCORM_CONTENT_FOLDER } from "../../../src/course/generator/src/scorm/package";
+import { preOrder, simpleTypes } from "../../../src/course/model/src/types/type-utils";
+import { icons, loColours } from "../../../src/course/generator/src/templates/styles";
+import { FluentIconLib } from "../../../src/ui/themes/src/icons/fluent-icons";
+import { HeroIconLib } from "../../../src/ui/themes/src/icons/hero-icons";
+import { FestiveIcons } from "../../../src/ui/themes/src/icons/festive-icons";
+import { EasterIcons } from "../../../src/ui/themes/src/icons/easter-icons";
 import { buildZip } from "../../support/zip-writer";
-import type { Lo, Scorm } from "../../../packages/jsr/model/src/types/learning-objects";
+import type { Lo, Scorm } from "../../../src/course/model/src/types/learning-objects";
 
 function manifestXml(options: { schemaVersion: string; title: string; href: string }): string {
   return `<?xml version="1.0" encoding="UTF-8"?>

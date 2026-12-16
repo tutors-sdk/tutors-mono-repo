@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeHost, inertFrames } from "../../support/runtime-kernel-harness.ts";
-import { createNotebookKernel, runtimeForKernelLanguage } from "../../../packages/svelte/ui-components/src/learning-objects/content/notebook/notebook-kernel.svelte.ts";
+import { createNotebookKernel, runtimeForKernelLanguage } from "../../../src/ui/components/src/content/notebook/notebook-kernel.svelte.ts";
 
 /** One kernel per notebook, shared by its cells: Run all, Restart kernel and the status line. */
 

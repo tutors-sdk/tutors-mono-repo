@@ -2,9 +2,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildScormPlayerPage, generateScormPlayers, SCORM_PLAYER_FILE, scormFolder } from "../../../packages/jsr/gen/src/scorm/player.ts";
-import { LMS_RUNTIME_FILE } from "../../../packages/jsr/gen/src/scorm/lms-runtime.ts";
-import type { Lo, Scorm } from "../../../packages/jsr/model/src/types/learning-objects.ts";
+import { buildScormPlayerPage, generateScormPlayers, SCORM_PLAYER_FILE, scormFolder } from "../../../src/course/generator/src/scorm/player.ts";
+import { LMS_RUNTIME_FILE } from "../../../src/course/generator/src/scorm/lms-runtime.ts";
+import type { Lo, Scorm } from "../../../src/course/model/src/types/learning-objects.ts";
 
 const scorm = (overrides: Partial<Scorm> = {}): Scorm =>
   ({
@@ -85,7 +85,7 @@ describe("writing the players for a course", () => {
 });
 
 describe("the reader's player URL", async () => {
-  const { scormPlayerUrl } = await import("../../../packages/svelte/ui-components/src/learning-objects/content/scorm-player.ts");
+  const { scormPlayerUrl } = await import("../../../src/ui/components/src/content/scorm-player.ts");
 
   it.each([
     ["https://c.netlify.app/t/s/package/index.html", "https://c.netlify.app/t/s/play.html"],

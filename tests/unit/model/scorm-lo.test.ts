@@ -9,7 +9,7 @@ import type { Composite, Course, Lo, Scorm } from "@tutors/tutors-model-lib";
  */
 
 // The reader's tree decorator reads Svelte runes, which need a plain stand-in under Node.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return {
     rune,
@@ -22,9 +22,9 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
 });
 
 import { createWalls, filterByType, flattenLos, injectCourseUrl, isCompositeLo, preOrder, simpleTypes } from "@tutors/tutors-model-lib";
-import { getLoType } from "../../../packages/jsr/gen/src/services/resource-builder.ts";
-import { getRoute } from "../../../packages/jsr/gen/src/utils/lr-utils.ts";
-import { decorateCourseTree } from "../../../packages/svelte/course/src/course/services/lo-tree.ts";
+import { getLoType } from "../../../src/course/generator/src/services/resource-builder.ts";
+import { getRoute } from "../../../src/course/generator/src/utils/lr-utils.ts";
+import { decorateCourseTree } from "../../../src/services/course/src/course/services/lo-tree.ts";
 
 function makeScormLo(overrides: Record<string, unknown> = {}): Scorm {
   return {

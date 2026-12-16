@@ -65,11 +65,11 @@ Do them in order. Do not write application code before step 6.
   start of a step; the suite-health tier fails a step that starts with one.
 - Behaviour that needs a browser (layout, focus, colour, keyboard, dialogs) is a `@ui` Rule in
   `tests/bdd/features/ui/`, proved by Playwright instead of steps: each scenario is a
-  `test("<scenario title>", { tag: "@rule-NNNN" }, ...)` in `apps/reader/tests/e2e/`, and the audit
+  `test("<scenario title>", { tag: "@rule-NNNN" }, ...)` in `src/apps/reader/tests/e2e/`, and the audit
   fails on a scenario with no test (`unproved-scenario`) or a test with no scenario
   (`orphan-ui-test`). Steps 4 and 5 become: write the test, run `pnpm test:e2e:reader
   --project=chromium -g @rule-NNNN`, and see it fail on the missing behaviour. Behaviour no test
-  can drive yet (a real OAuth sign-in) stays prose under `guides/specifications/`.
+  can drive yet (a real OAuth sign-in) stays prose under `docs/guides/specifications/`.
 - Commit the Rule, scenarios and steps with the implementation, so a reviewer sees the
   requirement change beside the code that satisfies it.
 
@@ -88,4 +88,4 @@ Do them in order. Do not write application code before step 6.
 Read [references/ears-rules.md](references/ears-rules.md) before writing a Rule,
 [references/vitest-cucumber.md](references/vitest-cucumber.md) before binding one, and
 [references/audit-codes.md](references/audit-codes.md) when the audit names a violation. The long
-form is [guides/testing/EARS-METHODOLOGY.md](../../../guides/testing/EARS-METHODOLOGY.md).
+form is [docs/guides/testing/EARS-METHODOLOGY.md](../../../docs/guides/testing/EARS-METHODOLOGY.md).

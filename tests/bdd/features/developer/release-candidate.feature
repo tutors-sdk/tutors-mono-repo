@@ -4,7 +4,7 @@ Feature: Release candidate
   I want one command that tags a release candidate, publishes its images and runs the release harness on it
   So that a git ref becomes a harness report with no prompts in between, and the harness always knows what production runs
 
-  The command is scripts/release-candidate.ts (pnpm release:candidate X.Y.Z). It plans every step first and then
+  The command is tools/scripts/release-candidate.ts (pnpm release:candidate X.Y.Z). It plans every step first and then
   runs the plan, so the plan is what these scenarios check. The images are built by image-build.yml, which a pushed
   vX.Y.Z-rc.N tag starts. What production runs is release/deployed.json, which pnpm deploy:pin writes beside the
   overlays it pins and pnpm check:deploy-pins holds to them.

@@ -9,9 +9,9 @@ import {
   lintTestSuite,
   lintUncollectedTests,
   readRunner
-} from "../../scripts/checks/suite-health.ts";
-import { describeRatchet, ratchet } from "../../scripts/checks/lib/ratchet.ts";
-import { REPO_ROOT, readBaseline, readText } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/suite-health.ts";
+import { describeRatchet, ratchet } from "../../tools/scripts/checks/lib/ratchet.ts";
+import { REPO_ROOT, readBaseline, readText } from "../../tools/scripts/checks/lib/repo.ts";
 
 const BASELINE = "tests/suite-health/known-findings.txt";
 const TODAY = new Date("2026-09-16T12:00:00Z");
@@ -105,9 +105,9 @@ describe("suite health (runway tier O)", () => {
 
     it("flags test files no runner collects: outside include, excluded, unmatched by testMatch", () => {
       expect(lintUncollectedTests(resolve(__dirname, "fixtures/runners-root"))).toEqual([
-        "uncollected: apps/web/e2e/unmatched.spec.ts",
-        "uncollected: packages/cli/bench/orphan.test.js",
-        "uncollected: packages/lib/src/__tests__/orphan.spec.ts",
+        "uncollected: src/apps/web/e2e/unmatched.spec.ts",
+        "uncollected: src/packages/cli/bench/orphan.test.js",
+        "uncollected: src/packages/lib/src/__tests__/orphan.spec.ts",
         "uncollected: tests/e2e/excluded.spec.ts"
       ]);
     });

@@ -7,8 +7,8 @@ Feature: Service level objectives
   The objectives are release/slo.yaml (issue #170, docs/slo.md). They are indicative: what the college aims for. The release
   harness (tutors-sdk/tutors-release-harness, harness 1.34.0) fetches the file from beside release/claims.yaml, judges each
   candidate against the stricter of it and its own floors, and refuses a file it cannot use before any stack starts. The
-  command is scripts/checks/slo.ts (pnpm check:slo), which holds the same rules so a release push fails first, and which
-  writes observability/grafana/provisioning/alerting/alerts.yml (pnpm slo:alerts).
+  command is tools/scripts/checks/slo.ts (pnpm check:slo), which holds the same rules so a release push fails first, and which
+  writes operate/observability/grafana/provisioning/alerting/alerts.yml (pnpm slo:alerts).
 
   @rule-0295 @ears-event-driven
   Rule: When a maintainer checks release/slo.yaml, tutors shall accept an SLO file whose every objective names an app, a kind, a target share above 0 and under 1 and, for a latency objective, a threshold that is a bucket bound of http_request_duration_seconds.

@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Course, Lo, Scorm } from "@tutors/tutors-model-lib";
 
 // The reader's tree decorator reads Svelte runes, which need a plain stand-in under Node.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return { rune, contentLocks: rune(new Map<string, boolean>()), isEducator: rune(false), locksLoaded: rune(false), tutorsId: rune(null), currentCourse: rune(null) };
 });
 
-import { decorateCourse, generateDynamicCourse, parseCourse } from "../../../packages/jsr/gen/src/tutors.ts";
+import { decorateCourse, generateDynamicCourse, parseCourse } from "../../../src/course/generator/src/tutors.ts";
 import { injectCourseUrl, loadPropertyFlags } from "@tutors/tutors-model-lib";
-import { decorateCourseTree } from "../../../packages/svelte/course/src/course/services/lo-tree.ts";
+import { decorateCourseTree } from "../../../src/services/course/src/course/services/lo-tree.ts";
 
 /**
  * The corners of the SCORM additions the import and export journeys do not reach: a package

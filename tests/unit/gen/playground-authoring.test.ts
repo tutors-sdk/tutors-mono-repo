@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { parseCourse } from "../../../packages/jsr/gen/src/tutors";
-import type { Lo, Playground, Topic } from "../../../packages/jsr/model/src/types/learning-objects";
+import { parseCourse } from "../../../src/course/generator/src/tutors";
+import type { Lo, Playground, Topic } from "../../../src/course/model/src/types/learning-objects";
 
 /**
  * Writing a playground: a real course folder built end to end, because that is the

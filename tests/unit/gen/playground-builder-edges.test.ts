@@ -2,8 +2,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { parseCourse } from "../../../packages/jsr/gen/src/tutors.ts";
-import type { Lo, Playground, Topic } from "../../../packages/jsr/model/src/types/learning-objects.ts";
+import { parseCourse } from "../../../src/course/generator/src/tutors.ts";
+import type { Lo, Playground, Topic } from "../../../src/course/model/src/types/learning-objects.ts";
 
 /**
  * The edges of how a `playground-*` folder is read: which names count as the lecturer's

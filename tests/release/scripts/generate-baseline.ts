@@ -1,6 +1,6 @@
 /**
  * Generates JSON artifacts with the production generator: the one at a release tag (default: the latest release,
- * which the workflow resolves and fetches), built from that tag's source by scripts/release/tutors-at.mjs.
+ * which the workflow resolves and fetches), built from that tag's source by tools/scripts/release/tutors-at.mjs.
  * These serve as the baseline for artifact regression comparison.
  *
  *   tsx tests/release/scripts/generate-baseline.ts --ref=v17.1.0
@@ -30,7 +30,7 @@ if (run("tar", ["-xf", `../baseline-tree.tar`], TREE).status !== 0) fail("[basel
 rmSync(`${TREE}.tar`, { force: true });
 
 const program = `${TREE}/tutors.mjs`;
-const bundled = run(process.execPath, [`${REPO_ROOT}/scripts/release/tutors-at.mjs`, TREE, "packages/jsr/tutors/main.ts", program], REPO_ROOT);
+const bundled = run(process.execPath, [`${REPO_ROOT}/tools/scripts/release/tutors-at.mjs`, TREE, "src/course/generator/tutors/main.ts", program], REPO_ROOT);
 if (bundled.status !== 0) fail(`[baseline] Could not build the generator at ${args.ref}: ${bundled.stderr}`);
 
 rmSync(OUTPUT_DIR, { recursive: true, force: true });

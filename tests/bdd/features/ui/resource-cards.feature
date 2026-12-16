@@ -5,7 +5,7 @@ Feature: Resource cards
   So that I can tell resource types apart and scan a topic at a glance
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0029 @ears-ubiquitous
   Rule: The reader shall show each resource as a card with its title and type icon above its artwork and its summary below, tinted and bordered in its type's colour.

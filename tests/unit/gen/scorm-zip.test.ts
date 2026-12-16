@@ -2,8 +2,8 @@ import { describe, it, expect, afterEach } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { unzip } from "../../../packages/jsr/gen/src/scorm/zip.ts";
-import { extractScormPackage, readScormPackage, SCORM_CONTENT_FOLDER } from "../../../packages/jsr/gen/src/scorm/package.ts";
+import { unzip } from "../../../src/course/generator/src/scorm/zip.ts";
+import { extractScormPackage, readScormPackage, SCORM_CONTENT_FOLDER } from "../../../src/course/generator/src/scorm/package.ts";
 import { buildZip } from "../../support/zip-writer.ts";
 
 const manifest = `<manifest identifier="VENDOR">

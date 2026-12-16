@@ -53,7 +53,7 @@ test("The readiness check answers in time while the data API never answers (exer
   const elapsed = Date.now() - started;
   expect(response.status()).toBe(200);
   expect(await response.json()).toMatchObject({ status: "degraded", checks: { supabase: { status: "error" } } });
-  expect(elapsed, "the readiness probe's own timeout is 3 seconds (deploy/k8s/base/deployment.yaml)").toBeLessThan(3_000);
+  expect(elapsed, "the readiness probe's own timeout is 3 seconds (operate/deploy/k8s/base/deployment.yaml)").toBeLessThan(3_000);
 });
 
 test("GitHub failing the sign-in leaves the student on the sign-in page with a message", { tag: "@rule-0617" }, async ({ browser }) => {

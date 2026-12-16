@@ -1,0 +1,113 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [
+    ".claude/**",
+    "memory/**",
+    "coverage/**",
+    "reports/**",
+    "**/fixtures/**",
+    "tests/support/**"
+  ],
+  "ignoreBinaries": [
+    "svelte-kit",
+    "deno",
+    "cosign"
+  ],
+  "vitest": false,
+  "workspaces": {
+    ".": {
+      "entry": [
+        "tools/scripts/**/*.ts",
+        "tests/**/*.{test,steps,spec}.ts",
+        "*.config.{ts,js,mjs,cjs}",
+        "tools/config/*.config.{ts,js,mjs,cjs}",
+        "tools/config/vitest.aliases.ts",
+        "tools/config/.dependency-cruiser.cjs",
+        "tests/release/scripts/*.ts",
+        "tests/e2e-stack/fixture-course/build.mts",
+        "tests/e2e-stack/fixture-course/build-signed-in.mts",
+        "tests/fixtures/tutors-json-history/build.mts",
+        "tools/scripts/checks/lib/gen-dropped-cli.mts",
+        "tools/scripts/release/*.mjs"
+      ],
+      "project": [
+        "tools/scripts/**/*.ts",
+        "tests/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "archiver",
+        "katex",
+        "pyodide"
+      ]
+    },
+    "src/apps/{reader,catalogue,live,time,validator}": {
+      "entry": [
+        "src/routes/**/+*.{ts,svelte}",
+        "src/hooks.{server,client}.ts",
+        "tests/**/*.spec.ts",
+        "src/env.{js,ts}"
+      ],
+      "project": [
+        "src/**/*.{ts,svelte}"
+      ],
+      "ignoreDependencies": [
+        "@sveltejs/adapter-netlify"
+      ]
+    },
+    "src/{course/quiz,ui/*,services/{course,data,community},services/community/realtime-supabase,services/identity/*,platform/{app-config,runes,i18n,logger,metrics,privacy,rbac,runtime}}": {
+      "project": [
+        "src/**/*.{ts,svelte}"
+      ]
+    },
+    "src/{course/{types,model,rules,creation,generator},course/generator/{tutors,tutors-lite},apps/cli,services/time,services/community/realtime,platform/identity}": {
+      "entry": [
+        "main.ts",
+        "src/tutors.ts",
+        "src/index.ts"
+      ],
+      "project": [
+        "**/*.ts"
+      ]
+    },
+    "src/apps/cli/npm/*": {
+      "entry": [
+        "build.mjs",
+        "src/**/*.mjs"
+      ],
+      "project": [
+        "build.mjs",
+        "src/**/*.mjs"
+      ],
+      "ignoreDependencies": [
+        "@marp-team/marp-core",
+        "@mdit/plugin-katex",
+        "front-matter",
+        "js-yaml",
+        "markdown-it",
+        "markdown-it-anchor",
+        "markdown-it-deflist",
+        "markdown-it-emoji",
+        "markdown-it-footnote",
+        "markdown-it-mark",
+        "markdown-it-sub",
+        "markdown-it-sup",
+        "markdown-it-table-of-contents",
+        "shiki-transformer-copy-button",
+        "ventojs"
+      ]
+    }
+  },
+  "ignoreUnresolved": [
+    "^[$]env/",
+    "^[$]app/",
+    "^[.]/[$]types$"
+  ],
+  "ignoreDependencies": [
+    "tailwindcss",
+    "@tailwindcss/forms",
+    "@tailwindcss/typography",
+    "@skeletonlabs/skeleton",
+    "@skeletonlabs/skeleton-svelte",
+    "jsr"
+  ]
+}

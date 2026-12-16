@@ -5,7 +5,7 @@ Feature: Reading labs and notes
   So that I can read comfortably on any screen
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0033 @ears-optional
   Rule: Where a student has chosen full width, the reader shall let lab and note text fill the reading panel.

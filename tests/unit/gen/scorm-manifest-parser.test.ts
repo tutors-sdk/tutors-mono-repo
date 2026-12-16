@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseManifest, parseSchemaVersion } from "../../../packages/jsr/gen/src/scorm/manifest-parser.ts";
+import { parseManifest, parseSchemaVersion } from "../../../src/course/generator/src/scorm/manifest-parser.ts";
 
 /**
  * Fixtures here are shaped like the manifests real authoring tools emit, prefixes and all,

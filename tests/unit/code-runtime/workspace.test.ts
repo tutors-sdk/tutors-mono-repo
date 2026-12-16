@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { decodeShareLink, encodeShareLink, isReadOnly, memoryStore, mergeWorkspace, type Workspace } from "../../../packages/svelte/utils/code-runtime/src/workspace.ts";
-import type { Playground, PlaygroundFile } from "../../../packages/jsr/model/src/types/learning-objects.ts";
+import type { Playground, PlaygroundFile } from "../../../src/course/model/src/types/learning-objects.ts";
 import type { RuntimeFile } from "../../../packages/svelte/utils/code-runtime/src/types.ts";
 
 /**
