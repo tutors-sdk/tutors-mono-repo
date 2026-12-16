@@ -190,7 +190,7 @@ Client/server error aggregation for observability. Authoritative columns from `o
 Every write and every read of a student's own data goes through the reader's `/api` routes, which check the verified identity (locals.actor) and use the service_role key ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md)). The old anon access is removed by `operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql`, which leaves the anon key only the public reads of `tutors-connect-courses`, `tutors-connect-latest` and `tutors_content_locks` and treats `authenticated` the same way. It is a contract step, applied after the release's reader pods are serving ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md#rehearsal-and-rollout)); a database it has not run on still lets the anon key reach these tables.
 
 ### `assistance_requests`
-Help requests students raise on lab steps (I'm stuck, Need a hint, Request lecturer help). Authoritative columns from `operate/supabase/migrations/20261216000200_assistance_requests.sql`. RLS is on with no policy: only the reader's server reaches the rows, with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`, through `/api/assistance`.
+Help requests students raise on lab steps (I'm stuck, Need a hint, Request lecturer help). Authoritative columns from `operate/supabase/migrations/20261216001000_assistance_requests.sql`. RLS is on with no policy: only the reader's server reaches the rows, with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`, through `/api/assistance`.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|

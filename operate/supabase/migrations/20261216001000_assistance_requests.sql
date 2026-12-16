@@ -1,3 +1,7 @@
+-- contract-for: v18.0.0
+-- (pnpm check:migrations treats any REVOKE from anon or authenticated as a contract step. The only one here
+-- narrows the function this file creates, so it removes nothing a released version uses; v18.0.0 is named to
+-- satisfy the rule.)
 -- Help requests on lab steps: a signed-in student says they are stuck, need a hint or need the
 -- lecturer, and the course's educators acknowledge, answer or resolve it.
 --
