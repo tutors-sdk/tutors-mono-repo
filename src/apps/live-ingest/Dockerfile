@@ -2,7 +2,7 @@
 
 # The Tutors Live ingest consumer: bus -> Valkey + TimescaleDB.
 #
-#   docker build -f services/live-ingest/Dockerfile -t tutors/live-ingest .
+#   docker build -f src/apps/live-ingest/Dockerfile -t tutors/live-ingest .
 #   docker run --rm -e LIVE_BUS=redis -e LIVE_REDIS_URL=... tutors/live-ingest
 #
 # The service is bundled to a single file at build time, so the runtime image
@@ -33,7 +33,7 @@ RUN pnpm --filter @tutors/live-ingest build
 # --legacy: this workspace uses symlinked (not injected) workspace packages.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @tutors/live-ingest deploy --prod --legacy --ignore-scripts /out
-RUN cp -r services/live-ingest/dist /out/dist
+RUN cp -r src/apps/live-ingest/dist /out/dist
 
 FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ARG GIT_SHA=unknown

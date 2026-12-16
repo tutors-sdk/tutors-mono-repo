@@ -109,9 +109,9 @@ See the `PUBLIC_LIVE_EVENTS_URL` and `LIVE_*` block in [.env.example](../.env.ex
 
 | What | Where |
 |---|---|
-| Event contract, catalogue, session token, browser emitter | `packages/svelte/utils/live-events` |
-| Bus, presence store, warehouse, metrics, heat maps, rules, ingest | `packages/svelte/utils/live-store` |
+| Event contract, catalogue, session token, browser emitter | `src/platform/live-events` |
+| Bus, presence store, warehouse, metrics, heat maps, rules, ingest | `src/services/live-store` |
 | Reader wiring | `src/services/identity/connect/src/services/live-events.ts` |
 | Read API and dashboard | `src/apps/live` |
-| Standalone consumer | [services/live-ingest](../services/live-ingest/README.md) |
+| Standalone consumer | [src/apps/live-ingest](../src/apps/live-ingest/README.md) |
 | Tests | `tests/unit/live`, `tests/unit/connect/live-events-wiring.test.ts` |

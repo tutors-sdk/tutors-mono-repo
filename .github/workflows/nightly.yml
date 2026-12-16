@@ -64,7 +64,7 @@ jobs:
           done
 
       - name: Sync SvelteKit apps
-        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" exec svelte-kit sync
+        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" --filter "!./src/apps/live-ingest/**" exec svelte-kit sync
 
       - name: Run Vitest with no retries
         run: pnpm exec vitest run --retry=0 --reporter=default --reporter=json --outputFile=reports/vitest-nightly.json
@@ -212,7 +212,7 @@ jobs:
           done
 
       - name: Sync SvelteKit apps
-        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" exec svelte-kit sync
+        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" --filter "!./src/apps/live-ingest/**" exec svelte-kit sync
 
       - name: Unit and property suites under UTC, Europe/Dublin, Pacific/Auckland
         run: pnpm test:tz
@@ -458,7 +458,7 @@ jobs:
           done
 
       - name: Sync SvelteKit apps
-        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" exec svelte-kit sync
+        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" --filter "!./src/apps/live-ingest/**" exec svelte-kit sync
 
       # Rule 0116: Stryker mutates every package source file in place and runs the unit, BDD and
       # contract suites against each mutant (tools/config/stryker.nightly.config.json).

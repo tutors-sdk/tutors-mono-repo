@@ -11,7 +11,7 @@ import { createIngestor, createLivePipeline, liveConfigFromEnv, type Ingestor, t
  *
  * On the memory bus the app also runs the ingest consumer: the events published
  * by `/api/live/events` never leave the process, so nothing else could consume
- * them. With `LIVE_BUS=redis` that job belongs to `services/live-ingest`.
+ * them. With `LIVE_BUS=redis` that job belongs to `src/apps/live-ingest`.
  */
 export interface LiveContext extends LivePipeline {
   ingestor?: Ingestor;

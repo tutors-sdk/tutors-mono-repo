@@ -19,11 +19,16 @@ const LAYERS = [
   {
     name: "foundation",
     paths: [
-      "packages/jsr/[^/]+",
+      "src/course/(?:types|model|rules|creation|generator)",
+      "src/course/generator/tutors(?:-lite)?",
+      "src/apps/cli",
+      "src/services/time",
+      "src/services/community/realtime",
+      "src/platform/identity",
       "src/platform/logger",
       "src/platform/metrics",
-      "packages/svelte/utils/live-events",
-      "packages/svelte/utils/live-store"
+      "src/platform/live-events",
+      "src/services/live-store"
     ]
   },
   {

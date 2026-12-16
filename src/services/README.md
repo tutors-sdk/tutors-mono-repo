@@ -10,6 +10,7 @@ Behaviour and integrations: loading a course, reaching data, time tracking, pres
 | `community`                   | `@tutors/community`          | Presence and community features                                                                                 |
 | `community/realtime`          | `@tutors/realtime`           | The Realtime port: topics, the adapter contract and a budgeted gateway                                          |
 | `community/realtime-supabase` | `@tutors/realtime-supabase`  | The Supabase adapter for `@tutors/realtime`                                                                     |
+| `live-store` | `@tutors/live-store` | Tutors Live server side: bus, presence store, TimescaleDB warehouse, metrics and observation rules |
 | `identity/connect`            | `@tutors/connect`            | Profiles, course activity, and the sign-in and sign-out port                                                    |
 | `identity/sveltekit`          | `@tutors/identity-sveltekit` | The Better Auth server and browser adapter                                                                      |
 

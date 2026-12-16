@@ -33,7 +33,7 @@ Activity across all Tutors courses, in three layers: **Now** (who is reading thi
 | `GET /api/live/observations?range=` | observation cards |
 | `GET /api/live/courses` | the course filter options |
 
-With no `LIVE_*` configuration the app runs the whole pipeline in memory - bus, presence and warehouse - so it is a working dashboard on its own. Point `LIVE_BUS`, `LIVE_HOT_STORE` and `LIVE_WAREHOUSE` at Redis, Valkey and TimescaleDB for the real thing, and the ingest consumer moves out to `services/live-ingest`.
+With no `LIVE_*` configuration the app runs the whole pipeline in memory - bus, presence and warehouse - so it is a working dashboard on its own. Point `LIVE_BUS`, `LIVE_HOT_STORE` and `LIVE_WAREHOUSE` at Redis, Valkey and TimescaleDB for the real thing, and the ingest consumer moves out to `src/apps/live-ingest`.
 
 The bus, the presence store, the warehouse and every number on the dashboard come from `@tutors/live-store`; the event contract and the reader's emitter are in `@tutors/live-events`.
 
