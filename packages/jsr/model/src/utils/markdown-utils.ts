@@ -1,4 +1,3 @@
-// @ts-types="npm:@types/markdown-it@^14.1.2"
 import MarkdownIt from "markdown-it";
 // @ts-ignore no types available
 import anchor from "markdown-it-anchor";
@@ -41,13 +40,17 @@ export const markdownIt: MarkdownItInstance = new MarkdownIt({
   linkify: false, // Autoconvert URL-like text to links
   typographer: true,
   quotes: "“”‘’",
-  highlight: function (str: string, lang: string) {
+  // attrs is the fence's info string after the language, such as `title="app.js" {2}`; Shiki
+  // hands it to transformers as meta.__raw.
+  highlight: function (str: string, lang: string, attrs: string) {
+    const meta = { __raw: attrs };
     try {
-      return customHighlighter?.codeToHtml(str, { lang, theme: currentTheme, transformers: [addCopyButton(options)] });
+      return customHighlighter?.codeToHtml(str, { lang, theme: currentTheme, meta, transformers: [addCopyButton(options)] });
     } catch (e) {
       return customHighlighter?.codeToHtml(str, {
         lang: "",
         theme: currentTheme,
+        meta,
         transformers: [addCopyButton(options)],
       });
     }
