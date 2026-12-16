@@ -132,7 +132,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
 
       RuleScenario("The table is closed to the anon key every browser holds", ({ Then }) => {
         Then("the feedback migration shall turn row level security on with no policy for the anon key", () => {
-          const sql = readFileSync("operate/supabase/migrations/20261216000300_feedback_annotations.sql", "utf8");
+          const sql = readFileSync("operate/supabase/migrations/20261216001200_feedback_annotations.sql", "utf8");
           expect(sql).toMatch(/ALTER TABLE public\.feedback_annotations ENABLE ROW LEVEL SECURITY;/);
           expect(sql).not.toMatch(/CREATE POLICY/i);
           expect(sql).toMatch(/REVOKE ALL ON public\.feedback_annotations FROM %I/);
