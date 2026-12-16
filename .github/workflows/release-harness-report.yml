@@ -8,7 +8,7 @@ name: Release Harness Report
 #
 #   1. find      the harness run that release-dispatch.yml's dispatch started
 #                (release.yml, event repository_dispatch, after dispatched_at,
-#                titled for the candidate: see guides/Release-Strategy.md for the
+#                titled for the candidate: see docs/guides/Release-Strategy.md for the
 #                run-name the harness should set, and for what happens without it)
 #   2. wait      until it completes, polling with backoff, for at most 45 minutes
 #   3. download  the `release-report` artifact and read its release-mode report.json
@@ -26,10 +26,10 @@ name: Release Harness Report
 #
 # Permissions: pull-requests: write and contents: read, on the one job. The
 # harness token needs Actions: read on the harness repository, see
-# guides/Release-Strategy.md#the-harness-verdict-on-the-release-pr.
+# docs/guides/Release-Strategy.md#the-harness-verdict-on-the-release-pr.
 #
 # Everything read from the harness is data. Inputs and the report reach the shell
-# only through env, and the comment text is escaped by scripts/release-report-comment.ts.
+# only through env, and the comment text is escaped by tools/scripts/release-report-comment.ts.
 
 on:
   workflow_dispatch:
@@ -63,7 +63,7 @@ concurrency:
 
 env:
   HARNESS_REPO: tutors-sdk/tutors-release-harness
-  # Minutes to wait for the harness run to finish; WAIT_MINUTES in scripts/release-report-comment.ts.
+  # Minutes to wait for the harness run to finish; WAIT_MINUTES in tools/scripts/release-report-comment.ts.
   WAIT_MINUTES: "45"
 
 jobs:
@@ -119,7 +119,7 @@ jobs:
           state() { echo "state=$1" >> "$GITHUB_OUTPUT"; }
           note() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
           denied() { grep -qE 'HTTP (401|403|404)|Resource not accessible|Bad credentials' err.txt; }
-          denied_note() { note "HARNESS_TOKEN cannot read workflow runs of $HARNESS_REPO. It needs the fine-grained permission **Actions: read** on that repository (see guides/Release-Strategy.md#the-harness-verdict-on-the-release-pr). Nothing was posted."; }
+          denied_note() { note "HARNESS_TOKEN cannot read workflow runs of $HARNESS_REPO. It needs the fine-grained permission **Actions: read** on that repository (see docs/guides/Release-Strategy.md#the-harness-verdict-on-the-release-pr). Nothing was posted."; }
 
           if [ -z "$GH_TOKEN" ]; then
             note "The HARNESS_TOKEN secret is not set, so the harness's run cannot be read. Nothing was posted."

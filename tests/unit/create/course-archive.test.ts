@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ArchiveError, untar, unzip } from "../../../packages/jsr/create/src/archive.ts";
-import { archiveKind, cartridgeSections, layOut, moodleSections, safeName, unpackCourseArchive, weekFolder } from "../../../packages/jsr/create/src/course-archive.ts";
+import { ArchiveError, untar, unzip } from "../../../src/course/creation/src/archive.ts";
+import { archiveKind, cartridgeSections, layOut, moodleSections, safeName, unpackCourseArchive, weekFolder } from "../../../src/course/creation/src/course-archive.ts";
 import { cartridge, moodleBackup, tar, zip } from "../../support/course-archives.ts";
 
 const read = (files: Map<string, Uint8Array>) => Object.fromEntries([...files].map(([path, bytes]) => [path, new TextDecoder().decode(bytes)]));

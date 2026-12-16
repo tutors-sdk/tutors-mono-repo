@@ -5,7 +5,7 @@ Feature: Privacy choices
   So that nothing optional is shared without my say
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0839 @ears-event-driven
   Rule: When a signed-in student without a saved privacy choice opens the reader, the reader shall ask for one in a dialog whose options all start off.

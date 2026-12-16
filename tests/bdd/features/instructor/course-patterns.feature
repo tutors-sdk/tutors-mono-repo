@@ -4,7 +4,7 @@ Feature: Creating a course from a teaching pattern
   I want to answer three questions and get a whole course
   So that I make three decisions instead of twelve and only ever drop content in afterwards
 
-  The patterns are data in packages/jsr/create/src/patterns.ts: lecture-lab, lecture-only, project-based and
+  The patterns are data in src/course/creation/src/patterns.ts: lecture-lab, lecture-only, project-based and
   flipped. generateCourseFiles builds the course when CourseSpec.pattern is set; `tutors-create --pattern`
   is the command-line route and Tutors Studio's three-question start is the other.
 

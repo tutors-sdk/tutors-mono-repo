@@ -65,13 +65,13 @@ reports/ears-dashboard/
 okf/
 
 # Kubernetes secrets are created out of band; only the example is tracked
-deploy/k8s/**/secrets.yaml
-# Generator differential work area (scripts/checks/generator-diff.ts)
+operate/deploy/k8s/**/secrets.yaml
+# Generator differential work area (tools/scripts/checks/generator-diff.ts)
 .generator-diff/
 # graphify working output and cache (the committed report lives in docs/knowledge-graph/)
 graphify-out/
 # Local-only observability guides (contain production setup steps)
-observability/grafana/PRODUCTION-SETUP.md
+operate/observability/grafana/PRODUCTION-SETUP.md
 
-# Validate corpus work area (scripts/checks/validate-corpus.ts)
+# Validate corpus work area (tools/scripts/checks/validate-corpus.ts)
 .validate-corpus/

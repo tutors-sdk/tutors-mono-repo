@@ -16,7 +16,7 @@ As the deploying institution you are the **Data Controller**: you decide the pur
 
 ## What Tutors stores
 
-[DATA-INVENTORY.md](DATA-INVENTORY.md) lists every table, its personal-data columns, its legal basis and the order in which to delete a student's rows. Use it as the basis of your ROPA, and check it against your own Supabase project, since most tables predate `supabase/migrations`.
+[DATA-INVENTORY.md](DATA-INVENTORY.md) lists every table, its personal-data columns, its legal basis and the order in which to delete a student's rows. Use it as the basis of your ROPA, and check it against your own Supabase project, since most tables predate `operate/supabase/migrations`.
 
 ## Consent
 
@@ -33,7 +33,7 @@ The first time a student signs in on a browser, the reader asks in a dialog with
 
 **Where the choice is kept.** In the student's browser, in `localStorage` under `tutors-consent:<GitHub login>`. It is per browser and per login: a student is asked again on a new device, and on a shared lab computer one student's choice never applies to the next. Because the record is in the browser, Tutors cannot yet show you, the controller, when a given student consented (Article 7(1)); a server-side record needs a column on `"tutors-connect-users"`. If you need that proof, raise it before relying on consent as your lawful basis.
 
-**Wording.** The dialog's text is in `packages/svelte/utils/i18n/src/messages/<locale>.ts` under the `privacy.*` keys, in every supported language. Change it there to match your privacy notice, in every locale.
+**Wording.** The dialog's text is in `src/platform/i18n/src/messages/<locale>.ts` under the `privacy.*` keys, in every supported language. Change it there to match your privacy notice, in every locale.
 
 Consent is one possible lawful basis for learning analytics; some institutions use public task or legitimate interest instead. Tutors implements consent. If you choose another basis, the switches still work, but your privacy notice must say which basis applies.
 

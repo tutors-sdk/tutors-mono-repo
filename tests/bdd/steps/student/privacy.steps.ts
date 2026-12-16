@@ -3,7 +3,7 @@ import { expect, vi } from "vitest";
 
 // The seams: Supabase (by the path product code resolves, and by name for a hoisted install), the public and
 // private env (the reader's server reads its service key from it) and SvelteKit. The consent, connect service and route are product code.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
@@ -12,12 +12,12 @@ vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
 vi.mock("$app/env/private", async () => (await import("../../support/supabase-recorder.ts")).privateEnv);
 
 import { ALL_COURSES_CHANNEL, freshBrowser, githubUser, labsOf, openLo, publishedCourse, readerServer, reloadPage, signIn } from "../../support/connect.ts";
-import type { LoRecord } from "../../../../packages/svelte/community/src/types.svelte.ts";
+import type { LoRecord } from "../../../../src/services/community/src/types.svelte.ts";
 import { recorder, settle } from "../../support/supabase-recorder.ts";
-import type { Course } from "../../../../packages/jsr/model/src/tutors.ts";
-import { consent } from "../../../../packages/svelte/utils/privacy/src/index.ts";
-import { tutorsConnectService } from "../../../../packages/svelte/connect/src/services/connect.svelte.ts";
-import { GET as downloadData } from "../../../../apps/reader/src/routes/api/privacy/+server.ts";
+import type { Course } from "../../../../src/course/model/src/tutors.ts";
+import { consent } from "../../../../src/platform/privacy/src/index.ts";
+import { tutorsConnectService } from "../../../../src/services/identity/connect/src/services/connect.svelte.ts";
+import { GET as downloadData } from "../../../../src/apps/reader/src/routes/api/privacy/+server.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/privacy.feature");
 

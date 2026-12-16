@@ -5,7 +5,7 @@ import type { MockSupabaseClient } from "../../support/mocks.ts";
 // Supabase is the only stand-in: the catalogue service and the catalogue page's load function are the real ones.
 // The client module leaves `supabase` undefined when Supabase is not configured; `configured` mirrors that.
 const supabaseStub = vi.hoisted(() => ({ configured: true }));
-vi.mock("../../../../packages/svelte/community/src/utils/supabase-client.ts", async () => {
+vi.mock("../../../../src/services/community/src/utils/supabase-client.ts", async () => {
   const { MockSupabaseClient } = await import("../../support/mocks.ts");
   const client = new MockSupabaseClient();
   return {
@@ -16,14 +16,14 @@ vi.mock("../../../../packages/svelte/community/src/utils/supabase-client.ts", as
 });
 // The catalogue app imports the service from the package index, which also pulls in rune-based services
 // that need the Svelte compiler. Point the index at the real catalogue service alone.
-vi.mock("../../../../packages/svelte/community/src/index.ts", async () => await import("../../../../packages/svelte/community/src/services/catalogue.ts"));
+vi.mock("../../../../src/services/community/src/index.ts", async () => await import("../../../../src/services/community/src/services/catalogue.ts"));
 
 import log from "@tutors/logger";
-import { catalogueService } from "../../../../packages/svelte/community/src/services/catalogue.ts";
-import { flattenLos, type Composite, type Course, type Lo } from "../../../../packages/jsr/model/src/tutors.ts";
-import { supabase } from "../../../../packages/svelte/community/src/utils/supabase-client.ts";
-import { load as loadCataloguePage } from "../../../../apps/catalogue/src/routes/+page.ts";
-import { arrangeCatalogue, isCatalogueSort } from "../../../../packages/svelte/community/src/services/catalogue-order.ts";
+import { catalogueService } from "../../../../src/services/community/src/services/catalogue.ts";
+import { flattenLos, type Composite, type Course, type Lo } from "../../../../src/course/model/src/tutors.ts";
+import { supabase } from "../../../../src/services/community/src/utils/supabase-client.ts";
+import { load as loadCataloguePage } from "../../../../src/apps/catalogue/src/routes/+page.ts";
+import { arrangeCatalogue, isCatalogueSort } from "../../../../src/services/community/src/services/catalogue-order.ts";
 import type { LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { labShape, loadCourse, shape } from "../../support/course.ts";
 

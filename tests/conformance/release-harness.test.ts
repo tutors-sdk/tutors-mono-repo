@@ -7,7 +7,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // These tests shell out to git and tsx; under a full parallel run that alone can pass the 5s default.
 vi.setConfig({ testTimeout: 30_000 });
-import { REPO_ROOT, readText } from "../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT, readText } from "../../tools/scripts/checks/lib/repo.ts";
 import {
   APPS,
   DEFAULT_RUNS,
@@ -24,7 +24,7 @@ import {
   repositorySlug,
   resolveCandidate,
   resolveMigrationsA
-} from "../../scripts/release-harness.ts";
+} from "../../tools/scripts/release-harness.ts";
 
 const DIGEST = (n: number): string => `sha256:${String(n).repeat(64)}`;
 const roots: string[] = [];
@@ -62,7 +62,7 @@ class FakeRepo {
 
   overlay(app: string, tag: string, digest?: string): this {
     return this.write(
-      `deploy/k8s/overlays/${app}/kustomization.yaml`,
+      `operate/deploy/k8s/overlays/${app}/kustomization.yaml`,
       [
         "images:",
         "  - name: tutors-app",
@@ -350,7 +350,7 @@ describe("release-harness: command line", () => {
 /**
  * release-dispatch.yml builds its payload with `gh api` and jq, and cannot call the script: its checkout is shallow
  * and untagged, and the tag is made through the API. So the two are kept from drifting here instead. When this fails,
- * change the workflow and scripts/release-harness.ts together.
+ * change the workflow and tools/scripts/release-harness.ts together.
  */
 describe("release-harness: parity with release-dispatch.yml", () => {
   const workflow = readText(join(REPO_ROOT, ".github/workflows/release-dispatch.yml"));
@@ -379,7 +379,7 @@ describe("release-harness: parity with release-dispatch.yml", () => {
     const loops = [...workflow.matchAll(/for app in ([a-z ]+); do/g)].map((m) => m[1]);
     expect(loops).toHaveLength(3); // wait for the images, read the production digests, read the candidate digests
     for (const loop of loops) expect(loop).toBe(APPS.join(" "));
-    expect(workflow).toContain("deploy/k8s/overlays/$app/kustomization.yaml?ref=main");
+    expect(workflow).toContain("operate/deploy/k8s/overlays/$app/kustomization.yaml?ref=main");
     expect(workflow).toContain("docker buildx imagetools inspect \"$image\" --format '{{.Manifest.Digest}}'");
   });
 
@@ -406,7 +406,7 @@ describe("release-harness: parity with release-dispatch.yml", () => {
     expect(workflow).toContain('migrations_a="v$production"');
     expect(workflow).toContain('migrations_a="release/$production"');
     // production comes from the reader overlay on main
-    expect(workflow).toContain("deploy/k8s/overlays/reader/kustomization.yaml?ref=main");
+    expect(workflow).toContain("operate/deploy/k8s/overlays/reader/kustomization.yaml?ref=main");
   });
 
   it("names the same rc tags and claims file", () => {

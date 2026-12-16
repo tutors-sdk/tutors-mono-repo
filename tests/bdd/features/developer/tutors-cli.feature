@@ -4,7 +4,7 @@ Feature: One tutors program
   I want one tutors program whose commands run the generator, tutors-lite and tutors-create
   So that Studio ships one tools file per platform and a course builds the same way from the file or from npx
 
-  Issue #603 (M6 of #599), issue #640. packages/jsr/tutors-cli is a thin front door: each command imports the
+  Issue #603 (M6 of #599), issue #640. src/apps/cli is a thin front door: each command imports the
   package that does the work. The npm package (Rule 0804), the release's single executables and the JSR
   forwarding packages (Rule 0807) all run it, so `npx tutors build`, `tutors build` and
   `deno run jsr:@tutors/tutors` run the same code.
@@ -35,7 +35,7 @@ Feature: One tutors program
       And the usage lists build, website, validate, import and create
 
   @rule-0778 @ears-event-driven
-  Rule: When a Tutors release is published, tutors shall attach the tutors program as a Node single executable for each target in packages/jsr/tutors-cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.
+  Rule: When a Tutors release is published, tutors shall attach the tutors program as a Node single executable for each target in src/apps/cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.
 
     Scenario: Windows x64 is a target, with an .exe name
       Given the targets the tutors program is compiled for

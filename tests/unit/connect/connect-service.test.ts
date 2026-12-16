@@ -11,13 +11,13 @@ vi.mock("$app/env/public", () => ({
 }));
 vi.mock("$app/env", () => ({ browser: true }));
 vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
-vi.mock("../../../packages/svelte/community/src/index.ts", () => ({
+vi.mock("../../../src/services/community/src/index.ts", () => ({
   analyticsService: { updatePageCount: (...args: unknown[]) => seams.updatePageCount(...args) },
   presenceService: {}
 }));
 vi.mock("@tutors/community/utils/supabase-client", () => ({}));
-vi.mock("../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts", () => ({ supabaseProfile: {} }));
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts", () => ({ supabaseProfile: {} }));
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return {
     rune,
@@ -27,13 +27,13 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
     isEducator: rune(false)
   };
 });
-vi.mock("../../../packages/svelte/utils/rbac/src/index.ts", () => ({ rbacService: {} }));
+vi.mock("../../../src/platform/rbac/src/index.ts", () => ({ rbacService: {} }));
 
-type ConnectService = typeof import("../../../packages/svelte/connect/src/services/connect.svelte.ts").tutorsConnectService;
+type ConnectService = typeof import("../../../src/services/identity/connect/src/services/connect.svelte.ts").tutorsConnectService;
 const loadService = async (anonMode = "FALSE"): Promise<ConnectService> => {
   seams.anonMode = anonMode;
   vi.resetModules();
-  return (await import("../../../packages/svelte/connect/src/services/connect.svelte.ts")).tutorsConnectService;
+  return (await import("../../../src/services/identity/connect/src/services/connect.svelte.ts")).tutorsConnectService;
 };
 
 /**
@@ -138,7 +138,7 @@ describe("connect-service: analytics timer", () => {
     vi.useFakeTimers();
     service = await loadService();
     // The timer writes only for a student who allowed learning analytics (the privacy choices).
-    const { consent } = await import("../../../packages/svelte/utils/privacy/src/index.ts");
+    const { consent } = await import("../../../src/platform/privacy/src/index.ts");
     consent.value = { analytics: true, presence: false, decidedAt: "2026-10-26T00:00:00.000Z" };
   });
 

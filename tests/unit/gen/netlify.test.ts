@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { writeFile, generateNetlifyToml } from "../../../packages/jsr/gen/src/utils/netlify.ts";
+import { writeFile, generateNetlifyToml } from "../../../src/course/generator/src/utils/netlify.ts";
 
 let testDir: string;
 

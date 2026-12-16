@@ -2,7 +2,7 @@ import "../../bdd/support/svelte-runes-shim.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The live service's listeners (packages/svelte/community/src/services/live.svelte.ts), on today's Realtime seam: a
+ * The live service's listeners (src/services/community/src/services/live.svelte.ts), on today's Realtime seam: a
  * course or the platform is one `realtime.subscribe` plus one stored-activity feed (`watchLiveFeed`). This file was
  * written for the Supabase channel API in #327's branch and dropped in its rebase while its nightly mutation floor
  * (71) stayed; it is rewritten here so the floor is met again.
@@ -25,7 +25,7 @@ vi.mock("$app/env/public", () => ({
   }
 }));
 
-vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", () => ({
+vi.mock("../../../src/services/community/src/utils/supabase-client.ts", () => ({
   get supabase() {
     return seam.client;
   },
@@ -33,7 +33,7 @@ vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", () =>
   getTutorsConnectRecentLosByCourseId: (courseId: string, since: string) => (seam.reads.push(`${courseId} ${since}`), [])
 }));
 
-vi.mock("../../../packages/svelte/community/src/services/realtime.ts", () => ({
+vi.mock("../../../src/services/community/src/services/realtime.ts", () => ({
   realtime: {
     subscribe(topic: string, handlers: { events: string[]; onMessage: OnMessage }, options: unknown) {
       seam.subscribed.push({ topic, events: handlers.events, onMessage: handlers.onMessage, options });
@@ -42,14 +42,14 @@ vi.mock("../../../packages/svelte/community/src/services/realtime.ts", () => ({
   }
 }));
 
-vi.mock("../../../packages/svelte/community/src/services/live-feed.ts", () => ({
+vi.mock("../../../src/services/community/src/services/live-feed.ts", () => ({
   watchLiveFeed(topic: string, read: (since: string) => unknown, onRecord: (record: unknown) => void) {
     seam.feeds.push({ topic, read, onRecord });
     return () => void seam.stoppedFeeds.push(topic);
   }
 }));
 
-import { liveService } from "../../../packages/svelte/community/src/services/live.svelte.ts";
+import { liveService } from "../../../src/services/community/src/services/live.svelte.ts";
 
 function loEvent(login: string, courseId: string, loRoute = `/lab/${courseId}/lab-1`) {
   return { courseId, user: { id: login, fullName: login }, loRoute };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readerTimeSource, TutorsTimeSourceError, withoutTrailingSlashes, type TutorsTimeRows } from "../../../packages/jsr/time/src/services/source.ts";
+import { readerTimeSource, TutorsTimeSourceError, withoutTrailingSlashes, type TutorsTimeRows } from "../../../src/services/time/src/services/source.ts";
 
 function rows(courseId: string): TutorsTimeRows {
   return {

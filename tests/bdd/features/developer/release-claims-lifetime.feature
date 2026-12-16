@@ -5,7 +5,7 @@ Feature: Release claims with a lifetime and the policy checks
   So that a claim written for one release cannot quietly cover the next, and a policy finding can be claimed like any difference
 
   The release harness (tutors-sdk/tutors-release-harness) owns the claims schema; pnpm check:release-claims
-  (scripts/checks/release-claims.ts) mirrors it so a release push fails first. Harness 1.22.0 added three
+  (tools/scripts/checks/release-claims.ts) mirrors it so a release push fails first. Harness 1.22.0 added three
   checks on the candidate alone, image-hardening, build-provenance and vuln-ceiling, which a claim names as
   its artefact. Harness 1.25.1 added a claim's lifetime: until, the last day (YYYY-MM-DD) or release (X.Y.Z)
   it is meant for, and digests, the image of each app it was written against. The harness reports an expired

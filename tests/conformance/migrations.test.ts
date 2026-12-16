@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
-import { claimCovers, contractFor, evaluate, layoutFindings, MIGRATIONS_DIR, readClaims, releasedVersions, scanMigration, splitStatements } from "../../scripts/checks/migrations.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
+import { claimCovers, contractFor, evaluate, layoutFindings, MIGRATIONS_DIR, readClaims, releasedVersions, scanMigration, splitStatements } from "../../tools/scripts/checks/migrations.ts";
 
 // The two fixtures mirror tests/fixtures/migrations/{b-bad,b-good} in the release harness.
 const BAD = `
@@ -184,8 +184,8 @@ describe("migration check: a contract step never lands in the release of its exp
     for (const sql of expand) expect(evaluate([{ file: "m.sql", sql }], [], released).errors, sql).toEqual([]);
   });
 
-  it("keeps a written contract step out of supabase/migrations, refusing to run without tutors.contract_ok", () => {
-    const dir = join(REPO_ROOT, "supabase/contracts");
+  it("keeps a written contract step out of operate/supabase/migrations, refusing to run without tutors.contract_ok", () => {
+    const dir = join(REPO_ROOT, "operate/supabase/contracts");
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql"))) {
       const sql = readFileSync(join(dir, file), "utf8");
       expect(sql, file).toMatch(/current_setting\('tutors\.contract_ok', true\)/);

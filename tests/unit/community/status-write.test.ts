@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_ANON_MODE: "", PUBLIC_SUPABASE_URL: "", PUBLIC_SUPABASE_ANON_KEY: "" }));
-import { updateTutorsConnectUserOnlineStatus } from "../../../packages/svelte/community/src/utils/supabase-client.ts";
+import { updateTutorsConnectUserOnlineStatus } from "../../../src/services/community/src/utils/supabase-client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,8 +20,8 @@ it("tolerates an offline transport without throwing", async () => {
   await expect(updateTutorsConnectUserOnlineStatus("student", "offline")).resolves.toBeUndefined();
 });
 
-import { addOrUpdateStudent, getTutorsConnectUserSentiment, updateTutorsConnectUserSentiment } from "../../../packages/svelte/community/src/utils/supabase-client.ts";
-import type { TutorsId } from "../../../packages/svelte/runes/src/index.svelte.ts";
+import { addOrUpdateStudent, getTutorsConnectUserSentiment, updateTutorsConnectUserSentiment } from "../../../src/services/community/src/utils/supabase-client.ts";
+import type { TutorsId } from "../../../src/platform/runes/src/index.svelte.ts";
 
 const sentBody = (fetcher: ReturnType<typeof vi.fn>) => JSON.parse(String((fetcher.mock.calls[0]![1] as RequestInit).body)) as Record<string, unknown>;
 
