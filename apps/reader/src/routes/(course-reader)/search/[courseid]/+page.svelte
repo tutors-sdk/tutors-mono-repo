@@ -9,7 +9,7 @@
   import Card from "@tutors/ui-components/learning-objects/layout/Card.svelte";
   import SecondaryNavigator from "@tutors/ui-navigators/SecondaryNavigator.svelte";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
-  import { t } from "@tutors/i18n";
+  import { t, type MessageKey } from "@tutors/i18n";
   let { data }: { data: PageData } = $props();
   let searchTerm = $state("");
   let searchInputElement: HTMLInputElement;
@@ -20,6 +20,12 @@
   const results = $derived(findResources(data.course.los, query, type, lo => rbacService.isLoVisibleToStudent(lo)));
   $effect(() => { searchTerm = query; currentLo.value = data.course; });
   onMount(() => searchInputElement?.focus());
+  /** The model writes a wall's tip in English. Each type of wall it builds has a translated tip; any other keeps the model's. */
+  function wallTip(wall: { type: string; tip: string }) {
+    const key = `shell.wallTip.${wall.type}` as MessageKey;
+    const tip = t(key);
+    return tip === key ? wall.tip : tip;
+  }
   function search(filter = type, term = searchTerm) {
     const url = new URL(page.url.href);
     term.trim() ? url.searchParams.set("q", term.trim()) : url.searchParams.delete("q");
@@ -41,7 +47,7 @@
     {#each types as item}<button class="ui-button" aria-pressed={type === item} onclick={() => search(item)}><Icon type={item} /><span class="capitalize">{item}</span></button>{/each}
   </div>
   {#if data.course.wallBar?.bar?.length}
-    <details class="resource-walls ui-disclosure"><summary>{t("shell.resources")}</summary><div class="ui-actions">{#each data.course.wallBar.bar as wall}<a class="ui-button" href={wall.link}><Icon type={wall.type} />{wall.tip}</a>{/each}</div></details>
+    <details class="resource-walls ui-disclosure"><summary>{t("shell.resources")}</summary><div class="ui-actions">{#each data.course.wallBar.bar as wall}<a class="ui-button" href={wall.link}><Icon type={wall.type} />{wallTip(wall)}</a>{/each}</div></details>
   {/if}
   <p class="result-count ui-muted" role="status" aria-live="polite">{results.length} {t("shell.resultCount")}{query ? ` · “${query}”` : ""}</p>
   <div class="ui-grid card-grid search-results">
