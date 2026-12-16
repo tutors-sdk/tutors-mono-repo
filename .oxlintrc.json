@@ -260,16 +260,6 @@
       "globals": {
         "__ENV": "readonly"
       }
-    },
-    {
-      "files": [
-        "tests/e2e-stack/fixture-course/build.ts",
-        "tests/e2e-stack/fixture-course/build-signed-in.ts",
-        "tests/fixtures/tutors-json-history/build.ts"
-      ],
-      "globals": {
-        "Deno": "readonly"
-      }
     }
   ],
   "ignorePatterns": [
@@ -280,7 +270,16 @@
     "**/.netlify/**",
     "**/coverage/**",
     "**/static/**",
-    "packages/jsr/**",
+    "src/course/types/**",
+    "src/course/model/**",
+    "src/course/rules/**",
+    "src/course/creation/**",
+    "src/course/generator/**",
+    "src/apps/cli/*.ts",
+    "src/apps/cli/src/**",
+    "src/services/time/**",
+    "src/services/community/realtime/**",
+    "src/platform/identity/**",
     "services/**",
     ".claude/**",
     ".generator-diff/**",

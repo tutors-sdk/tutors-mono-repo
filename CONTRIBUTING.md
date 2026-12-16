@@ -83,7 +83,7 @@ To see your own course, run the generator in a folder that has a `course.md` and
 
 ```bash
 cd path/to/my-course
-npx tutors build      # or, for this checkout's generator: node /path/to/tutors-mono-repo/node_modules/tsx/dist/cli.mjs /path/to/tutors-mono-repo/packages/jsr/tutors/main.ts
+npx tutors build      # or, for this checkout's generator: node /path/to/tutors-mono-repo/node_modules/tsx/dist/cli.mjs /path/to/tutors-mono-repo/src/course/generator/tutors/main.ts
 npx http-server json -p 8080 --cors
 ```
 
@@ -99,13 +99,13 @@ pnpm --filter tutors-live dev        # http://localhost:5174
 pnpm --filter tutors-time dev        # http://localhost:5176
 ```
 
-Package names differ from directory names. The tables in [README.md](README.md#structure) list both.
+Package names differ from folder names. The README in each area folder (`src/apps`, `src/course`, ...) lists both.
 
 In anonymous mode the catalogue, live and time apps start but show no courses or students: their data comes from a backend that anon mode turns off. An empty page is expected, not a broken setup.
 
 ### Editing a UI package
 
-`src/ui/primitives`, `ui-navigators` and `ui-components` export their source, so `pnpm dev` picks up an edit there like an edit in the app itself. There is nothing to rebuild.
+`src/ui/primitives`, `src/ui/navigation` and `src/ui/components` export their source, so `pnpm dev` picks up an edit there like an edit in the app itself. There is nothing to rebuild.
 
 ### Building
 
@@ -291,53 +291,24 @@ A [pull request template](.github/PULL_REQUEST_TEMPLATE.md) is filled in for you
 
 ## Project Structure
 
-The tables in [README.md](README.md#structure) list every package with its directory and package name. In outline:
+Code lives in five areas under `src/`. [README.md](README.md#structure) has the map, and each area's README lists
+its packages with their folder and package name.
 
 ```
-tutors-mono-repo/
-├── src/apps/                    # Deployable applications (pnpm)
-│   ├── reader/              # Main course reader        → tutors-reader
-│   ├── catalogue/           # Course catalog            → tutors-catalogue
-│   ├── live/                # Live classroom            → tutors-live
-│   └── time/                # Activity dashboard        → tutors-time
-├── packages/
-│   ├── jsr/                 # Foundation packages (the tutors program's libraries)
-│   │   ├── model/           # Core data models          → @tutors/tutors-model-lib
-│   │   ├── time/            # Time tracking             → @tutors/tutors-time-lib
-│   │   ├── gen/             # Course generation         → @tutors/tutors-gen-lib
-│   │   ├── tutors/          # JSON course generator     → @tutors/tutors
-│   │   ├── tutors-lite/     # Static HTML generator     → @tutors/tutors-lite
-│   │   ├── create/          # Course scaffolder         → @tutors/tutors-create
-│   │   ├── types/           # Shared types              → @tutors/tutors-types
-│   │   ├── identity/        # Actor and session contracts → @tutors/identity
-│   │   └── realtime/        # Realtime port             → @tutors/realtime
-│   └── svelte/              # Svelte packages (pnpm)    → @tutors/<name>
-│       ├── app-config/      # Shared Vite and SvelteKit config
-│       ├── runes/           # Reactive state management
-│       ├── course/          # Course loading and Markdown
-│       ├── data-api/        # Typed data API for personal data
-│       ├── themes/          # Theme management
-│       ├── quiz/            # Quiz parsing and scoring
-│       ├── community/       # Community features
-│       ├── connect/         # Profiles, activity, sign-in/sign-out
-│       ├── identity-sveltekit/ # Better Auth adapter
-│       ├── realtime-supabase/  # Supabase Realtime adapter
-│       ├── ui-primitives/   # Base UI components
-│       ├── ui-navigators/   # Navigation components
-│       ├── ui-components/   # Domain UI components
-│       └── utils/           # logger, metrics, runtime, a11y, i18n, rbac, privacy, tour
-├── docs/                    # Walkthrough, containers, privacy, data inventory
-├── docs/guides/                  # Testing, EARS, RBAC, release strategy
-└── tests/                   # Test suites
-    ├── unit/                # Unit tests
-    ├── bdd/                 # BDD feature tests
-    ├── contract/            # API contract tests
-    ├── fuzz/                # Property-based fuzz tests
-    ├── components/          # Component tests
-    ├── e2e/                 # Accessibility audit
-    ├── mutation/            # Mutation testing
-    └── release/             # Release validation
+src/apps/      reader, catalogue, live, time, validator, and the tutors CLI
+src/course/    types, model, rules, generator, creation, quiz
+src/platform/  app-config, identity, i18n, logger, metrics, privacy, rbac, runes, runtime
+src/services/  course, data, time, community (and realtime), identity (connect, sveltekit)
+src/ui/        primitives, navigation, components, themes, accessibility, tours
+tests/         test suites by kind: unit, bdd, contract, architecture, e2e-stack, release, ...
+tools/         scripts, shared configs (tools/config), patches, jsr-forward
+operate/       deploy, observability, supabase
+docs/          walkthrough, architecture, guides
 ```
+
+**Where does my code go?** Pick the leftmost area that can hold it: `course ← platform ← services ← ui ← apps`.
+Code imports from its own area or one to its left, never to its right; `pnpm test:runway` fails otherwise. A
+new package goes in its area's folder and in that area's README.
 
 ## Community Roles
 

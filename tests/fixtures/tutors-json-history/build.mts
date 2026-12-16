@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { generatorFolders, layoutAt, pathIn } from "../../../tools/scripts/lib/layout.mjs";
 import { bundleTutorsAt } from "../../../tools/scripts/release/tutors-at.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -33,9 +34,11 @@ for (const [version, ref] of releases) {
   const work = mkdtempSync(join(tmpdir(), "tutors-history-"));
   const tree = join(work, "tree");
   mkdirSync(tree);
-  execFileSync("git", ["archive", "--format=tar", "-o", join(work, "tree.tar"), ref, "packages/jsr"], { cwd: repo });
+  // Every release up to 18.0.0 has its generator under packages/jsr; later ones under src/course.
+  const layout = layoutAt(ref, repo);
+  execFileSync("git", ["archive", "--format=tar", "-o", join(work, "tree.tar"), ref, ...generatorFolders(layout)], { cwd: repo });
   execFileSync("tar", ["-xf", "../tree.tar"], { cwd: tree });
-  const lib = await bundleTutorsAt(tree, "src/course/generator/src/tutors.ts", join(work, "gen.mjs"));
+  const lib = await bundleTutorsAt(tree, pathIn(layout, "src/course/generator/src/tutors.ts"), join(work, "gen.mjs"));
   const gen = await import(pathToFileURL(lib).href);
   // A dot-free folder: older releases took lab step ids from the first "." in the absolute path.
   const root = join(work, "synthetic-course");

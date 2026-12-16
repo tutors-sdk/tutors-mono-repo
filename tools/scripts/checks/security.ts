@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { identifierName, parseModule, plainStringValue, propertyKeyName, type Node, type Program } from "./lib/syntax.ts";
+import { isWebApp } from "../lib/layout.mjs";
 
 /**
  * Security contracts (runway tier M): response headers, cookie flags, CSRF
@@ -192,6 +193,7 @@ export function discoverMutatingRoutes(root: string = REPO_ROOT): MutatingRoute[
 function discoverRoutes(root: string, routesIn: typeof endpointsIn): MutatingRoute[] {
   const appsDir = join(root, "src/apps");
   return readdirSync(appsDir)
+    .filter(isWebApp)
     .filter((app) => existsSync(join(appsDir, app, "src/routes")))
     .flatMap((app) => {
       const routesDir = join(appsDir, app, "src/routes");
