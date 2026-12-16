@@ -49,6 +49,8 @@ overrides:
   dompurify@<3.5.0: ">=3.5.0 <4"
   # GHSA-gfr2-rv44-r23c, GHSA-vfgh-jcmw-g37q, CVE-2026-111758, CVE-2026-111759 (marp, katex plugin > markdown-it).
   "@marp-team/marpit>markdown-it": ">=14.3.3 <15"
+  # GHSA-rfgr-cjwv-66j6 (ReDoS in range parsing; babel, stryker, eslint and others take semver 7).
+  semver@>=7.0.0 <7.8.6: ">=7.8.6 <8"
   markdown-it@>=14.0.0 <14.3.3: ">=14.3.3 <15"
   markdown-it@>=15.0.0 <15.0.3: ">=15.0.3 <16"
   # GHSA-587h-7wmj-h5pm and four more, CVE-2026-112942 (vitest > vite, vite > launch-editor).
