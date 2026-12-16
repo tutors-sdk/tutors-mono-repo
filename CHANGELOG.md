@@ -31,7 +31,7 @@
 
 #### Security
 
-- Whiteboards: a personal whiteboard is saved only for a published course that admits the student, as a shared one is, and a student holds at most 50 personal whiteboards. A new one past that is answered 409 and not saved; boards already held keep saving (Rules 0917, 0918) (network, persistence) (PR #TBD)
+- Whiteboards: a personal whiteboard is saved only for a published course that admits the student, as a shared one is, and a student holds at most 50 personal whiteboards. A new one past that is answered 409 and not saved; boards already held keep saving (Rules 0917, 0918) (network, persistence) (PR #711)
 - Content locks: `packages/svelte/utils/rbac/sql/002_content_locks.sql`, the bootstrap for a database without `tutors_content_locks`, no longer creates the insert, update and delete policies that let anyone holding the anon key write any lock. A new table gets a public read and nothing else, and only the reader's server writes it with the service_role key; a database that already has the table is left unchanged by the script (none) (#321, PR #688)
 
 ### v18.0.0 (2026-12)
