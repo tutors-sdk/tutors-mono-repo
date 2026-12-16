@@ -33,7 +33,7 @@
 
 #### Security
 
-- Tutors Live: the reader's server accepts at most 60 learning events a minute from one signed-in student and answers 429 with `Retry-After` beyond that, publishing none of the excess. The count is kept per reader process (Rule 0899) (network) (PR #TBD)
+- Tutors Live: the reader's server accepts at most 60 learning events a minute from one signed-in student and answers 429 with `Retry-After` beyond that, publishing none of the excess. The count is kept per reader process (Rule 0899) (network) (PR #706)
 - Tutors Live: `POST /api/live/activity` accepts a learning event only from a signed-in session (401 otherwise) and publishes it under the session's login, name and avatar, whatever the body names (Rules 0890, 0891) (network, realtime)
 
 - Content locks: `packages/svelte/utils/rbac/sql/002_content_locks.sql`, the bootstrap for a database without `tutors_content_locks`, no longer creates the insert, update and delete policies that let anyone holding the anon key write any lock. A new table gets a public read and nothing else, and only the reader's server writes it with the service_role key; a database that already has the table is left unchanged by the script (none) (#321, PR #688)
