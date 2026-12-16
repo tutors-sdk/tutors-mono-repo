@@ -564,6 +564,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- Releases can be cut by release-please, switched off until the repository variable `RELEASE_PLEASE` is `true`: it keeps one release pull request with the next semver version and its notes from the Conventional Commit titles, `release-please.yml` stamps that pull request's CHANGELOG.md, `release-dispatch.yml` cuts the release candidate from its head, and merging it tags `vX.Y.Z`, creates the GitHub release, promotes the judged images (`require_promotion`) and starts the assets and the npm publish. A new `pr-title.yml` checks that pull request titles are Conventional Commits; `release-claims.yml` runs on every pull request; `rc-validation.yml` and the `rc/**` triggers are gone. Design, counts and setup in docs/RELEASES.md; replaces #472 (Rules 0906-0911) (none)
+
 ### v18.0.0 (2026-12)
 
 #### Features

@@ -40,7 +40,6 @@ listed with a reason in `NETWORK_ALLOWED_FILES`.
 
 The root `check` script type-checks all four apps
 (`pnpm --filter tutors-reader --filter tutors-catalogue --filter tutors-live --filter tutors-time check`).
-`rc-validation.yml` Gate 1 runs the same command.
 
 ## Tier A — structure
 
@@ -552,7 +551,7 @@ repo, so `pnpm test:e2e` chains the per-app configs instead.
 
 ## Release testing
 
-Push to an `rc/**` branch and two workflows compare the candidate against what is published:
+Run `release-testing.yml` by hand on the release pull request's branch (`gh workflow run release-testing.yml --ref release-please--branches--main`) and it compares the candidate against what is published:
 the CLI's output for the reference course, a reader build comparison, benchmarks and smoke tests
 against a deployed preview. The scripts run under Node with tsx and live in `tests/release/scripts/`.
 
@@ -613,23 +612,14 @@ the workflows). `scorecard.yml` runs weekly and on pushes to `main`.
 | `generator-corpus` | Regenerate the pinned public courses at upstream HEAD and diff against last night's cached snapshot |
 | `report` | Writes the job table into the run summary and fails if any job failed |
 
-### `rc-validation.yml` — push to `rc/**`
+`rc-validation.yml`, which ran on pushes to `rc/**` branches, is gone: releases stopped using `rc/**` after 16.2.0, one of its gates could not pass as written, and the rest duplicated `ci.yml`, which runs on the release pull request like any other ([docs/RELEASES.md](../../RELEASES.md)).
 
-Gate 1 lint and type check, 2a unit and BDD with a coverage upload, 2b contract, 2c fuzz at
-`FUZZ_RUNS=1000`, 3a build verification, 3b dependency
-audit, 4 cross-browser E2E for the reader, 6 artifact regression, then an `RC Readiness Report`
-that fails if any gate failed.
-
-This workflow has not kept pace with the runway and one of its gates cannot pass as written:
-Gate 4 runs `pnpm --filter tutors-reader test:e2e`, a script the apps do not define. It also duplicates work `ci.yml` now does better. Reconciling it
-is open work; do not read it as the authority on what a release is checked against.
-
-### `release-testing.yml` — push to `rc/**`, or `workflow_dispatch` with a baseline version
+### `release-testing.yml` — `workflow_dispatch`, with a baseline version
 
 Gate 6a artifact regression, 6b performance benchmark, 6c smoke tests against the deployed
 preview, then a report that blocks on 6a and 6c and warns on 6b.
 
-### `release-claims.yml` — push to `release/**`, and PRs from a `release/` branch
+### `release-claims.yml` — push to `release/**`, and every PR to `main`
 
 `pnpm check:release-claims`: `release/claims.yaml` exists and is a claims file the release harness
 would accept. The same validator runs over the committed file in every PR through
@@ -640,7 +630,7 @@ since `main` may not be destructive unless a `migration` claim covers them, and 
 (names, order, merged files immutable) hold. Rules and rationale: [MIGRATIONS.md](../MIGRATIONS.md).
 The rules are unit-tested in `tests/conformance/migrations.test.ts`.
 
-### `release-dispatch.yml` — push to `release/**`
+### `release-dispatch.yml` — push to `release/**`, and the release pull request's branch
 
 Not a test tier: it tags the pushed commit `vX.Y.Z-rc.N`, publishes that tag's images and
 dispatches the separate release harness, which compares the candidate with production. See
@@ -693,7 +683,7 @@ G, and in `src/apps/<app>/playwright-report/` for the smoke configs. CI uploads 
   contract in a real browser instead.
 - Specified scenarios that only a browser can check are prose: [specifications/](../specifications/README.md).
 - Only the twelve targeted modules are held to 90% mutation; the comprehensive nightly run holds every other module at its measured floor, 58.5% overall.
-- `rc-validation.yml` and the root `pnpm check` script need the fixes described above.
+- The root `pnpm check` script needs the fixes described above.
 - The schema carries known gaps (`tests/data/schema/known-gaps.txt`): tables and functions no migration creates. The
   authorisation matrix's known-gaps file is empty. Both files may only shrink.
 - No Playwright configuration retries (Rule 0620), so a flaky journey fails the night; that is the point.
