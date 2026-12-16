@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { course } from "./support";
 
 // Proves tests/bdd/features/ui/preferences-and-themes.feature: one test per scenario, titled and tagged to match.
@@ -86,4 +86,46 @@ test("Dyslexia theme survives a reload", { tag: "@rule-0039" }, async ({ page })
   await expect(prose).toHaveCSS("line-height", "37px");
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("OpenDyslexic");
   expect(await page.evaluate(async () => (await document.fonts.load("20px OpenDyslexic")).length)).toBeGreaterThan(0);
+});
+
+/** French, chosen the way the language menu stores it: a cookie the server reads on every request. */
+async function chooseFrench(page: Page) {
+  await page.context().addCookies([{ name: "locale", value: "fr", url: "http://localhost:5173" }]);
+}
+
+test("Skip link and course tree in French", { tag: "@rule-0864" }, async ({ page }) => {
+  await chooseFrench(page);
+  await page.goto("/course/tutors-reference-manual");
+  await expect(page.locator("a.skip-link")).toHaveText("Aller au contenu");
+  await page.getByRole("button", { name: "Ouvrir l'arborescence du cours", exact: true }).click();
+  const tree = page.getByRole("dialog");
+  await expect(tree.getByRole("link", { name: "Vue d'ensemble du cours", exact: true })).toBeVisible();
+  await expect(tree.getByText("Sommaire", { exact: true })).toBeVisible();
+  await expect(tree.getByRole("tree", { name: "Contenu du cours", exact: true })).toBeVisible();
+});
+
+test("Wall links on the Resources page in French", { tag: "@rule-0864" }, async ({ page }) => {
+  await chooseFrench(page);
+  await page.goto("/search/reference-course");
+  const walls = page.locator("details.resource-walls");
+  await walls.locator("summary").click();
+  await expect(walls.getByRole("link", { name: "Tous les laboratoires du cours", exact: true })).toBeVisible();
+  for (const link of await walls.getByRole("link").all()) await expect(link).not.toHaveText(/^All .* in the course$/);
+});
+
+test("A note's contents heading in French", { tag: "@rule-0864" }, async ({ page }) => {
+  await chooseFrench(page);
+  await page.goto("/note/tutors-reference-manual/unit-1-getting-started/note-d-properties");
+  await expect(page.locator("details.table-of-contents summary")).toHaveText("Sur cette page");
+});
+
+test("Error page in French", { tag: "@rule-0864" }, async ({ page }) => {
+  await chooseFrench(page);
+  await page.goto("/course/no-such-course-at-all");
+  const alert = page.getByRole("alert");
+  await expect(alert.getByRole("heading", { level: 2 })).toHaveText("Page introuvable");
+  await expect(alert).toContainText("La page que vous cherchez n'existe pas.");
+  await expect(alert.getByRole("navigation", { name: "Options de reprise après l'erreur", exact: true })).toBeVisible();
+  await expect(alert.getByRole("link", { name: "Accueil", exact: true })).toHaveAttribute("href", "/");
+  await expect(alert.getByRole("link", { name: "Signaler un problème", exact: true })).toBeVisible();
 });

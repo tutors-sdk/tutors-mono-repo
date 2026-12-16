@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
+import { isWebApp } from "../lib/layout.mjs";
 
 /**
  * Completeness checks (runway tier N): translations, themes, icon libraries,
@@ -237,7 +238,7 @@ export function readmeFindings(
 
 export function workspacePackageNames(root: string = REPO_ROOT): Set<string> {
   const names = new Set<string>();
-  for (const file of trackedFiles(root).filter((f) => /^(apps|packages)\/.*package\.json$/.test(f))) {
+  for (const file of trackedFiles(root).filter((f) => /^src\/.*package\.json$/.test(f))) {
     if (file.includes("/node_modules/") || file.includes("/fixtures/")) continue;
     const name = JSON.parse(readText(join(root, file))).name;
     if (typeof name === "string") names.add(name);
@@ -248,6 +249,7 @@ export function workspacePackageNames(root: string = REPO_ROOT): Set<string> {
 export function repoReadmeFindings(root: string = REPO_ROOT): string[] {
   const workspace = workspacePackageNames(root);
   return readdirSync(join(root, "src/apps"))
+    .filter(isWebApp)
     .filter((app) => existsSync(join(root, "src/apps", app, "package.json")))
     .flatMap((app) => {
       const manifest = JSON.parse(readText(join(root, "src/apps", app, "package.json")));

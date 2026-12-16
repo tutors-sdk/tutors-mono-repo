@@ -32,6 +32,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readDeployed, type DeployedRecord } from "./deploy-pins.ts";
+import { changedPaths } from "../lib/layout.mjs";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
 import { moduleStatuses, mutationScore, type MutationReport } from "./mutation-floors.ts";
 
@@ -157,7 +158,9 @@ function main() {
     deployed: readDeployed(),
     diff: (base) => {
       try {
-        return git(["diff", "--name-only", base, commit]).split("\n").filter(Boolean);
+        // In the current layout, and without the files the move to src/ only renamed: a base from before the move
+        // still finds a package unchanged when none of its files changed.
+        return changedPaths(git(["diff", "--name-status", "-M", "-l0", base, commit]));
       } catch {
         process.stderr.write(`cannot diff ${base}..${commit}: every package counts as changed\n`);
         return undefined;

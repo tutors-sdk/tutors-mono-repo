@@ -113,6 +113,14 @@ describe("rewriting references", () => {
     expect(rewritten("tools/scripts/checks/knip.ts", 'readdirSync(join(REPO_ROOT, "apps"))')).toBe('readdirSync(join(REPO_ROOT, "src/apps"))');
   });
 
+  it("follows a root path after a variable that holds the root, not after one that names another folder", () => {
+    expect(rewritten("tools/scripts/checks/mutation-pr.ts", "const c = `${REPO_ROOT}/stryker.config.json`;")).toBe("const c = `${REPO_ROOT}/tools/config/stryker.config.json`;");
+    expect(rewritten("tools/scripts/checks/x.sh", 'CONFIG="$REPO_ROOT/stryker.config.json"')).toBe('CONFIG="$REPO_ROOT/tools/config/stryker.config.json"');
+    for (const text of ["const configPath = `${PR_REPORT_DIR}/stryker.config.json`;", 'out="$OUT_DIR/knip.json"']) {
+      expect(rewritten("tools/scripts/checks/mutation-pr.ts", text)).toBe(text);
+    }
+  });
+
   it("leaves alone what only looks like an old path", () => {
     for (const text of ['"scripts": { "build": "vite build" }', "the apps and packages of this repository", "https://example.com/apps/reader", "@tutors/course"]) {
       expect(rewritten("package.json", text)).toBe(text);
