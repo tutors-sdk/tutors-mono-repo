@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_ANON_MODE: "FALSE", PUBLIC_READER_ORIGIN: "https://reader.test/" }));
 const watched = vi.hoisted(() => ({ topics: [] as string[], closed: 0 }));
-vi.mock("../../../packages/svelte/community/src/services/realtime.ts", () => ({
+vi.mock("../../../src/services/community/src/services/realtime.ts", () => ({
   realtime: {
     subscribe: (topic: string) => {
       watched.topics.push(topic);
@@ -16,12 +16,12 @@ vi.mock("../../../packages/svelte/community/src/services/realtime.ts", () => ({
     }
   }
 }));
-vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", () => ({ watchLiveTopic: async () => undefined }));
+vi.mock("../../../src/services/community/src/utils/supabase-client.ts", () => ({ watchLiveTopic: async () => undefined }));
 
-import { openRequest } from "../../../packages/svelte/community/src/assistance/help-request.ts";
-import { readerHelpDesk } from "../../../packages/svelte/community/src/assistance/desk.ts";
-import { helpService } from "../../../packages/svelte/community/src/assistance/help.svelte.ts";
-import { helpQueueService } from "../../../packages/svelte/community/src/assistance/live-queue.ts";
+import { openRequest } from "../../../src/services/community/src/assistance/help-request.ts";
+import { readerHelpDesk } from "../../../src/services/community/src/assistance/desk.ts";
+import { helpService } from "../../../src/services/community/src/assistance/help.svelte.ts";
+import { helpQueueService } from "../../../src/services/community/src/assistance/live-queue.ts";
 
 const REF = { courseId: "cs101", labRoute: "/lab/cs101/lab-01", stepId: "02" };
 const live = { ...openRequest(REF, { login: "alice", name: "Alice" }, "stuck", new Date(Date.now() - 60_000).toISOString()), id: "help-1" };

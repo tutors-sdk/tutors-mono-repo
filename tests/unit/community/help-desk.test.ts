@@ -10,7 +10,7 @@ const { subscribed, watchLiveTopic } = vi.hoisted(() => ({
   subscribed: [] as Array<{ topic: string; onMessage: (event: string, payload: unknown) => void; close: () => Promise<void> }>,
   watchLiveTopic: vi.fn(async (_topic: string, _watcher: string) => "normal")
 }));
-vi.mock("../../../packages/svelte/community/src/services/realtime.ts", () => ({
+vi.mock("../../../src/services/community/src/services/realtime.ts", () => ({
   realtime: {
     subscribe: (topic: string, handlers: { onMessage: (event: string, payload: unknown) => void }) => {
       const entry = { topic, onMessage: handlers.onMessage, close: vi.fn(async () => {}) };
@@ -19,15 +19,15 @@ vi.mock("../../../packages/svelte/community/src/services/realtime.ts", () => ({
     }
   }
 }));
-vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", () => ({ watchLiveTopic }));
+vi.mock("../../../src/services/community/src/utils/supabase-client.ts", () => ({ watchLiveTopic }));
 vi.mock("$app/env/public", () => ({ PUBLIC_LIVE_ORIGIN: "https://live.invalid/", PUBLIC_READER_ORIGIN: "https://reader.invalid" }));
 vi.mock("$app/env/private", () => ({ PRIVATE_SUPABASE_SERVICE_ROLE_KEY: "" }));
 
-import { readerHelpDesk } from "../../../packages/svelte/community/src/assistance/desk.ts";
-import { helpQueueService, placeOf, watchHelpQueue } from "../../../packages/svelte/community/src/assistance/live-queue.ts";
-import { LIVE_WATCH_MS } from "../../../packages/svelte/community/src/services/live-feed.ts";
-import { allowedOrigin, liveOrigin, parseHelpPost } from "../../../apps/reader/src/lib/server/assistance.ts";
-import { OPTIONS } from "../../../apps/reader/src/routes/api/assistance/+server.ts";
+import { readerHelpDesk } from "../../../src/services/community/src/assistance/desk.ts";
+import { helpQueueService, placeOf, watchHelpQueue } from "../../../src/services/community/src/assistance/live-queue.ts";
+import { LIVE_WATCH_MS } from "../../../src/services/community/src/services/live-feed.ts";
+import { allowedOrigin, liveOrigin, parseHelpPost } from "../../../src/apps/reader/src/lib/server/assistance.ts";
+import { OPTIONS } from "../../../src/apps/reader/src/routes/api/assistance/+server.ts";
 
 const ref = { courseId: "cs101", labRoute: "/lab/cs101/lab-01", stepId: "02" };
 const request = { id: "help-1", ref, learnerId: "alice", kind: "stuck", state: "open" };

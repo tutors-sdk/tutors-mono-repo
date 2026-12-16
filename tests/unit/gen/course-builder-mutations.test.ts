@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyAssets, parseCourse, pruneCourseTree, readCourseTree } from "../../../packages/jsr/gen/src/tutors.ts";
-import type { CourseTree } from "../../../packages/jsr/gen/src/tutors.ts";
-import type { TutorsJsonCourse, TutorsJsonLo } from "../../../packages/jsr/types/src/tutors-json.ts";
+import { copyAssets, parseCourse, pruneCourseTree, readCourseTree } from "../../../src/course/generator/src/tutors.ts";
+import type { CourseTree } from "../../../src/course/generator/src/tutors.ts";
+import type { TutorsJsonCourse, TutorsJsonLo } from "../../../src/course/types/src/tutors-json.ts";
 import { descendants } from "../../support/synthetic-course.ts";
 
 /**

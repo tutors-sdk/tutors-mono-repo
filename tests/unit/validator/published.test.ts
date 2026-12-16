@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchPublishedCourse, publishedCourseUrl, validatePublishedCourse } from "../../../apps/validator/src/lib/published.ts";
+import { fetchPublishedCourse, publishedCourseUrl, validatePublishedCourse } from "../../../src/apps/validator/src/lib/published.ts";
 import { publishedCourse } from "../../support/published-course.ts";
 
 afterEach(() => vi.unstubAllGlobals());

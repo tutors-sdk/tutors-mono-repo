@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { exitCodeFor, fixCourse, MemoryFileSystem, netlifyToml, validate, type Finding, type FixOutcome } from "../../../../packages/jsr/course-rules/src/mod.ts";
+import { exitCodeFor, fixCourse, MemoryFileSystem, netlifyToml, validate, type Finding, type FixOutcome } from "../../../../src/course/rules/src/mod.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-warnings.feature");

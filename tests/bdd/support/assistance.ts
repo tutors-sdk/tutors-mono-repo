@@ -24,9 +24,9 @@ import {
   type HelpRequest,
   type NewHelpRequest,
   type StepRef
-} from "../../../packages/svelte/community/src/assistance/index.ts";
-import type { HelpDesk, HelpDeskResult } from "../../../packages/svelte/community/src/assistance/desk.ts";
-import type { HelpQueueChange } from "../../../packages/svelte/community/src/assistance/queue.svelte.ts";
+} from "../../../src/services/community/src/assistance/index.ts";
+import type { HelpDesk, HelpDeskResult } from "../../../src/services/community/src/assistance/desk.ts";
+import type { HelpQueueChange } from "../../../src/services/community/src/assistance/queue.svelte.ts";
 
 const copy = <T>(value: T): T => structuredClone(value);
 

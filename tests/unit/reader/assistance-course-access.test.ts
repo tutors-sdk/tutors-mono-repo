@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetCourseAccess, mayAskIn, parseHelpPost, tutorsJsonUrl } from "../../../apps/reader/src/lib/server/assistance.ts";
+import { forgetCourseAccess, mayAskIn, parseHelpPost, tutorsJsonUrl } from "../../../src/apps/reader/src/lib/server/assistance.ts";
 
 describe("the course a help request names", () => {
   beforeEach(() => forgetCourseAccess());

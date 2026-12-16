@@ -7,10 +7,10 @@
  */
 import "../../bdd/support/svelte-runes-shim.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createHelpService, HELP_POLL_MS, type HelpServiceDeps } from "../../../packages/svelte/community/src/assistance/help.svelte.ts";
-import { createHelpQueueService, QUEUE_REFRESH_MS, type HelpQueueDeps } from "../../../packages/svelte/community/src/assistance/queue.svelte.ts";
-import type { HelpDesk, HelpDeskResult } from "../../../packages/svelte/community/src/assistance/desk.ts";
-import type { HelpRequest, StepRef } from "../../../packages/svelte/community/src/assistance/index.ts";
+import { createHelpService, HELP_POLL_MS, type HelpServiceDeps } from "../../../src/services/community/src/assistance/help.svelte.ts";
+import { createHelpQueueService, QUEUE_REFRESH_MS, type HelpQueueDeps } from "../../../src/services/community/src/assistance/queue.svelte.ts";
+import type { HelpDesk, HelpDeskResult } from "../../../src/services/community/src/assistance/desk.ts";
+import type { HelpRequest, StepRef } from "../../../src/services/community/src/assistance/index.ts";
 import { assistanceWorld, type AssistanceWorld, type WorldDesk } from "../../bdd/support/assistance.ts";
 
 const REF: StepRef = { courseId: "cs101", labRoute: "/lab/cs101/lab-01", stepId: "step-1" };

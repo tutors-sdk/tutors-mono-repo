@@ -5,8 +5,8 @@
 import "../../support/svelte-runes-shim.ts";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import type { HelpKind } from "../../../../packages/svelte/community/src/assistance/index.ts";
-import { createHelpQueueService, type HelpQueueDeps, type QueueRow } from "../../../../packages/svelte/community/src/assistance/queue.svelte.ts";
+import type { HelpKind } from "../../../../src/services/community/src/assistance/index.ts";
+import { createHelpQueueService, type HelpQueueDeps, type QueueRow } from "../../../../src/services/community/src/assistance/queue.svelte.ts";
 import { assistanceWorld, type AssistanceWorld } from "../../support/assistance.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/help-queue-view.feature");

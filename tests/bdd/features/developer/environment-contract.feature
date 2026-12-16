@@ -8,7 +8,7 @@ Feature: Environment contract
   reader. Both were in the code and in .env.example, but production lacked them. Every variable was declared optional,
   so the reader started cleanly, /healthz answered 200, and the reader's /api routes answered 503.
 
-  packages/svelte/app-config/src/env-contract.js is now the one list of the variables each app reads, and whether a
+  src/platform/app-config/src/env-contract.js is now the one list of the variables each app reads, and whether a
   deployment needs each one: required, needed unless anonymous mode is on ("signed-in"), or optional. The apps,
   the Netlify build and CI all read it, so a missing variable shows up in four places: the startup log, the readiness
   route, the Netlify production build, and the pull request that forgot to write the variable down.
@@ -91,22 +91,22 @@ Feature: Environment contract
       Then it finds no code finding
 
     Scenario: A new variable read without a contract entry fails
-      Given a file "apps/reader/src/lib/server/new-feature.ts" that reads "PRIVATE_NEW_FEATURE_KEY" from the private environment
+      Given a file "src/apps/reader/src/lib/server/new-feature.ts" that reads "PRIVATE_NEW_FEATURE_KEY" from the private environment
       When the environment check reads that code
-      Then it fails naming "apps/reader/src/lib/server/new-feature.ts" and "PRIVATE_NEW_FEATURE_KEY"
+      Then it fails naming "src/apps/reader/src/lib/server/new-feature.ts" and "PRIVATE_NEW_FEATURE_KEY"
 
     Scenario: A declared variable read by an app the contract does not list fails
-      Given a file "apps/catalogue/src/routes/+page.server.ts" that reads "PRIVATE_SUPABASE_SERVICE_ROLE_KEY" from the private environment
+      Given a file "src/apps/catalogue/src/routes/+page.server.ts" that reads "PRIVATE_SUPABASE_SERVICE_ROLE_KEY" from the private environment
       When the environment check reads that code
-      Then it fails naming "apps/catalogue/src/routes/+page.server.ts" and "PRIVATE_SUPABASE_SERVICE_ROLE_KEY"
+      Then it fails naming "src/apps/catalogue/src/routes/+page.server.ts" and "PRIVATE_SUPABASE_SERVICE_ROLE_KEY"
 
     Scenario: A shared package that reads a reader-only variable fails for the other apps that run it
-      Given a file "packages/svelte/community/src/utils/new-feature.ts" that reads "PRIVATE_TUTORS_ADMINS" from the private environment
+      Given a file "src/services/community/src/utils/new-feature.ts" that reads "PRIVATE_TUTORS_ADMINS" from the private environment
       When the environment check reads that code
       Then it fails naming "the catalogue app" and "PRIVATE_TUTORS_ADMINS"
 
   @rule-0688 @ears-unwanted
-  Rule: If a variable in the environment contract has no line in .env.example or deploy/staging/.env.example, then tutors shall fail the environment check naming the file and the variable.
+  Rule: If a variable in the environment contract has no line in .env.example or operate/deploy/staging/.env.example, then tutors shall fail the environment check naming the file and the variable.
 
     Scenario: The repository's example files list every variable
       When the environment check reads the repository's example env files

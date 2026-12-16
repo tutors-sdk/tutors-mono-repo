@@ -24,8 +24,8 @@ import {
   type AssistanceFeed,
   type AssistanceStore,
   type HelpRequest
-} from "../../../packages/svelte/community/src/assistance/index.ts";
-import { supabaseAssistanceFeed, supabaseAssistanceStore, type AssistanceClient } from "../../../packages/svelte/community/src/assistance/supabase.server.ts";
+} from "../../../src/services/community/src/assistance/index.ts";
+import { supabaseAssistanceFeed, supabaseAssistanceStore, type AssistanceClient } from "../../../src/services/community/src/assistance/supabase.server.ts";
 import { recorder } from "../../bdd/support/supabase-recorder.ts";
 
 const T0 = "2026-01-05T09:00:00.000Z";

@@ -5,9 +5,9 @@
 import "../../support/svelte-runes-shim.ts";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import type { HelpKind, HelpRequest, StepRef } from "../../../../packages/svelte/community/src/assistance/index.ts";
-import type { HelpDesk, HelpDeskResult } from "../../../../packages/svelte/community/src/assistance/desk.ts";
-import { createHelpService, type HelpServiceDeps } from "../../../../packages/svelte/community/src/assistance/help.svelte.ts";
+import type { HelpKind, HelpRequest, StepRef } from "../../../../src/services/community/src/assistance/index.ts";
+import type { HelpDesk, HelpDeskResult } from "../../../../src/services/community/src/assistance/desk.ts";
+import { createHelpService, type HelpServiceDeps } from "../../../../src/services/community/src/assistance/help.svelte.ts";
 import { assistanceWorld, type AssistanceWorld, type WorldDesk } from "../../support/assistance.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/help-button.feature");

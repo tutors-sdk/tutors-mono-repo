@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { bundle } from "../../../../packages/npm/tutors/build.mjs";
-import { trackedFiles } from "../../../../scripts/checks/completeness.ts";
+import { bundle } from "../../../../src/apps/cli/npm/tutors/build.mjs";
+import { trackedFiles } from "../../../../tools/scripts/checks/completeness.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/tutors-npm.feature");
 
@@ -30,7 +30,7 @@ describeFeature(feature, ({ Rule }) => {
   let workflow = "";
 
   // Bundled beside the package (dist/ is ignored), so the bundle's npm imports resolve from its node_modules.
-  const bundleDir = resolve("packages/npm/tutors/dist/bdd");
+  const bundleDir = resolve("src/apps/cli/npm/tutors/dist/bdd");
   const binFile = join(bundleDir, "bin.mjs");
   let bundling: Promise<Bundled> | undefined;
   const bundleOnce = async () => {
@@ -51,7 +51,7 @@ describeFeature(feature, ({ Rule }) => {
     ({ RuleScenario }) => {
       RuleScenario("The package is the tutors program, at the program's version", ({ Given, Then, And }) => {
         Given("the tutors npm package", () => {
-          manifest = JSON.parse(readFileSync("packages/npm/tutors/package.json", "utf8")) as NpmManifest;
+          manifest = JSON.parse(readFileSync("src/apps/cli/npm/tutors/package.json", "utf8")) as NpmManifest;
         });
         Then("its name is {string} and its {string} command runs {string}", (_ctx, name: string, command: string, file: string) => {
           expect(manifest.name).toBe(name);
@@ -59,7 +59,7 @@ describeFeature(feature, ({ Rule }) => {
         });
         And("it needs Node {string} or later", (_ctx, major: string) => expect(manifest.engines.node).toBe(`>=${major}`));
         And("its version is the tutors program's version", () => {
-          const program = JSON.parse(readFileSync("packages/jsr/tutors-cli/package.json", "utf8")) as { version: string };
+          const program = JSON.parse(readFileSync("src/apps/cli/package.json", "utf8")) as { version: string };
           expect(manifest.version).toBe(program.version);
         });
         And("it ships only the bundled program", () => expect(manifest.files).toEqual(["dist/tutors.mjs", "dist/bin.mjs"]));
@@ -105,7 +105,7 @@ describeFeature(feature, ({ Rule }) => {
         And("it builds the corpus course with the installed tutors and with the generator run from source, and compares them", () => {
           expect(ci).toMatch(/tsx\/dist\/cli\.mjs" "\$repo\/packages\/jsr\/tutors\/main\.ts"/);
           expect(ci).toMatch(/\$tutors" build/);
-          expect(ci).toContain("scripts/checks/platform-outputs.mjs compare");
+          expect(ci).toContain("tools/scripts/checks/platform-outputs.mjs compare");
         });
         And("it runs on Linux and on Windows, under Node 22 and the repository's Node", () => {
           expect(ci).toMatch(/os: \[ubuntu-latest, windows-latest\]/);
@@ -176,8 +176,8 @@ describeFeature(feature, ({ Rule }) => {
         Given("the repository's tracked files", () => {
           files = trackedFiles();
         });
-        Then("none is a deno.json, deno.lock or .dvmrc outside packages/jsr-forward", () => {
-          const deno = files.filter((file) => /(^|\/)(deno\.jsonc?|deno\.lock|\.dvmrc)$/.test(file) && !file.startsWith("packages/jsr-forward/"));
+        Then("none is a deno.json, deno.lock or .dvmrc outside tools/jsr-forward", () => {
+          const deno = files.filter((file) => /(^|\/)(deno\.jsonc?|deno\.lock|\.dvmrc)$/.test(file) && !file.startsWith("tools/jsr-forward/"));
           expect(deno).toEqual([]);
         });
       });

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { compressToZip, zipEntryNames } from "../../../packages/jsr/gen/src/utils/file-utils.ts";
+import { compressToZip, zipEntryNames } from "../../../src/course/generator/src/utils/file-utils.ts";
 
 describe("compressToZip over talks that have no PDF", () => {
   let root: string;
