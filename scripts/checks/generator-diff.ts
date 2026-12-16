@@ -20,10 +20,10 @@
  * previous night, so upstream content changes are seen before a lecturer
  * reports a broken course.
  *
- * Needs Deno and git. The base generator is materialised with `git archive`
- * (deno.json, deno.lock, packages/jsr only), the candidate is copied from the
- * working tree, and each runs with its own deno.json so workspace packages
- * resolve inside that tree.
+ * Needs git. The base generator is materialised with `git archive`
+ * (packages/jsr only), the candidate is copied from the working tree, and each
+ * is built into one Node file by scripts/release/tutors-at.mjs, so its @tutors
+ * libraries resolve inside that tree; npm packages come from this checkout.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ import { moduleText as ventoModuleText, readVentoTemplates } from "../generate-v
 const WORK = join(REPO_ROOT, ".generator-diff");
 const MANIFEST = join(REPO_ROOT, "tests/generator/corpus.yaml");
 const CLAIMS = join(REPO_ROOT, "tests/generator/claims.yaml");
-const GENERATOR_PATHS = ["deno.json", "deno.lock", "packages/jsr"];
+const GENERATOR_PATHS = ["packages/jsr"];
 
 /** One-character changes the self-test plants in the candidate; each must surface as a hunk in `expect`. */
 const PLANTS: { file: string; from: string; to: string; generator: GeneratorName; expect: RegExp }[] = [
@@ -143,7 +143,7 @@ function materialiseCandidate(plant: boolean): string {
   const dir = join(WORK, "trees", plant ? "candidate-planted" : "candidate");
   mkdirSync(dir, { recursive: true });
   for (const path of GENERATOR_PATHS) {
-    // Replace the sources but keep the tree's node_modules: Deno's npm install there costs most of a run.
+    // Replace the sources; a tree needs no node_modules of its own (tutors-at.mjs resolves npm packages here).
     rmSync(join(dir, path), { recursive: true, force: true });
     cpSync(join(REPO_ROOT, path), join(dir, path), {
       recursive: true,
@@ -196,6 +196,19 @@ function sourceFor(entry: CorpusEntry, upstreamHead = false): { dir: string; rev
  */
 const COURSES = join(tmpdir(), "tutors-generator-diff");
 
+const built = new Map<string, string>();
+
+/** The tree's generator built into one Node file (scripts/release/tutors-at.mjs), once per run. */
+function generatorAt(tree: string, generator: GeneratorName): string {
+  const key = `${tree}\0${generator}`;
+  const known = built.get(key);
+  if (known) return known;
+  const outfile = join(WORK, "bundles", `${tree.split(/[\\/]/).pop()}-${generator}.mjs`);
+  execFileSync(process.execPath, [join(REPO_ROOT, "scripts/release/tutors-at.mjs"), tree, `packages/jsr/${generator}/main.ts`, outfile], { stdio: "inherit" });
+  built.set(key, outfile);
+  return outfile;
+}
+
 function generate(tree: string, generator: GeneratorName, source: string, corpus: string, { conform = false } = {}): Snapshot {
   const course = join(COURSES, corpus);
   if (course.includes(".")) {
@@ -207,10 +220,10 @@ function generate(tree: string, generator: GeneratorName, source: string, corpus
     filter: (path) => !/[\\/](\.git|json|html)$/.test(path)
   });
 
-  const result = spawnSync("deno", ["run", "-A", "--config", join(tree, "deno.json"), join(tree, "packages/jsr", generator, "main.ts")], {
+  const result = spawnSync(process.execPath, [generatorAt(tree, generator)], {
     cwd: course,
     encoding: "utf8",
-    env: { ...process.env, NO_COLOR: "1", DENO_NO_UPDATE_CHECK: "1" },
+    env: { ...process.env, NO_COLOR: "1" },
     maxBuffer: 256 * 1024 * 1024
   });
   const log = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;

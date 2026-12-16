@@ -7,8 +7,11 @@ Command-line tool for generating dynamic Tutors courses, designed for deployment
 Basic command to run the generator:
 
 ```bash
-deno run -A jsr:@tutors/tutors
+npx tutors build
 ```
+
+The generator is a library inside the `tutors` npm package (`packages/npm/tutors`); `jsr:@tutors/tutors` now forwards to
+it (Rule 0807).
 
 ## Features
 
@@ -33,7 +36,7 @@ The generator creates:
 
 2. Automated:
    - Configure GitHub integration with Netlify
-   - Set build command: `deno run -A jsr:@tutors/tutors-publish`
+   - Set build command: `npx --yes tutors@5 build`
    - Set publish directory: `json`
 
 For more details on course structure and requirements, see the [Tutors Reference Manual](https://tutors.dev/course/tutors-reference-manual).
