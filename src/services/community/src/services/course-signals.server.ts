@@ -1,7 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { topics, type RealtimeAdapter } from "@tutors/realtime";
 import { supabaseRealtimeAdapter } from "@tutors/realtime-supabase";
 import { NOTICE_EVENT, SNIPPET_EVENT, type CourseNotice, type SnippetShared } from "./course-signals.ts";
+
+/** The service-role client the reader's routes hand in, as the Supabase adapter takes it. */
+type Db = Parameters<typeof supabaseRealtimeAdapter>[0];
 
 /**
  * The reader's server side of course notices and snippet pings. Routes call these only after they have
@@ -12,9 +14,9 @@ import { NOTICE_EVENT, SNIPPET_EVENT, type CourseNotice, type SnippetShared } fr
 export type Publisher = Pick<RealtimeAdapter, "publish">;
 
 let adapter: Publisher | null = null;
-let adapterFor: SupabaseClient | null = null;
+let adapterFor: Db | null = null;
 
-function publisher(db: SupabaseClient): Publisher {
+function publisher(db: Db): Publisher {
   if (adapterFor !== db) {
     adapter = supabaseRealtimeAdapter(db);
     adapterFor = db;
@@ -23,12 +25,12 @@ function publisher(db: SupabaseClient): Publisher {
 }
 
 /** Publishes an educator's notice to everyone reading the course. */
-export async function publishNotice(db: SupabaseClient, notice: CourseNotice, via: Publisher = publisher(db)): Promise<void> {
+export async function publishNotice(db: Db, notice: CourseNotice, via: Publisher = publisher(db)): Promise<void> {
   await via.publish(topics.courseNotices(notice.courseId), NOTICE_EVENT, notice);
 }
 
 /** Publishes the content-free ping that a snippet was shared with the course. */
-export async function publishSnippetShared(db: SupabaseClient, ping: SnippetShared, via: Publisher = publisher(db)): Promise<void> {
+export async function publishSnippetShared(db: Db, ping: SnippetShared, via: Publisher = publisher(db)): Promise<void> {
   await via.publish(topics.courseSnippets(ping.courseId), SNIPPET_EVENT, { id: ping.id, courseId: ping.courseId, sentAt: ping.sentAt });
 }
 

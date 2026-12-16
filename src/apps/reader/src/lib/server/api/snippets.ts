@@ -1,5 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { requireDb } from "./http.ts";
 import log from "@tutors/logger";
+
+/** The service-role client the routes hand in (http.ts requireDb). */
+type Db = ReturnType<typeof requireDb>;
 
 /**
  * Snippets students share with a course (issue #155). The body lives in `course_gists` for 48 hours;
@@ -36,7 +39,7 @@ export interface SnippetRow {
 }
 
 /** How many snippets this student shared with this course in the last hour; null when it cannot be read. */
-export async function recentSnippetCount(db: SupabaseClient, login: string, courseId: string, now: number): Promise<number | null> {
+export async function recentSnippetCount(db: Db, login: string, courseId: string, now: number): Promise<number | null> {
   const since = new Date(now - 60 * 60 * 1000).toISOString();
   const { count, error } = await db
     .from("course_gists")
@@ -52,7 +55,7 @@ export async function recentSnippetCount(db: SupabaseClient, login: string, cour
 }
 
 /** Stores a snippet for 48 hours; returns its id and expiry, or null when the write failed. */
-export async function saveSnippet(db: SupabaseClient, snippet: NewSnippet, now: number): Promise<{ id: string; expiresAt: string } | null> {
+export async function saveSnippet(db: Db, snippet: NewSnippet, now: number): Promise<{ id: string; expiresAt: string } | null> {
   const expiresAt = new Date(now + SNIPPET_TTL_MS).toISOString();
   const { data, error } = await db
     .from("course_gists")
@@ -77,7 +80,7 @@ export async function saveSnippet(db: SupabaseClient, snippet: NewSnippet, now: 
 }
 
 /** The course's unexpired snippets, newest first, with each student's avatar; null when they cannot be read. */
-export async function readSnippets(db: SupabaseClient, courseId: string, now: number): Promise<SnippetRow[] | null> {
+export async function readSnippets(db: Db, courseId: string, now: number): Promise<SnippetRow[] | null> {
   const { data, error } = await db
     .from("course_gists")
     .select("id, created_at, expires_at, student_id, student_name, filename, content, title, lo_route, lo_title")
