@@ -3,9 +3,9 @@ Feature: Course JSON from earlier generator releases
   I want a course to open whichever generator release my lecturer built it with
   So that a reader release never breaks a course nobody has rebuilt
 
-  Lecturers build with `deno run -A jsr:@tutors/tutors`, and a course stays published as built, so live courses carry
+  Lecturers build with `npx tutors build` (before 5.4.0, `deno run -A jsr:@tutors/tutors`), and a course stays published as built, so live courses carry
   tutors.json from many generator releases at once. tests/fixtures/tutors-json-history holds the tutors.json each
-  published release writes for the synthetic corpus course (build.ts there regenerates them from JSR). Files from
+  published release writes for the synthetic corpus course (build.mts there regenerates them from a release tag's source). Files from
   releases before 4.2.20 do not meet today's schema (tutorials without pdf, podcasts without episode), and 4.x releases
   wrote the notebook as a note and the whiteboard as a topic, because they predate both kinds. That is the point: the
   reader has to open them anyway.

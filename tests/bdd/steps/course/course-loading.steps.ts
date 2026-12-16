@@ -240,8 +240,10 @@ describeFeature(feature, ({ Background, BeforeEachScenario, Rule }) => {
         const lab = firstTopic().los.find((lo) => lo.type === "lab") as Lab;
         markdownService.convertLabToHtml(course as never, lab as never);
         const html = lab.los.map((step) => step.contentHtml).join("");
-        expect(html).toContain(`<pre class="shiki ${style}"`);
-        expect(html).toMatch(/<span style="color:#[0-9A-Fa-f]{6}">class<\/span>/);
+        // Match light/dark (Rule 0829) draws with both of its themes' colours.
+        const classes = style === "auto" ? "shiki shiki-themes github-light ayu-dark" : `shiki ${style}`;
+        expect(html).toContain(`<pre class="${classes}"`);
+        expect(html).toMatch(/<span style="color:[^"]*#[0-9A-Fa-f]{6}[^"]*">class<\/span>/);
       });
     });
   });

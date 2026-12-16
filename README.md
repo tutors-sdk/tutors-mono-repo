@@ -55,7 +55,7 @@ This repository uses pnpm workspaces. Directory names and package names differ, 
 
 ### Packages
 
-**Foundation layer, published to JSR.** These carry a `deno.json` and are run and published with Deno; six of them (create, identity, model, realtime, time, types) also carry a `package.json` so the pnpm apps can import them. If you are inside `packages/jsr/`, you are in Deno-land; everywhere else is pnpm.
+**Foundation layer.** Plain TypeScript workspace packages under `packages/jsr/` (the folder keeps its name from when they were published to JSR with Deno). The course tools among them ship as one npm package, `tutors` (`packages/npm/tutors`, `npx tutors`), and as single executables on each release; `packages/jsr-forward/` keeps the old `jsr:@tutors/...` build commands working (issue #640).
 
 | Directory | Package | What it is |
 |---|---|---|
@@ -117,7 +117,6 @@ This repository uses pnpm workspaces. Directory names and package names differ, 
 - Node.js >= 26.13.0 (`.nvmrc` pins the version CI uses)
 - pnpm 11.24.0 (the quick start installs the version `package.json` pins)
 - `kubectl` or `kustomize` on your `PATH`, for the platform conformance tests in `pnpm test`
-- [Deno](https://deno.com/) at the version in `.dvmrc`, only if you work in `packages/jsr/`
 
 ### Installation
 
@@ -145,16 +144,7 @@ pnpm check
 
 CI gates a pull request on more than these three; [CONTRIBUTING.md](CONTRIBUTING.md#what-ci-checks-on-your-pull-request) lists every check and how to run it.
 
-`pnpm dev` is a shortcut for the four commands below. You only need them individually if you have changed a UI package and want to rebuild it without restarting:
-
-```bash
-pnpm --filter @tutors/ui-primitives build
-pnpm --filter @tutors/ui-navigators build
-pnpm --filter @tutors/ui-components build
-pnpm --filter tutors-reader dev
-```
-
-The order follows the dependency direction, `ui-components → ui-navigators → ui-primitives`: `ui-primitives` and `ui-components` are imported from their built `dist/`, so each is built after the packages it depends on. Styles are not part of that build; every app's `src/app.css` imports `@tutors/ui-components/styles.css` straight from source.
+`pnpm dev` is a shortcut for `pnpm --filter tutors-reader dev`. The UI packages (`ui-primitives`, `ui-navigators`, `ui-components`) have no build step: the apps import their source, components and `@tutors/ui-components/styles.css` alike, so an edit to one shows up without a rebuild.
 
 ### Building
 
@@ -196,7 +186,7 @@ Docs live in five places. This is the index.
 - **Framework:** SvelteKit 3 with Svelte 5
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS 4.x + Skeleton UI
-- **Package Manager:** pnpm workspaces (Deno for the JSR packages)
+- **Package Manager:** pnpm workspaces
 - **Code Formatting:** Mermaid, Shiki syntax highlighting
 - **Markdown:** markdown-it with KaTeX support
 
