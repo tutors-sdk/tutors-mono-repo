@@ -8,7 +8,7 @@
  * (i18n, the theme service) load and run unchanged. Only reactivity is lost,
  * and no step asserts on reactivity.
  *
- * Use: `vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));`
+ * Use: `vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));`
  * (the path, not `@tutors/runes`: the bare name does not resolve from tests/, so the mock would not match).
  */
 export const rune = <T>(initialValue: T): { value: T } => ({ value: initialValue });

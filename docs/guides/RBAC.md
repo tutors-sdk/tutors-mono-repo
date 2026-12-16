@@ -178,29 +178,19 @@ Cards/Units/Wall call rbacService.isLoLocked + isEducator to filter visible cont
 
 ## Supabase Setup
 
-The `tutors_content_locks` table must be created in your Supabase project. Run the SQL in `src/platform/rbac/sql/002_content_locks.sql`:
+The `tutors_content_locks` table must exist in your Supabase project, and the reader needs the private
+`PRIVATE_SUPABASE_SERVICE_ROLE_KEY` to write it: browsers only read locks, with the public anon key, and
+every lock change goes through `PUT /api/courses/:courseid/locks`, which checks that the signed-in user is
+an educator of the course and writes with the service_role key ([SERVER-WRITES.md](SERVER-WRITES.md)).
+Never give the service_role key to a browser or a `PUBLIC_` variable.
 
-```sql
-CREATE TABLE IF NOT EXISTS tutors_content_locks (
-  id          uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-  course_id   text NOT NULL,
-  lo_route    text NOT NULL,
-  locked      boolean NOT NULL DEFAULT true,
-  locked_by   text NOT NULL,
-  locked_at   timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (course_id, lo_route)
-);
-
-CREATE INDEX IF NOT EXISTS idx_content_locks_course_id
-  ON tutors_content_locks (course_id);
-
-ALTER TABLE tutors_content_locks ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "content_locks_select" ON tutors_content_locks FOR SELECT USING (true);
-CREATE POLICY "content_locks_insert" ON tutors_content_locks FOR INSERT WITH CHECK (true);
-CREATE POLICY "content_locks_update" ON tutors_content_locks FOR UPDATE USING (true);
-CREATE POLICY "content_locks_delete" ON tutors_content_locks FOR DELETE USING (true);
-```
+To bootstrap a database that lacks the table, run `src/platform/rbac/sql/002_content_locks.sql`,
+before or after `operate/supabase/migrations`. It creates the table, its index, Row-Level Security, one policy (a
+public read) and grants: `SELECT` to anon and authenticated, everything to service_role. There is no
+insert, update or delete policy, so nothing but the service_role key can write a lock. On a database that
+already has the table it changes nothing; there, `20261216000000_revoke_anon_student_data.sql` removes the
+write policies earlier versions of the script created (`content_locks_insert`, `content_locks_update`,
+`content_locks_delete`) and the write grants, and keeps the public read.
 
 If Supabase is unavailable, content locks fall back to localStorage.
 
