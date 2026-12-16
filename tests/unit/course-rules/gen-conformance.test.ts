@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseCourse } from "../../../packages/jsr/gen/src/tutors.ts";
-import { droppedByGen } from "../../../scripts/checks/lib/gen-dropped.ts";
+import { droppedByGen } from "../../../scripts/checks/lib/gen-dropped.mts";
 import { MemoryFileSystem, validate } from "../../../packages/jsr/course-rules/src/mod.ts";
 import { VALIDATE_RULES, validateFixture } from "../../support/validate-fixtures.ts";
 import type { Lo } from "../../../packages/jsr/model/src/tutors.ts";
