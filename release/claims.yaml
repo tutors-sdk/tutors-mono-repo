@@ -67,3 +67,14 @@ claims:
   - artefact: migration
     scope: "tutors-connect-courses:anon_delete"
     reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  # Private notes on a lab step (Rules 0380 to 0383, 0554 to 0558): every lab step gains a Notes button
+  # beside the width toggle, and a step with a note a dot in the step list. The panel itself is
+  # closed until a student opens it, and notes stay in the browser, so nothing new crosses the network.
+  - artefact: dom
+    scope: "reader:lab*"
+    rule: "0554"
+    reason: "Rule 0554: a lab step shows a Notes button that opens the student's private notes panel"
+  - artefact: screenshot
+    scope: "reader:lab*"
+    rule: "0554"
+    reason: "Rule 0554: a lab step shows a Notes button that opens the student's private notes panel"
