@@ -1,5 +1,5 @@
 import type { CallExpression } from "oxc-parser";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { identifierName, lineOf, parseModule, plainStringValue, stringValue, textOf, walk as walkSyntax, type Node } from "./lib/syntax.ts";
 
@@ -26,7 +26,7 @@ const TEST_FILE = /\.(test|spec|steps)\.(ts|js|mjs)$/;
 
 /** Directories that hold runnable tests. Fixture folders are excluded: they contain deliberate violations. */
 export function findTestFiles(root: string = REPO_ROOT): string[] {
-  const roots = ["tests", "apps", "packages"].map((dir) => join(root, dir));
+  const roots = ["tests", "src"].map((dir) => join(root, dir));
   return roots
     .flatMap((dir) => walk(dir, (name) => TEST_FILE.test(name)))
     .filter((path) => !toPosix(path, root).includes("/fixtures/"))
@@ -238,6 +238,15 @@ function stringsOf(node: Node): string[] | undefined {
   return undefined;
 }
 
+/** The folder `resolve(__dirname, "<path>")` names, relative to the config's own folder; else undefined. */
+function rootOf(node: Node): string[] | undefined {
+  if (node.type !== "CallExpression" || node.arguments.length !== 2) return undefined;
+  const [dir, rel] = node.arguments as Node[];
+  const path = plainStringValue(rel);
+  if (identifierName(dir) !== "__dirname" || path === undefined) return undefined;
+  return [path];
+}
+
 /**
  * Reads include/exclude (Vitest, inside `test: {}`) or testDir/testMatch/testIgnore
  * (Playwright, top level) from a config's literal values. A value the check
@@ -255,7 +264,7 @@ export function readRunner(config: string, text: string): TestRunner {
         !owner.method &&
         !owner.computed &&
         identifierName(owner.key as Node) === "test" &&
-        (key === "include" || key === "exclude")
+        (key === "include" || key === "exclude" || key === "root")
       );
     }
     return (owner?.type === "CallExpression" || owner?.type === "ExportDefaultDeclaration") && ["testDir", "testMatch", "testIgnore"].includes(key);
@@ -264,14 +273,16 @@ export function readRunner(config: string, text: string): TestRunner {
     if (node.type !== "Property" || node.computed || node.method || node.kind !== "init") return;
     const key = identifierName(node.key as Node);
     if (key === undefined || !wanted(node, key)) return;
-    const strings = node.shorthand ? undefined : stringsOf(node.value as Node);
+    // A config outside the root names the root it runs from: root: resolve(__dirname, "../..").
+    const root = key === "root" && !node.shorthand ? rootOf(node.value as Node) : undefined;
+    const strings = root ?? (node.shorthand ? undefined : stringsOf(node.value as Node));
     if (!strings) throw new Error(`${config}: ${key} is not a string literal or an array of them`);
     values.set(key, strings);
   });
 
   const configDir = config.includes("/") ? config.slice(0, config.lastIndexOf("/") + 1) : "";
-  const testDir = vitest ? "" : (values.get("testDir")?.[0] ?? ".").replace(/^\.\/?/, "").replace(/\/$/, "");
-  const base = testDir ? `${configDir}${testDir}/` : configDir;
+  const testDir = vitest ? (values.get("root")?.[0] ?? "") : (values.get("testDir")?.[0] ?? ".").replace(/^\.(\/|$)/, "").replace(/\/$/, "");
+  const base = testDir ? `${posix.normalize(`${configDir}${testDir}`)}/`.replace(/^\.\/$/, "") : configDir;
   // A pattern without a slash matches a file name at any depth, as both runners do.
   const pattern = (glob: string) => {
     const clean = glob.replace(/^\.\//, "");

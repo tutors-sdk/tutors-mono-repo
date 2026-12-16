@@ -739,7 +739,8 @@ jobs:
 
   # Rule 0777 (issue #603): the one tutors program, built as a single executable (Rule 0778) on Linux, Windows and
   # macOS, builds the corpus course into the same json/ as the generator run from source, and validates it as
-  # tutors-create does.
+  # tutors-create does. macOS runs only on main: GitHub often has no macOS runner free and cancels the job before its
+  # first step, which failed "CI success" on pull requests that had nothing wrong with them.
   tutors-cli:
     name: tutors program on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -747,7 +748,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
     defaults:
       run:
         shell: bash

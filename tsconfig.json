@@ -6,6 +6,6 @@
     { "path": "src/apps/reader" },
     { "path": "src/apps/time" },
     { "path": "src/apps/validator" },
-    { "path": "scripts" }
+    { "path": "tools/scripts" }
   ]
 }

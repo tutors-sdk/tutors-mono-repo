@@ -70,7 +70,7 @@ Feature: The tutors program on npm
       Then none is a deno.json, deno.lock or .dvmrc outside tools/jsr-forward
 
     Scenario: The course tools import packages by their npm names
-      Given the sources of the packages in packages/jsr
+      Given the sources of the Node packages
       Then none imports an "npm:" or "jsr:" specifier
 
     Scenario: Only the JSR forwarding job sets up Deno

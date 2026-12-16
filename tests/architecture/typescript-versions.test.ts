@@ -20,7 +20,7 @@ describe("TypeScript versions", () => {
   });
 
   it("names TypeScript 6 only through @typescript/typescript6, so `tsc` stays TypeScript 7", () => {
-    const offenders = tracked(["package.json", "src/apps/*/package.json", "packages/**/package.json"])
+    const offenders = tracked(["package.json", "src/**/package.json"])
       .filter((file) => !file.includes("/fixtures/"))
       .flatMap((file) => {
         const pkg = JSON.parse(readFileSync(join(REPO_ROOT, file), "utf8"));
@@ -32,11 +32,11 @@ describe("TypeScript versions", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("type-checks every app and tools/scripts/ with TypeScript 7 through the root tsconfig.json", () => {
+  it("type-checks every web app and tools/scripts/ with TypeScript 7 through the root tsconfig.json", () => {
     const solution = JSON.parse(readFileSync(join(REPO_ROOT, "tsconfig.json"), "utf8"));
     const referenced = (solution.references as { path: string }[]).map((ref) => ref.path).sort();
     const apps = [...new Set(tracked(["src/apps/*/tsconfig.json"]).map((file) => file.replace(/\/tsconfig\.json$/, "")))];
-    expect(referenced).toEqual([...apps, "scripts"].sort());
+    expect(referenced).toEqual([...apps, "tools/scripts"].sort());
   });
 
   it("has no code that loads TypeScript as a library", () => {
