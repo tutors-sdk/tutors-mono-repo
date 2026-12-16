@@ -3,6 +3,7 @@
   import Iconify from "@iconify/svelte";
   import { scale } from "svelte/transition";
   import { t } from "@tutors/i18n";
+  import { siteUrls } from "@tutors/ui-primitives/utils/site-urls";
 
   import type { CardProgress, CourseVisit } from "@tutors/connect";
 
@@ -72,7 +73,7 @@
         <a class="ui-button" href={progress.continueAt.route} title={progress.continueAt.title}>{t("course.visitCard.continue")}</a>
       {/if}
       {#if teaching}
-        <a class="ui-button" href={`https://time.tutors.dev/${courseVisit.id}`} target="_blank" rel="noopener noreferrer">{t("shell.classActivity")}</a>
+        <a class="ui-button" href={`${siteUrls.time}/${courseVisit.id}`} target="_blank" rel="noopener noreferrer">{t("shell.classActivity")}</a>
       {/if}
       <a
         class="ui-button ui-button-primary"

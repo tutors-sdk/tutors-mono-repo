@@ -1,8 +1,10 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { requireDb } from "./http.ts";
 import type { CourseProgress } from "@tutors/data-api";
 import type { PublishedLo } from "./authorization.ts";
 import { StoreError } from "./store.ts";
 import { courseId as validCourseId } from "./validate.ts";
+
+type SupabaseClient = ReturnType<typeof requireDb>;
 
 /** The most courses one home page reports on; a profile past this lists its most recent first. */
 export const MAX_HOME_COURSES = 50;

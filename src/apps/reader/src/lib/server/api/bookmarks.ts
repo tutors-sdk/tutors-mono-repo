@@ -1,6 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { requireDb } from "./http.ts";
 import type { Bookmark } from "@tutors/data-api";
 import { StoreError } from "./store.ts";
+
+type SupabaseClient = ReturnType<typeof requireDb>;
 
 /** The most bookmarks one reader keeps; a bookmark past this is refused rather than dropping an old one. */
 export const MAX_BOOKMARKS = 200;
