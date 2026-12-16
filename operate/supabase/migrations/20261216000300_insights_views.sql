@@ -1,7 +1,7 @@
 -- Learning insights in Tutors Time (@tutors/insights, Rules 0410 to 0417).
 --
 -- Insights write nothing (Rule 0410); they read the rows of assistance_requests
--- (20261020_assistance_requests.sql) and feedback_annotations (20261018_feedback_annotations.sql)
+-- (20261216000200_assistance_requests.sql) and feedback_annotations (20261216000100_feedback_annotations.sql)
 -- through these two views, never the tables. Each view is the rows' facts without their free text:
 -- no student name, no hint, no annotation body, so nothing written to one student can reach a page
 -- of numbers. The numbers themselves (ranks, medians, percentiles and their withholding for a small
@@ -16,6 +16,10 @@
 -- the time it filters on (Rule 0417).
 --
 -- Expand only: two new views and two new indexes. The previous release never reads them.
+-- Its only REVOKEs are on objects it creates, which no release has used; check:migrations counts any
+-- REVOKE from anon as a contract step, so it names v18.0.0, the release that reads no student data
+-- with the anon key.
+-- contract-for: v18.0.0
 
 CREATE OR REPLACE VIEW public.insights_help_requests WITH (security_invoker = true) AS
   SELECT id, course_id, lab_route, step_id, learner_id, kind, requested_at,

@@ -278,7 +278,7 @@ export class RecordingChannel {
 
 /**
  * The views product code reads, as their migrations declare them: each is its table's rows through
- * these columns (operate/supabase/migrations/20261022_insights_views.sql).
+ * these columns (operate/supabase/migrations/20261216000300_insights_views.sql).
  */
 const VIEWS: Record<string, { table: string; columns: string[] }> = {
   insights_help_requests: {
@@ -320,7 +320,7 @@ export class RecordingSupabase {
 
   /**
    * The unique indexes product code relies on, as their migrations declare them:
-   * assistance_requests holds one live request per learner and course (20261020_assistance_requests.sql).
+   * assistance_requests holds one live request per learner and course (20261216000200_assistance_requests.sql).
    */
   violatesUnique(table: string, row: Row, rows: Row[]): boolean {
     if (table !== "assistance_requests") return false;
@@ -360,7 +360,7 @@ export class RecordingSupabase {
    * field; `record_page_view` and `record_heartbeat` are the single-request writes in
    * operate/supabase/migrations/20261014_record_page_view_and_heartbeat.sql; `realtime_watch` and
    * `realtime_claim_live_publish` are Tutors Live's budget in 20261016_realtime_live_budget.sql, and
-   * `realtime_claim_assistance_publish` its help queue's share in 20261020_assistance_requests.sql. A function named in
+   * `realtime_claim_assistance_publish` its help queue's share in 20261216000200_assistance_requests.sql. A function named in
    * `missingFunctions` answers as PostgREST does for one the database lacks.
    */
   rpc(fn: string, args: Row = {}, key?: string) {

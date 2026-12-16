@@ -9,6 +9,10 @@
 -- service-role key (PRIVATE_SUPABASE_SERVICE_ROLE_KEY; Rule 0565). RLS is on with no policy, so the
 -- anon key every browser holds can neither read another student's feedback nor forge a lecturer's.
 -- Expand only: a new table and its indexes.
+-- Its only REVOKEs are on objects it creates, which no release has used; check:migrations counts any
+-- REVOKE from anon as a contract step, so it names v18.0.0, the release that reads no student data
+-- with the anon key.
+-- contract-for: v18.0.0
 
 CREATE TABLE IF NOT EXISTS public.feedback_annotations (
   id          UUID DEFAULT gen_random_uuid() PRIMARY KEY,
