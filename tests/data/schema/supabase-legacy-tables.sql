@@ -1,11 +1,11 @@
 -- Tables production has that no migration creates: Tutors' Supabase schema
--- predates supabase/migrations, so only app_errors and later have a migration.
+-- predates operate/supabase/migrations, so only app_errors and later have a migration.
 -- Migrations from 17.0.0 on index and write these tables (20261013, 20261014,
 -- 20261015), so a rehearsal that starts from the bare baseline fails with
 -- "relation does not exist". Applied after supabase-baseline.sql and before
 -- version a's migrations, unless --snapshot supplies the real schema.
 --
--- Shapes follow the row types in the monorepo (packages/jsr/types/src/rows.ts)
+-- Shapes follow the row types in the monorepo (src/course/types/src/rows.ts)
 -- and the unique keys follow its upserts' onConflict targets. Tables with no
 -- row type there (tutors-connect-profiles, assignments, ...) are left out until
 -- a migration needs them. When the schema moves into migrations, drop this file.

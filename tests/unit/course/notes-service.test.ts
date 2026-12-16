@@ -12,8 +12,8 @@ import {
   NOTES_PANEL_KEY,
   NOTES_PANEL_MAX_WIDTH,
   NOTES_PANEL_MIN_WIDTH
-} from "../../../packages/svelte/course/src/notes/notes.svelte.ts";
-import { stepKey, type Note, type NotesStore, type StepRef } from "../../../packages/svelte/course/src/notes/notes.ts";
+} from "../../../src/services/course/src/notes/notes.svelte.ts";
+import { stepKey, type Note, type NotesStore, type StepRef } from "../../../src/services/course/src/notes/notes.ts";
 
 /** Notes held in a map, refusing every call while `failing`, as a browser with no storage does. */
 class InMemoryNotesStore implements NotesStore {

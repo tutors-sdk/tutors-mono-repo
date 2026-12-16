@@ -15,7 +15,7 @@ function benchmarkCli() {
   rmSync(`${COURSE_DIR}/json`, { recursive: true, force: true });
   const [node, cli] = tsx(REPO_ROOT);
   const start = performance.now();
-  const result = run(node, [cli, `${REPO_ROOT}/packages/jsr/tutors/main.ts`], COURSE_DIR);
+  const result = run(node, [cli, `${REPO_ROOT}/src/course/generator/tutors/main.ts`], COURSE_DIR);
   const elapsed = performance.now() - start;
   if (result.status !== 0) fail("CLI benchmark failed — generation error.");
   rmSync(`${COURSE_DIR}/json`, { recursive: true, force: true });

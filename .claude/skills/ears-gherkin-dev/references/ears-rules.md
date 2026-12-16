@@ -19,10 +19,10 @@ Where, or none) and compares.
 | Scope | Write |
 |---|---|
 | Cross-cutting, or a package with no single app | `tutors` |
-| `apps/reader` and the packages it renders with | `the reader` |
-| `apps/catalogue` | `the catalogue` |
-| `apps/live` | `the live dashboard` |
-| `apps/time` | `the time dashboard` |
+| `src/apps/reader` and the packages it renders with | `the reader` |
+| `src/apps/catalogue` | `the catalogue` |
+| `src/apps/live` | `the live dashboard` |
+| `src/apps/time` | `the time dashboard` |
 
 "The system shall" fails the audit.
 

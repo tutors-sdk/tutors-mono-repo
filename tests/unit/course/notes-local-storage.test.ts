@@ -3,8 +3,8 @@
  * did not write, a browser with no storage, and storage that is full (Rules 0380 and 0383).
  */
 import { describe, expect, it } from "vitest";
-import { localStorageNotes, NotesStorageUnavailableError, type NotesStorage } from "../../../packages/svelte/course/src/notes/local-storage.ts";
-import type { Note, StepRef } from "../../../packages/svelte/course/src/notes/notes.ts";
+import { localStorageNotes, NotesStorageUnavailableError, type NotesStorage } from "../../../src/services/course/src/notes/local-storage.ts";
+import type { Note, StepRef } from "../../../src/services/course/src/notes/notes.ts";
 
 function storage(seed: Record<string, string> = {}, full = false): NotesStorage & { items: Map<string, string> } {
   const items = new Map(Object.entries(seed));

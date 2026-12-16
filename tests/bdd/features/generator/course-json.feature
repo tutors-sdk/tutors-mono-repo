@@ -4,9 +4,9 @@ Feature: Course JSON from the generator
   I want what the tutors generator writes to be pinned before it reaches a lecturer or a reader
   So that a change to tutors.json is a decision we make, not one we find out about after release
 
-  tutors.json is the file the tutors generator (packages/jsr/tutors) writes and the reader fetches. Its contract is
-  TUTORS_JSON_SCHEMA in @tutors/tutors-types (packages/jsr/types/src/tutors-json.ts), also published as
-  packages/jsr/types/tutors-json.schema.json for the release harness. The scenarios run parseCourse over the committed
+  tutors.json is the file the tutors generator (src/course/generator/tutors) writes and the reader fetches. Its contract is
+  TUTORS_JSON_SCHEMA in @tutors/tutors-types (src/course/types/src/tutors-json.ts), also published as
+  src/course/types/tutors-json.schema.json for the release harness. The scenarios run parseCourse over the committed
   synthetic corpus course (tests/generator/corpus/synthetic-course), which holds every learning-object kind. The reader's
   side of these files, opening what earlier generator releases wrote, is Rule 0270 in features/course/course-json-history.feature.
 

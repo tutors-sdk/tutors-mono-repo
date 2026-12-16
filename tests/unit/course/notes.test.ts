@@ -15,7 +15,7 @@ import {
   type Note,
   type NotesStore,
   type StepRef
-} from "../../../packages/svelte/course/src/notes/notes.ts";
+} from "../../../src/services/course/src/notes/notes.ts";
 
 const ref = (stepId: string, labRoute = "/lab/cs101/lab-01", courseId = "cs101"): StepRef => ({ courseId, labRoute, stepId });
 const note = (stepId: string, body: string, extra: Partial<Note> = {}): Note => ({ ref: ref(stepId), body, kind: "note", updatedAt: "2026-01-05T09:00:00.000Z", ...extra });

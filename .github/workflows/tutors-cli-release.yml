@@ -1,8 +1,8 @@
 name: tutors program release assets
 
-# Rule 0778 (issue #603, #640): every Tutors release carries the one `tutors` program (packages/jsr/tutors-cli) as a
-# single executable for each target in packages/jsr/tutors-cli/targets.json, made from the tag with Node's single
-# executable applications (scripts/release/tutors-program.mjs) into the official Node for that target, with
+# Rule 0778 (issue #603, #640): every Tutors release carries the one `tutors` program (src/apps/cli) as a
+# single executable for each target in src/apps/cli/targets.json, made from the tag with Node's single
+# executable applications (tools/scripts/release/tutors-program.mjs) into the official Node for that target, with
 # tutors-X.Y.Z.SHA256SUMS (Rule 0792: named for the part, so it never overwrites the static reader's). Windows x64
 # first: Tutors Studio bundles it as its tools sidecar. Linux builds Linux and Windows; macOS builds both macOS
 # targets, because a macOS executable must be signed after it is made (codesign --sign -, an ad-hoc signature).
@@ -61,12 +61,12 @@ jobs:
         run: |
           mkdir -p dist
           for target in $TARGETS; do
-            node scripts/release/tutors-program.mjs dist --target "$target" --official-node
+            node tools/scripts/release/tutors-program.mjs dist --target "$target" --official-node
           done
           if [ "$RUNNER_OS" = "macOS" ]; then
             for file in dist/tutors-*-apple-darwin; do codesign --sign - --force "$file"; done
           fi
-          "./dist/$(jq -r --arg t "$RUNS" '.[$t]' packages/jsr/tutors-cli/targets.json)" --version
+          "./dist/$(jq -r --arg t "$RUNS" '.[$t]' src/apps/cli/targets.json)" --version
           ls -l dist
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

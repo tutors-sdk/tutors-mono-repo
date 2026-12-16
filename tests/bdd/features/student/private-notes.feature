@@ -6,7 +6,7 @@ Feature: Private notes on lab steps
 
   A note belongs to one lab step, named by the course id, the lab's route and the step id. Notes
   stay in the student's browser and are never sent to a server. These Rules drive the notes
-  (packages/svelte/course/src/notes) and the reader's notes panel state over the browser's local
+  (src/services/course/src/notes) and the reader's notes panel state over the browser's local
   storage; what the panel looks like on screen is ui/lab-notes.feature.
 
   Background:

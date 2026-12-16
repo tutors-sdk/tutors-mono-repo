@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { loadIcon } from "../../../packages/jsr/model/src/utils/lo-utils";
+import { loadIcon } from "../../../src/course/model/src/utils/lo-utils";
 
 /**
  * Icon library tests.

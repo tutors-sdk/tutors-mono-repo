@@ -16,7 +16,7 @@ vi.mock("$app/env/public", () => ({
 vi.mock("$app/env", () => ({ browser: false }));
 vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
 
-vi.mock("../../../packages/svelte/community/src/index.ts", () => ({
+vi.mock("../../../src/services/community/src/index.ts", () => ({
   analyticsService: { learningEvent: vi.fn(), reportPageLoad: vi.fn(), updatePageCount: vi.fn(), updateLogin: vi.fn() },
   presenceService: { startPresenceListener: vi.fn(), startCourseRoster: vi.fn(), stopPresenceListener: vi.fn(), sendLoEvent: vi.fn() }
 }));
@@ -30,19 +30,19 @@ vi.mock("@tutors/community/utils/supabase-client", () => ({
   updateTutorsConnectUserSentiment: vi.fn()
 }));
 
-vi.mock("../../../packages/svelte/connect/src/services/localStorageProfile.ts", () => ({
+vi.mock("../../../src/services/identity/connect/src/services/localStorageProfile.ts", () => ({
   localStorageProfile: { logCourseVisit: vi.fn(), reloadProfile: vi.fn() }
 }));
 
-vi.mock("../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts", () => ({
+vi.mock("../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts", () => ({
   supabaseProfile: { logCourseVisit: vi.fn(), reloadProfile: vi.fn() }
 }));
 
-vi.mock("../../../packages/svelte/connect/src/utils/allCourseAccess.ts", () => ({
+vi.mock("../../../src/services/identity/connect/src/utils/allCourseAccess.ts", () => ({
   updateCourseList: vi.fn()
 }));
 
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return {
     rune,
@@ -53,7 +53,7 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
   };
 });
 
-vi.mock("../../../packages/svelte/utils/rbac/src/index.ts", () => ({
+vi.mock("../../../src/platform/rbac/src/index.ts", () => ({
   rbacService: {
     loadContentLocks: vi.fn(() => Promise.resolve()),
     clear: vi.fn(),
@@ -62,8 +62,8 @@ vi.mock("../../../packages/svelte/utils/rbac/src/index.ts", () => ({
   }
 }));
 
-import { tutorsConnectService } from "../../../packages/svelte/connect/src/services/connect.svelte.ts";
-import { rbacService } from "../../../packages/svelte/utils/rbac/src/index.ts";
+import { tutorsConnectService } from "../../../src/services/identity/connect/src/services/connect.svelte.ts";
+import { rbacService } from "../../../src/platform/rbac/src/index.ts";
 
 const enrolledCourse = { courseId: "cs101", hasEnrollment: true, authLevel: 0 } as unknown as Course;
 const openCourse = { courseId: "cs102", hasEnrollment: false, authLevel: 0 } as unknown as Course;

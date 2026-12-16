@@ -47,68 +47,68 @@ This repository uses pnpm workspaces. Directory names and package names differ, 
 
 | Directory | Package | What it is | Dev port |
 |---|---|---|---|
-| `apps/reader` | `tutors-reader` | The course reader (the app behind tutors.dev) | 5173 |
-| `apps/catalogue` | `tutors-catalogue` | Course catalogue | 5175 |
-| `apps/live` | `tutors-live` | Live classroom / presence | 5174 |
-| `apps/time` | `tutors-time` | Student activity and time-tracking dashboard | 5176 |
-| `apps/validator` | `tutors-validator` | Published course and private local ZIP validation | 5177 |
+| `src/apps/reader` | `tutors-reader` | The course reader (the app behind tutors.dev) | 5173 |
+| `src/apps/catalogue` | `tutors-catalogue` | Course catalogue | 5175 |
+| `src/apps/live` | `tutors-live` | Live classroom / presence | 5174 |
+| `src/apps/time` | `tutors-time` | Student activity and time-tracking dashboard | 5176 |
+| `src/apps/validator` | `tutors-validator` | Published course and private local ZIP validation | 5177 |
 
 ### Packages
 
-**Foundation layer.** Plain TypeScript workspace packages under `packages/jsr/` (the folder keeps its name from when they were published to JSR with Deno). The course tools among them ship as one npm package, `tutors` (`packages/npm/tutors`, `npx tutors`), and as single executables on each release; `packages/jsr-forward/` keeps the old `jsr:@tutors/...` build commands working (issue #640).
+**Foundation layer.** Plain TypeScript workspace packages under `packages/jsr/` (the folder keeps its name from when they were published to JSR with Deno). The course tools among them ship as one npm package, `tutors` (`src/apps/cli/npm/tutors`, `npx tutors`), and as single executables on each release; `tools/jsr-forward/` keeps the old `jsr:@tutors/...` build commands working (issue #640).
 
 | Directory | Package | What it is |
 |---|---|---|
-| `packages/jsr/model` | `@tutors/tutors-model-lib` | Core data models, types and the course-tree utilities |
-| `packages/jsr/time` | `@tutors/tutors-time-lib` | Time tracking utilities |
-| `packages/jsr/gen` | `@tutors/tutors-gen-lib` | Course generation utilities |
-| `packages/jsr/tutors` | `@tutors/tutors` | The generator that turns a course folder into `tutors.json` |
-| `packages/jsr/tutors-lite` | `@tutors/tutors-lite` | Static HTML course generator |
-| `packages/jsr/create` | `@tutors/tutors-create` | Course scaffolder (CLI and reader wizard) |
-| `packages/jsr/types` | `@tutors/tutors-types` | The shared types every layer uses; imports nothing outside itself (see `guides/SHARED-TYPES.md`) |
-| `packages/jsr/identity` | `@tutors/identity` | Verified actor and session contracts with no framework or database imports |
-| `packages/jsr/realtime` | `@tutors/realtime` | Realtime port: topics, the adapter contract and a budgeted gateway, with no broker imports |
+| `src/course/model` | `@tutors/tutors-model-lib` | Core data models, types and the course-tree utilities |
+| `src/services/time` | `@tutors/tutors-time-lib` | Time tracking utilities |
+| `src/course/generator` | `@tutors/tutors-gen-lib` | Course generation utilities |
+| `src/course/generator/tutors` | `@tutors/tutors` | The generator that turns a course folder into `tutors.json` |
+| `src/course/generator/tutors-lite` | `@tutors/tutors-lite` | Static HTML course generator |
+| `src/course/creation` | `@tutors/tutors-create` | Course scaffolder (CLI and reader wizard) |
+| `src/course/types` | `@tutors/tutors-types` | The shared types every layer uses; imports nothing outside itself (see `docs/guides/SHARED-TYPES.md`) |
+| `src/platform/identity` | `@tutors/identity` | Verified actor and session contracts with no framework or database imports |
+| `src/services/community/realtime` | `@tutors/realtime` | Realtime port: topics, the adapter contract and a budgeted gateway, with no broker imports |
 
 **Foundation layer, Svelte.**
 
 | Directory | Package | What it is |
 |---|---|---|
-| `packages/svelte/utils/logger` | `@tutors/logger` | Logging utility and server request logger |
-| `packages/svelte/utils/metrics` | `@tutors/metrics` | Prometheus registry, request middleware and `/metrics` endpoint |
-| `packages/svelte/utils/runtime` | `@tutors/runtime` | Server runtime seams: the clock (`HARNESS_NOW`) and the `/version` endpoint |
-| `packages/svelte/app-config` | `@tutors/app-config` | Shared Vite and SvelteKit build options supplied through each app's `vite.config.ts` |
+| `src/platform/logger` | `@tutors/logger` | Logging utility and server request logger |
+| `src/platform/metrics` | `@tutors/metrics` | Prometheus registry, request middleware and `/metrics` endpoint |
+| `src/platform/runtime` | `@tutors/runtime` | Server runtime seams: the clock (`HARNESS_NOW`) and the `/version` endpoint |
+| `src/platform/app-config` | `@tutors/app-config` | Shared Vite and SvelteKit build options supplied through each app's `vite.config.ts` |
 
 **Core services.**
 
 | Directory | Package | What it is |
 |---|---|---|
-| `packages/svelte/runes` | `@tutors/runes` | Svelte 5 reactive state shared across packages |
-| `packages/svelte/course` | `@tutors/course` | Loads `tutors.json`, builds the course tree, converts Markdown; a learner's private notes per lab step, kept in the browser (`@tutors/course/notes`) |
-| `packages/svelte/data-api` | `@tutors/data-api` | The typed data API browser packages use to reach personal data |
-| `packages/svelte/utils/a11y` | `@tutors/a11y` | Accessibility utilities |
-| `packages/svelte/utils/i18n` | `@tutors/i18n` | Internationalization (six locales) |
+| `src/platform/runes` | `@tutors/runes` | Svelte 5 reactive state shared across packages |
+| `src/services/course` | `@tutors/course` | Loads `tutors.json`, builds the course tree, converts Markdown; a learner's private notes per lab step, kept in the browser (`@tutors/course/notes`) |
+| `src/services/data` | `@tutors/data-api` | The typed data API browser packages use to reach personal data |
+| `src/ui/accessibility` | `@tutors/a11y` | Accessibility utilities |
+| `src/platform/i18n` | `@tutors/i18n` | Internationalization (six locales) |
 
 **Feature services.**
 
 | Directory | Package | What it is |
 |---|---|---|
-| `packages/svelte/themes` | `@tutors/themes` | Theme management, icon sets and card styles |
-| `packages/svelte/quiz` | `@tutors/quiz` | Parses quiz definitions authored in course markdown, and scores answers |
-| `packages/svelte/community` | `@tutors/community` | Presence and community features |
-| `packages/svelte/connect` | `@tutors/connect` | User profiles, course activity and injected sign-in/sign-out |
-| `packages/svelte/identity-sveltekit` | `@tutors/identity-sveltekit` | Better Auth server and browser adapter |
-| `packages/svelte/realtime-supabase` | `@tutors/realtime-supabase` | Supabase Realtime adapter for `@tutors/realtime` |
-| `packages/svelte/utils/rbac` | `@tutors/rbac` | Role resolution and content locking |
-| `packages/svelte/utils/privacy` | `@tutors/privacy` | Consent management |
-| `packages/svelte/utils/tour` | `@tutors/tour` | Guided product tours |
+| `src/ui/themes` | `@tutors/themes` | Theme management, icon sets and card styles |
+| `src/course/quiz` | `@tutors/quiz` | Parses quiz definitions authored in course markdown, and scores answers |
+| `src/services/community` | `@tutors/community` | Presence and community features |
+| `src/services/identity/connect` | `@tutors/connect` | User profiles, course activity and injected sign-in/sign-out |
+| `src/services/identity/sveltekit` | `@tutors/identity-sveltekit` | Better Auth server and browser adapter |
+| `src/services/community/realtime-supabase` | `@tutors/realtime-supabase` | Supabase Realtime adapter for `@tutors/realtime` |
+| `src/platform/rbac` | `@tutors/rbac` | Role resolution and content locking |
+| `src/platform/privacy` | `@tutors/privacy` | Consent management |
+| `src/ui/tours` | `@tutors/tour` | Guided product tours |
 
 **UI layer.** Strict one-directional dependency: `ui-components → ui-navigators → ui-primitives`.
 
 | Directory | Package | What it is |
 |---|---|---|
-| `packages/svelte/ui-primitives` | `@tutors/ui-primitives` | Leaf components: Icon, Image, Menu, Sidebar, toasts |
-| `packages/svelte/ui-navigators` | `@tutors/ui-navigators` | Navigation chrome: MainNavigator, SecondaryNavigator, Footer, TutorsShell |
-| `packages/svelte/ui-components` | `@tutors/ui-components` | Learning-object components, cards, time views, and the shared `styles.css` every app imports |
+| `src/ui/primitives` | `@tutors/ui-primitives` | Leaf components: Icon, Image, Menu, Sidebar, toasts |
+| `src/ui/navigation` | `@tutors/ui-navigators` | Navigation chrome: MainNavigator, SecondaryNavigator, Footer, TutorsShell |
+| `src/ui/components` | `@tutors/ui-components` | Learning-object components, cards, time views, and the shared `styles.css` every app imports |
 
 ## Getting Started
 
@@ -158,11 +158,11 @@ The `...` suffix in `pnpm --filter tutors-reader... build` (which is what `pnpm 
 ### Containers
 
 The apps also build as containers. `compose.yaml` at the repository root brings
-up all four locally, and `deploy/k8s` holds kustomize bases with per-app
+up all four locally, and `operate/deploy/k8s` holds kustomize bases with per-app
 overlays. Setting `SVELTEKIT_ADAPTER=node` switches a build from `adapter-auto`
 to `adapter-node`; leaving it unset keeps the Netlify build path unchanged. See
 [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md) for the local standup, and
-`observability/compose.yaml` for the Prometheus and Grafana stack.
+`operate/observability/compose.yaml` for the Prometheus and Grafana stack.
 
 ## Documentation
 
@@ -172,13 +172,13 @@ Docs live in five places. This is the index.
 |---|---|
 | [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) | Understand how one course page gets from URL to pixels. **Start here.** |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Set up, find an issue, and know what a PR needs |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Look something up: every package, service and data flow, in depth |
-| [guides/testing/TESTING-OVERVIEW.md](guides/testing/TESTING-OVERVIEW.md) | See the test tiers on one page; [guides/testing/TESTING.md](guides/testing/TESTING.md) is the long form and [tests/TESTING.md](tests/TESTING.md) the per-directory reference |
-| [guides/testing/EARS-METHODOLOGY.md](guides/testing/EARS-METHODOLOGY.md), [guides/testing/MUTATION-TESTING.md](guides/testing/MUTATION-TESTING.md) | Write BDD specs or run the mutation suite; start with `pnpm ears:dashboard` to browse every requirement |
-| [guides/RBAC.md](guides/RBAC.md), [guides/WHITEBOARD.md](guides/WHITEBOARD.md), [guides/PERSONAS.md](guides/PERSONAS.md) | Work on a specific feature area |
-| [guides/Release-Strategy.md](guides/Release-Strategy.md), [tests/release/RELEASE-TESTING.md](tests/release/RELEASE-TESTING.md) | Cut or validate a release |
-| [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md), [deploy/README.md](deploy/README.md) | Run in containers or deploy to a cluster |
-| [docs/DATA-INVENTORY.md](docs/DATA-INVENTORY.md), [docs/PRIVACY-POLICY-TEMPLATE.md](docs/PRIVACY-POLICY-TEMPLATE.md), [SECURITY.md](SECURITY.md) | Privacy, data and security posture |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Look something up: every package, service and data flow, in depth |
+| [docs/guides/testing/TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md) | See the test tiers on one page; [docs/guides/testing/TESTING.md](docs/guides/testing/TESTING.md) is the long form and [tests/TESTING.md](tests/TESTING.md) the per-directory reference |
+| [docs/guides/testing/EARS-METHODOLOGY.md](docs/guides/testing/EARS-METHODOLOGY.md), [docs/guides/testing/MUTATION-TESTING.md](docs/guides/testing/MUTATION-TESTING.md) | Write BDD specs or run the mutation suite; start with `pnpm ears:dashboard` to browse every requirement |
+| [docs/guides/RBAC.md](docs/guides/RBAC.md), [docs/guides/WHITEBOARD.md](docs/guides/WHITEBOARD.md), [docs/guides/PERSONAS.md](docs/guides/PERSONAS.md) | Work on a specific feature area |
+| [docs/guides/Release-Strategy.md](docs/guides/Release-Strategy.md), [tests/release/RELEASE-TESTING.md](tests/release/RELEASE-TESTING.md) | Cut or validate a release |
+| [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md), [operate/deploy/README.md](operate/deploy/README.md) | Run in containers or deploy to a cluster |
+| [docs/DATA-INVENTORY.md](docs/DATA-INVENTORY.md), [docs/PRIVACY-POLICY-TEMPLATE.md](docs/PRIVACY-POLICY-TEMPLATE.md), [.github/SECURITY.md](.github/SECURITY.md) | Privacy, data and security posture |
 | [docs/okf-guide.md](docs/okf-guide.md) | Generate the Open Knowledge Framework export |
 
 ## Technology Stack
@@ -202,15 +202,15 @@ The monorepo follows a layered architecture with clear dependency boundaries:
 6. **UI Components** → Domain components (learning objects, time views) + pre-compiled CSS
 7. **Applications** → Consume packages as needed
 
-Only `@tutors/realtime-supabase` drives Supabase Realtime channels; everything else publishes and subscribes through the `@tutors/realtime` gateway, which owns the per-tab budget, jittered rejoin and counts. The one exception is the whiteboard editor (`apps/reader/static/excalidraw-editor.html`): a static page cannot import workspace packages, so it opens its own `wb:{roomId}` channel and carries the same event cap and jittered rejoin inline, outside the gateway's per-tab count, until phase 4 (#477) routes it through the parent ([WHITEBOARD.md](guides/WHITEBOARD.md)). `tests/architecture/realtime-boundary.test.ts` fails on any other file that opens a channel.
+Only `@tutors/realtime-supabase` drives Supabase Realtime channels; everything else publishes and subscribes through the `@tutors/realtime` gateway, which owns the per-tab budget, jittered rejoin and counts. The one exception is the whiteboard editor (`src/apps/reader/static/excalidraw-editor.html`): a static page cannot import workspace packages, so it opens its own `wb:{roomId}` channel and carries the same event cap and jittered rejoin inline, outside the gateway's per-tab count, until phase 4 (#477) routes it through the parent ([WHITEBOARD.md](docs/guides/WHITEBOARD.md)). `tests/architecture/realtime-boundary.test.ts` fails on any other file that opens a channel.
 
 Only `@tutors/identity-sveltekit` imports auth providers. Its `/server` export resolves a verified, request-scoped `locals.actor`; `/client` implements the injected sign-in/sign-out port. Browser entry points cannot reach server modules or private environment variables, including through barrels.
 
-The reader uses the GitHub-only Better Auth stateless adapter. See [identity rollout](guides/identity-rollout.md) for configuration, session continuity and the required preceding rollout/rollback checkpoints before releasing the adapter cleanup.
+The reader uses the GitHub-only Better Auth stateless adapter. See [identity rollout](docs/guides/identity-rollout.md) for configuration, session continuity and the required preceding rollout/rollback checkpoints before releasing the adapter cleanup.
 
 The three UI packages follow a strict one-directional dependency flow: `ui-components → ui-navigators → ui-primitives`.
 
-Browser packages reach personal data only through the typed data API, `@tutors/data-api` (a core package): never through the database client, which only the Realtime/public-read factory and server code may import. See [guides/SERVER-WRITES.md](guides/SERVER-WRITES.md#the-data-api-the-seam).
+Browser packages reach personal data only through the typed data API, `@tutors/data-api` (a core package): never through the database client, which only the Realtime/public-read factory and server code may import. See [docs/guides/SERVER-WRITES.md](docs/guides/SERVER-WRITES.md#the-data-api-the-seam).
 
 That is the vertical view, which answers "what may depend on what". [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) is the horizontal view, which answers "where does this pixel come from". Most changes need the second one.
 

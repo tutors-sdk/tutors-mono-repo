@@ -4,9 +4,9 @@ import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { Ajv } from "ajv";
 import { expect } from "vitest";
-import { MemoryFileSystem, netlifyToml, rulesVersion, sarifReport, validate, type FileSystemPort, type Finding } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { diskCourse } from "../../../../packages/jsr/create/src/course-fs.ts";
-import { droppedByGen } from "../../../../scripts/checks/lib/gen-dropped.mts";
+import { MemoryFileSystem, netlifyToml, rulesVersion, sarifReport, validate, type FileSystemPort, type Finding } from "../../../../src/course/rules/src/mod.ts";
+import { diskCourse } from "../../../../src/course/creation/src/course-fs.ts";
+import { droppedByGen } from "../../../../tools/scripts/checks/lib/gen-dropped.mts";
 import {
   diffCourse,
   fixSettles,
@@ -17,7 +17,7 @@ import {
   type BaselineFinding,
   type CourseDiff,
   type GenAgreement
-} from "../../../../scripts/checks/lib/validate-corpus.ts";
+} from "../../../../tools/scripts/checks/lib/validate-corpus.ts";
 import { VALIDATE_RULES, validateFixture } from "../../../support/validate-fixtures.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/validate-ci.feature");
@@ -233,10 +233,10 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         Given("the netlify.toml that tutors writes", () => {
           toml = netlifyToml;
         });
-        Then("its tutors range shall admit the version in packages/npm/tutors/package.json", () => {
+        Then("its tutors range shall admit the version in src/apps/cli/npm/tutors/package.json", () => {
           const ranges = [...toml.matchAll(/npx --yes tutors@([~^]?\d+(?:\.\d+){0,2})\s/g)].map((m) => m[1]!);
           expect(ranges.length, "the standard netlify.toml names no tutors version").toBeGreaterThan(0);
-          const { version } = JSON.parse(readFileSync("packages/npm/tutors/package.json", "utf8")) as { version: string };
+          const { version } = JSON.parse(readFileSync("src/apps/cli/npm/tutors/package.json", "utf8")) as { version: string };
           for (const range of ranges) expect(admits(range, version), `${range} does not admit tutors ${version}`).toBe(true);
           // The guard itself: a range is not a rubber stamp.
           expect(admits("^5.4.0", "5.3.0")).toBe(false);

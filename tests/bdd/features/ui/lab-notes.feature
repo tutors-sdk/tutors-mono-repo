@@ -6,7 +6,7 @@ Feature: Private notes on a lab step
 
   The notes panel is the reader's face of the private notes in student/private-notes.feature
   (Rules 0380 to 0383): notes stay in the student's browser. Each scenario is proved by the
-  Playwright test with the same title, tagged with the Rule id, in apps/reader/tests/e2e.
+  Playwright test with the same title, tagged with the Rule id, in src/apps/reader/tests/e2e.
 
   @rule-0554 @ears-event-driven
   Rule: When a student opens the notes on a lab step, the reader shall show that step's private note in a panel beside the step, or in a sheet along the bottom of a screen narrower than 1024 pixels.

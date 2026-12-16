@@ -15,9 +15,9 @@ import {
   type NotesPanelView,
   type NotesStore,
   type StepRef
-} from "../../../../packages/svelte/course/src/notes/notes.ts";
-import { localStorageNotes, type NotesStorage } from "../../../../packages/svelte/course/src/notes/local-storage.ts";
-import { notesService } from "../../../../packages/svelte/course/src/notes/notes.svelte.ts";
+} from "../../../../src/services/course/src/notes/notes.ts";
+import { localStorageNotes, type NotesStorage } from "../../../../src/services/course/src/notes/local-storage.ts";
+import { notesService } from "../../../../src/services/course/src/notes/notes.svelte.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/private-notes.feature");
 

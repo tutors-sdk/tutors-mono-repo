@@ -1,4 +1,4 @@
--- Rows in the tables that predate supabase/migrations (Rule 0628): each migration is applied to a database holding
+-- Rows in the tables that predate operate/supabase/migrations (Rule 0628): each migration is applied to a database holding
 -- these, and must leave them as it found them on the columns they had. Shapes follow supabase-legacy-tables.sql;
 -- the people are the release harness's stub users, so nothing here is a real student.
 INSERT INTO public."tutors-connect-users" (github_id, email, full_name, avatar_url, online_status, date_last_accessed, sentiment) VALUES
