@@ -44,6 +44,8 @@
     <details class="resource-walls ui-disclosure"><summary>{t("shell.resources")}</summary><div class="ui-actions">{#each data.course.wallBar.bar as wall}<a class="ui-button" href={wall.link}><Icon type={wall.type} />{wall.tip}</a>{/each}</div></details>
   {/if}
   <p class="result-count ui-muted" role="status" aria-live="polite">{results.length} {t("shell.resultCount")}{query ? ` · “${query}”` : ""}</p>
+  <!-- The result cards' titles are level-3 headings, so a level 2 sits between them and the page title. -->
+  <h2 class="sr-only">{t("shell.searchResults")}</h2>
   <div class="ui-grid card-grid search-results">
     {#each results as result (result.lo.route)}
       <div class="min-w-0">

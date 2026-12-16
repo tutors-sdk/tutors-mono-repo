@@ -96,3 +96,37 @@ test("Search result list is named apart from the dialog", { tag: "@rule-0172" },
   await expect(dialog.getByRole("listbox", { name: "Search results", exact: true })).toBeVisible();
   await expect(dialog.getByRole("listbox", { name: "Search this course", exact: true })).toHaveCount(0);
 });
+
+/** Violations of the named axe rules only; label-content-name-mismatch is experimental, so axe runs it only when asked. */
+async function violationsOf(page: Page, rules: string[], include?: string) {
+  const builder = new AxeBuilder({ page }).withRules(rules);
+  if (include) builder.include(include);
+  const results = await builder.analyze();
+  return results.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target.join(" ")) }));
+}
+
+test("Course tree units are named by what they show", { tag: "@rule-0861" }, async ({ page }) => {
+  await page.goto("/course/tutors-reference-manual");
+  await page.getByRole("button", { name: "Open course tree", exact: true }).click();
+  const units = page.getByRole("dialog").locator(".tree-section");
+  await expect(units).toHaveCount(5);
+  for (const unit of await units.all()) {
+    const title = (await unit.locator(".tree-section-title").innerText()).trim();
+    const count = (await unit.locator(".tree-count").innerText()).trim();
+    const name = await unit.getAttribute("aria-label");
+    expect(name?.startsWith(`${title} ${count}`), `"${name}" starts with "${title} ${count}"`).toBe(true);
+  }
+  expect(await violationsOf(page, ["label-content-name-mismatch"], ".course-tree")).toEqual([]);
+});
+
+test("Wall page headings go down one level at a time", { tag: "@rule-0862" }, async ({ page }) => {
+  await page.goto("/wall/lab/reference-course");
+  await expect(page.getByRole("heading", { level: 3 }).first()).toBeVisible();
+  expect(await violationsOf(page, ["heading-order"])).toEqual([]);
+});
+
+test("Resources page headings go down one level at a time", { tag: "@rule-0862" }, async ({ page }) => {
+  await page.goto("/search/reference-course");
+  await expect(page.getByRole("heading", { level: 3 }).first()).toBeVisible();
+  expect(await violationsOf(page, ["heading-order"])).toEqual([]);
+});
