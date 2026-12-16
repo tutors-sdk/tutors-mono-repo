@@ -32,7 +32,7 @@
   }
 
   onMount(async () => {
-    if (currentCourse?.value?.properties.ignorepin) {
+    if (currentCourse?.value?.properties?.ignorepin) {
       ignorePin = currentCourse?.value?.properties.ignorepin.toString();
       window.addEventListener("keydown", keypressInput);
       hasKeyListener = true;

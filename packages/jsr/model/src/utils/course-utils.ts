@@ -190,6 +190,9 @@ export function loadPropertyFlags(course: Course) {
   });
 }
 
+/** How long the last week of a course calendar lasts: it has no next week's date to end it. */
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 /**
  * Parse the course calendar and work out which week is current.
  *
@@ -238,11 +241,13 @@ export function initCalendar(course: Course, today: number = Date.now()) {
     // reader offers no Calendar button for it (Rule 0284, issue #427).
     if (weeks.length === 0) return;
 
-    const currentWeek = weeks.find(
-      (week, i) =>
-        today > Date.parse(week.date) &&
-        today <= Date.parse(weeks[i + 1]?.date),
-    );
+    // A week runs from its date to the next week's date. The last week has no next date, so it
+    // runs for seven days; after that, as before the first week, no week is current.
+    const currentWeek = weeks.find((week, i) => {
+      const start = Date.parse(week.date);
+      const end = i + 1 < weeks.length ? Date.parse(weeks[i + 1].date) : start + WEEK_MS;
+      return today > start && today <= end;
+    });
     course.courseCalendar = {
       title: calendarObj.title,
       year: calendarObj.year ? Number(calendarObj.year) : undefined,
