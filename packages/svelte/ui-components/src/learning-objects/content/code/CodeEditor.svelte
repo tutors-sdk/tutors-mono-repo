@@ -8,7 +8,7 @@
    */
   import { browser } from "$app/env";
   import { onDestroy, onMount } from "svelte";
-  import { currentCodeTheme } from "@tutors/course/markdown";
+  import { codeThemeIsDark, currentCodeTheme } from "@tutors/course/markdown";
 
   interface Props {
     value: string;
@@ -30,8 +30,7 @@
   let applying = false;
 
   function isDarkTheme(): boolean {
-    const theme = currentCodeTheme.value ?? "";
-    return theme.includes("dark") || theme.includes("night") || theme.includes("dracula") || document.documentElement.classList.contains("dark");
+    return codeThemeIsDark(currentCodeTheme.value, document.documentElement.classList.contains("dark"));
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

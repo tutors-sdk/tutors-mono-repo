@@ -16,8 +16,8 @@ labels:
 images:
   - name: tutors-app
     newName: quay.io/tutors-sdk/tutors-time
-    newTag: "17.1.0"
-    digest: sha256:786e81c15a7a9537d71845df7e46efe49e3706df3c27656ee7d8072ada164b90
+    newTag: "18.0.0"
+    digest: sha256:2822cfcb89c346cbf92464c0ec336f3aa72bf62da376f8651e46b4af709a81b9
 
 patches:
   - target:

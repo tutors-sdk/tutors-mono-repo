@@ -6,18 +6,16 @@
  * All other files get SHA-256 hash comparison.
  */
 
-import { parseArgs } from "jsr:@std/cli/parse-args";
-import { resolve } from "jsr:@std/path";
+import { existsSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fail, flags } from "./lib.ts";
 import { compareDirectoryContents, type ComparisonResult } from "../comparators/json-comparator.ts";
 import { compareBinaryDirectories } from "../comparators/binary-comparator.ts";
 
-const args = parseArgs(Deno.args, {
-  string: ["report", "baseline", "candidate"],
-  default: {
-    report: "",
-    baseline: "./tests/release/.release-work/baseline",
-    candidate: "./tests/release/.release-work/candidate",
-  },
+const args = flags({
+  report: "",
+  baseline: "./tests/release/.release-work/baseline",
+  candidate: "./tests/release/.release-work/candidate",
 });
 
 const BASELINE_DIR = resolve(args.baseline);
@@ -31,13 +29,8 @@ async function run() {
   process.stdout.write(`  Candidate: ${CANDIDATE_DIR}\n\n`);
 
   // Verify directories exist
-  try {
-    await Deno.stat(BASELINE_DIR);
-    await Deno.stat(CANDIDATE_DIR);
-  } catch {
-    process.stderr.write("[compare] Baseline or candidate directory not found.\n");
-    process.stderr.write("[compare] Run generate-baseline.ts and generate-candidate.ts first.\n");
-    Deno.exit(1);
+  if (!existsSync(BASELINE_DIR) || !existsSync(CANDIDATE_DIR)) {
+    fail("[compare] Baseline or candidate directory not found.\n[compare] Run generate-baseline.ts and generate-candidate.ts first.");
   }
 
   // Phase 1: Semantic JSON comparison
@@ -85,7 +78,7 @@ async function run() {
   // Write report if requested
   if (args.report) {
     const reportPath = resolve(args.report);
-    await Deno.writeTextFile(
+    writeFileSync(
       reportPath,
       JSON.stringify({ errors, warnings, info, summary: { errors: errors.length, warnings: warnings.length, info: info.length } }, null, 2)
     );
@@ -93,8 +86,7 @@ async function run() {
   }
 
   if (errors.length > 0) {
-    process.stderr.write(`\nFAIL: ${errors.length} release-blocking differences found.\n`);
-    Deno.exit(1);
+    fail(`\nFAIL: ${errors.length} release-blocking differences found.`);
   }
 
   if (warnings.length > 0) {
@@ -104,4 +96,4 @@ async function run() {
   }
 }
 
-await run();
+run().catch((error: unknown) => fail(String(error)));

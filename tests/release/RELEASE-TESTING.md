@@ -94,25 +94,22 @@ These are not part of the release testing scripts but are prerequisites:
 ## Running Release Tests
 
 ```bash
-# Full pipeline (CLI + reader comparison)
-deno run -A tests/release/scripts/run-release-tests.ts --mode=all
+# Full pipeline (CLI + reader comparison), against the generator at a release tag
+pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=all --ref=v17.1.0
 
 # CLI artifact regression only
-deno run -A tests/release/scripts/run-release-tests.ts --mode=cli
+pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=cli --ref=v17.1.0
 
 # Reader build comparison only
-deno run -A tests/release/scripts/run-release-tests.ts --mode=reader
-
-# Compare against a specific published version
-deno run -A tests/release/scripts/run-release-tests.ts --mode=cli --version=5.0.5
+pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=reader
 
 # Individual scripts
-deno run -A tests/release/scripts/fetch-reference-course.ts
-deno run -A tests/release/scripts/generate-baseline.ts --version=latest
-deno run -A tests/release/scripts/generate-candidate.ts
-deno run -A tests/release/scripts/compare-artifacts.ts --report=report.json
-deno run -A tests/release/scripts/performance-benchmark.ts --mode=all
-deno run -A tests/release/scripts/smoke-test-preview.ts --url=https://tutors.dev/...
+pnpm exec tsx tests/release/scripts/fetch-reference-course.ts
+pnpm exec tsx tests/release/scripts/generate-baseline.ts --ref=v17.1.0
+pnpm exec tsx tests/release/scripts/generate-candidate.ts
+pnpm exec tsx tests/release/scripts/compare-artifacts.ts --report=report.json
+pnpm exec tsx tests/release/scripts/performance-benchmark.ts --mode=all
+pnpm exec tsx tests/release/scripts/smoke-test-preview.ts --url=https://tutors.dev/...
 ```
 
 ---
