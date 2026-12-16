@@ -2,9 +2,12 @@
  * Playground snapshots: a student's workspace, handed to the lecturers of the course (docs/guides/WASM-RUNTIME.md).
  * The route decides who may read what; this module only reads and writes rows.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { requireDb } from "./http.ts";
 import type { PlaygroundFile, PlaygroundSnapshot } from "@tutors/data-api";
 import { now } from "@tutors/runtime";
+
+/** The service-role client the route hands in (http.ts requireDb). */
+type Db = ReturnType<typeof requireDb>;
 
 export const PLAYGROUND_RUNTIMES = ["python", "javascript", "typescript"] as const;
 /** A workspace of more files than this is not an exercise. */
@@ -78,13 +81,13 @@ export interface PlaygroundHandInRow {
   live: boolean;
 }
 
-export async function countSnapshots(db: SupabaseClient, login: string): Promise<number> {
+export async function countSnapshots(db: Db, login: string): Promise<number> {
   const { count, error } = await db.from("playground_snapshots").select("student_id", { count: "exact", head: true }).eq("student_id", login);
   if (error) fail("playground_snapshots count", error);
   return count ?? 0;
 }
 
-export async function saveSnapshot(db: SupabaseClient, student: { login: string; name: string | null }, handIn: PlaygroundHandInRow): Promise<void> {
+export async function saveSnapshot(db: Db, student: { login: string; name: string | null }, handIn: PlaygroundHandInRow): Promise<void> {
   const { error } = await db.from("playground_snapshots").upsert(
     {
       student_id: student.login,
@@ -104,20 +107,20 @@ export async function saveSnapshot(db: SupabaseClient, student: { login: string;
   if (error) fail("playground_snapshots upsert", error);
 }
 
-export async function readSnapshot(db: SupabaseClient, login: string, courseId: string, loRoute: string): Promise<PlaygroundSnapshot | null> {
+export async function readSnapshot(db: Db, login: string, courseId: string, loRoute: string): Promise<PlaygroundSnapshot | null> {
   const { data, error } = await db.from("playground_snapshots").select(COLUMNS).eq("student_id", login).eq("course_id", courseId).eq("lo_id", loRoute).maybeSingle();
   if (error) fail("playground_snapshots read", error);
   return data ? toSnapshot(data as SnapshotRow) : null;
 }
 
 /** Every snapshot handed in for one exercise, newest first: for the course's educators only. */
-export async function listSnapshots(db: SupabaseClient, courseId: string, loRoute: string): Promise<PlaygroundSnapshot[]> {
+export async function listSnapshots(db: Db, courseId: string, loRoute: string): Promise<PlaygroundSnapshot[]> {
   const { data, error } = await db.from("playground_snapshots").select(COLUMNS).eq("course_id", courseId).eq("lo_id", loRoute).order("updated_at", { ascending: false }).limit(1000);
   if (error) fail("playground_snapshots list", error);
   return ((data ?? []) as SnapshotRow[]).map(toSnapshot);
 }
 
-export async function removeSnapshot(db: SupabaseClient, login: string, courseId: string, loRoute: string): Promise<void> {
+export async function removeSnapshot(db: Db, login: string, courseId: string, loRoute: string): Promise<void> {
   const { error } = await db.from("playground_snapshots").delete().eq("student_id", login).eq("course_id", courseId).eq("lo_id", loRoute);
   if (error) fail("playground_snapshots delete", error);
 }
