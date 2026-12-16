@@ -63,3 +63,22 @@ Feature: Accessibility
       When a student opens search from the header of the Reference Course
       Then the dialog is named "Search this course"
       And its list of results is named "Search results"
+
+  @rule-0861 @ears-ubiquitous
+  Rule: The reader shall begin the accessible name of each course tree unit with the title and count drawn on it.
+
+    Scenario: Course tree units are named by what they show
+      When a student opens the course tree
+      Then each unit's accessible name starts with its title and its count
+      And axe finds no label-content-name-mismatch in the tree
+
+  @rule-0862 @ears-ubiquitous
+  Rule: The reader shall step the headings of the wall and Resources pages down one level at a time.
+
+    Scenario: Wall page headings go down one level at a time
+      When a student opens the labs wall
+      Then axe finds no heading-order violation
+
+    Scenario: Resources page headings go down one level at a time
+      When a student opens the Resources page
+      Then axe finds no heading-order violation

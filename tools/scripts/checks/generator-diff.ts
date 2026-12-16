@@ -21,7 +21,8 @@
  * reports a broken course.
  *
  * Needs git. The base generator is materialised with `git archive`
- * (packages/jsr only), the candidate is copied from the working tree, and each
+ * (its Node packages only, in the base's layout: src/course, or packages/jsr
+ * before the move), the candidate is copied from the working tree, and each
  * is built into one Node file by tools/scripts/release/tutors-at.mjs, so its @tutors
  * libraries resolve inside that tree; npm packages come from this checkout.
  */
@@ -47,12 +48,12 @@ import {
 import { REPO_ROOT } from "./lib/repo.ts";
 import { tutorsJsonErrors } from "./lib/tutors-json.ts";
 import { moduleText as ventoModuleText, readVentoTemplates } from "../generate-vento-templates.ts";
+import { generatorFolders, layoutAt, layoutOfTree, pathIn } from "../lib/layout.mjs";
 
 // Outside tests/ so Vitest never collects the materialised generator trees.
 const WORK = join(REPO_ROOT, ".generator-diff");
 const MANIFEST = join(REPO_ROOT, "tests/generator/corpus.yaml");
 const CLAIMS = join(REPO_ROOT, "tests/generator/claims.yaml");
-const GENERATOR_PATHS = ["packages/jsr"];
 
 /** One-character changes the self-test plants in the candidate; each must surface as a hunk in `expect`. */
 const PLANTS: { file: string; from: string; to: string; generator: GeneratorName; expect: RegExp }[] = [
@@ -131,7 +132,7 @@ function materialiseBase(commit: string): string {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const tarball = join(WORK, "trees", `base-${commit.slice(0, 12)}.tar`);
-  git(["archive", "--format=tar", "-o", tarball, commit, ...GENERATOR_PATHS]);
+  git(["archive", "--format=tar", "-o", tarball, commit, ...generatorFolders(layoutAt(commit, REPO_ROOT))]);
   // A relative archive path: GNU tar on Windows reads "D:\..." as a remote host.
   execFileSync("tar", ["-xf", `../base-${commit.slice(0, 12)}.tar`], { cwd: dir, stdio: "inherit" });
   rmSync(tarball, { force: true });
@@ -142,7 +143,7 @@ function materialiseBase(commit: string): string {
 function materialiseCandidate(plant: boolean): string {
   const dir = join(WORK, "trees", plant ? "candidate-planted" : "candidate");
   mkdirSync(dir, { recursive: true });
-  for (const path of GENERATOR_PATHS) {
+  for (const path of generatorFolders("src")) {
     // Replace the sources; a tree needs no node_modules of its own (tutors-at.mjs resolves npm packages here).
     rmSync(join(dir, path), { recursive: true, force: true });
     cpSync(join(REPO_ROOT, path), join(dir, path), {
@@ -204,7 +205,7 @@ function generatorAt(tree: string, generator: GeneratorName): string {
   const known = built.get(key);
   if (known) return known;
   const outfile = join(WORK, "bundles", `${tree.split(/[\\/]/).pop()}-${generator}.mjs`);
-  execFileSync(process.execPath, [join(REPO_ROOT, "tools/scripts/release/tutors-at.mjs"), tree, `packages/jsr/${generator}/main.ts`, outfile], { stdio: "inherit" });
+  execFileSync(process.execPath, [join(REPO_ROOT, "tools/scripts/release/tutors-at.mjs"), tree, pathIn(layoutOfTree(tree), `src/course/generator/${generator}/main.ts`), outfile], { stdio: "inherit" });
   built.set(key, outfile);
   return outfile;
 }
@@ -260,7 +261,7 @@ function assertConforms(file: string, label: string) {
  * (vento-templates.ts) that was not regenerated after a .vto change.
  */
 function assertLocalTemplates(tree: string, snapshot: Snapshot, label: string) {
-  const expected = snapshotDirectory(join(tree, "src/course/generator/src/templates/vento"));
+  const expected = snapshotDirectory(join(tree, pathIn(layoutOfTree(tree), "src/course/generator/src/templates/vento")));
   const mismatched = Object.keys(expected).filter((file) => JSON.stringify(snapshot[`vento/${file}`]) !== JSON.stringify(expected[file]));
   if (mismatched.length > 0) {
     throw new Error(`${label} rendered with templates that are not this tree's (downloaded from GitHub?): ${mismatched.slice(0, 3).join(", ")}`);

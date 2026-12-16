@@ -43,6 +43,7 @@ import { parseArgs } from "node:util";
 import yaml from "js-yaml";
 import { validateClaimsText } from "./checks/release-claims.ts";
 import { REPO_ROOT } from "./checks/lib/repo.ts";
+import { pathIn } from "./lib/layout.mjs";
 
 /** Apps whose overlays pin an image; the harness stacks these four (the `time` app since contract 1.3.0). */
 export const APPS = ["reader", "catalogue", "live", "time"] as const;
@@ -138,7 +139,8 @@ export interface OverlayPin {
 
 /** `images[0].newTag` and `images[0].digest` of one app's overlay at a ref. Undefined fields are absent, not errors. */
 export function readOverlayPin(repo: string, ref: string, app: string): OverlayPin | undefined {
-  const text = showFile(repo, ref, OVERLAY(app));
+  // main may still be in the layout from before the move to operate/ (deploy/k8s/overlays/...).
+  const text = showFile(repo, ref, OVERLAY(app)) ?? showFile(repo, ref, pathIn("packages", OVERLAY(app)));
   if (text === undefined) return undefined;
   let doc: unknown;
   try {
