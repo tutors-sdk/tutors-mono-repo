@@ -43,7 +43,7 @@ jobs:
       # Tests import app source files (e.g. legacy hooks), so every app must be synced,
       # not only the ones that get type-checked below.
       - name: Sync SvelteKit apps
-        run: pnpm -r --filter "./apps/**" exec svelte-kit sync
+        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" exec svelte-kit sync
 
       - name: Build all packages and apps
         run: pnpm build
@@ -98,7 +98,7 @@ jobs:
 
   # Testing runway tier J: the manifests render, validate against the
   # Kubernetes schemas and satisfy the restricted-SCC policies in
-  # scripts/checks/conformance.ts. The policy unit tests and the config
+  # tools/scripts/checks/conformance.ts. The policy unit tests and the config
   # completeness check run with the rest of Vitest above.
   platform-conformance:
     name: Platform conformance
@@ -315,7 +315,7 @@ jobs:
 
       - name: Create .env for SvelteKit apps
         run: |
-          for dir in apps/reader apps/catalogue apps/live apps/time apps/validator; do
+          for dir in src/apps/reader src/apps/catalogue src/apps/live src/apps/time src/apps/validator; do
             cp .env.example "$dir/.env"
           done
 
@@ -365,7 +365,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "$EVENT" = "pull_request" ] && git diff --name-only "origin/${BASE_REF}...HEAD"             | grep -qE '^(packages/jsr/(gen|tutors|tutors-lite|model|types)/|scripts/release/(tutors-at|archiver7)\.mjs$|tests/generator/|scripts/checks/generator-|scripts/checks/lib/tutors-json\.ts)'; then
+          if [ "$EVENT" = "pull_request" ] && git diff --name-only "origin/${BASE_REF}...HEAD"             | grep -qE '^(src/course/(generator|model|types)/|tools/scripts/release/(tutors-at|archiver7)\.mjs$|tests/generator/|tools/scripts/checks/generator-|tools/scripts/checks/lib/tutors-json\.ts)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -434,7 +434,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "$EVENT" != "pull_request" ] || git diff --name-only "origin/${BASE_REF}...HEAD" \
-            | grep -qE '^(packages/jsr/(course-rules|create|gen|model)/|tests/validate-corpus/|scripts/checks/(validate-corpus\.ts|lib/(validate-corpus|gen-dropped))|\.github/workflows/ci\.yml$)'; then
+            | grep -qE '^(src/course/(rules|creation|model)/|src/course/generator/(src/|[^/]*$)|tests/validate-corpus/|tools/scripts/checks/(validate-corpus\.ts|lib/(validate-corpus|gen-dropped))|\.github/workflows/ci\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -508,7 +508,7 @@ jobs:
           retention-days: 14
 
   # The reader's @ui Rules (tests/bdd/features/ui): every scenario is a Playwright test in
-  # apps/reader/tests/e2e, run against the dev server. Release candidates add Firefox and WebKit.
+  # src/apps/reader/tests/e2e, run against the dev server. Release candidates add Firefox and WebKit.
   ui-contract:
     name: UI contract (reader, Chromium)
     runs-on: ubuntu-latest
@@ -553,7 +553,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: ui-contract-report
-          path: apps/reader/playwright-report/
+          path: src/apps/reader/playwright-report/
           retention-days: 14
 
   # Rules 0618 and 0619: mutate the library modules this change touches, with the nightly configuration, and hold
@@ -583,12 +583,12 @@ jobs:
 
       - name: Create .env for SvelteKit apps
         run: |
-          for dir in apps/reader apps/catalogue apps/live apps/time apps/validator; do
+          for dir in src/apps/reader src/apps/catalogue src/apps/live src/apps/time src/apps/validator; do
             cp .env.example "$dir/.env"
           done
 
       - name: Sync SvelteKit apps
-        run: pnpm -r --filter "./apps/**" exec svelte-kit sync
+        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" exec svelte-kit sync
 
       # A pull request compares with its base branch; a push to main with the commit before it.
       - name: Mutate the changed modules
@@ -637,9 +637,9 @@ jobs:
         run: |
           cp .env.example .env
           pnpm --filter "tutors-reader..." build
-          test -f apps/reader/build/200.html
-          test -f apps/reader/build/version.json
-          cat apps/reader/build/version.json
+          test -f src/apps/reader/build/200.html
+          test -f src/apps/reader/build/version.json
+          cat src/apps/reader/build/version.json
         env:
           SVELTEKIT_ADAPTER: static
           PUBLIC_ANON_MODE: "TRUE"
@@ -654,8 +654,8 @@ jobs:
       # Rule 0776: what static-reader-release.yml attaches to a release.
       - name: Pack it as a release asset and verify the sum
         run: |
-          node scripts/release/static-reader-asset.mjs pack apps/reader/build "$(node -p "require('./apps/reader/package.json').version")" dist
-          node scripts/release/static-reader-asset.mjs verify dist
+          node tools/scripts/release/static-reader-asset.mjs pack src/apps/reader/build "$(node -p "require('./src/apps/reader/package.json').version")" dist
+          node tools/scripts/release/static-reader-asset.mjs verify dist
           ls -l dist
 
   # Rule 0774 (issue #604): the generator and tutors-lite from this tree build both corpus courses on Linux and
@@ -702,11 +702,11 @@ jobs:
           mkdir -p "$work"
           for course in synthetic-course synthetic-portfolio; do
             cp -r "tests/generator/corpus/$course" "$work/$course"
-            (cd "$work/$course" && node "$tsx" "$repo/packages/jsr/tutors/main.ts")
+            (cd "$work/$course" && node "$tsx" "$repo/src/course/generator/tutors/main.ts")
           done
           cp -r tests/generator/corpus/synthetic-course "$work/lite"
-          (cd "$work/lite" && node "$tsx" "$repo/packages/jsr/tutors-lite/main.ts")
-          node scripts/checks/platform-outputs.mjs write \
+          (cd "$work/lite" && node "$tsx" "$repo/src/course/generator/tutors-lite/main.ts")
+          node tools/scripts/checks/platform-outputs.mjs write \
             "synthetic-course/json=$work/synthetic-course/json" \
             "synthetic-portfolio/json=$work/synthetic-portfolio/json" \
             "synthetic-course/html=$work/lite/html" > "outputs-${{ runner.os }}.json"
@@ -734,7 +734,7 @@ jobs:
           merge-multiple: true
 
       - name: Compare what each platform wrote
-        run: node scripts/checks/platform-outputs.mjs compare outputs-Linux.json outputs-Windows.json
+        run: node tools/scripts/checks/platform-outputs.mjs compare outputs-Linux.json outputs-Windows.json
 
   # Rule 0777 (issue #603): the one tutors program, built as a single executable (Rule 0778) on Linux, Windows and
   # macOS, builds the corpus course into the same json/ as the generator run from source, and validates it as
@@ -772,7 +772,7 @@ jobs:
       # which is that same release of Node, is enough.
       - name: Build the single executable
         run: |
-          exe="$(node scripts/release/tutors-program.mjs dist | tail -n 1)"
+          exe="$(node tools/scripts/release/tutors-program.mjs dist | tail -n 1)"
           if [ "$RUNNER_OS" = "macOS" ]; then codesign --sign - --force "$exe"; fi
           if [ "$RUNNER_OS" = "Windows" ]; then exe="$(cygpath -u "$exe")"; fi
           echo "EXE=$exe" >> "$GITHUB_ENV"
@@ -788,7 +788,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/$way"
             cp -r tests/generator/corpus/synthetic-course "$RUNNER_TEMP/$way/synthetic-course"
           done
-          (cd "$RUNNER_TEMP/run/synthetic-course" && node "$repo/node_modules/tsx/dist/cli.mjs" "$repo/packages/jsr/tutors/main.ts" > /dev/null)
+          (cd "$RUNNER_TEMP/run/synthetic-course" && node "$repo/node_modules/tsx/dist/cli.mjs" "$repo/src/course/generator/tutors/main.ts" > /dev/null)
           (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$EXE" build > /dev/null)
           diff -r "$RUNNER_TEMP/run/synthetic-course/json" "$RUNNER_TEMP/compiled/synthetic-course/json"
           (cd "$RUNNER_TEMP/compiled/synthetic-course" && "$EXE" website > /dev/null && test -f html/index.html)
@@ -829,7 +829,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           mkdir -p "$RUNNER_TEMP/pack"
-          (cd packages/npm/tutors && npm pack --pack-destination "$RUNNER_TEMP/pack")
+          (cd src/apps/cli/npm/tutors && npm pack --pack-destination "$RUNNER_TEMP/pack")
 
       # The lecturer's Node, after the build: the package must run on it, not only build on the repository's.
       - name: Setup the Node it runs on
@@ -845,7 +845,7 @@ jobs:
         run: |
           repo="$(pwd)"
           mkdir -p "$RUNNER_TEMP/install" "$RUNNER_TEMP/run" "$RUNNER_TEMP/npm"
-          tgz="$RUNNER_TEMP/pack/tutors-$(node -p 'require("./packages/npm/tutors/package.json").version').tgz"
+          tgz="$RUNNER_TEMP/pack/tutors-$(node -p 'require("./src/apps/cli/npm/tutors/package.json").version').tgz"
           # Deliberately outside the lockfile: this is the install a lecturer's npx does, from the packed file and the
           # ranges in its package.json, and is what the job exists to prove.
           (cd "$RUNNER_TEMP/install" && npm init -y > /dev/null && npm install --no-audit --no-fund "$tgz")
@@ -853,11 +853,11 @@ jobs:
           node --version
           "$tutors" --version
           for way in run npm; do cp -r tests/generator/corpus/synthetic-course "$RUNNER_TEMP/$way/synthetic-course"; done
-          (cd "$RUNNER_TEMP/run/synthetic-course" && node "$repo/node_modules/tsx/dist/cli.mjs" "$repo/packages/jsr/tutors/main.ts" > /dev/null)
+          (cd "$RUNNER_TEMP/run/synthetic-course" && node "$repo/node_modules/tsx/dist/cli.mjs" "$repo/src/course/generator/tutors/main.ts" > /dev/null)
           (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" build > /dev/null)
-          node scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/run/synthetic-course/json" > "$RUNNER_TEMP/run.json"
-          node scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/npm/synthetic-course/json" > "$RUNNER_TEMP/npm.json"
-          node scripts/checks/platform-outputs.mjs compare "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/npm.json"
+          node tools/scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/run/synthetic-course/json" > "$RUNNER_TEMP/run.json"
+          node tools/scripts/checks/platform-outputs.mjs write course="$RUNNER_TEMP/npm/synthetic-course/json" > "$RUNNER_TEMP/npm.json"
+          node tools/scripts/checks/platform-outputs.mjs compare "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/npm.json"
           (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" website > /dev/null && test -f html/index.html)
           (cd "$RUNNER_TEMP/npm/synthetic-course" && "$tutors" validate . --format json > validate.json || true; node -e "JSON.parse(require('fs').readFileSync('validate.json','utf8'))")
 

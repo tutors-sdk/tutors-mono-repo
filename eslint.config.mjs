@@ -4,13 +4,13 @@
 // rules for .ts/.js and every TypeScript rule — runs in oxlint (.oxlintrc.json).
 //
 // No pass loads the `typescript` package: .svelte scripts and .ts files are
-// parsed by scripts/lint/strip-types-parser.mjs (types stripped by amaro,
+// parsed by tools/scripts/lint/strip-types-parser.mjs (types stripped by amaro,
 // parsed by espree), so linting does not hold TypeScript back a major version.
 import js from "@eslint/js";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
-import * as stripTypesParser from "./scripts/lint/strip-types-parser.mjs";
-import svelteTypescript from "./scripts/lint/svelte-typescript-plugin.mjs";
+import * as stripTypesParser from "./tools/scripts/lint/strip-types-parser.mjs";
+import svelteTypescript from "./tools/scripts/lint/svelte-typescript-plugin.mjs";
 
 const svelteWarnings = {
   "svelte/require-each-key": "warn",
@@ -96,7 +96,7 @@ export default [
   { rules: svelteWarnings },
 
   {
-    files: ["packages/svelte/utils/logger/**"],
+    files: ["src/platform/logger/**"],
     rules: {
       "no-console": "off"
     }
@@ -120,7 +120,12 @@ export default [
       "**/.netlify/**",
       "**/coverage/**",
       "**/static/**",
-      "packages/jsr/**",
+      "src/course/{types,model,rules,creation,generator}/**",
+      "src/apps/cli/*.ts",
+      "src/apps/cli/src/**",
+      "src/services/time/**",
+      "src/services/community/realtime/**",
+      "src/platform/identity/**",
       "services/**",
       ".claude/**",
       ".generator-diff/**",

@@ -3,10 +3,10 @@ import { mkdtempSync, readdirSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { generateCourseFiles, patternById, patterns } from "../../../packages/jsr/create/src/generate.ts";
-import { patternCalendarYaml, patternFiles, teachingWeeks } from "../../../packages/jsr/create/src/pattern-course.ts";
-import { parsePatternArgs, patternList, patternUsage, runPatternCreate } from "../../../packages/jsr/create/src/pattern-cli.ts";
-import { defaultSpec, type CourseSpec } from "../../../packages/jsr/create/src/types.ts";
+import { generateCourseFiles, patternById, patterns } from "../../../src/course/creation/src/generate.ts";
+import { patternCalendarYaml, patternFiles, teachingWeeks } from "../../../src/course/creation/src/pattern-course.ts";
+import { parsePatternArgs, patternList, patternUsage, runPatternCreate } from "../../../src/course/creation/src/pattern-cli.ts";
+import { defaultSpec, type CourseSpec } from "../../../src/course/creation/src/types.ts";
 
 const spec = (id = "lecture-lab", weeks = 5, readingWeek?: number): CourseSpec => ({
   ...defaultSpec,

@@ -10,7 +10,7 @@ export type { GithubAccount } from "./reader-oauth.mjs";
  * Rules in `features/shared/sign-in-session.feature` hold whichever library the reader
  * signs people in with (issue #416).
  *
- * Product code runs from `apps/reader/src/hooks.server.ts` down: the request logger,
+ * Product code runs from `src/apps/reader/src/hooks.server.ts` down: the request logger,
  * the auth mode switch, the auth library and the root layout's `load`. The seams are
  * SvelteKit itself (`sequence` and the request event), `$env`, and GitHub, whose
  * OAuth and API endpoints answer from `githubAccount` through a stubbed `fetch`.
@@ -84,9 +84,9 @@ type Handle = (input: { event: unknown; resolve: (event: unknown) => Promise<Res
 type LayoutLoad = (input: { locals: Record<string, unknown> }) => Promise<{ loggedIn: boolean; user?: Record<string, unknown> }>;
 
 async function reader(): Promise<{ handle: Handle; load: LayoutLoad }> {
-  const hooks = await import("../../../apps/reader/src/hooks.server.ts");
+  const hooks = await import("../../../src/apps/reader/src/hooks.server.ts");
   // The page's actor comes from GET /actor (Rule 0771), shaped by actorData from what the hooks put on locals.
-  const { actorData } = await import("../../../apps/reader/src/lib/actor-data.ts");
+  const { actorData } = await import("../../../src/apps/reader/src/lib/actor-data.ts");
   const load: LayoutLoad = async ({ locals }) => actorData((locals.actor as Actor | null | undefined) ?? null);
   return { handle: hooks.handle as unknown as Handle, load };
 }

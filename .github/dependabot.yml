@@ -66,10 +66,10 @@ updates:
   - package-ecosystem: "docker-compose"
     directories:
       - "/"
-      - "/observability"
-      - "/observability/grafana"
+      - "/operate/observability"
+      - "/operate/observability/grafana"
       - "/tests/e2e-stack"
-      - "/deploy/staging"
+      - "/operate/deploy/staging"
     schedule:
       interval: "weekly"
       day: "monday"

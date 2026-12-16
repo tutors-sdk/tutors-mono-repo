@@ -3,11 +3,11 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect } from "vitest";
-import { proposeShape, validate } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { untar } from "../../../../packages/jsr/create/src/archive.ts";
-import { unpackCourseArchive } from "../../../../packages/jsr/create/src/course-archive.ts";
-import { diskCourse } from "../../../../packages/jsr/create/src/course-fs.ts";
-import { runImport } from "../../../../packages/jsr/create/src/import-cli.ts";
+import { proposeShape, validate } from "../../../../src/course/rules/src/mod.ts";
+import { untar } from "../../../../src/course/creation/src/archive.ts";
+import { unpackCourseArchive } from "../../../../src/course/creation/src/course-archive.ts";
+import { diskCourse } from "../../../../src/course/creation/src/course-fs.ts";
+import { runImport } from "../../../../src/course/creation/src/import-cli.ts";
 import { cartridge, moodleBackup, tar } from "../../../support/course-archives.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-archive-import.feature");

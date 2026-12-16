@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), parse: vi.fn(async () => true) }));
-vi.mock("../../../apps/validator/node_modules/mermaid/dist/mermaid.core.mjs", () => ({ default: mermaid }));
-import { runValidation } from "../../../apps/validator/src/lib/worker.ts";
+vi.mock("../../../src/apps/validator/node_modules/mermaid/dist/mermaid.core.mjs", () => ({ default: mermaid }));
+import { runValidation } from "../../../src/apps/validator/src/lib/worker.ts";
 
 const workers: LocalWorker[] = [];
 class LocalWorker {

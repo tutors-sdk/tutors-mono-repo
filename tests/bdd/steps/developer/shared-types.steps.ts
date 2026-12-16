@@ -4,12 +4,12 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { LO_TYPES, SENTIMENTS } from "@tutors/tutors-types";
 import { COURSE_SENTIMENT_IDS, loCompositeTypes, simpleTypes } from "@tutors/tutors-model-lib";
-import { REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
-import { identifierName, parseModule, plainStringValue, walk, type Node } from "../../../../scripts/checks/lib/syntax.ts";
+import { REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { identifierName, parseModule, plainStringValue, walk, type Node } from "../../../../tools/scripts/checks/lib/syntax.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/shared-types.feature");
 
-const PACKAGE_DIR = join(REPO_ROOT, "packages/jsr/types");
+const PACKAGE_DIR = join(REPO_ROOT, "src/course/types");
 
 function readJson(path: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(PACKAGE_DIR, path), "utf8")) as Record<string, unknown>;

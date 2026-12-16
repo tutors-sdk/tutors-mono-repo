@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { checkGeneratedFiles, checkZip, courseFromZip, findingsHeadline, UnreadableCourseError } from "../../../apps/reader/src/routes/(create)/create/check.ts";
-import type { Finding } from "../../../packages/jsr/course-rules/src/mod.ts";
+import { checkGeneratedFiles, checkZip, courseFromZip, findingsHeadline, UnreadableCourseError } from "../../../src/apps/reader/src/routes/(create)/create/check.ts";
+import type { Finding } from "../../../src/course/rules/src/mod.ts";
 
 const zip = (files: Record<string, string>) => zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])));
 const names = (files: Record<string, Uint8Array>) => Object.keys(files).sort();

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 
 const tracked = (patterns: string[]) =>
   execFileSync("git", ["ls-files", "--", ...patterns], { cwd: REPO_ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
@@ -20,7 +20,7 @@ describe("TypeScript versions", () => {
   });
 
   it("names TypeScript 6 only through @typescript/typescript6, so `tsc` stays TypeScript 7", () => {
-    const offenders = tracked(["package.json", "apps/*/package.json", "packages/**/package.json"])
+    const offenders = tracked(["package.json", "src/apps/*/package.json", "packages/**/package.json"])
       .filter((file) => !file.includes("/fixtures/"))
       .flatMap((file) => {
         const pkg = JSON.parse(readFileSync(join(REPO_ROOT, file), "utf8"));

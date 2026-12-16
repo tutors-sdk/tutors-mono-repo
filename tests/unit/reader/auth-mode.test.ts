@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authMode } from "../../../apps/reader/src/lib/server/auth-mode.ts";
+import { authMode } from "../../../src/apps/reader/src/lib/server/auth-mode.ts";
 
 describe("reader auth mode", () => {
   it("runs Better Auth when a secret is configured and anonymous mode is off", () => {

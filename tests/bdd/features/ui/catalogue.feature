@@ -5,7 +5,7 @@ Feature: Catalogue shell
   So that I can tell the links apart by name
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/catalogue/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/catalogue/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0173 @ears-ubiquitous
   Rule: The catalogue shall give each link in its header an accessible name that no other link in the header has.

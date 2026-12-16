@@ -1,10 +1,10 @@
 name: Publish the tutors program to npm
 
-# Rule 0805: when a Tutors release is published, the one `tutors` program (packages/npm/tutors, which bundles
-# packages/jsr/tutors-cli, Rule 0804) is published to npm as `tutors`, unless npm already has that version.
+# Rule 0805: when a Tutors release is published, the one `tutors` program (src/apps/cli/npm/tutors, which bundles
+# src/apps/cli, Rule 0804) is published to npm as `tutors`, unless npm already has that version.
 # Issue #640: lecturers, Netlify and CI run `npx tutors` with the Node they already have, as JSR and Deno are
 # retired. Then (Rule 0775), when the repository variable PUBLISH_JSR_FORWARDERS is "true", the JSR forwarding
-# packages in packages/jsr-forward are published, so the `deno run jsr:@tutors/...` commands in existing courses
+# packages in tools/jsr-forward are published, so the `deno run jsr:@tutors/...` commands in existing courses
 # keep working by running this npm package (Rule 0807). While it is unset JSR is left exactly as it is.
 #
 # npm trusted publishing: npm checks this workflow's GitHub OIDC token, so no npm token is stored, and records
@@ -97,7 +97,7 @@ jobs:
 
       - name: Is this version on npm already?
         id: plan
-        working-directory: packages/npm/tutors
+        working-directory: src/apps/cli/npm/tutors
         run: |
           version="$(node -p 'require("./package.json").version')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -111,7 +111,7 @@ jobs:
       # prepack bundles the program and fails if package.json misses a package the bundle imports.
       - name: Dry run, then publish
         if: steps.plan.outputs.publish == 'true'
-        working-directory: packages/npm/tutors
+        working-directory: src/apps/cli/npm/tutors
         run: |
           npm publish --dry-run --provenance --access public
           npm publish --provenance --access public
@@ -178,7 +178,7 @@ jobs:
 
       - name: Plan
         run: |
-          node scripts/release/jsr-publish.mjs plan | tee "$RUNNER_TEMP/plan.tsv"
+          node tools/scripts/release/jsr-publish.mjs plan | tee "$RUNNER_TEMP/plan.tsv"
           {
             echo "## JSR forwarding packages"
             echo ""

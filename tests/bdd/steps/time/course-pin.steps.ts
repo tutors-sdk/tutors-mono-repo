@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { afterAll, expect, vi } from "vitest";
-import { CourseTime } from "../../../../packages/jsr/time/src/services/course-time.ts";
+import { CourseTime } from "../../../../src/services/time/src/services/course-time.ts";
 
 const feature = await loadFeature("tests/bdd/features/time/course-pin.feature");
 

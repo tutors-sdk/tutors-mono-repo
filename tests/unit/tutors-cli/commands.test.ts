@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandFor, usage } from "../../../packages/jsr/tutors-cli/src/commands.ts";
+import { commandFor, usage } from "../../../src/apps/cli/src/commands.ts";
 
 // Plain assertions beside the Rule 0777 scenarios: a vitest-cucumber Then step is a test of its own, so the
 // mutation run, which reruns only the tests covering a mutant, never reaches it.

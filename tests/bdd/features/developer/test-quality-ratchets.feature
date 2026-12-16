@@ -5,31 +5,31 @@ Feature: Test quality ratchets
   So that a change cannot quietly make the test suite weaker
 
   The floors live in tests/suite-health/coverage-floors.json, tests/mutation/mutation-floors.json and
-  tests/mutation/nightly-mutation-floors.json. The checks are scripts/checks/coverage-floors.ts and
-  scripts/checks/mutation-floors.ts.
+  tests/mutation/nightly-mutation-floors.json. The checks are tools/scripts/checks/coverage-floors.ts and
+  tools/scripts/checks/mutation-floors.ts.
 
   @rule-0110 @ears-ubiquitous
   Rule: Tutors shall measure test coverage over every TypeScript source file under the packages and app source directories, including files that no test imports.
 
     Scenario: A module no test imports is inside the coverage measure
       Given the repository's coverage configuration
-      Then the scaffolder source file "packages/jsr/create/src/generate.ts" shall be measured
-      And the time dashboard source file "apps/time/src/lib/enrichCourseUserFields.ts" shall be measured
-      And the course package source file "packages/svelte/course/src/course/services/lo-tree.ts" shall be measured
+      Then the scaffolder source file "src/course/creation/src/generate.ts" shall be measured
+      And the time dashboard source file "src/apps/time/src/lib/enrichCourseUserFields.ts" shall be measured
+      And the course package source file "src/services/course/src/course/services/lo-tree.ts" shall be measured
 
     Scenario: Test files and generated files stay out of the measure
       Given the repository's coverage configuration
-      Then the test file "packages/jsr/create/test/scaffolder.test.ts" shall not be measured
-      And the generated file "apps/reader/.svelte-kit/types/src/routes/proxy+layout.ts" shall not be measured
-      And the declaration file "packages/jsr/model/src/types/ambient.d.ts" shall not be measured
+      Then the test file "src/course/creation/test/scaffolder.test.ts" shall not be measured
+      And the generated file "src/apps/reader/.svelte-kit/types/src/routes/proxy+layout.ts" shall not be measured
+      And the declaration file "src/course/model/src/types/ambient.d.ts" shall not be measured
 
   @rule-0111 @ears-unwanted
   Rule: If total or per-package test coverage falls below its recorded floor, then tutors shall fail the coverage check and name the scope and metric.
 
     Scenario: A package below its floor fails the check
-      Given recorded coverage floors where "packages/jsr/model/src/**" holds statements at 83 percent
-      When the measured statement coverage of "packages/jsr/model/src" is 82.9 percent
-      Then the coverage check shall report "below-floor: packages/jsr/model/src/** statements 82.9% < floor 83%"
+      Given recorded coverage floors where "src/course/model/src/**" holds statements at 83 percent
+      When the measured statement coverage of "src/course/model/src" is 82.9 percent
+      Then the coverage check shall report "below-floor: src/course/model/src/** statements 82.9% < floor 83%"
 
     Scenario: The total below its floor fails the check
       Given recorded coverage floors where the total holds lines at 56 percent
@@ -44,23 +44,23 @@ Feature: Test quality ratchets
   Rule: If measured test coverage is 2 or more points above its recorded floor, then tutors shall fail the coverage check until the floor is raised.
 
     Scenario: Coverage that rose past the margin demands a raised floor
-      Given recorded coverage floors where "packages/jsr/model/src/**" holds statements at 83 percent
-      When the measured statement coverage of "packages/jsr/model/src" is 85.4 percent
-      Then the coverage check shall report "stale-floor: packages/jsr/model/src/** statements 85.4% >= floor 83% + 2; raise it to 85"
+      Given recorded coverage floors where "src/course/model/src/**" holds statements at 83 percent
+      When the measured statement coverage of "src/course/model/src" is 85.4 percent
+      Then the coverage check shall report "stale-floor: src/course/model/src/** statements 85.4% >= floor 83% + 2; raise it to 85"
 
     Scenario: Coverage within the margin passes
-      Given recorded coverage floors where "packages/jsr/model/src/**" holds statements at 83 percent
-      When the measured statement coverage of "packages/jsr/model/src" is 84.9 percent
-      Then the coverage check shall report nothing for "packages/jsr/model/src/**"
+      Given recorded coverage floors where "src/course/model/src/**" holds statements at 83 percent
+      When the measured statement coverage of "src/course/model/src" is 84.9 percent
+      Then the coverage check shall report nothing for "src/course/model/src/**"
 
     Scenario: Updating the floors raises them and never lowers one
-      Given recorded coverage floors where "packages/jsr/model/src/**" holds statements at 83 percent
-      When the measured statement coverage of "packages/jsr/model/src" is 85.4 percent
+      Given recorded coverage floors where "src/course/model/src/**" holds statements at 83 percent
+      When the measured statement coverage of "src/course/model/src" is 85.4 percent
       And the floors are updated from the measurement
-      Then the statement floor of "packages/jsr/model/src/**" shall be 85
-      When the measured statement coverage of "packages/jsr/model/src" later falls to 60 percent
+      Then the statement floor of "src/course/model/src/**" shall be 85
+      When the measured statement coverage of "src/course/model/src" later falls to 60 percent
       And the floors are updated again
-      Then the statement floor of "packages/jsr/model/src/**" shall still be 85
+      Then the statement floor of "src/course/model/src/**" shall still be 85
 
   @rule-0113 @ears-event-driven
   Rule: When the nightly workflow runs, tutors shall run mutation testing and fail the nightly run if the mutation score is below the break threshold of 90 percent.
@@ -79,19 +79,19 @@ Feature: Test quality ratchets
   Rule: If a mutated module's mutation score is below its recorded floor, then tutors shall fail the mutation floor check and name the module.
 
     Scenario: A module below its floor fails the check
-      Given a recorded mutation floor of 85 percent for "packages/jsr/model/src/utils/lo-utils.ts"
-      When Stryker kills 84 and misses 16 of the mutants in "packages/jsr/model/src/utils/lo-utils.ts"
-      Then the mutation floor check shall report "below-floor: packages/jsr/model/src/utils/lo-utils.ts 84% < floor 85%"
+      Given a recorded mutation floor of 85 percent for "src/course/model/src/utils/lo-utils.ts"
+      When Stryker kills 84 and misses 16 of the mutants in "src/course/model/src/utils/lo-utils.ts"
+      Then the mutation floor check shall report "below-floor: src/course/model/src/utils/lo-utils.ts 84% < floor 85%"
 
     Scenario: A module whose score rose past the margin demands a raised floor
-      Given a recorded mutation floor of 85 percent for "packages/jsr/model/src/utils/lo-utils.ts"
-      When Stryker kills 90 and misses 10 of the mutants in "packages/jsr/model/src/utils/lo-utils.ts"
-      Then the mutation floor check shall report "stale-floor: packages/jsr/model/src/utils/lo-utils.ts 90% >= floor 85% + 2; raise it to 90"
+      Given a recorded mutation floor of 85 percent for "src/course/model/src/utils/lo-utils.ts"
+      When Stryker kills 90 and misses 10 of the mutants in "src/course/model/src/utils/lo-utils.ts"
+      Then the mutation floor check shall report "stale-floor: src/course/model/src/utils/lo-utils.ts 90% >= floor 85% + 2; raise it to 90"
 
     Scenario: A mutated module with no floor fails the check
-      Given a recorded mutation floor of 85 percent for "packages/jsr/model/src/utils/lo-utils.ts"
-      When Stryker kills 5 and misses 5 of the mutants in "packages/jsr/gen/src/utils/lr-utils.ts"
-      Then the mutation floor check shall report "unfloored: packages/jsr/gen/src/utils/lr-utils.ts scored 50% and has no floor"
+      Given a recorded mutation floor of 85 percent for "src/course/model/src/utils/lo-utils.ts"
+      When Stryker kills 5 and misses 5 of the mutants in "src/course/generator/src/utils/lr-utils.ts"
+      Then the mutation floor check shall report "unfloored: src/course/generator/src/utils/lr-utils.ts scored 50% and has no floor"
 
     Scenario: Every module Stryker mutates has a recorded floor
       Given the Stryker configuration
@@ -121,8 +121,8 @@ Feature: Test quality ratchets
     Scenario: Every package source file the coverage run measures is mutated
       Given the nightly Stryker configuration
       Then every package source file the coverage run measures shall be mutated
-      And the scaffolder source file "packages/jsr/create/src/scaffolder.ts" shall be mutated
-      And the course service "packages/svelte/course/src/course/services/course.svelte.ts" shall be mutated
+      And the scaffolder source file "src/course/creation/src/scaffolder.ts" shall be mutated
+      And the course service "src/services/course/src/course/services/course.svelte.ts" shall be mutated
 
     Scenario: The comprehensive run collects the unit, BDD and contract suites
       Given the nightly mutation test configuration
@@ -139,14 +139,14 @@ Feature: Test quality ratchets
       Then the job that runs "pnpm test:mutation:nightly" shall check "reports/mutation-nightly/mutation.json" against "tests/mutation/nightly-mutation-floors.json"
 
     Scenario: A module below its nightly floor fails the night
-      Given a recorded nightly mutation floor of 70 percent for "packages/svelte/course/src/course/services/course.svelte.ts"
-      When the nightly run kills 69 and misses 31 of the mutants in "packages/svelte/course/src/course/services/course.svelte.ts"
-      Then the nightly floor check shall fail with "below-floor: packages/svelte/course/src/course/services/course.svelte.ts 69% < floor 70%"
+      Given a recorded nightly mutation floor of 70 percent for "src/services/course/src/course/services/course.svelte.ts"
+      When the nightly run kills 69 and misses 31 of the mutants in "src/services/course/src/course/services/course.svelte.ts"
+      Then the nightly floor check shall fail with "below-floor: src/services/course/src/course/services/course.svelte.ts 69% < floor 70%"
 
     Scenario: A new library module without a nightly floor fails the night
-      Given a recorded nightly mutation floor of 70 percent for "packages/svelte/course/src/course/services/course.svelte.ts"
-      When the nightly run kills 3 and misses 1 of the mutants in "packages/jsr/model/src/new-module.ts"
-      Then the nightly floor check shall fail with "unfloored: packages/jsr/model/src/new-module.ts scored 75% and has no floor"
+      Given a recorded nightly mutation floor of 70 percent for "src/services/course/src/course/services/course.svelte.ts"
+      When the nightly run kills 3 and misses 1 of the mutants in "src/course/model/src/new-module.ts"
+      Then the nightly floor check shall fail with "unfloored: src/course/model/src/new-module.ts scored 75% and has no floor"
 
     Scenario: Every nightly floor names a package source file the nightly run mutates
       Given the nightly Stryker configuration
@@ -168,9 +168,9 @@ Feature: Test quality ratchets
   Rule: When a module's score in the nightly mutation run is 2 or more points above its nightly floor, tutors shall report the floor to raise in the nightly summary without failing the nightly run.
 
     Scenario: A module that rose past the margin is reported and the night passes
-      Given a recorded nightly mutation floor of 70 percent for "packages/svelte/course/src/course/services/course.svelte.ts"
-      When the nightly run kills 80 and misses 20 of the mutants in "packages/svelte/course/src/course/services/course.svelte.ts"
-      Then the nightly summary shall report "stale-floor: packages/svelte/course/src/course/services/course.svelte.ts 80% >= floor 70% + 2; raise it to 80"
+      Given a recorded nightly mutation floor of 70 percent for "src/services/course/src/course/services/course.svelte.ts"
+      When the nightly run kills 80 and misses 20 of the mutants in "src/services/course/src/course/services/course.svelte.ts"
+      Then the nightly summary shall report "stale-floor: src/services/course/src/course/services/course.svelte.ts 80% >= floor 70% + 2; raise it to 80"
       And the nightly floor check shall pass
 
     Scenario: The nightly job warns on stale floors and writes the step summary
@@ -181,31 +181,31 @@ Feature: Test quality ratchets
   Rule: If a pull request changes a library module whose mutation score on that pull request is below its nightly floor, or that has no nightly floor, then tutors shall fail the pull request and name the module.
 
     Scenario: A changed module below its nightly floor fails the pull request
-      Given a recorded nightly mutation floor of 70 percent for "packages/svelte/course/src/course/services/course.svelte.ts"
-      And a pull request that changes "packages/svelte/course/src/course/services/course.svelte.ts"
-      When the pull request's mutation run kills 69 and misses 31 of the mutants in "packages/svelte/course/src/course/services/course.svelte.ts"
-      Then the pull request's mutation check shall fail with "below-floor: packages/svelte/course/src/course/services/course.svelte.ts 69% < floor 70%"
+      Given a recorded nightly mutation floor of 70 percent for "src/services/course/src/course/services/course.svelte.ts"
+      And a pull request that changes "src/services/course/src/course/services/course.svelte.ts"
+      When the pull request's mutation run kills 69 and misses 31 of the mutants in "src/services/course/src/course/services/course.svelte.ts"
+      Then the pull request's mutation check shall fail with "below-floor: src/services/course/src/course/services/course.svelte.ts 69% < floor 70%"
 
     Scenario: A new library module without a nightly floor fails the pull request
-      Given a recorded nightly mutation floor of 70 percent for "packages/svelte/course/src/course/services/course.svelte.ts"
-      And a pull request that changes "packages/jsr/model/src/new-module.ts"
-      When the pull request's mutation run kills 3 and misses 1 of the mutants in "packages/jsr/model/src/new-module.ts"
-      Then the pull request's mutation check shall fail with "unfloored: packages/jsr/model/src/new-module.ts scored 75% and has no floor"
+      Given a recorded nightly mutation floor of 70 percent for "src/services/course/src/course/services/course.svelte.ts"
+      And a pull request that changes "src/course/model/src/new-module.ts"
+      When the pull request's mutation run kills 3 and misses 1 of the mutants in "src/course/model/src/new-module.ts"
+      Then the pull request's mutation check shall fail with "unfloored: src/course/model/src/new-module.ts scored 75% and has no floor"
 
     Scenario: A module that rose past its floor on a pull request passes and is reported
-      Given a recorded nightly mutation floor of 70 percent for "packages/svelte/course/src/course/services/course.svelte.ts"
-      And a pull request that changes "packages/svelte/course/src/course/services/course.svelte.ts"
-      When the pull request's mutation run kills 80 and misses 20 of the mutants in "packages/svelte/course/src/course/services/course.svelte.ts"
+      Given a recorded nightly mutation floor of 70 percent for "src/services/course/src/course/services/course.svelte.ts"
+      And a pull request that changes "src/services/course/src/course/services/course.svelte.ts"
+      When the pull request's mutation run kills 80 and misses 20 of the mutants in "src/services/course/src/course/services/course.svelte.ts"
       Then the pull request's mutation check shall pass
-      And it shall report "stale-floor: packages/svelte/course/src/course/services/course.svelte.ts 80% >= floor 70% + 2; raise it to 80"
+      And it shall report "stale-floor: src/services/course/src/course/services/course.svelte.ts 80% >= floor 70% + 2; raise it to 80"
 
   @rule-0619 @ears-event-driven
   Rule: When a pull request changes a library module, tutors shall mutate the library modules it changes, and only those, with the nightly mutation configuration.
 
     Scenario: Only the changed library modules are mutated
       Given the nightly Stryker configuration
-      When a pull request changes "packages/jsr/model/src/utils/lo-utils.ts", "tests/unit/model/lo-utils.test.ts", "apps/reader/src/hooks.client.ts" and "packages/jsr/model/src/types/ambient.d.ts"
-      Then the pull request's mutation run shall mutate only "packages/jsr/model/src/utils/lo-utils.ts"
+      When a pull request changes "src/course/model/src/utils/lo-utils.ts", "tests/unit/model/lo-utils.test.ts", "src/apps/reader/src/hooks.client.ts" and "src/course/model/src/types/ambient.d.ts"
+      Then the pull request's mutation run shall mutate only "src/course/model/src/utils/lo-utils.ts"
 
     Scenario: The pull request workflow runs the changed-module mutation gate
       Given the pull request workflow
@@ -217,4 +217,4 @@ Feature: Test quality ratchets
 
     Scenario: No Playwright configuration retries a failed test
       Given the repository's Playwright configurations
-      Then each of "apps/reader/playwright.config.ts", "apps/reader/playwright.static.config.ts", "apps/catalogue/playwright.config.ts", "apps/live/playwright.config.ts", "apps/validator/playwright.config.ts" and "playwright.e2e-stack.config.ts" shall set retries to 0
+      Then each of "src/apps/reader/playwright.config.ts", "src/apps/reader/playwright.static.config.ts", "src/apps/catalogue/playwright.config.ts", "src/apps/live/playwright.config.ts", "src/apps/validator/playwright.config.ts" and "tools/config/playwright.e2e-stack.config.ts" shall set retries to 0
