@@ -5,8 +5,9 @@ arrives as `anon`, with the key every page ships. Row-Level Security cannot tell
 another, and the policies `20260924_enable_rls_public_tables.sql` added let any row through. This
 guide describes how that is being closed: writes, and reads of personal data, move to SvelteKit
 server routes that check the verified identity (locals.actor) and use a private `service_role` key. The contract
-step that removes the old anon access ships in the next release, once no older pod or tab uses it
-(see [Release order](#release-order)).
+step that removes the old anon access is `operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql`,
+applied once no older pod or tab uses it (see [Release order](#release-order) and
+[Rehearsal and rollout](#rehearsal-and-rollout)).
 
 The behaviour is specified as EARS Rules in
 [`tests/bdd/features/shared/server-data-access.feature`](../../tests/bdd/features/shared/server-data-access.feature)
@@ -167,25 +168,155 @@ Calendar date ranges reach the database query through the time API.
    reader and time pods. Everything in `operate/supabase/migrations` is safe to run before the new pods are
    up: nothing added by this PR removes what an older pod or tab uses.
 
-**Release N+1: contract.** `operate/supabase/contracts/revoke_anon_student_data.sql` removes the anon
-policies and table grants for personal data and writes, and revokes anon access to the legacy and atomic
-student-counter RPCs (public catalogue, shared presence and lock reads remain). It is not a
-migration yet, so no release run or `supabase db push` can apply it early, and it refuses to run
-unless `tutors.contract_ok` is set. In the release after N:
+**Release N+1: contract.** N was v17.1.0 for the browser code and v18.0.0 in CHANGELOG.md, so the
+step contracts for v18.0.0. `operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql` (written as
+`operate/supabase/contracts/revoke_anon_student_data.sql`) removes the anon and authenticated policies and grants
+for personal data and for writes, and their access to the legacy and atomic student-counter functions;
+the public catalogue, shared presence and lock reads remain.
 
-3. Rehearse it against a copy of production (`SET tutors.contract_ok = 'on';` then the file). The
-   protected tables predate `operate/supabase/migrations`, so the release harness cannot recreate them from
-   migrations alone; until the harness's migration mode can restore a production copy and run the
-   contract step there as a gate, this rehearsal is manual.
-4. Move it into `operate/supabase/migrations/` with a `-- contract-for: v<N>` header, delete its guard, and
-   claim its drops. `pnpm check:migrations` refuses it until CHANGELOG.md records v<N> as released,
-   so it cannot land in the same release as the routes that make it safe
-   ([operate/supabase/contracts/README.md](../../operate/supabase/contracts/README.md)).
-5. Once it has run on production, old browser tabs must reload: their direct anon writes stop. Keep
-   the patched pods during any rollback rather than restoring the public write policies.
+3. Rehearse it against a copy of production ([Rehearsal and rollout](#rehearsal-and-rollout)).
+4. Deploy the release's reader and time pods, then apply this migration once no v18.0.0 reader pod is
+   serving: v18.0.0's enrollment export read `calendar` and `tutors-connect-users` with the anon key on
+   the server, and this release reads them with the service_role key.
+5. Once it has run, browser tabs opened before v17.1.0 must reload: their direct anon writes stop. Keep
+   the current pods during any rollback rather than restoring the public write policies.
 
-Until step 5 has succeeded on production the exposure is **not** closed: the anon key can still
-read and write the tables the old code used.
+Until step 5 has succeeded on a database, that database still lets the anon key read and write the
+tables the old code used.
+
+## Rehearsal and rollout
+
+For the person who applies `20261216000000_revoke_anon_student_data.sql`. The migration is one `DO`
+block: it applies completely or not at all, a second run changes nothing, and it raises (changing
+nothing) if anon or authenticated could still write, could still read a personal table, or would lose
+a public read. `pnpm test:bdd` proves that on PGlite (Rules 0880 to 0884,
+`tests/bdd/features/developer/anon-data-access.feature`); the steps below prove it on the real schema.
+
+### 1. Inspect production, read only
+
+Connect as a role that can read the catalogue and run everything inside `BEGIN READ ONLY; ... ROLLBACK;`.
+Nothing here reads a student's row.
+
+```sql
+-- the tables it covers, their owner and Row-Level Security
+SELECT c.relname, pg_get_userbyid(c.relowner) AS owner, c.relrowsecurity
+FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace
+  AND c.relname IN ('tutors-connect-users', 'tutors-connect-profiles', 'tutors-connect-latest', 'tutors-connect-courses',
+    'learning_records', 'calendar', 'assignments', 'assignments_submissions', 'tutors_content_locks', 'whiteboard_scenes');
+
+-- every policy on them
+SELECT tablename, policyname, permissive, cmd, roles, qual, with_check
+FROM pg_policies WHERE schemaname = 'public'
+  AND tablename IN ('tutors-connect-users', 'tutors-connect-profiles', 'tutors-connect-latest', 'tutors-connect-courses',
+    'learning_records', 'calendar', 'assignments', 'assignments_submissions', 'tutors_content_locks', 'whiteboard_scenes')
+ORDER BY 1, 2;
+
+-- table and column grants to the roles it changes, with who granted them
+SELECT table_name, grantee, grantor, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges
+FROM information_schema.role_table_grants
+WHERE table_schema = 'public' AND grantee IN ('anon', 'authenticated', 'PUBLIC', 'service_role')
+  AND table_name IN ('tutors-connect-users', 'tutors-connect-profiles', 'tutors-connect-latest', 'tutors-connect-courses',
+    'learning_records', 'calendar', 'assignments', 'assignments_submissions', 'tutors_content_locks', 'whiteboard_scenes')
+GROUP BY 1, 2, 3 ORDER BY 1, 2;
+SELECT table_name, column_name, grantee, privilege_type FROM information_schema.column_privileges
+WHERE table_schema = 'public' AND grantee IN ('anon', 'authenticated', 'PUBLIC')
+  AND table_name IN ('tutors-connect-users', 'tutors-connect-profiles', 'learning_records', 'calendar');
+
+-- the signatures, owners and grants of the four functions
+SELECT p.oid::regprocedure AS signature, pg_get_userbyid(p.proowner) AS owner, p.prosecdef, p.proacl
+FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+  AND p.proname IN ('get_count_learning_records', 'increment_calendar', 'record_page_view', 'record_heartbeat');
+
+-- roles anon and authenticated are members of (privileges they could inherit)
+SELECT m.rolname AS member, r.rolname AS member_of
+FROM pg_auth_members am JOIN pg_roles r ON r.oid = am.roleid JOIN pg_roles m ON m.oid = am.member
+WHERE m.rolname IN ('anon', 'authenticated');
+```
+
+Record the answers with the release. Check that:
+
+- `tutors-connect-courses`, `tutors-connect-latest` and `tutors_content_locks` each have a `SELECT` policy
+  for anon or PUBLIC. If one is readable only through a policy for `ALL` commands, the migration stops
+  rather than guess; add a `FOR SELECT TO anon USING (true)` policy first.
+- every grant to anon, authenticated or PUBLIC was made by the role that will run the migration, or by
+  the table's owner if that role is the owner. `REVOKE` removes only the grants of the role that runs it;
+  the migration then finds the grant still there and stops, naming the role and table.
+- `get_count_learning_records` and `increment_calendar` are listed with the signatures you expect. The
+  migration finds them by name, every overload included.
+
+### 2. Rehearse on a copy
+
+Never on production. Restore a copy of production (a Supabase branch, or a dump restored into a
+disposable Postgres with the Supabase roles) and, on the copy:
+
+1. Apply every migration the release adds before this one, then this one:
+   `psql "$COPY_URL" -v ON_ERROR_STOP=1 -f operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql`.
+2. Apply it again; it must complete and change nothing.
+3. Load `tests/data/anon-access/probe.sql` (it adds one `seed-...` row to each table of the copy) and run
+   `SELECT * FROM access_probe.matrix() ORDER BY 1, 2, 3;`. Expect `refused` for anon and authenticated
+   everywhere except `select` on the three public tables (`allowed` for anon), and `allowed` for
+   service_role everywhere. Every probe is rolled back. Then `DROP SCHEMA access_probe CASCADE;`.
+4. Point a reader of the release at the copy, with the copy's service_role key, and check that signing
+   in, opening a course, a lock change by an educator, the enrollment export and the time dashboard work.
+
+### 3. Release
+
+1. Apply the release's other migrations before the deploy, as usual.
+2. Deploy the release. Wait until every reader pod runs it; a v18.0.0 reader pod's enrollment export
+   would answer 502 once the anon access is gone.
+3. Apply this migration on production the way the rehearsal did. If it raises, it has changed nothing:
+   read the role and table it names, fix the grant at its source, and run it again.
+
+What people see: browsers of v17.1.0 and later notice nothing, because they read only the public
+tables with the anon key and send everything else to the reader. A tab opened before v17.1.0 keeps
+showing the course, but its saves (learning records, calendar time, presence, status, profile, locks)
+fail until it is reloaded.
+
+### 4. Check it on production, reading only
+
+With the anon key, and only `GET`, against `$PUBLIC_SUPABASE_URL/rest/v1/`:
+
+- `tutors-connect-users?select=github_id&limit=1`, and the same for `tutors-connect-profiles`,
+  `learning_records`, `calendar`, `assignments`, `assignments_submissions` and `whiteboard_scenes`:
+  each answers an error with code `42501` (permission denied), not rows.
+- `tutors-connect-courses?select=course_id&limit=1`, `tutors-connect-latest?select=course_id&limit=1` and
+  `tutors_content_locks?select=course_id&limit=1` answer 200.
+
+Never send a `POST`, `PATCH` or `DELETE` to production to test a write. Check the writes in the
+catalogue instead, read only: every row of this query must be `false`.
+
+```sql
+SELECT r AS role_name, t AS table_name, op,
+  has_table_privilege(r, format('public.%I', t), op) AS allowed
+FROM unnest(ARRAY['anon', 'authenticated']) r,
+  unnest(ARRAY['tutors-connect-users', 'tutors-connect-profiles', 'tutors-connect-latest', 'tutors-connect-courses',
+    'learning_records', 'calendar', 'assignments', 'assignments_submissions', 'tutors_content_locks', 'whiteboard_scenes']) t,
+  unnest(ARRAY['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) op
+WHERE to_regclass(format('public.%I', t)) IS NOT NULL
+UNION ALL
+SELECT r, p.oid::regprocedure::text, 'EXECUTE', has_function_privilege(r, p.oid, 'EXECUTE')
+FROM pg_proc p, unnest(ARRAY['anon', 'authenticated']) r
+WHERE p.pronamespace = 'public'::regnamespace
+  AND p.proname IN ('get_count_learning_records', 'increment_calendar', 'record_page_view', 'record_heartbeat');
+```
+
+Then repeat the policy query from step 1: no policy on these tables may name anon, authenticated or
+public for a command other than `SELECT`, and none may on the personal tables at all. In the reader,
+confirm that page views are recorded (`POST /api/analytics` answers 2xx) and the time dashboard
+loads. Do not change a real course's locks to test them.
+
+### 5. If something breaks
+
+Do not restore anon write access or anon reads of personal tables. Instead:
+
+- A reader `/api` route answers 503: `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` is missing or is the anon key.
+- A route answers 502 or logs `permission denied`: give **service_role** what it lacks
+  (`GRANT ... TO service_role`), never anon.
+- A public page lost a read it needs: add a `FOR SELECT TO anon USING (true)` policy and `GRANT SELECT`
+  to anon on that one public table, and say so in the next release's notes.
+- Rolling back pods: go back no further than v18.0.0; its browsers need nothing the migration removed,
+  and only its enrollment export stops. A release before v17.1.0 would need the public writes back, so
+  it is not a rollback target.
 
 ## Presence is the first message-bus candidate
 

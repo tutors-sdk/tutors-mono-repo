@@ -43,7 +43,7 @@ export const CONFIG_FILE = "tests/bdd/ears-audit.config.json";
 /** Feature tag for Rules proved by Playwright tests rather than vitest-cucumber steps. */
 export const UI_TAG = "@ui";
 /** Where those Playwright tests live: src/apps/<app>/tests/e2e. */
-export const UI_TESTS_DIR = "apps";
+export const UI_TESTS_DIR = "src/apps";
 /** Feature tag for Rules proved by the E2E stack's journeys (built images, stub identity and data API). */
 export const JOURNEY_TAG = "@journey";
 /** Where those journeys live. */
