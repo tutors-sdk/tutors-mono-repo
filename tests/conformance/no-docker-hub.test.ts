@@ -33,7 +33,9 @@ export function isDockerHub(reference: string): boolean {
 }
 
 function finding(file: string, line: number, reference: string): string {
-  return `${file}:${line}: ${reference} is pulled from Docker Hub${reference.includes("docker.io") ? "" : " (a reference with no registry host means docker.io)"}. ${HOW_TO_FIX}`;
+  const host = reference.replace(/^docker-image:\/\//, "").split("/")[0]!.toLowerCase();
+  const implicit = DOCKER_HUB_HOSTS.has(host) ? "" : " (a reference with no registry host means docker.io)";
+  return `${file}:${line}: ${reference} is pulled from Docker Hub${implicit}. ${HOW_TO_FIX}`;
 }
 
 function read(file: string): string {
