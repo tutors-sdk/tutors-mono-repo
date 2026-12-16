@@ -24,6 +24,9 @@ const MAX_ICON_KEYS = 8;
 
 export type LiveActivityResponse = { status: number; body?: { tier: LiveBudgetTier | null; topics: string[] } | { message: string } };
 
+/** What the reader's server knows of a published course: null when no course has that id. */
+export type PublishedCourseLookup = (courseId: string) => Promise<{ isPrivate: boolean } | null>;
+
 /** The signed-in student a learning event is published as: the session's identity (locals.actor), never the body's. */
 export interface LiveActivityActor {
   login: string;
@@ -91,16 +94,29 @@ export function parseLiveActivity(raw: string): LoRecord | string {
 /**
  * Publishes one learning event to the topics the database allows, as the signed-in student.
  * 401 without a session (outside anonymous mode); 400 for a malformed body; 204 in anonymous mode;
- * otherwise 202 with the tier and the topics published to. The student's id, name and avatar come from
+ * 404 when `course` finds no published course with the event's id; 204, publishing nothing, when the
+ * published course is private; otherwise 202 with the tier and the topics published to. The student's id, name and avatar come from
  * the session, whatever the body names. A claim that fails (the migration not applied, the database
  * unreachable) publishes nothing.
  */
-export async function receiveLiveActivity(raw: string, db: SupabaseClient | null, actor: LiveActivityActor | null): Promise<LiveActivityResponse> {
+export async function receiveLiveActivity(
+  raw: string,
+  db: SupabaseClient | null,
+  actor: LiveActivityActor | null,
+  course?: PublishedCourseLookup
+): Promise<LiveActivityResponse> {
   const anonMode = env.PUBLIC_ANON_MODE === "TRUE";
   if (!anonMode && !actor?.login) return { status: 401, body: { message: "Sign in to share your activity" } };
   const record = parseLiveActivity(raw);
   if (typeof record === "string") return { status: 400, body: { message: record } };
   if (anonMode || !db || !actor) return { status: 204 };
+  if (course) {
+    // Whether the course exists and is private is the published course's to say, not the event's.
+    const facts = await course(record.courseId);
+    if (!facts) return { status: 404, body: { message: "No published course with that id" } };
+    if (facts.isPrivate) return { status: 204 };
+    record.isPrivate = false;
+  }
   // The sentiment is the student's own choice; who they are is the session's.
   record.user = { ...record.user!, id: actor.login, fullName: actor.name ?? actor.login, avatar: actor.image ?? "" };
 

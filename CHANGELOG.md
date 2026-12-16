@@ -33,6 +33,7 @@
 
 #### Security
 
+- Tutors Live and shared presence: the reader's server reads whether a course exists and is private from the published course rather than from the request. A learning event or presence update for a course that is not published is refused with 404, and one for a private course is neither published nor stored (Rules 0913 to 0916) (network, persistence) (PR #TBD)
 - Tutors Live: the reader's server accepts at most 60 learning events a minute from one signed-in student and answers 429 with `Retry-After` beyond that, publishing none of the excess. The count is kept per reader process (Rule 0899) (network) (PR #706)
 - Tutors Live: `POST /api/live/activity` accepts a learning event only from a signed-in session (401 otherwise) and publishes it under the session's login, name and avatar, whatever the body names (Rules 0890, 0891) (network, realtime)
 

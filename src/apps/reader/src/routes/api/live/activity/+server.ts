@@ -1,6 +1,7 @@
 import { serviceClient } from "#lib/server/api/service-client.ts";
 import { sessionUser } from "#lib/server/api/http.ts";
 import { liveActivityLimit } from "#lib/server/api/rate-limit.ts";
+import { publishedCourse } from "#lib/server/api/access.ts";
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { MAX_LIVE_ACTIVITY_BYTES, receiveLiveActivity } from "@tutors/community/services/live-activity.server.ts";
@@ -20,6 +21,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (turn && !turn.allowed) {
     return json({ message: "Too many learning events; try again shortly" }, { status: 429, headers: { "retry-after": String(turn.retryAfterSeconds) } });
   }
-  const result = await receiveLiveActivity(await request.text(), serviceClient(), user);
+  const result = await receiveLiveActivity(await request.text(), serviceClient(), user, publishedCourse);
   return result.body === undefined ? new Response(null, { status: result.status }) : json(result.body, { status: result.status });
 };

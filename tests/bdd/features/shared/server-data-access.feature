@@ -178,3 +178,30 @@ Feature: Student data goes through the reader's server
       When a visitor opens the catalogue
       Then the catalogue shows 3 students
       And no student's profile was read
+
+  @rule-0915 @ears-unwanted
+  Rule: If a signed-in student shares presence on a course that is not published, then the reader shall answer 404 and store no presence row.
+
+    Scenario: Presence on a course that is not published is refused
+      Given "Alice" is signed in to the reader
+      When the browser shares presence on the course "gone-101", which is not published
+      Then the reader answers 404
+      And no presence row is stored
+
+  @rule-0916 @ears-state-driven
+  Rule: While a published course is private, the reader shall store no shared presence for that course, whatever privacy the request claims.
+
+    @active
+    Scenario: Presence claiming a private course is public is not stored
+      Given the private course "secret-101" is published with 1 lab
+      And "Alice" is signed in to the reader
+      When the browser shares presence on the first lab of "secret-101" saying the course is public
+      Then the reader answers 204
+      And no presence row is stored
+
+    @inactive
+    Scenario: Presence on a public course is stored as public whatever it claims
+      Given "Alice" is signed in to the reader
+      When the browser shares presence on the first lab of "web-dev-101" saying the course is private
+      Then the reader answers 204
+      And the presence row of "alice" on "web-dev-101" is marked public

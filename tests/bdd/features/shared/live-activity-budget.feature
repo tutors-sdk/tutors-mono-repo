@@ -236,3 +236,33 @@ Feature: Tutors Live within a daily Realtime budget
       And "Alice" sends the reader's server a learning event for "Alice"
       Then the reader's server answers with status 202
       And the course feed has 61 broadcasts for "Alice"
+
+  @rule-0913 @ears-unwanted
+  Rule: If a learning event sent to the reader's server names a course that is not published, then the reader shall reject it with status 404 and publish nothing.
+
+    Scenario: An event for a course that is not published is refused
+      Given the course "gone-101" is not published
+      And a live dashboard is watching the course feed
+      When "Alice" sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 404
+      And the course feed has 0 broadcasts for "Alice"
+      And the day's Live spend is 0 messages
+
+  @rule-0914 @ears-state-driven
+  Rule: While a published course is private, the reader shall publish none of that course's learning events, whatever privacy the event claims.
+
+    @active
+    Scenario: An event claiming a private course is public is not published
+      Given the private course "secret-101" is published with 1 lab
+      And a live dashboard is watching the course feed
+      When "Alice" sends the reader's server a learning event for "Alice" that says the course is public
+      Then the reader's server answers with status 204
+      And the course feed has 0 broadcasts for "Alice"
+      And the day's Live spend is 0 messages
+
+    @inactive
+    Scenario: A public course's event is published as public whatever it claims
+      Given a live dashboard is watching the course feed
+      When "Alice" sends the reader's server a learning event for "Alice" that says the course is private
+      Then the reader's server answers with status 202
+      And the course feed has 1 broadcasts for "Alice" marked public

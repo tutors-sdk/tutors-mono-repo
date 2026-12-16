@@ -27,6 +27,7 @@ import {
   storedActivity
 } from "../../support/connect.ts";
 import { publicEnv, recorder, settle } from "../../support/supabase-recorder.ts";
+import { serveCourseJson } from "../../support/reader-api.ts";
 import type { Course } from "../../../../src/course/model/src/tutors.ts";
 import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
@@ -388,4 +389,50 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       });
     }
   );
+  Rule(
+    "If a learning event sent to the reader's server names a course that is not published, then the reader shall reject it with status 404 and publish nothing.",
+    ({ RuleScenario }) => {
+      RuleScenario("An event for a course that is not published is refused", ({ Given, When, Then, And }) => {
+        Given("the course {string} is not published", (_ctx, courseId: string) => {
+          course = publishedCourse(courseId, 1);
+          serveCourseJson(courseId, undefined);
+        });
+        And("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server a learning event for {string}", async (_ctx, sender: string, named: string) => {
+          answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+        });
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+        And("the day's Live spend is {number} messages", spendIs);
+      });
+    }
+  );
+
+  Rule("While a published course is private, the reader shall publish none of that course's learning events, whatever privacy the event claims.", ({ RuleScenario }) => {
+    const sendsClaiming = async (_ctx: unknown, sender: string, named: string, claim: string) => {
+      answer = await postToReaderServer(JSON.stringify({ ...learningEvent(named), isPrivate: claim === "private" }), githubUser(sender));
+    };
+
+    RuleScenario("An event claiming a private course is public is not published", ({ Given, When, Then, And }) => {
+      Given("the private course {string} is published with {number} lab", (_ctx, courseId: string, labCount: number) => {
+        course = publishedCourse(courseId, labCount, { private: 1 });
+      });
+      And("a live dashboard is watching the course feed", watching(() => course.courseId));
+      When("{string} sends the reader's server a learning event for {string} that says the course is {word}", sendsClaiming);
+      Then("the reader's server answers with status {number}", answers);
+      And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      And("the day's Live spend is {number} messages", spendIs);
+    });
+
+    RuleScenario("A public course's event is published as public whatever it claims", ({ Given, When, Then, And }) => {
+      Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+      When("{string} sends the reader's server a learning event for {string} that says the course is {word}", sendsClaiming);
+      Then("the reader's server answers with status {number}", answers);
+      And("the course feed has {number} broadcasts for {string} marked public", (_ctx, count: number, name: string) => {
+        const sent = broadcastsFor(course.courseId, name);
+        expect(sent).toHaveLength(count);
+        expect((sent[0].payload as LoRecord).isPrivate).toBe(false);
+      });
+    });
+  });
 });
