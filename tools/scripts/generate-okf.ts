@@ -16,6 +16,14 @@ const OKF_OUTPUT = path.join(ROOT, "okf");
 
 // --- Helpers ---
 
+/**
+ * `export const Name = z.object({ ... })`: group 1 is the name, group 2 the body, which may hold
+ * one level of nested braces. The body ends at the first "})" it can. A "}" inside the body needs a "{"
+ * since the previous "}", and the pattern can read a text only one way, so a failed match does not
+ * backtrack exponentially (CodeQL js/redos).
+ */
+export const ZOD_OBJECT_SCHEMA = /export const (\w+)\s*=\s*z\.object\(\{((?:[^{}]*\{[^}]*\})*?[^}]*)\}\)/g;
+
 function kebab(s: string): string {
   return s
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
@@ -267,11 +275,16 @@ function extractComponents(): ComponentInfo[] {
   return components;
 }
 
+/** The TypeScript files of every package: src/ without the SvelteKit apps (one level deeper than packages/ was). */
+function packageTsFiles(): string[] {
+  return findFiles(path.join(ROOT, "src"), /\.(?:svelte\.)?ts$/, 6).filter((f) => !/[\\/]src[\\/]apps[\\/](?!cli[\\/])/.test(f.slice(ROOT.length)));
+}
+
 function extractTypes(): TypeInfo[] {
   const seen = new Map<string, TypeInfo>();
 
   // Scan ALL packages for TypeScript files, excluding test and build artifacts
-  const tsFiles = findFiles(path.join(ROOT, "packages"), /\.(?:svelte\.)?ts$/).filter((f) => {
+  const tsFiles = packageTsFiles().filter((f) => {
     const n = f.replace(/\\/g, "/");
     return !n.includes("/__tests__/") && !n.includes("/test/") && !n.includes(".test.") && !n.includes(".spec.");
   });
@@ -404,7 +417,7 @@ function extractSchemas(): SchemaInfo[] {
   // Collect all TypeScript files to scan for schemas
   const allTsFiles = [
     path.join(ROOT, "tests/contract/support/schemas.ts"),
-    ...findFiles(path.join(ROOT, "packages"), /\.(?:svelte\.)?ts$/).filter((f) => {
+    ...packageTsFiles().filter((f) => {
       const n = f.replace(/\\/g, "/");
       return !n.includes("/__tests__/") && !n.includes("/test/") && !n.includes(".test.") && !n.includes(".spec.");
     }),
@@ -416,7 +429,7 @@ function extractSchemas(): SchemaInfo[] {
 
     // 1. Extract Zod schemas (z.object definitions)
     if (content.includes("z.object(")) {
-      const schemaRegex = /export const (\w+)\s*=\s*z\.object\(\{([^}]*(?:\{[^}]*\}[^}]*)*)\}\)/g;
+      const schemaRegex = new RegExp(ZOD_OBJECT_SCHEMA);
       let zodMatch;
       while ((zodMatch = schemaRegex.exec(content)) !== null) {
         const name = zodMatch[1];
@@ -996,4 +1009,4 @@ function main(): void {
   process.stdout.write(`  ~${totalFiles} total files\n`);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) main();

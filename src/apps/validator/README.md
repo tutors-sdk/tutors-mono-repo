@@ -25,9 +25,9 @@ Create a separate Netlify project connected to `tutors-sdk/tutors-mono-repo`; ke
 | Setting           | Value                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------- |
 | Base directory    | Repository root (leave empty, or `/`)                                                                         |
-| Package directory | `src/apps/validator`                                                                                              |
+| Package directory | `src/apps/validator`                                                                                          |
 | Build command     | `pnpm install --frozen-lockfile && pnpm check:env --app validator && pnpm --filter tutors-validator... build` |
-| Publish directory | `src/apps/validator/build`                                                                                        |
+| Publish directory | `src/apps/validator/build`                                                                                    |
 | Node version      | `26.13.0` (set in `netlify.toml`)                                                                             |
 | pnpm version      | `11.24.0` (root `packageManager`)                                                                             |
 

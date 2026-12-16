@@ -26,3 +26,6 @@ export const replaceState = (): void => {};
 export const base = "";
 export const assets = "";
 export const resolveRoute = (id: string): string => id;
+
+/** `$app/state`: a page at the site root. A test that needs another address mocks the specifier. */
+export const page = { url: new URL("http://localhost/"), params: {}, data: {} };

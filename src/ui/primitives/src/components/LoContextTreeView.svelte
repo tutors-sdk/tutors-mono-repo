@@ -33,7 +33,9 @@
     if (entries.length > 0 && children.length === 0) return null;
 
     return {
-      id: item.id || item.route || thisPath,
+      // The node's position, not the Lo's id or route: an id is unique only among siblings and a unit shares
+      // its topic's route, and the tree keys expansion, focus and element ids by this value.
+      id: thisPath,
       name: item?.title || "",
       lo: item,
       children,
@@ -79,18 +81,18 @@
   {#if lo.type === "course"}
     <a class="tree-overview" href={lo.route} aria-current={page.url.pathname === lo.route ? "page" : undefined}>
       <Icon icon="lucide:book-open" height="20" />
-      <span>Course overview</span>
+      <span>{t("nav.context.overview")}</span>
     </a>
   {/if}
   <div class="tree-toolbar">
-    <span class="ui-eyebrow">Contents</span>
+    <span class="ui-eyebrow">{t("nav.context.contents")}</span>
     <button class="ui-button" onclick={toggleExpandAll} aria-label={allExpanded ? t("nav.context.collapseAll") : t("nav.context.expandAll")}>
       <Icon icon={allExpanded ? "lucide:chevrons-down-up" : "lucide:chevrons-up-down"} height="16" />
       {allExpanded ? t("nav.context.collapseAll") : t("nav.context.expandAll")}
     </button>
   </div>
   <TreeView.Provider value={treeView}>
-    <TreeView.Tree class="course-tree-items" aria-label="Course contents">
+    <TreeView.Tree class="course-tree-items" aria-label={t("nav.context.treeLabel")}>
       {#each collection.rootNode.children || [] as node, index (node)}
         {@render treeNode(node, [index])}
       {/each}
@@ -103,10 +105,12 @@
     {#if node.children?.length}
       <TreeView.Branch>
         {#if node.lo && ["unit", "side"].includes(node.lo.type)}
-          <TreeView.BranchControl class="tree-section" aria-label={`${t("a11y.tree.toggle")}: ${plainText(node.name)}`}>
+          <!-- The name starts with the words drawn on the button, the title and the count, so a voice-control user can say
+               what they see (WCAG 2.5.3). -->
+          <TreeView.BranchControl class="tree-section" aria-label={`${plainText(node.name)} ${node.children.length}, ${t("a11y.tree.toggle")}`}>
             <Icon icon="lucide:folder" height="20" />
             <TreeView.BranchText class="tree-section-title">{plainText(node.name)}</TreeView.BranchText>
-            <span class="tree-count" aria-label={`${node.children.length} items`}>{node.children.length}</span>
+            <span class="tree-count">{node.children.length}</span>
             <TreeView.BranchIndicator class="tree-chevron" />
           </TreeView.BranchControl>
         {:else}
