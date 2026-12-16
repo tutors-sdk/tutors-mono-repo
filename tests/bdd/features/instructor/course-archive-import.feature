@@ -5,7 +5,7 @@ Feature: Importing a course exported from a learning platform
   So that I start from the course I already teach, without copying each file out by hand
 
   Issue #611. `tutors import` takes a Moodle course backup (.mbz) or an IMS Common Cartridge (.imscc) in
-  place of a folder. packages/jsr/create/src/course-archive.ts lays the export out as a folder of material,
+  place of a folder. src/course/creation/src/course-archive.ts lays the export out as a folder of material,
   one "Week NN <section>" folder per section, which proposeShape reads as it reads any folder (Rule 0717).
   The archives are written by tests/support/course-archives.ts in the shapes Moodle 4 and Canvas export.
 

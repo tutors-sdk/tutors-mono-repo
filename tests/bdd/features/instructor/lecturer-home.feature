@@ -5,7 +5,7 @@ Feature: Lecturer home page
   So that I can get to my own courses and their class activity first
 
   A lecturer is an educator of a course: a GitHub login in the course's enrollment.yaml
-  educators, or in PRIVATE_TUTORS_ADMINS (guides/RBAC.md). The home page lists courses from the
+  educators, or in PRIVATE_TUTORS_ADMINS (docs/guides/RBAC.md). The home page lists courses from the
   lecturer's own profile, so a course appears once they have opened it.
 
   Background:

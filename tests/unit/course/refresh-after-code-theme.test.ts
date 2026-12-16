@@ -7,13 +7,13 @@ import type { Course, Lab, Note, Notebook } from "@tutors/tutors-model-lib";
  * so it is redrawn as a refresh; a notebook keeps its cells as the course has them, so it is converted in
  * full again, or its pictures, archives and in-course links would lose the host.
  */
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(value: T) => ({ value });
   return { rune, courseProtocol: rune("https://"), currentCourse: rune(null), currentLo: rune(null), isEducator: rune(false) };
 });
 
-const { courseService } = await import("../../../packages/svelte/course/src/course/services/course.svelte.ts");
-const { currentCourse } = await import("../../../packages/svelte/runes/src/index.svelte.ts");
+const { courseService } = await import("../../../src/services/course/src/course/services/course.svelte.ts");
+const { currentCourse } = await import("../../../src/platform/runes/src/index.svelte.ts");
 
 const unreachable = (async () => {
   throw new TypeError("Failed to fetch");

@@ -16,8 +16,8 @@ import {
   getPdfFile,
   getVideo,
   removeLeadingHashes,
-} from "../../../packages/jsr/gen/src/utils/lr-utils.ts";
-import type { LearningResource } from "../../../packages/jsr/gen/src/types/types.ts";
+} from "../../../src/course/generator/src/utils/lr-utils.ts";
+import type { LearningResource } from "../../../src/course/generator/src/types/types.ts";
 
 /**
  * Unit tests for the pure functions in lr-utils.ts.

@@ -9,8 +9,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Composite, Lo } from "../../packages/jsr/model/src/tutors.ts";
-import { parseCourse } from "../../packages/jsr/gen/src/tutors.ts";
+import type { Composite, Lo } from "../../src/course/model/src/tutors.ts";
+import { parseCourse } from "../../src/course/generator/src/tutors.ts";
 import { fuzzParameters } from "../support/arbitraries/course-tree.ts";
 
 /** Directory names as they occur above a course: .claude, my.courses, v1.2, worktrees. */

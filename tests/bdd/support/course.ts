@@ -1,4 +1,4 @@
-import { decorateCourseTree, type Course, type Lo } from "../../../packages/jsr/model/src/tutors.ts";
+import { decorateCourseTree, type Course, type Lo } from "../../../src/course/model/src/tutors.ts";
 import { materialiseCourse, type CompositeType, type LeafType, type LoShape } from "../../support/arbitraries/course-tree.ts";
 
 /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   courseFactsFrom,
   readerRoute,
-} from "../../../apps/reader/src/lib/server/api/authorization.ts";
+} from "../../../src/apps/reader/src/lib/server/api/authorization.ts";
 import {
   courseProgress,
   homeCourseIds,
@@ -11,7 +11,7 @@ import {
   publishedOwner,
   RECORDS_PAGE,
   type VisitedLo,
-} from "../../../apps/reader/src/lib/server/api/home.ts";
+} from "../../../src/apps/reader/src/lib/server/api/home.ts";
 
 const course = {
   title: "C",

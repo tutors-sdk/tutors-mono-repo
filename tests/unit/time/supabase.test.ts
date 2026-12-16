@@ -3,7 +3,7 @@ import {
   getSupabase,
   initSupabase,
   timedFetch,
-} from "../../../packages/jsr/time/src/services/supabase";
+} from "../../../src/services/time/src/services/supabase";
 
 // ===========================================================================
 // getSupabase / initSupabase

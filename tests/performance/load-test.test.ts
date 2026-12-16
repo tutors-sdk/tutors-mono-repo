@@ -8,8 +8,8 @@ import {
   readK6Summary,
   soakDriftFindings,
   type K6Summary
-} from "../../scripts/checks/load-test.ts";
-import { readText } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/load-test.ts";
+import { readText } from "../../tools/scripts/checks/lib/repo.ts";
 
 const MiB = 2 ** 20;
 

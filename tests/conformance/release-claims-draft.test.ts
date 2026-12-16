@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ARTEFACTS, validateClaimsText } from "../../scripts/checks/release-claims.ts";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
-import { diffRules, gitIn, indexRules, rulesAtRef } from "../../scripts/checks/lib/rules-index.ts";
-import { draftClaims, parseArgs, renderDraft } from "../../scripts/release-claims-draft.ts";
+import { ARTEFACTS, validateClaimsText } from "../../tools/scripts/checks/release-claims.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
+import { diffRules, gitIn, indexRules, rulesAtRef } from "../../tools/scripts/checks/lib/rules-index.ts";
+import { draftClaims, parseArgs, renderDraft } from "../../tools/scripts/release-claims-draft.ts";
 
 const feature = (rules: string[]) => `Feature: F\n\n${rules.join("\n")}`;
 const rule = (id: string, title: string, then: string) =>
@@ -74,7 +74,7 @@ describe("release claims draft", () => {
     const draft = draftClaims("v1.0.0", "v1.1.0-rc.1", gitIn(dir));
     const hint = draft.split(/\r?\n/).find((line) => line.includes("artefact: TODO")) ?? "";
     for (const artefact of ARTEFACTS) expect(hint, artefact).toContain(artefact);
-    const source = readFileSync(join(REPO_ROOT, "scripts/release-claims-draft.ts"), "utf8");
+    const source = readFileSync(join(REPO_ROOT, "tools/scripts/release-claims-draft.ts"), "utf8");
     expect(source).toContain("ignores the unknown `rule` key");
     expect(source).not.toContain("rejects a claim with an unknown field");
   });

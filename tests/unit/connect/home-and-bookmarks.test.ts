@@ -16,23 +16,23 @@ const who = vi.hoisted(() => ({ value: null as { login: string } | null }));
 const visits = vi.hoisted(() => vi.fn());
 
 vi.mock("@tutors/data-api", () => ({ dataApi: api }));
-vi.mock("../../../packages/svelte/data-api/src/index.ts", () => ({
+vi.mock("../../../src/services/data/src/index.ts", () => ({
   dataApi: api,
 }));
 vi.mock("@tutors/runes", () => ({
   tutorsId: who,
   rune: <T>(value: T) => ({ value }),
 }));
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => ({
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => ({
   tutorsId: who,
   rune: <T>(value: T) => ({ value }),
 }));
 vi.mock(
-  "../../../packages/svelte/connect/src/services/connect.svelte.ts",
+  "../../../src/services/identity/connect/src/services/connect.svelte.ts",
   () => ({ tutorsConnectService: { getCourseVisits: visits } }),
 );
 
-import { bookmarkService } from "../../../packages/svelte/connect/src/services/bookmarks.svelte.ts";
+import { bookmarkService } from "../../../src/services/identity/connect/src/services/bookmarks.svelte.ts";
 import {
   cardProgress,
   loadBookmarks,
@@ -40,7 +40,7 @@ import {
   loadProgress,
   teachingVisits,
   type HomeProgress,
-} from "../../../packages/svelte/connect/src/services/home.ts";
+} from "../../../src/services/identity/connect/src/services/home.ts";
 
 const bookmark = {
   courseId: "web-dev-101",

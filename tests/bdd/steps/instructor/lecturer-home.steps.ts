@@ -3,7 +3,7 @@ import { expect, vi } from "vitest";
 
 // The seams: Supabase (by the path product code resolves, and by name for a hoisted install), the environment,
 // and SvelteKit. The home page's service, the data API client and the reader's /api/home route and its authorization module are product code.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("$app/env/public", async () => {
   const { publicEnv } = await import("../../support/supabase-recorder.ts");
@@ -15,9 +15,9 @@ vi.mock("$app/env", () => ({ browser: true, building: false, goto: vi.fn() }));
 
 import { freshBrowser, githubUser, publishedCourse, signIn } from "../../support/connect.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
-import type { Course } from "../../../../packages/jsr/model/src/tutors.ts";
-import { loadHome, teachingVisits, type HomeView } from "../../../../packages/svelte/connect/src/services/home.ts";
-import { tutorsId } from "../../../../packages/svelte/runes/src/index.svelte.ts";
+import type { Course } from "../../../../src/course/model/src/tutors.ts";
+import { loadHome, teachingVisits, type HomeView } from "../../../../src/services/identity/connect/src/services/home.ts";
+import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/lecturer-home.feature");
 

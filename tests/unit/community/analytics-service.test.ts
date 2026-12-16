@@ -6,14 +6,14 @@ const { mockRecordLearningPageLoad, mockRecordLearningTick, mockAddOrUpdateStude
   mockAddOrUpdateStudent: vi.fn()
 }));
 
-vi.mock("../../../packages/svelte/community/src/utils/supabase-client.ts", () => ({
+vi.mock("../../../src/services/community/src/utils/supabase-client.ts", () => ({
   recordLearningPageLoad: mockRecordLearningPageLoad,
   recordLearningTick: mockRecordLearningTick,
   addOrUpdateStudent: mockAddOrUpdateStudent,
   supabase: {}
 }));
 
-vi.mock("../../../packages/svelte/utils/logger/src/index.ts", () => ({
+vi.mock("../../../src/platform/logger/src/index.ts", () => ({
   default: {
     error: vi.fn(),
     debug: vi.fn(),
@@ -23,8 +23,8 @@ vi.mock("../../../packages/svelte/utils/logger/src/index.ts", () => ({
   }
 }));
 
-import { analyticsService } from "../../../packages/svelte/community/src/services/analytics.svelte.ts";
-import log from "../../../packages/svelte/utils/logger/src/index.ts";
+import { analyticsService } from "../../../src/services/community/src/services/analytics.svelte.ts";
+import log from "../../../src/platform/logger/src/index.ts";
 
 function makeCourse(overrides: Record<string, unknown> = {}) {
   return {

@@ -5,7 +5,7 @@ Feature: Reader shell and navigation
   So that I can find and follow course content on any screen
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0019 @ears-ubiquitous
   Rule: The reader shall lay out every page without horizontal scrolling at viewport widths from 320 to 1440 pixels.

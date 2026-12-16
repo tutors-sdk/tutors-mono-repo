@@ -1,7 +1,7 @@
 name: Container Image Build
 
 # Builds the four Tutors app images from the root Dockerfile
-# (--build-arg APP_NAME=<app>, see deploy/README.md) and publishes them to
+# (--build-arg APP_NAME=<app>, see operate/deploy/README.md) and publishes them to
 # quay.io/tutors-sdk/tutors-<app>.
 #
 #   pull_request            linux/amd64 build and Trivy scan only, nothing is pushed
@@ -37,10 +37,10 @@ name: Container Image Build
 # an SPDX SBOM attestation and a SLSA v1 build provenance attestation, and
 # only then are the tags above pointed at it, so no tag is ever visible
 # unsigned. The release harness verifies all three, see "Verifying an image"
-# in deploy/README.md.
+# in operate/deploy/README.md.
 #
 # Promotion. The release harness judges the X.Y.Z-rc.N images, so the final
-# tag must ship those images, not a rebuild with a new digest. scripts/
+# tag must ship those images, not a rebuild with a new digest. tools/scripts/
 # promote-image.ts decides per app: it promotes only when the registry has
 # X.Y.Z-rc.N, the git tree of v<X.Y.Z-rc.N> equals the tree of the final tag's
 # commit, the image's revision label is the rc commit and its cosign signature
@@ -78,8 +78,7 @@ on:
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
-      - apps/**
-      - packages/**
+      - src/**
       - .github/workflows/image-build.yml
 
 permissions:
@@ -252,7 +251,7 @@ jobs:
         run: |
           require=""
           if [ "$REQUIRE_PROMOTION" = "true" ]; then require="--require-promotion"; fi
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/promote-image.ts plan --app "$APP" --ref "$REF" --sha "$SHA" $require
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scripts/promote-image.ts plan --app "$APP" --ref "$REF" --sha "$SHA" $require
 
       # The gate is not weaker for a promoted image: the same scan runs against
       # the exact digest that is about to be released, before any tag moves. A
@@ -288,7 +287,7 @@ jobs:
           SHA: ${{ github.sha }}
           RC: ${{ steps.plan.outputs.rc }}
           DIGEST: ${{ steps.plan.outputs.digest }}
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/promote-image.ts apply --app "$APP" --ref "$REF" --sha "$SHA" --rc "$RC" --digest "$DIGEST"
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scripts/promote-image.ts apply --app "$APP" --ref "$REF" --sha "$SHA" --rc "$RC" --digest "$DIGEST"
 
       # Everything from here to the end builds from source. A promoted app
       # skips all of it (see the `if` on each step).

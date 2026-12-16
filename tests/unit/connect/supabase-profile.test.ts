@@ -8,15 +8,15 @@ const api = vi.hoisted(() => ({ getProfile: vi.fn(), saveProfile: vi.fn() }));
 const who = vi.hoisted(() => ({ value: null as { login: string } | null }));
 const logError = vi.hoisted(() => vi.fn());
 
-vi.mock("../../../packages/svelte/data-api/src/index.ts", () => ({
+vi.mock("../../../src/services/data/src/index.ts", () => ({
   dataApi: api,
 }));
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => ({
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => ({
   tutorsId: who,
 }));
 vi.mock("@tutors/logger", () => ({ default: { error: logError } }));
 
-import { supabaseProfile } from "../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts";
+import { supabaseProfile } from "../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts";
 
 const visit = (id: string, favourite = false) => ({
   id,

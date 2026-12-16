@@ -4,7 +4,7 @@ import {
   crumbs,
   getUnits,
   getPanels,
-} from "../../../packages/jsr/model/src/utils/lo-utils";
+} from "../../../src/course/model/src/utils/lo-utils";
 
 /**
  * Tests for composite Lo operations:
