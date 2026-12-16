@@ -3,11 +3,11 @@ import { afterAll, expect } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Course } from "../../../../packages/jsr/model/src/tutors.ts";
+import type { Course } from "../../../../src/course/model/src/tutors.ts";
 import { materialiseCourse, type LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { loadCourse, shape } from "../../support/course.ts";
-import { generateLlms as buildDocsPage } from "../../../../apps/reader/src/routes/(course-reader)/llm/[courseid]/llms.ts";
-import { generateLlms as writeDownloads } from "../../../../packages/jsr/gen/src/utils/llms.ts";
+import { generateLlms as buildDocsPage } from "../../../../src/apps/reader/src/routes/(course-reader)/llm/[courseid]/llms.ts";
+import { generateLlms as writeDownloads } from "../../../../src/course/generator/src/utils/llms.ts";
 
 const feature = await loadFeature("tests/bdd/features/course/llm-exports.feature");
 

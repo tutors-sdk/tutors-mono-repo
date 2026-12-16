@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { planProposal, sha256, type ClaimsProposal, type ForecastEntry, type ProposalPlan } from "../../../../scripts/release-claims-proposal.ts";
+import { planProposal, sha256, type ClaimsProposal, type ForecastEntry, type ProposalPlan } from "../../../../tools/scripts/release-claims-proposal.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/release-claims-proposal.feature");
 

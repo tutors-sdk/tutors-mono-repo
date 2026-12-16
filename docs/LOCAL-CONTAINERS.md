@@ -2,7 +2,7 @@
 
 This guide walks through building the four Tutors apps (reader, catalogue, live, time) as container images and running them on your own machine with Docker Compose. It takes about ten minutes the first time; later builds reuse cached layers and take a minute or two.
 
-For the image contract, environment variables and the Kubernetes/OpenShift manifests, see [`deploy/README.md`](../deploy/README.md).
+For the image contract, environment variables and the Kubernetes/OpenShift manifests, see [`operate/deploy/README.md`](../operate/deploy/README.md).
 
 ## Prerequisites
 
@@ -61,7 +61,7 @@ docker compose ps          # shows (healthy) per service
 docker compose logs -f reader
 ```
 
-Every line is one JSON object: one per request, with the request id, route, status and duration, plus startup, errors and anything a dependency prints. The field contract is in [deploy/README.md](../deploy/README.md#logs).
+Every line is one JSON object: one per request, with the request id, route, status and duration, plus startup, errors and anything a dependency prints. The field contract is in [operate/deploy/README.md](../operate/deploy/README.md#logs).
 
 ## Metrics, Prometheus and Grafana
 
@@ -72,7 +72,7 @@ cd observability
 docker compose up -d
 ```
 
-Prometheus is at http://localhost:9090 and Grafana at http://localhost:3004 (admin / admin). The Prometheus data source and the alert rules are provisioned automatically. If you changed the app ports, edit `observability/prometheus/prometheus.yml` to match.
+Prometheus is at http://localhost:9090 and Grafana at http://localhost:3004 (admin / admin). The Prometheus data source and the alert rules are provisioned automatically. If you changed the app ports, edit `operate/observability/prometheus/prometheus.yml` to match.
 
 ## Running with a real Supabase project and GitHub login
 

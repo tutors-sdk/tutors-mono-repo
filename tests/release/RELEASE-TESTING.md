@@ -21,7 +21,7 @@ The release testing pipeline answers one question: **does this build produce the
 **How it works**:
 1. Fetch the [tutors-reference-course](https://github.com/tutors-sdk/tutors-reference-course) as a fixed input
 2. Run the published CLI (`jsr:@tutors/tutors`) against it to produce a **baseline**
-3. Run the local CLI (`packages/jsr/tutors/main.ts`) against the same input to produce a **candidate**
+3. Run the local CLI (`src/course/generator/tutors/main.ts`) against the same input to produce a **candidate**
 4. Compare the two outputs using semantic JSON diff (normalised keys, timestamps ignored) and SHA-256 binary comparison
 
 **Pass criteria**: Zero errors. Warnings (value changes in non-route fields) require manual review and sign-off. Info-level differences (new fields added) are acceptable.

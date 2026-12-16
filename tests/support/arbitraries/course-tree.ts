@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries for Tutors courses (testing runway tier B).
  *
- * Generates raw course objects in the shape `packages/jsr/gen` emits into
+ * Generates raw course objects in the shape `src/course/generator` emits into
  * tutors.json, before the reader decorates them: routes still carry the
  * `{{COURSEURL}}` placeholder, composites hold `los`, labs hold steps. Shared
  * by the property tests, the generator differential (tier C) and the release

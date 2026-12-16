@@ -7,7 +7,7 @@ Feature: The next release's claims, proposed from the Main to RC forecast
   Issue #679. 18.0.0 was cut with `claims: []` and its release run failed on 250 unclaimed differences the forecasts
   had already traced to the PRs that made them. Since harness 1.68.0 each kept Main to RC forecast carries the claims it
   proposes (claims-proposed.yaml and claims-proposed.json on the harness's main-preview branch).
-  release-claims-proposal.yml reads the newest one (scripts/release-claims-proposal.ts).
+  release-claims-proposal.yml reads the newest one (tools/scripts/release-claims-proposal.ts).
 
   @rule-0841 @ears-event-driven
   Rule: When the newest Main to RC forecast proposes a change to release/claims.yaml, tutors shall write the proposed file to release/claims.yaml on the claims/next branch and open or update one pull request that names each added claim's PR, each claim taken out and each cause no PR explains.

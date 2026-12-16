@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { REPO_ROOT } from "../../../scripts/checks/lib/repo.ts";
-import { MIGRATIONS_DIR, splitStatements } from "../../../scripts/checks/migrations.ts";
+import { REPO_ROOT } from "../../../tools/scripts/checks/lib/repo.ts";
+import { MIGRATIONS_DIR, splitStatements } from "../../../tools/scripts/checks/migrations.ts";
 
 
 export interface Policy {
@@ -57,7 +57,7 @@ export function builtSchema(): Schema {
 }
 
 export function anonPolicies(schema: Schema, table: string, command: "SELECT" | "INSERT" | "UPDATE" | "DELETE"): Policy[] {
-  if (schema.opaqueTables.has(table)) throw new Error(`a DO block in supabase/migrations names ${table}; its policies cannot be read from the SQL text`);
+  if (schema.opaqueTables.has(table)) throw new Error(`a DO block in operate/supabase/migrations names ${table}; its policies cannot be read from the SQL text`);
   return schema.policies.filter((p) => p.table === table && (p.command === command || p.command === "ALL") && p.roles.some((r) => r === "anon" || r === "public"));
 }
 

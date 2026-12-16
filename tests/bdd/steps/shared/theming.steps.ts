@@ -2,12 +2,12 @@
 import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import { themeService } from "../../../../packages/svelte/themes/src/services/themes.svelte.ts";
+import { themeService } from "../../../../src/ui/themes/src/services/themes.svelte.ts";
 import { startLaterSession, startWithNoStoredPreferences } from "../../support/theme.ts";
 import { contrastFindings } from "../../support/contrast.ts";
 
 // `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
-vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
+vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
 
 const feature = await loadFeature("tests/bdd/features/shared/theming.feature");
 
@@ -55,7 +55,7 @@ describeFeature(feature, ({ Rule }) => {
       When("I select the {string} theme", selectTheme);
       Then("the document theme attribute should be {string}", themeAttributeIs);
       And("the {string} stylesheet should set the base font family to {string}", (_ctx, name: string, fontFamily: string) => {
-        const css = readFileSync(`packages/svelte/themes/src/styles/${name}.css`, "utf8");
+        const css = readFileSync(`src/ui/themes/src/styles/${name}.css`, "utf8");
         const block = css.slice(css.indexOf(`[data-theme="${name}"] {`));
         expect(block.slice(0, block.indexOf("}"))).toContain(`--base-font-family: ${fontFamily};`);
       });
@@ -73,7 +73,7 @@ describeFeature(feature, ({ Rule }) => {
       When("I select the {string} theme", selectTheme);
       Then("the document theme attribute should be {string}", themeAttributeIs);
       And("every {string} text colour should reach 7:1 against its backgrounds in light and dark mode", (_ctx, name: string) => {
-        const css = readFileSync("packages/svelte/themes/src/styles/theme-overrides.css", "utf8");
+        const css = readFileSync("src/ui/themes/src/styles/theme-overrides.css", "utf8");
         expect(contrastFindings(css, name, 7)).toEqual([]);
       });
     });

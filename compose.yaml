@@ -60,7 +60,7 @@ services:
       - /data:uid=1001,gid=1001
       - /config:uid=1001,gid=1001
     volumes:
-      - ./deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./operate/deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro
     ports:
       - "${READER_PORT:-3000}:3000"
       - "${CATALOGUE_PORT:-3001}:3001"

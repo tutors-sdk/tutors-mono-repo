@@ -13,8 +13,8 @@ import {
   readCatalog,
   repoMigrations,
   type Catalog
-} from "../../../../scripts/checks/data-schema.ts";
-import { readText } from "../../../../scripts/checks/lib/repo.ts";
+} from "../../../../tools/scripts/checks/data-schema.ts";
+import { readText } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/data-migrations.feature");
 
@@ -35,7 +35,7 @@ const migratedCatalog = () =>
 
 describeFeature(feature, ({ Rule }) => {
   Rule(
-    "Tutors shall apply every migration in supabase/migrations, in name order, to a Postgres holding the Supabase baseline and the legacy tables, without an error.",
+    "Tutors shall apply every migration in operate/supabase/migrations, in name order, to a Postgres holding the Supabase baseline and the legacy tables, without an error.",
     ({ RuleScenario }) => {
       RuleScenario("Every migration applies to the legacy schema", ({ Given, When, Then }) => {
         let db: PGlite;
@@ -43,7 +43,7 @@ describeFeature(feature, ({ Rule }) => {
         Given("a database holding the Supabase baseline and the legacy tables", async () => {
           db = await legacyDatabase();
         });
-        When("every migration in supabase/migrations is applied in name order", async () => {
+        When("every migration in operate/supabase/migrations is applied in name order", async () => {
           expect(repoMigrations().length).toBeGreaterThan(0);
           failure = await applyMigrations(db, repoMigrations()).catch((e: unknown) => e);
         });
@@ -60,7 +60,7 @@ describeFeature(feature, ({ Rule }) => {
           db = await legacyDatabase();
         });
         When("a migration indexing the table {string} is applied", async (_ctx, table: string) => {
-          const migration = { file: "supabase/migrations/20991231_attendance_index.sql", sql: `CREATE INDEX attendance_day ON public.${table} (id);` };
+          const migration = { file: "operate/supabase/migrations/20991231_attendance_index.sql", sql: `CREATE INDEX attendance_day ON public.${table} (id);` };
           failure = await applyMigrations(db, [...repoMigrations(), migration]).then(() => undefined, (e: Error) => e);
         });
         Then("the failure names {string} and {string}", async (_ctx, file: string, table: string) => {
@@ -109,7 +109,7 @@ describeFeature(feature, ({ Rule }) => {
               await supabase.rpc("${fn}", { ${wrong}: c, p_student_id: s, p_lo_id: l, p_lo_type: t, p_day: d });
               await supabase.from("${table}").select("*");`;
             expect(right).toBe("p_course_id");
-            findings = accessFindings(dataAccessIn("apps/reader/src/lib/example.ts", source), catalog, []);
+            findings = accessFindings(dataAccessIn("src/apps/reader/src/lib/example.ts", source), catalog, []);
           }
         );
         Then("the findings name the argument names of {string} and the missing table {string}", (_ctx, fn: string, table: string) => {
@@ -132,7 +132,7 @@ describeFeature(feature, ({ Rule }) => {
           const { rows } = await db.query<{ n: number }>("select count(*)::int as n from public.calendar");
           expect(rows[0].n).toBeGreaterThan(0);
         });
-        When("each migration in supabase/migrations is applied in turn", async () => {
+        When("each migration in operate/supabase/migrations is applied in turn", async () => {
           findings = await preservationFindings(db, repoMigrations());
         });
         Then("every seeded row is unchanged after each one", async () => {
@@ -148,11 +148,11 @@ describeFeature(feature, ({ Rule }) => {
           db = await legacyDatabase(undefined, { seeded: true });
         });
         When("a migration that sets every calendar day's time to zero is applied", async () => {
-          const reset = { file: "supabase/migrations/20991231_reset_calendar.sql", sql: "UPDATE public.calendar SET timeactive = 0;" };
+          const reset = { file: "operate/supabase/migrations/20991231_reset_calendar.sql", sql: "UPDATE public.calendar SET timeactive = 0;" };
           findings = await preservationFindings(db, [...repoMigrations(), reset]);
         });
         Then("the finding names {string} and {string}", async (_ctx, file: string, table: string) => {
-          expect(findings).toEqual([`supabase/migrations/${file}: changed or removed rows in ${table}`]);
+          expect(findings).toEqual([`operate/supabase/migrations/${file}: changed or removed rows in ${table}`]);
           await db.close();
         });
       });

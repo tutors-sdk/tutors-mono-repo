@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareSamples, mad, median } from "../../scripts/checks/lib/stats.ts";
+import { compareSamples, mad, median } from "../../tools/scripts/checks/lib/stats.ts";
 
 describe("timing statistics (runway tier L)", () => {
   it("computes median and scaled MAD", () => {

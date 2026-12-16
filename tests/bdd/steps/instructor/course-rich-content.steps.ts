@@ -2,15 +2,15 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { MemoryFileSystem, mermaidDiagrams, validate, type Finding, type MermaidParser } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { extractQuizBlock, parseQuizMarkdown, QuizDraftError, writeQuizBlock, type ParsedQuiz, type QuizDraft } from "../../../../packages/jsr/course-rules/src/quiz/mod.ts";
+import { MemoryFileSystem, mermaidDiagrams, validate, type Finding, type MermaidParser } from "../../../../src/course/rules/src/mod.ts";
+import { extractQuizBlock, parseQuizMarkdown, QuizDraftError, writeQuizBlock, type ParsedQuiz, type QuizDraft } from "../../../../src/course/rules/src/quiz/mod.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-rich-content.feature");
 
 /** The Mermaid the reader draws with, loaded from the package that renders it. */
 async function readersMermaid(): Promise<MermaidParser> {
-  const path = createRequire(resolve("packages/svelte/course/package.json")).resolve("mermaid");
+  const path = createRequire(resolve("src/services/course/package.json")).resolve("mermaid");
   return (await import(path)).default as MermaidParser;
 }
 

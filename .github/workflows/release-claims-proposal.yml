@@ -9,7 +9,7 @@ name: Release Claims Proposal
 # (declared in its CHANGELOG line, or traced to its code) and the claims production already ships taken out. Causes no
 # PR explains are listed in the pull request and never claimed: they still fail the release until a claim or a fix lands.
 #
-# pnpm release:claims:proposal (scripts/release-claims-proposal.ts) plans it: open, or skip and say why (no change,
+# pnpm release:claims:proposal (tools/scripts/release-claims-proposal.ts) plans it: open, or skip and say why (no change,
 # main's claims moved since the forecast, or the proposed file fails pnpm check:release-claims). The branch
 # claims/next is rewritten from main each time, so one pull request carries the newest proposal. Merging it is the
 # review. pnpm deploy:pin still archives the claims when the release ships (Rule 0799).
