@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 
 /**
@@ -25,7 +25,7 @@ const TEST_FILE = /\.(test|spec|steps)\.(ts|js|mjs)$/;
 
 /** Directories that hold runnable tests. Fixture folders are excluded: they contain deliberate violations. */
 export function findTestFiles(root: string = REPO_ROOT): string[] {
-  const roots = ["tests", "apps", "packages"].map((dir) => join(root, dir));
+  const roots = ["tests", "src"].map((dir) => join(root, dir));
   return roots
     .flatMap((dir) => walk(dir, (name) => TEST_FILE.test(name)))
     .filter((path) => !toPosix(path, root).includes("/fixtures/"))
@@ -239,6 +239,14 @@ function stringsOf(node: ts.Expression): string[] | undefined {
   return undefined;
 }
 
+/** The folder `resolve(__dirname, "<path>")` names, relative to the config's own folder; else undefined. */
+function rootOf(node: ts.Expression): string[] | undefined {
+  if (!ts.isCallExpression(node) || node.arguments.length !== 2) return undefined;
+  const [dir, rel] = node.arguments;
+  if (!ts.isIdentifier(dir) || dir.text !== "__dirname" || !ts.isStringLiteral(rel)) return undefined;
+  return [rel.text];
+}
+
 /**
  * Reads include/exclude (Vitest, inside `test: {}`) or testDir/testMatch/testIgnore
  * (Playwright, top level) from a config's literal values. A value the check
@@ -250,13 +258,15 @@ export function readRunner(config: string, text: string): TestRunner {
   const vitest = /(^|\/)vitest/.test(config);
   const wanted = (node: ts.ObjectLiteralElementLike, key: string) => {
     const owner = node.parent.parent;
-    if (vitest) return ts.isPropertyAssignment(owner) && ts.isIdentifier(owner.name) && owner.name.text === "test" && (key === "include" || key === "exclude");
+    if (vitest) return ts.isPropertyAssignment(owner) && ts.isIdentifier(owner.name) && owner.name.text === "test" && (key === "include" || key === "exclude" || key === "root");
     return (ts.isCallExpression(owner) || ts.isExportAssignment(owner)) && ["testDir", "testMatch", "testIgnore"].includes(key);
   };
   const visit = (node: ts.Node) => {
     if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && ts.isIdentifier(node.name) && wanted(node, node.name.text)) {
       const key = node.name.text;
-      const strings = ts.isPropertyAssignment(node) ? stringsOf(node.initializer) : undefined;
+      // A config outside the root names the root it runs from: root: resolve(__dirname, "../..").
+      const root = key === "root" && ts.isPropertyAssignment(node) ? rootOf(node.initializer) : undefined;
+      const strings = root ?? (ts.isPropertyAssignment(node) ? stringsOf(node.initializer) : undefined);
       if (!strings) throw new Error(`${config}: ${key} is not a string literal or an array of them`);
       values.set(key, strings);
     }
@@ -265,8 +275,8 @@ export function readRunner(config: string, text: string): TestRunner {
   visit(source);
 
   const configDir = config.includes("/") ? config.slice(0, config.lastIndexOf("/") + 1) : "";
-  const testDir = vitest ? "" : (values.get("testDir")?.[0] ?? ".").replace(/^\.\/?/, "").replace(/\/$/, "");
-  const base = testDir ? `${configDir}${testDir}/` : configDir;
+  const testDir = vitest ? (values.get("root")?.[0] ?? "") : (values.get("testDir")?.[0] ?? ".").replace(/^\.(\/|$)/, "").replace(/\/$/, "");
+  const base = testDir ? `${posix.normalize(`${configDir}${testDir}`)}/`.replace(/^\.\/$/, "") : configDir;
   // A pattern without a slash matches a file name at any depth, as both runners do.
   const pattern = (glob: string) => {
     const clean = glob.replace(/^\.\//, "");
