@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { runTutorsScorm, type ScormGenerator } from "../../../packages/jsr/tutors-scorm/src/run.ts";
+import { runTutorsScorm, type ScormGenerator } from "../../../src/course/generator/tutors-scorm/src/run.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
