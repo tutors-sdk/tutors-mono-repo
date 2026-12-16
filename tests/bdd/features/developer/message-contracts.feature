@@ -9,7 +9,7 @@ Feature: Realtime message contracts
   version as JSON Schema, recorded/ a payload the real producer sent, and negative/ payloads that must be refused.
   The producers and consumers here are product code: the reader's connect and presence services and its
   /api/live/activity route, Tutors Live's listeners, and the whiteboard editor's own script
-  (apps/reader/static/excalidraw-editor.html), run with the broker as the only seam.
+  (src/apps/reader/static/excalidraw-editor.html), run with the broker as the only seam.
 
   @rule-0623 @ears-ubiquitous
   Rule: Tutors shall send every realtime message in the shape of the current version of its contract, with no field the contract does not declare.

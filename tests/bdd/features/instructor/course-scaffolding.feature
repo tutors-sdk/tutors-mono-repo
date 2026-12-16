@@ -4,7 +4,7 @@ Feature: Course scaffolding
   I want the course creator to start a new course without touching an existing one
   So that re-running it with a course name I already used never replaces my work
 
-  The creator is @tutors/tutors-create (packages/jsr/create). Its shared writer is
+  The creator is @tutors/tutors-create (src/course/creation). Its shared writer is
   writeCourseToFilesystem in src/scaffolder.ts, which the interactive CLI in src/cli.ts calls.
 
   @rule-0647 @ears-unwanted

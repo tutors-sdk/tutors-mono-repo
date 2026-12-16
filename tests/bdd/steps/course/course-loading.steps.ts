@@ -1,16 +1,16 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import type { Composite, Course, Lab, Lo } from "../../../../packages/jsr/model/src/tutors.ts";
-import { courseService } from "../../../../packages/svelte/course/src/course/services/course.svelte.ts";
-import { markdownService } from "../../../../packages/svelte/course/src/markdown/index.ts";
-import { codeHighlighterRequested } from "../../../../packages/svelte/course/src/markdown/services/code-highlighter.ts";
-import { courseProtocol } from "../../../../packages/svelte/runes/src/index.svelte.ts";
+import type { Composite, Course, Lab, Lo } from "../../../../src/course/model/src/tutors.ts";
+import { courseService } from "../../../../src/services/course/src/course/services/course.svelte.ts";
+import { markdownService } from "../../../../src/services/course/src/markdown/index.ts";
+import { codeHighlighterRequested } from "../../../../src/services/course/src/markdown/services/code-highlighter.ts";
+import { courseProtocol } from "../../../../src/platform/runes/src/index.svelte.ts";
 import type { LeafType, LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { indexedLos, labShape, loadCourse, shape } from "../../support/course.ts";
 import { courseHost, publishedCourseJson, type CourseHost } from "../../support/reader-loading.ts";
 
 // `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
-vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
+vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
 
 const feature = await loadFeature("tests/bdd/features/course/course-loading.feature");
 

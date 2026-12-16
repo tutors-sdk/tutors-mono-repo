@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { compressToZip, copyFileToFolder, zipEntryNames } from "../../../../packages/jsr/gen/src/utils/file-utils.ts";
+import { compressToZip, copyFileToFolder, zipEntryNames } from "../../../../src/course/generator/src/utils/file-utils.ts";
 
 const feature = await loadFeature("tests/bdd/features/generator/rebuild.feature");
 

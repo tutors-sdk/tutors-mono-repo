@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import type { FileSystemPort } from "../../packages/jsr/course-rules/src/mod.ts";
-import { diskCourse } from "../../packages/jsr/create/src/course-fs.ts";
+import type { FileSystemPort } from "../../src/course/rules/src/mod.ts";
+import { diskCourse } from "../../src/course/creation/src/course-fs.ts";
 
 /**
  * An `open` for the tutors CLIs that reaches only the test's own course folder. The mutation gate runs Stryker in

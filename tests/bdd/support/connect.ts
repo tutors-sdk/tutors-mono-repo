@@ -1,20 +1,20 @@
 import "./svelte-runes-shim.ts";
 import { vi } from "vitest";
-import { decorateCourseTree, type Course, type Enrollment, type Lo, type TutorsId } from "../../../packages/jsr/model/src/tutors.ts";
-import type { LoRecord } from "../../../packages/svelte/community/src/types.svelte.ts";
-import { liveService } from "../../../packages/svelte/community/src/services/live.svelte.ts";
-import { presenceService } from "../../../packages/svelte/community/src/services/presence.svelte.ts";
-import { realtime } from "../../../packages/svelte/community/src/services/realtime.ts";
-import { tutorsConnectService } from "../../../packages/svelte/connect/src/services/connect.svelte.ts";
-import { localStorageProfile } from "../../../packages/svelte/connect/src/services/localStorageProfile.ts";
-import { supabaseProfile } from "../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts";
-import { recordingFunctions } from "../../../apps/reader/src/lib/server/api/store.ts";
-import { currentCourse, currentLo, tutorsId } from "../../../packages/svelte/runes/src/index.svelte.ts";
+import { decorateCourseTree, type Course, type Enrollment, type Lo, type TutorsId } from "../../../src/course/model/src/tutors.ts";
+import type { LoRecord } from "../../../src/services/community/src/types.svelte.ts";
+import { liveService } from "../../../src/services/community/src/services/live.svelte.ts";
+import { presenceService } from "../../../src/services/community/src/services/presence.svelte.ts";
+import { realtime } from "../../../src/services/community/src/services/realtime.ts";
+import { tutorsConnectService } from "../../../src/services/identity/connect/src/services/connect.svelte.ts";
+import { localStorageProfile } from "../../../src/services/identity/connect/src/services/localStorageProfile.ts";
+import { supabaseProfile } from "../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts";
+import { recordingFunctions } from "../../../src/apps/reader/src/lib/server/api/store.ts";
+import { currentCourse, currentLo, tutorsId } from "../../../src/platform/runes/src/index.svelte.ts";
 import { materialiseCourse } from "../../support/arbitraries/course-tree.ts";
 import { labShape, shape } from "./course.ts";
 import { installReaderFetch, resetReaderApi, serveCourseJson, setReaderSession } from "./reader-api.ts";
 import { browserStorage, recorder, settle } from "./supabase-recorder.ts";
-import { POST as postLiveActivity } from "../../../apps/reader/src/routes/api/live/activity/+server.ts";
+import { POST as postLiveActivity } from "../../../src/apps/reader/src/routes/api/live/activity/+server.ts";
 
 /**
  * Drives the reader's connect, analytics, presence and live services the way

@@ -6,16 +6,16 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateStaticCourse, parseCourse } from "@tutors/tutors-gen-lib";
-import { runTutorsLite } from "../../../packages/jsr/tutors-lite/src/run.ts";
+import { runTutorsLite } from "../../../src/course/generator/tutors-lite/src/run.ts";
 
 // Issue #529: the exit status of tutors-lite is what CI and publishing scripts read,
 // so a failed or missing-input build must not exit 0.
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../..");
-const mainTs = path.join(repo, "packages/jsr/tutors-lite/main.ts");
+const mainTs = path.join(repo, "src/course/generator/tutors-lite/main.ts");
 const tsx = path.join(repo, "node_modules/tsx/dist/cli.mjs");
-const ventoFolder = path.join(repo, "packages/jsr/gen/src/templates/vento");
+const ventoFolder = path.join(repo, "src/course/generator/src/templates/vento");
 // A 1x1 PNG: enough for copyAssets to have something to copy.
 const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
 

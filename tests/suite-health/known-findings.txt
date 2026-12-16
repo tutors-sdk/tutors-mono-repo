@@ -1,4 +1,4 @@
-# Suite-health findings that predate tier O (scripts/checks/suite-health.ts).
+# Suite-health findings that predate tier O (tools/scripts/checks/suite-health.ts).
 # This file may only shrink. `.only` is never allowed here.
 #
 # New skips need a dated quarantine on the line above instead of an entry here:
