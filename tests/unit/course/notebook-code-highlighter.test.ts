@@ -34,12 +34,12 @@ describe.each(["readNotebook", "readLo"] as const)("%s", (method) => {
   it("highlights a notebook's code cell", async () => {
     const { html, requested } = await openNotebook(method, [{ cellType: "code", source: "print(1)" }]);
     expect(requested).toBe(true);
-    expect(html).toContain('<pre class="shiki ayu-dark"');
+    expect(html).toContain('<pre class="shiki shiki-themes github-light ayu-dark"');
   });
 
   it("highlights code fenced in a notebook's markdown cell", async () => {
     const { html } = await openNotebook(method, [{ cellType: "markdown", source: "```python\nprint(1)\n```" }]);
-    expect(html).toContain('<pre class="shiki ayu-dark"');
+    expect(html).toContain('<pre class="shiki shiki-themes github-light ayu-dark"');
   });
 
   it("does not load the highlighter for a notebook with no code", async () => {

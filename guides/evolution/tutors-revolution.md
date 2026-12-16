@@ -790,7 +790,7 @@ Test areas fell from 17 to 15 because the Paper rebuild removed tests/components
 ### Shrink-only baselines
 Nine baseline files record what is *known wrong*:
 
-`known-violations` · `known-knip` · `known-manifest-drift` · `known-gaps` · `known-findings` · `known-response-gaps` · `known-timezone-failures` · `a11y-known-violations` · `ears-audit-baseline`
+`known-violations` · `known-knip` · `known-gaps` · `known-findings` · `known-response-gaps` · `known-timezone-failures` · `a11y-known-violations` · `ears-audit-baseline`
 
 A fix **must delete its line**, or a stale-entry check fails. Debt can be paid down; it cannot grow. **Coverage and mutation floors** now obey the same rule, upwards.
 

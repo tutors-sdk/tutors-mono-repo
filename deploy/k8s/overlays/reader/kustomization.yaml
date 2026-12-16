@@ -16,8 +16,8 @@ labels:
 images:
   - name: tutors-app
     newName: quay.io/tutors-sdk/tutors-reader
-    newTag: "17.1.0"
-    digest: sha256:84aa66d82a6482006b0c92ed6db363ca244c5afea3d5673806560371e062f5c3
+    newTag: "18.0.0"
+    digest: sha256:8da4f2fa4a464c71a1577a80dd2f253f02f89f73eabaff8a81f1ff41dca6c5c3
 
 patches:
   - target:
