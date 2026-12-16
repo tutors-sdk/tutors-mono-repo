@@ -71,12 +71,15 @@ export const tutorsConnectService: TutorsConnectService = {
       tutorsId.value = { ...user, share: "false", sentiment: "neutral" };
       tutorsId.value.sentiment! = (await getTutorsConnectUserSentiment(user.login)) ?? "neutral";
       const stored = await getTutorsConnectUserOnlineStatus(user.login);
-      addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
       if (browser) {
         // Sharing is on unless the student turned it off, in this browser or in the setting stored with their
         // profile, which follows them to a new browser (Rule 0897).
         localStorage.share = stored === "offline" || localStorage.share === "false" ? "false" : "true";
         tutorsId.value.share = localStorage.share;
+      }
+      // Saved once the setting is decided: saving the placeholder would store "offline" for every student.
+      addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
+      if (browser) {
         if (localStorage.loginCourse) {
           const courseId = localStorage.loginCourse;
           localStorage.removeItem("loginCourse");

@@ -12,7 +12,7 @@ vi.mock("$app/env/private", async () => (await import("../../support/supabase-re
 
 import { ALL_COURSES_CHANNEL, freshBrowser, githubUser, labsOf, liveWatcher, openLo, publishedCourse, readerServer } from "../../support/connect.ts";
 import { setReaderSession } from "../../support/reader-api.ts";
-import { recorder, settle } from "../../support/supabase-recorder.ts";
+import { browserStorage, recorder, settle } from "../../support/supabase-recorder.ts";
 import type { Course } from "../../../../src/course/model/src/tutors.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
 import type { LoRecord } from "../../../../src/services/community/src/types.svelte.ts";
@@ -98,6 +98,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         expect(readerServer.posts.map((post) => (post.body as LoRecord).loRoute)).toContain(lab(n).route);
         expect(tutorsId.value?.share).toBe("true");
       });
+      And("the setting stored with the profile of {string} is to share", (_ctx, name: string) => {
+        expect(recorder.rows("tutors-connect-users").find((row) => row.github_id === name.toLowerCase())?.online_status).toBe("online");
+      });
     });
   });
 
@@ -111,6 +114,29 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       When("{string} signs in and opens lab {number} of the course", signsInAndOpens);
       Then("none of the activity of {string} is stored, sent to the reader's server or broadcast", nothingShared);
       And("sharing stays off for {string}", sharingOff);
+    });
+
+    RuleScenario("Sharing left on stays on in a new browser", ({ Given, When, Then }) => {
+      Given("{string} signed in on another browser and kept sharing her presence", async (_ctx, name: string) => {
+        const user = githubUser(name);
+        setReaderSession(user);
+        await tutorsConnectService.reconnect(user);
+        await settle();
+        await openLo(course, lab(2));
+        // The other browser is closed: this one holds no setting, and the activity that one sent is not this test's.
+        presenceService.stopPresenceListener();
+        const storage = browserStorage();
+        vi.stubGlobal("localStorage", storage);
+        vi.stubGlobal("window", { localStorage: storage });
+        recorder.rows("tutors-connect-latest").length = 0;
+        readerServer.posts.length = 0;
+      });
+      When("{string} signs in and opens lab {number} of the course", signsInAndOpens);
+      Then("the activity of {string} on lab {number} is stored and sent to the reader's server", (_ctx, name: string, n: number) => {
+        expect(stored(name.toLowerCase())).toEqual([expect.objectContaining({ payload: expect.objectContaining({ loRoute: lab(n).route }) })]);
+        expect(readerServer.posts.map((post) => (post.body as LoRecord).loRoute)).toContain(lab(n).route);
+        expect(tutorsId.value?.share).toBe("true");
+      });
     });
   });
 });

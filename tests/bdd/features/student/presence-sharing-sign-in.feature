@@ -25,6 +25,7 @@ Feature: A student's choice not to share presence holds from the moment they sig
       When "Alice" signs in and opens lab 1 of the course before her setting has loaded
       And "Alice" opens lab 2 of the course
       Then the activity of "Alice" on lab 2 is stored and sent to the reader's server
+      And the setting stored with the profile of "Alice" is to share
 
   @rule-0897 @ears-event-driven
   Rule: When a student signs in on a browser that holds no sharing setting, the reader shall use the setting stored with the student's profile.
@@ -34,3 +35,8 @@ Feature: A student's choice not to share presence holds from the moment they sig
       When "Alice" signs in and opens lab 1 of the course
       Then none of the activity of "Alice" is stored, sent to the reader's server or broadcast
       And sharing stays off for "Alice"
+
+    Scenario: Sharing left on stays on in a new browser
+      Given "Alice" signed in on another browser and kept sharing her presence
+      When "Alice" signs in and opens lab 1 of the course
+      Then the activity of "Alice" on lab 1 is stored and sent to the reader's server
