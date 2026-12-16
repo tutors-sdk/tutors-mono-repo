@@ -1,7 +1,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Lo } from "@tutors/tutors-model-lib";
-import LoContextTreeView from "../../../packages/svelte/ui-primitives/src/components/LoContextTreeView.svelte";
+import LoContextTreeView from "../../../src/ui/primitives/src/components/LoContextTreeView.svelte";
 
 vi.mock("$app/state", () => ({ page: { url: new URL("http://localhost/course/demo") } }));
 

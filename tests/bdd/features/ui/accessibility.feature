@@ -5,7 +5,7 @@ Feature: Accessibility
   So that I can use Tutors on equal terms
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0051 @ears-ubiquitous
   Rule: The reader shall show course pages with no critical or serious WCAG 2.1 AA violations in either appearance.

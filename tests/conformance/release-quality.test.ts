@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { REPO_ROOT } from "../../scripts/checks/lib/repo.ts";
-import { moduleScores, moduleStatuses, type MutationReport } from "../../scripts/checks/mutation-floors.ts";
-import { jobResults, nightResult, packageOf, qualityRecord, type QualityInput, type QualityRecord } from "../../scripts/checks/release-quality.ts";
+import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
+import { moduleScores, moduleStatuses, type MutationReport } from "../../tools/scripts/checks/mutation-floors.ts";
+import { jobResults, nightResult, packageOf, qualityRecord, type QualityInput, type QualityRecord } from "../../tools/scripts/checks/release-quality.ts";
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const mutants = (killed: number, survived: number, other: string[] = []) => ({
@@ -13,7 +13,7 @@ const mutants = (killed: number, survived: number, other: string[] = []) => ({
 });
 const input = (over: Partial<QualityInput> = {}): QualityInput => ({
   commit: COMMIT,
-  report: { files: { "packages/jsr/model/src/utils/lo-utils.ts": mutants(3, 1) } },
+  report: { files: { "src/course/model/src/utils/lo-utils.ts": mutants(3, 1) } },
   deployed: { tag: "16.2.2", deployedAt: "2026-09-21T10:57:28Z", commit: "caa53d021e63004ad6e52a76428f8acd95a87c21" },
   diff: () => [],
   generatedAt: "2026-09-30T03:00:00Z",
@@ -22,16 +22,16 @@ const input = (over: Partial<QualityInput> = {}): QualityInput => ({
 
 describe("moduleStatuses", () => {
   it("keys absolute paths repo-relative, as moduleScores does", () => {
-    const report: MutationReport = { files: { [resolve(REPO_ROOT, "packages/jsr/model/src/tutors.ts")]: mutants(1, 1, ["NoCoverage"]) } };
-    expect(moduleStatuses(report)).toEqual({ "packages/jsr/model/src/tutors.ts": ["Killed", "Survived", "NoCoverage"] });
-    expect(moduleScores(report)).toEqual({ "packages/jsr/model/src/tutors.ts": 33.33 });
+    const report: MutationReport = { files: { [resolve(REPO_ROOT, "src/course/model/src/tutors.ts")]: mutants(1, 1, ["NoCoverage"]) } };
+    expect(moduleStatuses(report)).toEqual({ "src/course/model/src/tutors.ts": ["Killed", "Survived", "NoCoverage"] });
+    expect(moduleScores(report)).toEqual({ "src/course/model/src/tutors.ts": 33.33 });
   });
 });
 
 describe("packageOf", () => {
   it("is the nearest package.json, nested packages included", () => {
-    expect(packageOf("packages/jsr/model/src/utils/lo-utils.ts")).toEqual({ name: "@tutors/tutors-model-lib", path: "packages/jsr/model" });
-    expect(packageOf("packages/svelte/utils/a11y/src/index.ts").path).toBe("packages/svelte/utils/a11y");
+    expect(packageOf("src/course/model/src/utils/lo-utils.ts")).toEqual({ name: "@tutors/tutors-model-lib", path: "src/course/model" });
+    expect(packageOf("src/ui/accessibility/src/index.ts").path).toBe("src/ui/accessibility");
   });
 
   it("falls back to the module itself below no package, never to the repository root", () => {
@@ -80,7 +80,7 @@ describe("qualityRecord", () => {
       base: "caa53d021e63004ad6e52a76428f8acd95a87c21",
       generatedAt: "2026-09-30T03:00:00Z",
       evidence: "https://example.test/run/1",
-      packages: [{ name: "@tutors/tutors-model-lib", mutationScore: 75, changed: false, path: "packages/jsr/model" }],
+      packages: [{ name: "@tutors/tutors-model-lib", mutationScore: 75, changed: false, path: "src/course/model" }],
       nightly: { result: "success", jobs: { a: "success" } }
     } satisfies QualityRecord);
   });
@@ -90,29 +90,29 @@ describe("qualityRecord", () => {
       input({
         report: {
           files: {
-            "packages/jsr/model/src/utils/lo-utils.ts": mutants(1, 0),
-            "packages/jsr/model/src/services/search.ts": mutants(0, 2, ["CompileError", "Ignored"]),
-            "packages/jsr/model/src/tutors.ts": { mutants: [{ status: "Timeout" }] }
+            "src/course/model/src/utils/lo-utils.ts": mutants(1, 0),
+            "src/course/model/src/services/search.ts": mutants(0, 2, ["CompileError", "Ignored"]),
+            "src/course/model/src/tutors.ts": { mutants: [{ status: "Timeout" }] }
           }
         }
       })
     );
-    expect(record.packages).toEqual([{ name: "@tutors/tutors-model-lib", mutationScore: 50, changed: false, path: "packages/jsr/model" }]);
+    expect(record.packages).toEqual([{ name: "@tutors/tutors-model-lib", mutationScore: 50, changed: false, path: "src/course/model" }]);
   });
 
   it("sorts packages by name and matches a changed file by directory, not by prefix", () => {
     const record = qualityRecord(
       input({
-        report: { files: { "packages/svelte/utils/a11y/src/a.ts": mutants(1, 0), "packages/jsr/model/src/tutors.ts": mutants(1, 0) } },
-        diff: () => ["packages/jsr/modelling/x.ts", "packages/svelte/utils/a11y/src/a.ts"]
+        report: { files: { "src/ui/accessibility/src/a.ts": mutants(1, 0), "src/course/model/src/tutors.ts": mutants(1, 0) } },
+        diff: () => ["src/course/modelling/x.ts", "src/ui/accessibility/src/a.ts"]
       })
     );
     expect(record.packages!.map((p) => [p.path, p.changed])).toEqual(
       [...record.packages!].sort((a, b) => a.name.localeCompare(b.name)).map((p) => [p.path, p.changed])
     );
     expect(Object.fromEntries(record.packages!.map((p) => [p.path, p.changed]))).toEqual({
-      "packages/jsr/model": false,
-      "packages/svelte/utils/a11y": true
+      "src/course/model": false,
+      "src/ui/accessibility": true
     });
   });
 
@@ -144,10 +144,10 @@ describe("pnpm release:quality", () => {
   it("writes quality.json from a report, a base and the job results", () => {
     dir = mkdtempSync(join(tmpdir(), "quality-"));
     const report = join(dir, "mutation.json");
-    writeFileSync(report, JSON.stringify({ files: { "packages/jsr/model/src/tutors.ts": mutants(4, 1) } }));
+    writeFileSync(report, JSON.stringify({ files: { "src/course/model/src/tutors.ts": mutants(4, 1) } }));
     const out = join(dir, "quality.json");
     const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" }).trim();
-    execFileSync("pnpm", ["exec", "tsx", "scripts/checks/release-quality.ts", "--report", report, "--since", "HEAD", "--jobs", '{"load":{"result":"failure"}}', "--out", out], {
+    execFileSync("pnpm", ["exec", "tsx", "tools/scripts/checks/release-quality.ts", "--report", report, "--since", "HEAD", "--jobs", '{"load":{"result":"failure"}}', "--out", out], {
       cwd: REPO_ROOT,
       stdio: "pipe"
     });
@@ -163,7 +163,7 @@ describe("pnpm release:quality", () => {
   it("writes no packages when the report is absent", () => {
     dir = mkdtempSync(join(tmpdir(), "quality-"));
     const out = join(dir, "quality.json");
-    execFileSync("pnpm", ["exec", "tsx", "scripts/checks/release-quality.ts", "--report", join(dir, "absent.json"), "--since", "HEAD", "--out", out], {
+    execFileSync("pnpm", ["exec", "tsx", "tools/scripts/checks/release-quality.ts", "--report", join(dir, "absent.json"), "--since", "HEAD", "--out", out], {
       cwd: REPO_ROOT,
       stdio: "pipe"
     });

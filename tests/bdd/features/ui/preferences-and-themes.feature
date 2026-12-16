@@ -5,7 +5,7 @@ Feature: Preferences and themes
   So that it is comfortable and readable for me
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0037 @ears-ubiquitous
   Rule: The reader shall offer theme, appearance and language choices in a Preferences menu drawn above every other page element.

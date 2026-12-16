@@ -4,7 +4,7 @@ Feature: Course warnings and safe fixes
   I want to hear about what will surprise me or my students, and have the safe repairs made for me
   So that a course that builds also reads the way I meant it to
 
-  Warnings (V007-V011) and the one note (V012) come from @tutors/course-rules (packages/jsr/course-rules/src/warnings.ts).
+  Warnings (V007-V011) and the one note (V012) come from @tutors/course-rules (src/course/rules/src/warnings.ts).
   A course with only warnings still publishes; `tutors validate --strict` fails on them. Each Rule has a broken
   and a fixed course under tests/fixtures/validate/<rule>.yaml. `--fix` applies only the fixes that rename or
   add a standard file (src/fix.ts); it never edits a lecturer's own text.

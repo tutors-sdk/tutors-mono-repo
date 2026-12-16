@@ -5,8 +5,8 @@ Feature: The static reader opens a course with no server
   So that a plain file server is all a lecturer's computer needs
 
   Issue #600 (M3 of #599). Each scenario is proved by the Playwright test with the same title, tagged with the
-  Rule id, in apps/reader/tests/e2e/static-reader.spec.ts. That file runs only under
-  apps/reader/playwright.static.config.ts, which builds the reader with SVELTEKIT_ADAPTER=static and
+  Rule id, in src/apps/reader/tests/e2e/static-reader.spec.ts. That file runs only under
+  src/apps/reader/playwright.static.config.ts, which builds the reader with SVELTEKIT_ADAPTER=static and
   PUBLIC_ANON_MODE=TRUE, serves the build with its 200.html fallback and serves a built course with CORS.
 
   @rule-0773 @ears-event-driven

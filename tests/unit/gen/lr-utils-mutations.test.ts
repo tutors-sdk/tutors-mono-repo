@@ -21,8 +21,8 @@ import {
   readVideoIds,
   readYaml,
   removeLeadingHashes,
-} from "../../../packages/jsr/gen/src/utils/lr-utils.ts";
-import type { LearningResource } from "../../../packages/jsr/gen/src/types/types.ts";
+} from "../../../src/course/generator/src/utils/lr-utils.ts";
+import type { LearningResource } from "../../../src/course/generator/src/types/types.ts";
 
 /**
  * Behaviour of the filesystem-reading helpers in lr-utils.ts, driven by real

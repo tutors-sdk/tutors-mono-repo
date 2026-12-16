@@ -1,15 +1,15 @@
 import { flushSync, mount, tick, unmount } from "svelte";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Course, Lo } from "@tutors/tutors-model-lib";
-import { currentCourse } from "../../../packages/svelte/runes/src/index.svelte.ts";
-import Cards from "../../../packages/svelte/ui-components/src/learning-objects/layout/Cards.svelte";
+import { currentCourse } from "../../../src/platform/runes/src/index.svelte.ts";
+import Cards from "../../../src/ui/components/src/layout/Cards.svelte";
 
 // Locks and presence play no part here. The real modules load the community package, which this project
 // compiles differently, so the coverage report would count its code a second time, uncovered.
-vi.mock("../../../packages/svelte/utils/rbac/src/index.ts", () => ({
+vi.mock("../../../src/platform/rbac/src/index.ts", () => ({
   rbacService: { isLoCardVisible: () => true, isLoLocked: () => false, isLockPending: () => false }
 }));
-vi.mock("../../../packages/svelte/community/src/index.ts", () => ({ LoRecord: class {} }));
+vi.mock("../../../src/services/community/src/index.ts", () => ({ LoRecord: class {} }));
 
 let target: HTMLElement | undefined;
 let component: ReturnType<typeof mount> | undefined;

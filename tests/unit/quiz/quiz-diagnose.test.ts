@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnoseQuiz } from "../../../packages/jsr/course-rules/src/quiz/diagnose";
+import { diagnoseQuiz } from "../../../src/course/rules/src/quiz/diagnose";
 
 const page = (block: string, after = "") => `# Week 1 quiz\n\nIntro.\n\n\`\`\`quiz\n${block}\n\`\`\`\n${after}`;
 const good = "question: What is 1 + 1?\noptions:\n  - 2\n  - 3\ncorrect: 0";

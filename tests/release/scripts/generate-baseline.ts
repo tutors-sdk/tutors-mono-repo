@@ -1,6 +1,6 @@
 /**
  * Generates JSON artifacts with the production generator: the one at a release tag (default: the latest release,
- * which the workflow resolves and fetches), built from that tag's source by scripts/release/tutors-at.mjs.
+ * which the workflow resolves and fetches), built from that tag's source by tools/scripts/release/tutors-at.mjs.
  * These serve as the baseline for artifact regression comparison.
  *
  *   tsx tests/release/scripts/generate-baseline.ts --ref=v17.1.0
@@ -9,6 +9,7 @@
  */
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
+import { generatorFolders, layoutAt, pathIn } from "../../../tools/scripts/lib/layout.mjs";
 import { fail, flags, run } from "./lib.ts";
 
 const args = flags({ ref: "" });
@@ -24,13 +25,15 @@ if (!existsSync(`${COURSE_DIR}/course.md`)) fail("[baseline] Reference course no
 
 rmSync(TREE, { recursive: true, force: true });
 mkdirSync(TREE, { recursive: true });
-const archive = run("git", ["archive", "--format=tar", "-o", `${TREE}.tar`, args.ref, "packages/jsr"], REPO_ROOT);
+// A release from before the move (18.0.0 and earlier) has its generator under packages/jsr.
+const layout = layoutAt(args.ref, REPO_ROOT);
+const archive = run("git", ["archive", "--format=tar", "-o", `${TREE}.tar`, args.ref, ...generatorFolders(layout)], REPO_ROOT);
 if (archive.status !== 0) fail(`[baseline] git archive ${args.ref} failed: ${archive.stderr}`);
 if (run("tar", ["-xf", `../baseline-tree.tar`], TREE).status !== 0) fail("[baseline] Could not unpack the tree.");
 rmSync(`${TREE}.tar`, { force: true });
 
 const program = `${TREE}/tutors.mjs`;
-const bundled = run(process.execPath, [`${REPO_ROOT}/scripts/release/tutors-at.mjs`, TREE, "packages/jsr/tutors/main.ts", program], REPO_ROOT);
+const bundled = run(process.execPath, [`${REPO_ROOT}/tools/scripts/release/tutors-at.mjs`, TREE, pathIn(layout, "src/course/generator/tutors/main.ts"), program], REPO_ROOT);
 if (bundled.status !== 0) fail(`[baseline] Could not build the generator at ${args.ref}: ${bundled.stderr}`);
 
 rmSync(OUTPUT_DIR, { recursive: true, force: true });

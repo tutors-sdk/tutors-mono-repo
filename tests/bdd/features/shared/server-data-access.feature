@@ -165,7 +165,7 @@ Feature: Student data goes through the reader's server
   Rule: Tutors shall give the anon key no read access to the rows of app_errors.
 
     Scenario: A browser can report an error but cannot read the error log
-      When the database is built from supabase/migrations in order
+      When the database is built from operate/supabase/migrations in order
       Then a policy lets the anon key insert into app_errors
       And no policy lets the anon key read app_errors
       And the error counts the health checks read run as the function's owner and return only app, level and count

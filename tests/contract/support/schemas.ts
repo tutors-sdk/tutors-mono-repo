@@ -96,14 +96,14 @@ export const RealtimeChannelSchema = z.object({
 });
 
 // tutors.json is not described here: its contract is TUTORS_JSON_SCHEMA in @tutors/tutors-types
-// (packages/jsr/types/src/tutors-json.ts), checked against real generator output in
+// (src/course/types/src/tutors-json.ts), checked against real generator output in
 // tests/contract/course/course-json.contract.test.ts.
 
 // ---------------------------------------------------------------------------
 // Whiteboard collaboration schemas
 // ---------------------------------------------------------------------------
 
-// The broadcasts below are what apps/reader/static/excalidraw-editor.html sends on its `wb:<room id>` channel, as
+// The broadcasts below are what src/apps/reader/static/excalidraw-editor.html sends on its `wb:<room id>` channel, as
 // payloads (the broker carries the event name). Their versions are in tests/contract/messages/contracts.ts (Rules
 // 0623-0625), which drives the editor's own script to prove it sends and accepts these shapes.
 

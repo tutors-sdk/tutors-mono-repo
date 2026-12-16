@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initCalendar, type Course } from "../../../packages/jsr/model/src/tutors.ts";
+import { initCalendar, type Course } from "../../../src/course/model/src/tutors.ts";
 
 /** Three teaching weeks, one week apart, in the new calendar format. */
 function courseWithCalendar(): Course {

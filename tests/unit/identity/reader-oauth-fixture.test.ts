@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, githubAccount, githubCallback, githubResponse } from "../../bdd/support/reader-oauth.mjs";
 
-const preload = new URL("../../../apps/reader/tests/e2e/oauth-preload.mjs", import.meta.url);
+const preload = new URL("../../../src/apps/reader/tests/e2e/oauth-preload.mjs", import.meta.url);
 const env = { ...process.env, NODE_OPTIONS: "", NODE_ENV: "test", PRIVATE_AUTH_SECRET: AUTH_SECRET,
   PRIVATE_AUTH_GITHUB_ID: GITHUB_CLIENT_ID, PRIVATE_AUTH_GITHUB_SECRET: GITHUB_CLIENT_SECRET };
 

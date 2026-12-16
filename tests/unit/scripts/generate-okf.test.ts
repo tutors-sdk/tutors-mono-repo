@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ZOD_OBJECT_SCHEMA } from "../../../scripts/generate-okf.ts";
+import { ZOD_OBJECT_SCHEMA } from "../../../tools/scripts/generate-okf.ts";
 
 const schemas = (source: string) => [...source.matchAll(new RegExp(ZOD_OBJECT_SCHEMA))].map((m) => [m[1], m[2]]);
 
