@@ -8,7 +8,7 @@ Feature: Tutors Live counts a bounded number of watchers per feed
   PGlite (Postgres in process) holding the Supabase baseline and the legacy tables, and call realtime_watch and
   realtime_claim_live_publish as the database functions they are.
 
-  @rule-0898 @ears-ubiquitous
+  @rule-0912 @ears-ubiquitous
   Rule: Tutors shall count at most the configured number of Live watchers of a feed, 50 unless an operator sets another, toward the cost of publishing to that feed.
 
     Scenario: Watchers beyond the cap are not counted
