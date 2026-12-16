@@ -51,7 +51,7 @@ Educator panel ──POST /api/courses/<course>/notices──► educator check 
 
 ## Storage
 
-`operate/supabase/migrations/20261216000100_create_course_gists.sql` creates `course_gists`, with row level security on
+`operate/supabase/migrations/20261216003000_create_course_gists.sql` creates `course_gists`, with row level security on
 and **no anon policy**: only the reader's server, with the service-role key, reads or writes it.
 The cleanup job needs the repository secret `SUPABASE_SERVICE_ROLE_KEY` and the variable `PUBLIC_SUPABASE_URL`.
 
