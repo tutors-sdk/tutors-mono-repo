@@ -101,7 +101,7 @@ There are two, and they stay apart:
 
 ### Squash merges
 
-release-please reads the commits on main. With merge commits allowed it also reads every commit of every branch, and 29 of main's last 200 commits are not Conventional Commits. Squash merges with the PR title as the subject make the checked title the one commit release-please reads. See [What to set up](#what-to-set-up).
+release-please reads the commits on main. With merge commits it also reads every commit of every branch: 29 of main's last 200 commits are not Conventional Commits, and the dry run of this branch lists most merged PRs twice, once for the merge (by its PR title) and once for the branch commit with the same subject. Squash merges with the PR title as the subject make the checked title the one commit release-please reads. See [What to set up](#what-to-set-up).
 
 ## What changes for people
 
@@ -115,7 +115,7 @@ release-please reads the commits on main. With merge commits allowed it also rea
 
 1. **Merge this PR.** With `RELEASE_PLEASE` unset nothing new runs except `pr-title.yml`, which is not a required check, and `release-claims.yml` on every PR.
 2. **Set up** the release app and the merge settings below, then set `RELEASE_PLEASE=true`.
-3. **The first release PR** appears on the next push to main. Its window starts at #671's squash (`last-release-sha` in the config), because the `v18.0.0` tag's commit is not on main: #671 was squash-merged. A dry run of release-please 17.12.0 against this branch proposes **18.1.0** (feat commits since 18.0.0, no breaking change). Check its version, notes, the six `package.json` bumps and the stamped `CHANGELOG.md`.
+3. **The first release PR** appears on the next push to main. Its window starts at #671's squash (`last-release-sha` in the config), because the `v18.0.0` tag's commit is not on main: #671 was squash-merged. A dry run of release-please 17.12.0 (the library in the pinned action, v5.0.2) against this branch, with no writes, proposes `chore(release): 18.1.0` on `release-please--branches--<branch>`: 85 commits since #671, five features and no breaking change, bumping the root and the five apps' `package.json` and the manifest. Its notes list most PRs twice until merges are squashed. Check its version, notes, the six `package.json` bumps and the stamped `CHANGELOG.md`.
 4. **Cut the candidate** (Run workflow), work the SOP, and merge. Watch `release-please.yml`: the tag, the release, the promotion, the pin PR, the assets and npm.
 5. After the first release, `last-release-sha` can go: release-please stops at the newest release first. Rewrite `release/SOP.md` and the branching sections of Release-Strategy.md for the new path, and retire `release/X.Y.Z` after two releases.
 

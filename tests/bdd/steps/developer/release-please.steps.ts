@@ -212,6 +212,15 @@ describeFeature(feature, ({ Rule }) => {
           expect(tag.run).toContain(`-f context="${context}"`);
           expect(workflow.jobs.candidate!.permissions?.statuses).toBe("write");
         });
+        And("the harness verdict can be posted on the release pull request", () => {
+          const report = text(".github/workflows/release-harness-report.yml");
+          const check = /grep -Eq '(\^\(release\/[^']+)'/.exec(report)?.[1];
+          expect(check).toBeDefined();
+          const accepts = new RegExp(check!.replaceAll("\\/", "/"));
+          expect(accepts.test(RELEASE_BRANCH)).toBe(true);
+          expect(accepts.test("release/18.1.0")).toBe(true);
+          expect(accepts.test("feature/x")).toBe(false);
+        });
       });
     }
   );

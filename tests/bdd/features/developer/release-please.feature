@@ -66,6 +66,7 @@ Feature: Releases from the release pull request
       And the head is not a candidate until the stamp check passes
       And a push is not a candidate unless RELEASE_PR_AUTO_CANDIDATE is "true"
       And the tagged head carries a "Release candidate" commit status
+      And the harness verdict can be posted on the release pull request
 
   @rule-0909 @ears-event-driven
   Rule: When a release pull request has been merged, tutors shall tag the release with the workflow token and start the image promotion with require_promotion before it starts the release assets and the npm publish, starting neither when the images are not promoted.
