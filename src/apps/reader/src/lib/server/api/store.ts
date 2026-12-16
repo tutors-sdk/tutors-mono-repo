@@ -188,6 +188,25 @@ export function whiteboardRoomId(courseId: string, route: string, owner: string 
   return owner ? `wb-personal:${room}:${encodeURIComponent(owner)}` : `wb-shared:${room}`;
 }
 
+/**
+ * The personal whiteboards one login may hold. A personal board is one per whiteboard learning object, and a
+ * course has a handful, so 50 covers many courses; with the 4 MiB save limit a login holds at most 200 MiB.
+ */
+export const MAX_PERSONAL_WHITEBOARDS = 50;
+
+/** Whether `owner` may save the personal room `roomId`: always when it exists, and a new one below the cap. */
+export async function personalWhiteboardAllowed(db: SupabaseClient, roomId: string, owner: string): Promise<boolean> {
+  const suffix = `:${encodeURIComponent(owner)}`.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data, error } = await db
+    .from("whiteboard_scenes")
+    .select("room_id")
+    .like("room_id", `wb-personal:%${suffix}`)
+    .limit(MAX_PERSONAL_WHITEBOARDS + 1);
+  if (error) fail("whiteboard_scenes count", error);
+  const rooms = ((data ?? []) as { room_id: string }[]).map((row) => row.room_id);
+  return rooms.includes(roomId) || rooms.length < MAX_PERSONAL_WHITEBOARDS;
+}
+
 export interface WhiteboardScene {
   elements: unknown;
   appState: unknown;
