@@ -114,20 +114,23 @@ export function parseArgs(argv: string[]): { version: string; month?: string; fi
   return { version, month, file, check };
 }
 
+/** One line of output; the scripts here write through process.stdout, not console. */
+const say = (line: string) => process.stdout.write(`${line}\n`);
+
 function main(): number {
   const args = parseArgs(process.argv.slice(2));
   const before = readFileSync(args.file, "utf8");
   const { text, stamped, already } = stampChangelog(before, args.version, args.month ?? monthOf(new Date()));
   if (args.check) {
     if (text === before) {
-      console.log(`${args.file} needs no stamp for v${args.version}${already.length ? ` (stamped: ${already.join(", ")})` : " (nothing unreleased)"}`);
+      say(`${args.file} needs no stamp for v${args.version}${already.length ? ` (stamped: ${already.join(", ")})` : " (nothing unreleased)"}`);
       return 0;
     }
-    console.log(`${args.file} is not stamped for v${args.version}: ${stamped.join(", ")} have unreleased entries`);
+    say(`${args.file} is not stamped for v${args.version}: ${stamped.join(", ")} have unreleased entries`);
     return 1;
   }
   if (text !== before) writeFileSync(args.file, text);
-  console.log(stamped.length ? `Stamped v${args.version} in ${stamped.join(", ")}` : `Nothing to stamp for v${args.version}`);
+  say(stamped.length ? `Stamped v${args.version} in ${stamped.join(", ")}` : `Nothing to stamp for v${args.version}`);
   return 0;
 }
 
@@ -135,7 +138,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     process.exitCode = main();
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 2;
   }
 }

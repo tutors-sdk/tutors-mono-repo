@@ -13,22 +13,31 @@ Feature: Releases from the release pull request
   @rule-0906 @ears-ubiquitous
   Rule: Tutors shall accept a pull request title only when it reads type(scope)!: subject with a type the release-please configuration knows, counting feat as a minor release, fix, perf, revert and security as a patch, and a ! after the type or scope as a major release.
 
-    Scenario: Titles release-please can read pass, with the release they ask for
+    Scenario Outline: Titles release-please can read pass, with the release they ask for
       Given the pull request title check
-      Then the title "feat(reader): quiz wall (dom, screenshot)" passes as "minor"
-      And the title "fix(reader): keep notebook pictures when the code style changes (dom)" passes as "patch"
-      And the title "perf(reader): load the code highlighter only for a course with code" passes as "patch"
-      And the title "feat(cli)!: the course tools move to npm (sbom)" passes as "major"
-      And the title "docs: the release guide" passes as "none"
-      And the title "build(deps): bump library/node from 26.14.0-bookworm-slim to 26.15.0-bookworm-slim" passes as "none"
-      And the title "Revert \"feat(reader): quiz wall (dom)\"" passes as "patch"
+      Then the title <title> passes as "<bump>"
 
-    Scenario: Titles release-please cannot read fail, saying why
+      Examples:
+        | title                                                                                  | bump  |
+        | feat(reader): quiz wall (dom, screenshot)                                              | minor |
+        | fix(reader): keep notebook pictures when the code style changes (dom)                 | patch |
+        | perf(reader): load the code highlighter only for a course with code                    | patch |
+        | security(reader): content locks are written by the server (persistence)                | patch |
+        | feat(cli)!: the course tools move to npm (sbom)                                        | major |
+        | docs: the release guide                                                                | none  |
+        | build(deps): bump library/node from 26.14.0-bookworm-slim to 26.15.0-bookworm-slim     | none  |
+        | Revert "feat(reader): quiz wall (dom)"                                                 | patch |
+
+    Scenario Outline: Titles release-please cannot read fail, saying why
       Given the pull request title check
-      Then the title "Attach the static reader to every release" fails with "not in Conventional Commits form"
-      And the title "course-rules: V022 warns when a card's .md holds writing Tutors never shows" fails with "is not a type release-please knows"
-      And the title "Feat(reader): quiz wall" fails with "is not a type release-please knows"
-      And the title "fix(reader):no space" fails with "not in Conventional Commits form"
+      Then the title <title> fails with "<reason>"
+
+      Examples:
+        | title                                                                      | reason                             |
+        | Attach the static reader to every release                                  | not in Conventional Commits form   |
+        | course-rules: V022 warns when a card's .md holds writing Tutors never shows | is not a type release-please knows |
+        | Feat(reader): quiz wall                                                    | is not a type release-please knows |
+        | fix(reader):no space                                                       | not in Conventional Commits form   |
 
     Scenario: The check knows exactly the types release-please is configured for
       Given the pull request title check
@@ -80,6 +89,12 @@ Feature: Releases from the release pull request
 
   @rule-0910 @ears-optional
   Rule: Where the repository variable RELEASE_PLEASE is not true, tutors shall neither tag a release nor open or update a release pull request.
+
+    @active
+    Scenario: With the switch every push to main tags a merged release pull request and keeps the next one
+      Given the release-please workflow
+      Then it runs on every push to "main" and by hand, one run at a time and never cancelled
+      And its pull request job keeps the release pull request after the release job has tagged
 
     @inactive
     Scenario: Without the switch nothing runs

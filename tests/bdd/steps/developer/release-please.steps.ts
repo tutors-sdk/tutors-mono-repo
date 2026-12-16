@@ -70,33 +70,21 @@ function section(changelog: string, name: string): string[] {
 describeFeature(feature, ({ Rule }) => {
   Rule(
     "Tutors shall accept a pull request title only when it reads type(scope)!: subject with a type the release-please configuration knows, counting feat as a minor release, fix, perf, revert and security as a patch, and a ! after the type or scope as a major release.",
-    ({ RuleScenario }) => {
+    ({ RuleScenario, RuleScenarioOutline }) => {
       const theCheck = () => expect(typeof checkTitle).toBe("function");
-      const passes = (_ctx: unknown, title: string, bump: string) => {
-        const verdict = checkTitle(title);
-        expect(verdict, title).toMatchObject({ ok: true, bump });
-      };
-      RuleScenario("Titles release-please can read pass, with the release they ask for", ({ Given, Then, And }) => {
+      RuleScenarioOutline("Titles release-please can read pass, with the release they ask for", ({ Given, Then }, variables) => {
         Given("the pull request title check", theCheck);
-        Then("the title {string} passes as {string}", passes);
-        And("the title {string} passes as {string}", passes);
-        And("the title {string} passes as {string}", passes);
-        And("the title {string} passes as {string}", passes);
-        And("the title {string} passes as {string}", passes);
-        And("the title {string} passes as {string}", passes);
-        And("the title {string} passes as {string}", passes);
+        Then("the title <title> passes as {string}", () => {
+          expect(checkTitle(variables.title), variables.title).toMatchObject({ ok: true, bump: variables.bump });
+        });
       });
-      const fails = (_ctx: unknown, title: string, reason: string) => {
-        const verdict = checkTitle(title);
-        expect(verdict.ok, title).toBe(false);
-        if (!verdict.ok) expect(verdict.reason).toContain(reason);
-      };
-      RuleScenario("Titles release-please cannot read fail, saying why", ({ Given, Then, And }) => {
+      RuleScenarioOutline("Titles release-please cannot read fail, saying why", ({ Given, Then }, variables) => {
         Given("the pull request title check", theCheck);
-        Then("the title {string} fails with {string}", fails);
-        And("the title {string} fails with {string}", fails);
-        And("the title {string} fails with {string}", fails);
-        And("the title {string} fails with {string}", fails);
+        Then("the title <title> fails with {string}", () => {
+          const verdict = checkTitle(variables.title);
+          expect(verdict.ok, variables.title).toBe(false);
+          if (!verdict.ok) expect(verdict.reason).toContain(variables.reason);
+        });
       });
       RuleScenario("The check knows exactly the types release-please is configured for", ({ Given, Then }) => {
         Given("the pull request title check", theCheck);
@@ -251,7 +239,10 @@ describeFeature(feature, ({ Rule }) => {
           // A step runs only when the steps before it succeeded, and the promotion step exits 1 when the run failed.
           expect(publish[0]!.run).not.toContain(assets);
           expect(publish[0]!.if).toBeUndefined();
-          const later = publish.slice(1).map((s) => s.run ?? "").join("\n");
+          const later = publish
+            .slice(1)
+            .map((s) => s.run ?? "")
+            .join("\n");
           expect(later).toContain(`gh workflow run ${assets}`);
           expect(later).toContain(`gh workflow run ${npm}`);
           expect(later).toContain('-f "tag=$TAG"');
@@ -269,6 +260,24 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule("Where the repository variable RELEASE_PLEASE is not true, tutors shall neither tag a release nor open or update a release pull request.", ({ RuleScenario }) => {
+    RuleScenario("With the switch every push to main tags a merged release pull request and keeps the next one", ({ Given, Then, And }) => {
+      let workflow: Workflow & { concurrency?: { group: string; "cancel-in-progress": boolean } } = { on: {}, jobs: {} };
+      Given("the release-please workflow", () => {
+        workflow = workflowAt(".github/workflows/release-please.yml");
+      });
+      Then("it runs on every push to {string} and by hand, one run at a time and never cancelled", (_ctx: unknown, branch: string) => {
+        expect(workflow.on.push?.branches).toEqual([branch]);
+        expect(Object.keys(workflow.on)).toContain("workflow_dispatch");
+        expect(workflow.concurrency).toEqual({ group: "release-please", "cancel-in-progress": false });
+      });
+      And("its pull request job keeps the release pull request after the release job has tagged", () => {
+        const job = workflow.jobs["pull-request"]!;
+        expect(job.needs).toBe("release");
+        const step = job.steps!.find((s) => s.uses?.startsWith("googleapis/release-please-action@"))!;
+        expect(step.with?.["skip-github-release"]).toBe(true);
+        expect(step.with?.token).toBe("${{ steps.app-token.outputs.token || github.token }}");
+      });
+    });
     RuleScenario("Without the switch nothing runs", ({ Given, Then, And }) => {
       let workflow: Workflow = { on: {}, jobs: {} };
       Given("the release-please workflow", () => {
@@ -288,22 +297,25 @@ describeFeature(feature, ({ Rule }) => {
     });
   });
 
-  Rule("Tutors shall leave the release pull request's bookkeeping out of the release changelog: its merge, its squash and the commits release-please pushes to its branch.", ({ RuleScenario }) => {
-    RuleScenario("The release pull request is bookkeeping, a feature is not", ({ Given, Then, And }) => {
-      Given("the release changelog's reading of first-parent commits", () => expect(typeof pullRequestOf).toBe("function"));
-      Then("the merge of {string} as pull request {int} is bookkeeping", (_ctx: unknown, branch: string, pr: number) => {
-        const read = pullRequestOf({ sha: "a", subject: `Merge pull request #${pr} from ${branch}`, body: "chore(release): 18.1.0" });
-        expect(read).toMatchObject({ pr, release: true });
+  Rule(
+    "Tutors shall leave the release pull request's bookkeeping out of the release changelog: its merge, its squash and the commits release-please pushes to its branch.",
+    ({ RuleScenario }) => {
+      RuleScenario("The release pull request is bookkeeping, a feature is not", ({ Given, Then, And }) => {
+        Given("the release changelog's reading of first-parent commits", () => expect(typeof pullRequestOf).toBe("function"));
+        Then("the merge of {string} as pull request {int} is bookkeeping", (_ctx: unknown, branch: string, pr: number) => {
+          const read = pullRequestOf({ sha: "a", subject: `Merge pull request #${pr} from ${branch}`, body: "chore(release): 18.1.0" });
+          expect(read).toMatchObject({ pr, release: true });
+        });
+        And("the squash {string} is bookkeeping", (_ctx: unknown, subject: string) => {
+          expect(pullRequestOf({ sha: "b", subject, body: "" }).release).toBe(true);
+        });
+        And("the commit {string} is bookkeeping", (_ctx: unknown, subject: string) => {
+          expect(pullRequestOf({ sha: "c", subject, body: "" })).toMatchObject({ pr: null, release: true });
+        });
+        And("the squash {string} is pull request {int} and not bookkeeping", (_ctx: unknown, subject: string, pr: number) => {
+          expect(pullRequestOf({ sha: "d", subject, body: "" })).toMatchObject({ pr, release: false });
+        });
       });
-      And("the squash {string} is bookkeeping", (_ctx: unknown, subject: string) => {
-        expect(pullRequestOf({ sha: "b", subject, body: "" }).release).toBe(true);
-      });
-      And("the commit {string} is bookkeeping", (_ctx: unknown, subject: string) => {
-        expect(pullRequestOf({ sha: "c", subject, body: "" })).toMatchObject({ pr: null, release: true });
-      });
-      And("the squash {string} is pull request {int} and not bookkeeping", (_ctx: unknown, subject: string, pr: number) => {
-        expect(pullRequestOf({ sha: "d", subject, body: "" })).toMatchObject({ pr, release: false });
-      });
-    });
-  });
+    }
+  );
 });

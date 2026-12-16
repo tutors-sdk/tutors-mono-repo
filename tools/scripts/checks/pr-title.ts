@@ -49,15 +49,20 @@ export function checkTitle(raw: string): TitleVerdict {
 
 const EXAMPLE = "fix(reader): keep notebook pictures when the code style changes (dom)";
 
+/** One line of output; the scripts here write through process.stdout, not console. */
+const say = (line: string) => process.stdout.write(`${line}\n`);
+
 function main(): number {
   const title = process.env.PR_TITLE ?? "";
   const verdict = checkTitle(title);
   if (!verdict.ok) {
-    console.log(`::error title=Pull request title::${verdict.reason}. Retitle the pull request, for example: ${EXAMPLE}. A breaking change adds ! after the type or scope (feat(reader)!: ...). See CONTRIBUTING.md#pull-request-titles.`);
+    say(
+      `::error title=Pull request title::${verdict.reason}. Retitle the pull request, for example: ${EXAMPLE}. A breaking change adds ! after the type or scope (feat(reader)!: ...). See CONTRIBUTING.md#pull-request-titles.`
+    );
     return 1;
   }
   const what = verdict.bump === "none" ? "no release on its own" : `a ${verdict.bump} release`;
-  console.log(`"${title.trim()}" is a ${verdict.type}${verdict.breaking ? " with a breaking change" : ""}: release-please counts it as ${what}.`);
+  say(`"${title.trim()}" is a ${verdict.type}${verdict.breaking ? " with a breaking change" : ""}: release-please counts it as ${what}.`);
   return 0;
 }
 
