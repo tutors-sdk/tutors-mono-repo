@@ -345,6 +345,8 @@ jobs:
     if: needs.candidate.outputs.ready == 'true'
     permissions:
       contents: write
+      id-token: write # release-assets.yml's provenance job signs its attestation
+      attestations: write # and records it
     uses: ./.github/workflows/release-assets.yml
     with:
       tag: v${{ needs.candidate.outputs.candidate }}
