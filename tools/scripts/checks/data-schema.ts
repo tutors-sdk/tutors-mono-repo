@@ -146,7 +146,7 @@ const NOT_PRODUCT = /(^|\/)(node_modules|dist|build|\.svelte-kit|tests?|__tests_
 /** Every product source file's use of the database. Svelte files are read for their script. */
 export function discoverDataAccess(root: string = REPO_ROOT): DataAccess {
   const access: DataAccess = { tables: {}, functions: {} };
-  for (const top of ["apps", "packages"]) {
+  for (const top of ["src"]) {
     for (const path of walk(join(root, top), (name) => SOURCE.test(name))) {
       const file = toPosix(path, root);
       if (NOT_PRODUCT.test(file)) continue;
