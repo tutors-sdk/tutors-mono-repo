@@ -24,6 +24,7 @@ import {
   type StepRef
 } from "@tutors/community/assistance";
 import { supabaseAssistanceFeed, supabaseAssistanceStore, type AssistanceClient } from "@tutors/community/assistance/server";
+import { courseJsonUrl } from "#lib/server/api/authorization.ts";
 import { serviceSupabase } from "#lib/server/supabase-service.ts";
 
 /** The longest hint a lecturer may type. */
@@ -45,12 +46,15 @@ const SITE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
 /**
  * Where a course's tutors.json is published, or null for a course id this server will not fetch.
- * Only a bare Netlify site name (`cs101`) or its `<site>.netlify.app` host is read, always over
- * https, so a signed-in caller cannot point the server at a loopback, private or internal host.
+ * The address comes from the reader's own course lookup (courseJsonUrl), narrowed to a bare Netlify
+ * site name or its one-level site host, always over https, so a signed-in caller cannot point the
+ * server at a loopback, private or internal host.
  */
 export function tutorsJsonUrl(courseId: string): string | null {
-  const site = courseId.toLowerCase().endsWith(".netlify.app") ? courseId.slice(0, -".netlify.app".length) : courseId;
-  return SITE.test(site) ? `https://${site}.netlify.app/tutors.json` : null;
+  const url = courseJsonUrl(courseId);
+  if (!url) return null;
+  const [site, ...domain] = new URL(url).hostname.split(".");
+  return domain.length === 2 && SITE.test(site) ? url : null;
 }
 
 /**
