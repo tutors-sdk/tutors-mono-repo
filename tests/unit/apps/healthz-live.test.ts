@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { GET as readerLive } from "../../../apps/reader/src/routes/healthz/live/+server.ts";
-import { GET as catalogueLive } from "../../../apps/catalogue/src/routes/healthz/live/+server.ts";
-import { GET as liveLive } from "../../../apps/live/src/routes/healthz/live/+server.ts";
-import { GET as timeLive } from "../../../apps/time/src/routes/healthz/live/+server.ts";
+import { GET as readerLive } from "../../../src/apps/reader/src/routes/healthz/live/+server.ts";
+import { GET as catalogueLive } from "../../../src/apps/catalogue/src/routes/healthz/live/+server.ts";
+import { GET as liveLive } from "../../../src/apps/live/src/routes/healthz/live/+server.ts";
+import { GET as timeLive } from "../../../src/apps/time/src/routes/healthz/live/+server.ts";
 
 const probes = {
   reader: readerLive,

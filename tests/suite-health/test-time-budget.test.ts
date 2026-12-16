@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fileDurations, timeBudgetFindings, type TimeBudgets } from "../../scripts/checks/test-time-budget.ts";
-import { REPO_ROOT, readText } from "../../scripts/checks/lib/repo.ts";
+import { fileDurations, timeBudgetFindings, type TimeBudgets } from "../../tools/scripts/checks/test-time-budget.ts";
+import { REPO_ROOT, readText } from "../../tools/scripts/checks/lib/repo.ts";
 
 const budgets: TimeBudgets = { defaultMs: 1000, files: { "tests/slow.test.ts": 5000 } };
 

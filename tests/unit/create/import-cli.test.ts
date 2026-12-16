@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ArchiveError } from "../../../packages/jsr/create/src/archive.ts";
-import { runImport, unpackToFolder, writeImport } from "../../../packages/jsr/create/src/import-cli.ts";
-import { CourseDirectoryExistsError } from "../../../packages/jsr/create/src/scaffolder.ts";
+import { ArchiveError } from "../../../src/course/creation/src/archive.ts";
+import { runImport, unpackToFolder, writeImport } from "../../../src/course/creation/src/import-cli.ts";
+import { CourseDirectoryExistsError } from "../../../src/course/creation/src/scaffolder.ts";
 import { moodleBackup } from "../../support/course-archives.ts";
 
 /** tutors import's file handling, below the scenarios in course-archive-import.feature (issue #611). */

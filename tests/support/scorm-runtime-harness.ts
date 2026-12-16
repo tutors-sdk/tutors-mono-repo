@@ -8,7 +8,7 @@
  * clock run, close the tab.
  */
 
-import { buildRuntimeScript, type ScormRuntimeOptions } from "../../packages/jsr/gen/src/scorm/runtime.ts";
+import { buildRuntimeScript, type ScormRuntimeOptions } from "../../src/course/generator/src/scorm/runtime.ts";
 
 /** The LMS side of the conversation: what the run-time wrote, and what it asked for. */
 export interface FakeLms {

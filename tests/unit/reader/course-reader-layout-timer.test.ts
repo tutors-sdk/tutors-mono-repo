@@ -8,7 +8,7 @@ import { describe, it, expect } from "vitest";
  * writing activity (issue #523). The unit tier has no Svelte component harness, so this reads the
  * layout's script and checks the start is paired with a stop in the same `onDestroy`.
  */
-const layout = readFileSync(resolve(__dirname, "../../../apps/reader/src/routes/(course-reader)/+layout.svelte"), "utf8");
+const layout = readFileSync(resolve(__dirname, "../../../src/apps/reader/src/routes/(course-reader)/+layout.svelte"), "utf8");
 
 describe("course-reader layout: analytics timer lifecycle", () => {
   it("starts the analytics timer once", () => {

@@ -1,7 +1,7 @@
 name: Deploy
 
-# The overlays under deploy/k8s/overlays name what production runs, by digest
-# (newTag beside digest, rendered as <name>:<tag>@<digest>; see deploy/README.md).
+# The overlays under operate/deploy/k8s/overlays name what production runs, by digest
+# (newTag beside digest, rendered as <name>:<tag>@<digest>; see operate/deploy/README.md).
 # A release is deployed in three moves:
 #
 #   1. pin      pnpm deploy:pin X.Y.Z, after image-build.yml has published the
@@ -28,21 +28,21 @@ name: Deploy
 # told nothing before it. Without reviewers the job runs as soon as verify passes.
 #
 # Setup, the token's permissions and the payload are documented in
-# guides/Release-Strategy.md#deploy-and-post-deploy.
+# docs/guides/Release-Strategy.md#deploy-and-post-deploy.
 
 on:
   pull_request:
     branches: [main]
     paths:
-      - deploy/k8s/overlays/*/kustomization.yaml
+      - operate/deploy/k8s/overlays/*/kustomization.yaml
       - release/deployed.json
-      - scripts/checks/deploy-pins.ts
-      - scripts/checks/lib/registry.ts
+      - tools/scripts/checks/deploy-pins.ts
+      - tools/scripts/checks/lib/registry.ts
       - .github/workflows/deploy.yml
   push:
     branches: [main]
     paths:
-      - deploy/k8s/overlays/*/kustomization.yaml
+      - operate/deploy/k8s/overlays/*/kustomization.yaml
       - release/deployed.json
   # Announce again without changing a pin: the harness dispatch failed, or the
   # rollout was only confirmed later.
@@ -120,7 +120,7 @@ jobs:
           pins_of() { grep -E '^[[:space:]]+(newTag|digest):' | sed 's/[[:space:]]*$//' || true; }
           now=""
           before=""
-          for file in deploy/k8s/overlays/*/kustomization.yaml; do
+          for file in operate/deploy/k8s/overlays/*/kustomization.yaml; do
             now="$now$file"$'\n'"$(pins_of < "$file")"$'\n'
             if ! previous="$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$file?ref=$BEFORE" 2>/dev/null)"; then
               echo "::notice::Could not read $file at $BEFORE; treating the pins as changed."
@@ -155,7 +155,7 @@ jobs:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::The HARNESS_TOKEN secret is not set. See guides/Release-Strategy.md#deploy-and-post-deploy."
+            echo "::error::The HARNESS_TOKEN secret is not set. See docs/guides/Release-Strategy.md#deploy-and-post-deploy."
             exit 1
           fi
           if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then

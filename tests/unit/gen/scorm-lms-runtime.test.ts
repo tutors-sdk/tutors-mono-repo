@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildLmsRuntimeScript, LMS_RUNTIME_FILE } from "../../../packages/jsr/gen/src/scorm/lms-runtime.ts";
+import { buildLmsRuntimeScript, LMS_RUNTIME_FILE } from "../../../src/course/generator/src/scorm/lms-runtime.ts";
 
 /**
  * The static build's LMS run-time is generated ES5, so it is evaluated here against a

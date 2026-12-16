@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { child, descendants, parseXml } from "../../../packages/jsr/gen/src/scorm/xml.ts";
+import { child, descendants, parseXml } from "../../../src/course/generator/src/scorm/xml.ts";
 
 /**
  * The scanner only has to survive real `imsmanifest.xml` files, so the cases here are the

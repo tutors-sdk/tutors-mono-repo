@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { buildManifest, escapeXml, toIdentifier } from "../../../packages/jsr/gen/src/scorm/manifest.ts";
-import { parseXml, child, descendants } from "../../../packages/jsr/gen/src/scorm/xml.ts";
-import type { Course } from "../../../packages/jsr/model/src/types/learning-objects.ts";
+import { buildManifest, escapeXml, toIdentifier } from "../../../src/course/generator/src/scorm/manifest.ts";
+import { parseXml, child, descendants } from "../../../src/course/generator/src/scorm/xml.ts";
+import type { Course } from "../../../src/course/model/src/types/learning-objects.ts";
 
 function makeCourse(overrides: Partial<Course> = {}): Course {
   return { title: "Smoke Course", courseId: "smoke", id: "smoke", ...overrides } as Course;

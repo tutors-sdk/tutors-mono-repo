@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planCandidate, renderStep, runPlan, type CandidateInput, type Executor, type RunStep } from "../../scripts/release-candidate.ts";
+import { planCandidate, renderStep, runPlan, type CandidateInput, type Executor, type RunStep } from "../../tools/scripts/release-candidate.ts";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const input = (over: Partial<CandidateInput> = {}): CandidateInput => ({
@@ -81,6 +81,6 @@ describe("pnpm release:candidate", () => {
 
   it("is wired as a root script", async () => {
     const pkg = (await import("../../package.json", { with: { type: "json" } })).default as { scripts: Record<string, string> };
-    expect(pkg.scripts["release:candidate"]).toBe("tsx scripts/release-candidate.ts");
+    expect(pkg.scripts["release:candidate"]).toBe("tsx tools/scripts/release-candidate.ts");
   });
 });

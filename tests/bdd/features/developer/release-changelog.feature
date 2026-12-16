@@ -4,7 +4,7 @@ Feature: Release changelog
   I want a changelog generated from the pull requests merged since production, with the EARS Rules each one moved
   So that CHANGELOG.md, the release claims and the release harness scorecard start from the same complete list
 
-  The generator is scripts/release-changelog.ts (pnpm release:changelog). CHANGELOG.md stays curated by hand;
+  The generator is tools/scripts/release-changelog.ts (pnpm release:changelog). CHANGELOG.md stays curated by hand;
   the generated file is the draft it is curated from. The scenarios run the generator on a small git history
   built by the steps: tag v1, then on main a feature pull request #10 that adds Rule 0002, a fix pull request #11
   with no description, a commit straight to main that rewords Rule 0001, the release branch coming back as

@@ -1,7 +1,7 @@
 # Intended generator output changes since the last release (runway tier C).
 #
 # Every difference between the base ref and this branch in the generated
-# corpus must match a claim, or scripts/checks/generator-diff.ts fails.
+# corpus must match a claim, or tools/scripts/checks/generator-diff.ts fails.
 # Claims that match nothing are reported as stale. Reset this list to
 # `claims: []` when a release is cut.
 #

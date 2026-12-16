@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildPageScript, buildPageScriptTag, buildRuntimeScript, buildWrapperHtml, CONTENT_FOLDER, PAGE_FILE, RUNTIME_FILE } from "../../../packages/jsr/gen/src/scorm/runtime.ts";
+import { buildPageScript, buildPageScriptTag, buildRuntimeScript, buildWrapperHtml, CONTENT_FOLDER, PAGE_FILE, RUNTIME_FILE } from "../../../src/course/generator/src/scorm/runtime.ts";
 import { launchScormRuntime } from "../../support/scorm-runtime-harness.ts";
 
 describe("buildWrapperHtml", () => {

@@ -1,6 +1,6 @@
 /**
  * Builds a zip archive in memory, so tests can feed a realistic vendor package to the
- * reader in `packages/jsr/gen/src/scorm/zip.ts`.
+ * reader in `src/course/generator/src/scorm/zip.ts`.
  *
  * `archiver` is the repo's zip writer, but it is aliased to a shim under vitest and only
  * writes to a stream. Emitting the bytes directly keeps the test synchronous and lets it

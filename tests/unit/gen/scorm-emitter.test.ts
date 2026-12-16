@@ -2,11 +2,11 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { generateScormCourse } from "../../../packages/jsr/gen/src/scorm/emitter.ts";
-import { CONTENT_FOLDER, PAGE_FILE, RUNTIME_FILE, WRAPPER_FILE } from "../../../packages/jsr/gen/src/scorm/runtime.ts";
-import { SCORM_CONTENT_FOLDER } from "../../../packages/jsr/gen/src/scorm/package.ts";
-import { unzip } from "../../../packages/jsr/gen/src/scorm/zip.ts";
-import type { Course } from "../../../packages/jsr/model/src/types/learning-objects.ts";
+import { generateScormCourse } from "../../../src/course/generator/src/scorm/emitter.ts";
+import { CONTENT_FOLDER, PAGE_FILE, RUNTIME_FILE, WRAPPER_FILE } from "../../../src/course/generator/src/scorm/runtime.ts";
+import { SCORM_CONTENT_FOLDER } from "../../../src/course/generator/src/scorm/package.ts";
+import { unzip } from "../../../src/course/generator/src/scorm/zip.ts";
+import type { Course } from "../../../src/course/model/src/types/learning-objects.ts";
 
 const course = { title: "Smoke Course", courseId: "smoke", id: "smoke" } as Course;
 

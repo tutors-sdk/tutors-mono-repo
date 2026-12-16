@@ -1,5 +1,5 @@
 # Validate corpus (Rules 0758-0760): real courses `tutors validate` is checked on, pinned by full commit SHA
-# so a pull request's diff only ever reflects a change to the rules. Checked by scripts/checks/validate-corpus.ts
+# so a pull request's diff only ever reflects a change to the rules. Checked by tools/scripts/checks/validate-corpus.ts
 # against tests/validate-corpus/baseline.json. Only the findings are committed, never a course's content.
 #
 # Add a course with a reason (a shape of course the others don't have). To move a pin, change the commit and

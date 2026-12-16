@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { buildManifest } from "../../../packages/jsr/gen/src/scorm/manifest";
-import { loadPropertyFlags } from "../../../packages/jsr/model/src/utils/course-utils";
-import type { Course } from "../../../packages/jsr/model/src/types/learning-objects";
+import { buildManifest } from "../../../src/course/generator/src/scorm/manifest";
+import { loadPropertyFlags } from "../../../src/course/model/src/utils/course-utils";
+import type { Course } from "../../../src/course/model/src/types/learning-objects";
 import { launchScormRuntime } from "../../support/scorm-runtime-harness";
 
 const course = { title: "Smoke Course", courseId: "smoke", id: "smoke" } as Course;
