@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolve } from "path";
-import { parseCourse } from "../../../packages/jsr/gen/src/tutors";
+import { parseCourse } from "../../../src/course/generator/src/tutors";
 
 /**
  * Contract between the course builder and the time app's educator gate

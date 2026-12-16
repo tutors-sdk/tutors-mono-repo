@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BIN_FOLDER, MemoryFileSystem, type FileSystemPort } from "../../../packages/jsr/course-rules/src/mod.ts";
-import { rewireUsage, runRewire } from "../../../packages/jsr/create/src/rewire-cli.ts";
+import { BIN_FOLDER, MemoryFileSystem, type FileSystemPort } from "../../../src/course/rules/src/mod.ts";
+import { rewireUsage, runRewire } from "../../../src/course/creation/src/rewire-cli.ts";
 
 /** Every run names its course and opens it in memory, so no mutant can touch a folder on disk. */
 const course = () =>

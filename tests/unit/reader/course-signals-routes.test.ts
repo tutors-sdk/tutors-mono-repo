@@ -15,9 +15,9 @@ vi.mock("$app/env/public", () => ({
     return state.anon;
   }
 }));
-vi.mock("../../../apps/reader/src/lib/server/api/service-client.ts", () => ({ serviceClient: () => state.db }));
-vi.mock("../../../apps/reader/src/lib/server/api/access.ts", async () => {
-  const { AuthorizationUnavailableError } = await import("../../../apps/reader/src/lib/server/api/authorization.ts");
+vi.mock("../../../src/apps/reader/src/lib/server/api/service-client.ts", () => ({ serviceClient: () => state.db }));
+vi.mock("../../../src/apps/reader/src/lib/server/api/access.ts", async () => {
+  const { AuthorizationUnavailableError } = await import("../../../src/apps/reader/src/lib/server/api/authorization.ts");
   const can = async (actor: { login: string } | null) => {
     if (state.unavailable) throw new AuthorizationUnavailableError("down");
     return !!actor && state.educators.has(actor.login);
@@ -28,8 +28,8 @@ vi.mock("../../../apps/reader/src/lib/server/api/access.ts", async () => {
     allowedOrigins: () => state.origins
   };
 });
-vi.mock("../../../packages/svelte/community/src/services/course-signals.server.ts", async (original) => {
-  const real = await original<typeof import("../../../packages/svelte/community/src/services/course-signals.server.ts")>();
+vi.mock("../../../src/services/community/src/services/course-signals.server.ts", async (original) => {
+  const real = await original<typeof import("../../../src/services/community/src/services/course-signals.server.ts")>();
   return {
     ...real,
     publishNotice: async (_db: unknown, notice: unknown) => {
@@ -43,8 +43,8 @@ vi.mock("../../../packages/svelte/community/src/services/course-signals.server.t
   };
 });
 
-import { GET, OPTIONS, POST } from "../../../apps/reader/src/routes/api/gists/+server.ts";
-import { POST as NOTICE } from "../../../apps/reader/src/routes/api/courses/[courseid]/notices/+server.ts";
+import { GET, OPTIONS, POST } from "../../../src/apps/reader/src/routes/api/gists/+server.ts";
+import { POST as NOTICE } from "../../../src/apps/reader/src/routes/api/courses/[courseid]/notices/+server.ts";
 import { fakeSnippetDb } from "./snippet-db.ts";
 
 type Event = Parameters<typeof POST>[0];

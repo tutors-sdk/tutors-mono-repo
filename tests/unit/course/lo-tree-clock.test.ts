@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Course, Lo } from "../../../packages/jsr/model/src/tutors.ts";
-import { decorateCourseTree } from "../../../packages/svelte/course/src/course/services/lo-tree.ts";
+import type { Course, Lo } from "../../../src/course/model/src/tutors.ts";
+import { decorateCourseTree } from "../../../src/services/course/src/course/services/lo-tree.ts";
 
 // `rune()` wraps a value in `$state`, which needs the Svelte compiler; the tree only reads `.value`.
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(value: T) => ({ value });
   return { rune, courseProtocol: rune("https://") };
 });

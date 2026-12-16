@@ -47,7 +47,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: pnpm tsx scripts/purge-course-gists.ts
+        run: pnpm tsx tools/scripts/purge-course-gists.ts
 
       - name: Upload summary
         if: always()

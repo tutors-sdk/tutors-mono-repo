@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createIdentityClient } from "../../../packages/svelte/identity-sveltekit/src/client.ts";
+import { createIdentityClient } from "../../../src/services/identity/sveltekit/src/client.ts";
 
 const http = vi.fn();
 const navigate = vi.fn();

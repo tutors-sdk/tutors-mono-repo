@@ -5,7 +5,7 @@ import {
   generateVideoLink,
   panoptoEmbedUrl,
   panoptoViewerUrl,
-} from "../../../packages/jsr/gen/src/templates/utils.ts";
+} from "../../../src/course/generator/src/templates/utils.ts";
 import type { Lo } from "@tutors/tutors-model-lib";
 
 function makeLo(overrides: Record<string, unknown> = {}): Lo {

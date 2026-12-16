@@ -5,7 +5,7 @@ vi.hoisted(() => {
 });
 vi.mock("$app/env/private", () => import("../../bdd/support/reader-auth.ts").then(({ privateEnv }) => privateEnv));
 vi.mock("$app/env/public", () => import("../../bdd/support/reader-auth.ts").then(({ publicEnv }) => publicEnv));
-vi.mock("../../../apps/reader/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({
+vi.mock("../../../src/apps/reader/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({
   sequence:
     (...handles: Array<(input: { event: unknown; resolve: (event: unknown) => unknown }) => unknown>) =>
     ({ event, resolve }: { event: unknown; resolve: (event: unknown) => unknown }) =>

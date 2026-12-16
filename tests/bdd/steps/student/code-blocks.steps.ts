@@ -10,16 +10,16 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { convertMdToHtml } from "@tutors/tutors-model-lib";
 
-vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
+vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
 
-const { markdownService, currentCodeTheme } = await import("../../../../packages/svelte/course/src/markdown/services/markdown.svelte.ts");
-const { loadCodeHighlighter, loadedCodeThemes } = await import("../../../../packages/svelte/course/src/markdown/services/code-highlighter.ts");
-const { storedCodeTheme } = await import("../../../../packages/svelte/course/src/markdown/services/code-themes.ts");
-const { copyCode } = await import("../../../../packages/svelte/course/src/markdown/actions/copy-code-action.ts");
-const { themeService } = await import("../../../../packages/svelte/themes/src/services/themes.svelte.ts");
+const { markdownService, currentCodeTheme } = await import("../../../../src/services/course/src/markdown/services/markdown.svelte.ts");
+const { loadCodeHighlighter, loadedCodeThemes } = await import("../../../../src/services/course/src/markdown/services/code-highlighter.ts");
+const { storedCodeTheme } = await import("../../../../src/services/course/src/markdown/services/code-themes.ts");
+const { copyCode } = await import("../../../../src/services/course/src/markdown/actions/copy-code-action.ts");
+const { themeService } = await import("../../../../src/ui/themes/src/services/themes.svelte.ts");
 
 // Shiki's own catalogue, resolved from the reader package that depends on it.
-const shikiThemes = createRequire(join(process.cwd(), "packages/svelte/course/package.json")).resolve("shiki/themes");
+const shikiThemes = createRequire(join(process.cwd(), "src/services/course/package.json")).resolve("shiki/themes");
 const { bundledThemesInfo } = (await import(/* @vite-ignore */ pathToFileURL(shikiThemes).href)) as { bundledThemesInfo: { id: string; type: string }[] };
 
 const feature = await loadFeature("tests/bdd/features/student/code-blocks.feature");

@@ -11,9 +11,9 @@ import {
   type KnownGap,
   type Matrix,
   type Observation
-} from "../../../../scripts/checks/authorisation.ts";
-import { REPO_ROOT, readText } from "../../../../scripts/checks/lib/repo.ts";
-import { discoverEndpoints } from "../../../../scripts/checks/security.ts";
+} from "../../../../tools/scripts/checks/authorisation.ts";
+import { REPO_ROOT, readText } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { discoverEndpoints } from "../../../../tools/scripts/checks/security.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/authorisation-matrix.feature");
 

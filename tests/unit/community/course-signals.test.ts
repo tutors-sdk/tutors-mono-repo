@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRealtimeGateway, topics, type RealtimeAdapter } from "@tutors/realtime";
-import { listenForNotices, listenForSnippets, readNotice, readSnippetShared, NOTICE_EVENT, SNIPPET_EVENT } from "../../../packages/svelte/community/src/services/course-signals.ts";
-import { noticeLimiter } from "../../../packages/svelte/community/src/services/course-signals.server.ts";
+import { listenForNotices, listenForSnippets, readNotice, readSnippetShared, NOTICE_EVENT, SNIPPET_EVENT } from "../../../src/services/community/src/services/course-signals.ts";
+import { noticeLimiter } from "../../../src/services/community/src/services/course-signals.server.ts";
 
 function broker() {
   const joined = new Map<string, (event: string, payload: unknown) => void>();
@@ -107,7 +107,7 @@ describe("the notice limiter", () => {
 
 describe("publishing through a database client", () => {
   it("sends over the client's REST broadcast, without joining", async () => {
-    const { publishNotice, publishSnippetShared } = await import("../../../packages/svelte/community/src/services/course-signals.server.ts");
+    const { publishNotice, publishSnippetShared } = await import("../../../src/services/community/src/services/course-signals.server.ts");
     const sent: { topic: string; event: string; payload: unknown }[] = [];
     const client = (name: string) =>
       ({

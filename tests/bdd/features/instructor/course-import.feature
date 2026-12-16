@@ -4,9 +4,9 @@ Feature: Importing a folder of existing material as a course
   I want Tutors to propose the course they make
   So that I start from my own material instead of an empty template
 
-  proposeShape lives in @tutors/course-rules (packages/jsr/course-rules/src/shape.ts) so Studio's drop zone
+  proposeShape lives in @tutors/course-rules (src/course/rules/src/shape.ts) so Studio's drop zone
   and `tutors import` propose the same course. The corpus of folder listings it is held to is
-  tests/fixtures/import; `tutors import` is packages/jsr/create/src/import-cli.ts.
+  tests/fixtures/import; `tutors import` is src/course/creation/src/import-cli.ts.
 
   @rule-0717 @ears-event-driven
   Rule: When tutors is given a folder of material, tutors shall propose one topic per week named in a file or folder name, placing a .pdf as a Talk, a .md, .docx or .odt as a Note, a .zip as an Archive, a link file as a Web link and a folder of numbered .md files as one Lab.

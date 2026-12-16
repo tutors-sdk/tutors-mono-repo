@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { topics } from "@tutors/realtime";
 import { CourseNoticeSchema, SnippetSharedSchema } from "../support/schemas";
 import { validateAgainstSchema } from "../support/validators";
-import { publishNotice, publishSnippetShared, type Publisher } from "../../../packages/svelte/community/src/services/course-signals.server";
-import { NOTICE_EVENT, SNIPPET_EVENT, readNotice, readSnippetShared } from "../../../packages/svelte/community/src/services/course-signals";
+import { publishNotice, publishSnippetShared, type Publisher } from "../../../src/services/community/src/services/course-signals.server";
+import { NOTICE_EVENT, SNIPPET_EVENT, readNotice, readSnippetShared } from "../../../src/services/community/src/services/course-signals";
 
 /**
  * What the reader's server publishes for course notices (issue #78) and snippet pings (issue #155),
