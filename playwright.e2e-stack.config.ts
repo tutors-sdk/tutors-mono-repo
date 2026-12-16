@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
  * Journeys against the built container images (runway tier G). Start the stack
  * first; this config never launches `vite dev`:
  *
- *   deno run -A tests/e2e-stack/fixture-course/build.ts
+ *   pnpm e2e:stack:fixture
  *   docker compose -f tests/e2e-stack/compose.yaml up -d --wait
  *   pnpm test:e2e:stack                                  # chromium + webkit (PR)
  *   pnpm test:e2e:stack --project firefox --project mobile  # nightly
