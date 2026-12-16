@@ -8,7 +8,20 @@
  */
 
 type Row = Record<string, unknown>;
-type Filter = { column: string; value: unknown; op: "eq" | "in" | "gte" | "lte" };
+/** A SQL LIKE pattern as an anchored regular expression. */
+function likePattern(pattern: string): RegExp {
+  let source = "";
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\" && i + 1 < pattern.length) source += pattern[++i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    else if (c === "%") source += "[\\s\\S]*";
+    else if (c === "_") source += "[\\s\\S]";
+    else source += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${source}$`);
+}
+
+type Filter = { column: string; value: unknown; op: "eq" | "in" | "gte" | "lte" | "like" };
 type DbError = { message: string; code?: string };
 type BroadcastMessage = { type: string; event: string; payload: unknown };
 type BroadcastHandler = (message: BroadcastMessage) => void;
@@ -84,6 +97,12 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
     return this;
   }
 
+  /** SQL LIKE: `%` any run, `_` any one character, a backslash escapes the next. */
+  like(column: string, value: string) {
+    this.call.filters.push({ column, value, op: "like" });
+    return this;
+  }
+
   lte(column: string, value: unknown) {
     this.call.filters.push({ column, value, op: "lte" });
     return this;
@@ -129,6 +148,7 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
       if (f.op === "eq") return row[f.column] === f.value;
       if (f.op === "gte") return String(row[f.column]) >= String(f.value);
       if (f.op === "lte") return String(row[f.column]) <= String(f.value);
+      if (f.op === "like") return likePattern(String(f.value)).test(String(row[f.column]));
       return (f.value as unknown[]).includes(row[f.column]);
     });
   }
