@@ -82,6 +82,13 @@ updates:
     labels:
       - "dependencies"
       - "docker"
+    # One image is often pinned in several of these folders (Grafana in both
+    # observability stacks, caddy in three), and Dependabot opens a pull request
+    # per folder. The group makes one pull request for the whole week's bumps.
+    groups:
+      compose-images:
+        patterns:
+          - "*"
 
   # The devcontainer's image is pinned by digest in .devcontainer/Dockerfile and
   # moves here: the "devcontainers" ecosystem only updates Features, not images.
