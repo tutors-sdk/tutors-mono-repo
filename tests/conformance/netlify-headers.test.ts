@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { REPO_ROOT, readText } from "../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT, readText } from "../../tools/scripts/checks/lib/repo.ts";
 
 /**
  * SvelteKit emits its hashed build output under /_app/immutable/, so that is the
@@ -13,7 +13,7 @@ const APPS = ["catalogue", "live", "reader", "time", "validator"] as const;
 
 describe("Netlify caches SvelteKit's hashed assets", () => {
   it.each(APPS)("%s sets immutable Cache-Control on /_app/immutable/*", (app) => {
-    const toml = readText(join(REPO_ROOT, "apps", app, "netlify.toml"));
+    const toml = readText(join(REPO_ROOT, "src/apps", app, "netlify.toml"));
     const blocks = toml.split("[[headers]]").slice(1);
     const immutable = blocks.filter((b) => /Cache-Control\s*=\s*"public, max-age=31536000, immutable"/.test(b));
     expect(immutable).toHaveLength(1);

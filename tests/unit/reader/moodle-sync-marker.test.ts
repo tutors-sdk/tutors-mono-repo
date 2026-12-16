@@ -6,19 +6,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/private", () => ({ SYNC_INTERVAL_MINUTES: "60" }));
-vi.mock("../../../apps/reader/src/lib/server/supabase-service.ts", async () => {
+vi.mock("../../../src/apps/reader/src/lib/server/supabase-service.ts", async () => {
   const { recorder } = await import("../../bdd/support/supabase-recorder.ts");
   return { serviceSupabase: () => recorder };
 });
 const moodle = vi.hoisted(() => ({ fetchAssignments: vi.fn(), fetchSubmissions: vi.fn() }));
-vi.mock("../../../apps/reader/src/lib/server/moodle/assignments-service.ts", () => ({
+vi.mock("../../../src/apps/reader/src/lib/server/moodle/assignments-service.ts", () => ({
   AssignmentsService: class {
     fetchAssignments = moodle.fetchAssignments;
     fetchSubmissions = moodle.fetchSubmissions;
   }
 }));
 
-import { AssignmentsSyncService } from "../../../apps/reader/src/lib/server/moodle/assignments-sync-service.ts";
+import { AssignmentsSyncService } from "../../../src/apps/reader/src/lib/server/moodle/assignments-sync-service.ts";
 import { recorder } from "../../bdd/support/supabase-recorder.ts";
 
 const lab = { id: 7, instance: 11, name: "Lab report", modname: "assign" };

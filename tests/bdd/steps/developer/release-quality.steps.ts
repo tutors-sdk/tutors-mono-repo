@@ -2,10 +2,10 @@ import { resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
-import type { DeployedRecord } from "../../../../scripts/checks/deploy-pins.ts";
-import type { MutationReport } from "../../../../scripts/checks/mutation-floors.ts";
-import { REPO_ROOT, readText } from "../../../../scripts/checks/lib/repo.ts";
-import { jobResults, qualityRecord, type QualityRecord } from "../../../../scripts/checks/release-quality.ts";
+import type { DeployedRecord } from "../../../../tools/scripts/checks/deploy-pins.ts";
+import type { MutationReport } from "../../../../tools/scripts/checks/mutation-floors.ts";
+import { REPO_ROOT, readText } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { jobResults, qualityRecord, type QualityRecord } from "../../../../tools/scripts/checks/release-quality.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/release-quality.feature");
 

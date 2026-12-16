@@ -16,8 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { writeCourseToFilesystem } from "../../../packages/jsr/create/src/scaffolder.ts";
-import { copyAssets, generateDynamicCourse, parseCourse } from "../../../packages/jsr/gen/src/tutors.ts";
+import { writeCourseToFilesystem } from "../../../src/course/creation/src/scaffolder.ts";
+import { copyAssets, generateDynamicCourse, parseCourse } from "../../../src/course/generator/src/tutors.ts";
 
 export const FIXTURE_SPEC = {
   courseName: "Runway Fixture Course",

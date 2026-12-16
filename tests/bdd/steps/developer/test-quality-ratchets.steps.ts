@@ -4,8 +4,8 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
 import vitestConfig from "../../../../vitest.config.ts";
-import mutationConfig from "../../../../vitest.config.mutation.ts";
-import nightlyMutationConfig from "../../../../vitest.config.mutation-nightly.ts";
+import mutationConfig from "../../../../tools/config/vitest.config.mutation.ts";
+import nightlyMutationConfig from "../../../../tools/config/vitest.config.mutation-nightly.ts";
 import {
   FLOORS_PATH,
   coverageFloorFindings,
@@ -13,7 +13,7 @@ import {
   type CoverageFloors,
   type CoverageSummary,
   type Metric
-} from "../../../../scripts/checks/coverage-floors.ts";
+} from "../../../../tools/scripts/checks/coverage-floors.ts";
 import {
   MUTATION_FLOORS_PATH,
   NIGHTLY_MUTATION_FLOORS_PATH,
@@ -22,9 +22,9 @@ import {
   mutationSummary,
   type MutationFloors,
   type MutationReport
-} from "../../../../scripts/checks/mutation-floors.ts";
-import { changedModules, pullRequestFailures, pullRequestFindings } from "../../../../scripts/checks/mutation-pr.ts";
-import { REPO_ROOT, readText, toPosix, walk } from "../../../../scripts/checks/lib/repo.ts";
+} from "../../../../tools/scripts/checks/mutation-floors.ts";
+import { changedModules, pullRequestFailures, pullRequestFindings } from "../../../../tools/scripts/checks/mutation-pr.ts";
+import { REPO_ROOT, readText, toPosix, walk } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/test-quality-ratchets.feature");
 
@@ -38,8 +38,8 @@ const METRIC_WORDS: Record<string, Metric> = { statement: "statements", line: "l
 
 const recordedCoverageFloors = (): CoverageFloors => JSON.parse(readText(FLOORS_PATH));
 const recordedMutationFloors = (): MutationFloors => JSON.parse(readText(MUTATION_FLOORS_PATH));
-const strykerConfig = () => JSON.parse(readText(resolve(REPO_ROOT, "stryker.config.json")));
-const nightlyStrykerConfig = () => JSON.parse(readText(resolve(REPO_ROOT, "stryker.nightly.config.json")));
+const strykerConfig = () => JSON.parse(readText(resolve(REPO_ROOT, "tools/config/stryker.config.json")));
+const nightlyStrykerConfig = () => JSON.parse(readText(resolve(REPO_ROOT, "tools/config/stryker.nightly.config.json")));
 const recordedNightlyFloors = (): MutationFloors => JSON.parse(readText(NIGHTLY_MUTATION_FLOORS_PATH));
 const ciJobs = () =>
   (yaml.load(readText(resolve(REPO_ROOT, ".github/workflows/ci.yml"))) as { jobs: Record<string, NightlyJob> }).jobs;
@@ -511,7 +511,7 @@ describeFeature(feature, ({ Rule }) => {
     }
   );
 
-  // Rules 0618 and 0619: the nightly floors, held on a pull request by the modules it changes (scripts/checks/mutation-pr.ts).
+  // Rules 0618 and 0619: the nightly floors, held on a pull request by the modules it changes (tools/scripts/checks/mutation-pr.ts).
   let prModules: string[] = [];
   const prFindings = () => pullRequestFindings(report, mutationFloors, prModules);
 

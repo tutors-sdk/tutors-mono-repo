@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { describe, it, expect, beforeEach } from "vitest";
-import { recordTick, recordingFunctions } from "../../../apps/reader/src/lib/server/api/store.ts";
+import { recordTick, recordingFunctions } from "../../../src/apps/reader/src/lib/server/api/store.ts";
 
 
 const net = { rpcBody: undefined as unknown, updates: [] as unknown[], calendarIncrements: [] as unknown[] };
@@ -21,7 +21,7 @@ const stubFetch = (async (...[input, init]: Parameters<typeof fetch>) => {
   return json({ message: `unexpected ${init?.method ?? "GET"} ${url}` }, 500);
 }) as typeof fetch;
 
-const { createClient } = (await import(createRequire(resolve(__dirname, "../../../apps/reader/package.json")).resolve("@supabase/supabase-js"))) as {
+const { createClient } = (await import(createRequire(resolve(__dirname, "../../../src/apps/reader/package.json")).resolve("@supabase/supabase-js"))) as {
   createClient: (url: string, key: string, options: object) => Parameters<typeof recordTick>[0];
 };
 const db = createClient("https://mock.supabase.co", "service-role-key", { global: { fetch: stubFetch }, auth: { persistSession: false } });

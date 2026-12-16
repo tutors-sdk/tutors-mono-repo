@@ -1,4 +1,4 @@
-# The signed-in apps of the E2E stack (compose.yaml, proxy-signed-in). Like deploy/local/Caddyfile, the
+# The signed-in apps of the E2E stack (compose.yaml, proxy-signed-in). Like operate/deploy/local/Caddyfile, the
 # proxy owns the public ports and supplies the X-Forwarded-Proto and X-Forwarded-Host the Kit 3 apps
 # take their origin from.
 {

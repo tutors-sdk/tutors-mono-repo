@@ -9,12 +9,12 @@ vi.mock("$app/env/private", () => ({
   MOODLE_WS_REST_FORMAT: "json",
   SYNC_INTERVAL_MINUTES: "60"
 }));
-vi.mock("../../../../apps/reader/src/lib/server/supabase-service.ts", async () => {
+vi.mock("../../../../src/apps/reader/src/lib/server/supabase-service.ts", async () => {
   const { recorder } = await import("../../support/supabase-recorder.ts");
   return { serviceSupabase: () => recorder };
 });
 
-import { POST } from "../../../../apps/reader/src/routes/api/courses/[courseid]/moodle-sync/+server.ts";
+import { POST } from "../../../../src/apps/reader/src/routes/api/courses/[courseid]/moodle-sync/+server.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/moodle-sync.feature");

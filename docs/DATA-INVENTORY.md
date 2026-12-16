@@ -135,7 +135,7 @@ Per-submission records synced from Moodle. Keyed on `id`.
 **Deletion impact:** Removes a student's assessment submission history. **Identifier is the Moodle `external_userid`, not the GitHub login** — see the deletion note below.
 
 ### `moodle_syncs`
-When each Moodle sync last completed, used to throttle repeats. Authoritative columns from `supabase/migrations/20261019152400_moodle_syncs.sql`. No PII.
+When each Moodle sync last completed, used to throttle repeats. Authoritative columns from `operate/supabase/migrations/20261019152400_moodle_syncs.sql`. No PII.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
@@ -179,7 +179,7 @@ Excalidraw whiteboard persistence. Keyed on `room_id`.
 **Deletion impact:** Removes a user's personal whiteboard content (shared/board-level scenes may be retained)
 
 ### `app_errors`
-Client/server error aggregation for observability. Authoritative columns from `supabase/migrations/20260822_create_app_errors.sql`.
+Client/server error aggregation for observability. Authoritative columns from `operate/supabase/migrations/20260822_create_app_errors.sql`.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
@@ -200,10 +200,10 @@ Client/server error aggregation for observability. Authoritative columns from `s
 **Access:** browsers may insert rows with the anon key; since `20261017000100_restrict_app_errors_reads.sql` nobody holding the anon key can read them (Rule 0069). `/healthz` reads per-app counts only, through `get_error_counts`.
 
 ### Who can reach student rows
-Every write and every read of a student's own data goes through the reader's `/api` routes, which check the verified identity (locals.actor) and use the service_role key ([guides/SERVER-WRITES.md](../guides/SERVER-WRITES.md)). The old anon access is removed by `supabase/contracts/revoke_anon_student_data.sql` in the release after that, once no older pod or tab uses it; until then the anon key can still reach these tables.
+Every write and every read of a student's own data goes through the reader's `/api` routes, which check the verified identity (locals.actor) and use the service_role key ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md)). The old anon access is removed by `operate/supabase/contracts/revoke_anon_student_data.sql` in the release after that, once no older pod or tab uses it; until then the anon key can still reach these tables.
 
 ### Legacy tables (unused)
-`students`, `studentsinteraction`, `course`, `learningobject`, `users` and `"tutors-connect_moodle"` predate Tutors Connect and are not read or written by any current app, nor are the 19 functions over them (`get_lab_data`, `get_topic_data`, `get_learner_records` and others). They may still hold student data from earlier deployments. Since `supabase/migrations/20260924_enable_rls_public_tables.sql` they have RLS on with no policy, so the anon key cannot reach them; only `service_role` or a direct Postgres role can. Export anything worth keeping before a later contract migration drops them.
+`students`, `studentsinteraction`, `course`, `learningobject`, `users` and `"tutors-connect_moodle"` predate Tutors Connect and are not read or written by any current app, nor are the 19 functions over them (`get_lab_data`, `get_topic_data`, `get_learner_records` and others). They may still hold student data from earlier deployments. Since `operate/supabase/migrations/20260924_enable_rls_public_tables.sql` they have RLS on with no policy, so the anon key cannot reach them; only `service_role` or a direct Postgres role can. Export anything worth keeping before a later contract migration drops them.
 
 ## Ephemeral Data (Not Persisted)
 
