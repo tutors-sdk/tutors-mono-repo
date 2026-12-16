@@ -16,7 +16,7 @@ The harness reads this directory and nothing else: `--mode migration --a <ref> -
 
 ### What is not in this directory yet
 
-`tutors_content_locks` is created by a hand-run script in `packages/svelte/utils/rbac/sql/` (`002_content_locks.sql`), and the tables behind the community, connect and time features predate this directory. (`whiteboard_scenes` moved in as `20261017000000_create_whiteboard_scenes.sql`; its old script was never run on production.) The harness therefore rehearses a schema that has only `app_errors` and `whiteboard_scenes` in it: a destructive change to any other table is invisible to it, and to `pnpm check:migrations`. Moving those scripts in, as new migrations with `IF NOT EXISTS`, is the way to bring them under the rule; it needs a maintainer who can confirm what production already has. Row-Level Security on all of them is already under the rule: `20260924_enable_rls_public_tables.sql` turns it on for every table in `public` and gives `anon` only the operations the apps perform.
+`tutors_content_locks` is created by a hand-run script in `packages/svelte/utils/rbac/sql/` (`002_content_locks.sql`), and the tables behind the community, connect and time features predate this directory. (`whiteboard_scenes` moved in as `20261017000000_create_whiteboard_scenes.sql`; its old script was never run on production.) The harness therefore rehearses a schema that has only `app_errors` and `whiteboard_scenes` in it: a destructive change to any other table is invisible to it, and to `pnpm check:migrations`. Moving those scripts in, as new migrations with `IF NOT EXISTS`, is the way to bring them under the rule; it needs a maintainer who can confirm what production already has. Row-Level Security on all of them is already under the rule: `20260924_enable_rls_public_tables.sql` turns it on for every table in `public` and gives `anon` only the operations the apps performed then, and `20261216000000_revoke_anon_student_data.sql` takes back everything but the public reads. `002_content_locks.sql` now creates only the public read, and leaves an installed table alone, so running it before or after the migrations ends with the same permissions.
 
 ## Expand and contract
 
@@ -29,8 +29,9 @@ release whose code no longer uses what it removes, and `pnpm check:migrations` f
 CHANGELOG.md already records that version as released. A contract step written ahead of time waits
 in [`supabase/contracts/`](../supabase/contracts/README.md), outside this directory, so no
 `supabase db push` or release run can apply it early; each file there also refuses to run unless
-`tutors.contract_ok` is set. The anon-access revocation for the server-side data routes waits there
-now ([SERVER-WRITES.md](SERVER-WRITES.md)).
+`tutors.contract_ok` is set. The first one written that way, the anon-access revocation for the
+server-side data routes, is now `20261216000000_revoke_anon_student_data.sql`; its rehearsal and rollout
+are in [SERVER-WRITES.md](SERVER-WRITES.md#rehearsal-and-rollout).
 
 | Release | Code | Migration |
 | --- | --- | --- |
@@ -96,6 +97,6 @@ claims:
 
 The scope is the hunk scope in the table above; globs work (`app_errors.*`). The same claim satisfies `pnpm check:migrations` and the harness. Reviewers own it through CODEOWNERS on `release/claims.yaml`. The changelog entry carries the hint `(migration)`, so the claim is one line from it ([CONTRIBUTING.md](../CONTRIBUTING.md#changelog-entries)).
 
-Once the claim is in, add the same finding to `tests/conformance/shipped-contract-migrations.txt` (`<file> <scope> | <reason>`). `claims.yaml` is reset for the next release, but the merged migration stays, and that list is how the conformance test keeps telling a reviewed contract step from an accidental one.
+Once the claim is in, add the same finding to `tests/conformance/shipped-contract-migrations.txt` (`<file> <scope> | <reason>`; a contract step written as one `DO` block is recorded with the scope `do-block`). `claims.yaml` is reset for the next release, but the merged migration stays, and that list is how the conformance test keeps telling a reviewed contract step from an accidental one.
 
 Before writing one, confirm in the code that no deployed version reads the column: search for it in `apps/` and `packages/`, and check the previous release's tag, not only `main`.

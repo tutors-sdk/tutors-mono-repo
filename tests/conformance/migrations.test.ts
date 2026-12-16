@@ -39,8 +39,10 @@ describe("migration check: the committed directory", () => {
     const found: string[] = [];
     for (const file of files) {
       const sql = readFileSync(join(REPO_ROOT, MIGRATIONS_DIR, file), "utf8");
-      const errors = scanMigration(file, sql).filter((f) => f.severity === "error");
-      found.push(...errors.map((f) => `${file} ${f.scope}`));
+      const findings = scanMigration(file, sql);
+      const errors = findings.filter((f) => f.severity === "error");
+      // A contract step written as one DO block is recorded by its `do-block` scope: the scan cannot see inside it.
+      found.push(...findings.filter((f) => f.severity !== "warn").map((f) => `${file} ${f.scope}`));
       expect(errors.filter((f) => !shipped.includes(`${file} ${f.scope}`))).toEqual([]);
     }
     expect(shipped.filter((entry) => !found.includes(entry))).toEqual([]);

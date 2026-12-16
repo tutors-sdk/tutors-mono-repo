@@ -37,4 +37,33 @@
 # pnpm deploy:pin resets this to `claims: []` in the pin pull request for a release, moving
 # the old list to release/claims/<version>.yaml (Rule 0799). Field reference:
 # release/README.md here, claims/README.md in the harness repository.
-claims: []
+# supabase/migrations/20261216000000_revoke_anon_student_data.sql drops these policies (guides/MIGRATIONS.md,
+# "Shipping a contract migration"); they are the ones the harness's legacy-table fixture holds. The same
+# migration also drops policies on tables the harness does not build (tutors-connect-profiles, assignments,
+# assignments_submissions, tutors_content_locks, whiteboard_scenes); tests/conformance/shipped-contract-migrations.txt
+# records all of them.
+claims:
+  - artefact: migration
+    scope: "tutors-connect-users:anon_*"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  - artefact: migration
+    scope: "learning_records:anon_*"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  - artefact: migration
+    scope: "calendar:anon_*"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  - artefact: migration
+    scope: "tutors-connect-latest:anon_insert"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  - artefact: migration
+    scope: "tutors-connect-latest:anon_update"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  - artefact: migration
+    scope: "tutors-connect-courses:anon_insert"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  - artefact: migration
+    scope: "tutors-connect-courses:anon_update"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  - artefact: migration
+    scope: "tutors-connect-courses:anon_delete"
+    reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
