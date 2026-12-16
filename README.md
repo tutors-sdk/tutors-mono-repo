@@ -135,7 +135,7 @@ Docs live in five places. This is the index.
 | [docs/guides/RBAC.md](docs/guides/RBAC.md), [docs/guides/WHITEBOARD.md](docs/guides/WHITEBOARD.md), [docs/guides/PERSONAS.md](docs/guides/PERSONAS.md) | Work on a specific feature area |
 | [docs/guides/Release-Strategy.md](docs/guides/Release-Strategy.md), [tests/release/RELEASE-TESTING.md](tests/release/RELEASE-TESTING.md) | Cut or validate a release |
 | [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md), [operate/deploy/README.md](operate/deploy/README.md) | Run in containers or deploy to a cluster |
-| [docs/DATA-INVENTORY.md](docs/DATA-INVENTORY.md), [docs/PRIVACY-POLICY-TEMPLATE.md](docs/PRIVACY-POLICY-TEMPLATE.md), [.github/SECURITY.md](.github/SECURITY.md) | Privacy, data and security posture |
+| [docs/DATA-INVENTORY.md](docs/DATA-INVENTORY.md), [docs/PRIVACY-ADMIN-GUIDE.md](docs/PRIVACY-ADMIN-GUIDE.md), [docs/PRIVACY-POLICY-TEMPLATE.md](docs/PRIVACY-POLICY-TEMPLATE.md), [.github/SECURITY.md](.github/SECURITY.md) | Privacy, data and security posture |
 | [docs/okf-guide.md](docs/okf-guide.md) | Generate the Open Knowledge Framework export |
 
 ## Technology Stack

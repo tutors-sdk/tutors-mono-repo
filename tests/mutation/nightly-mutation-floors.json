@@ -83,8 +83,8 @@
     "src/services/community/src/types.svelte.ts": 100,
     "src/services/community/src/utils/error-transport.ts": 56,
     "src/services/community/src/utils/health-check.ts": 96,
-    "src/services/community/src/utils/supabase-client.ts": 88,
-    "src/services/identity/connect/src/services/connect.svelte.ts": 92,
+    "src/services/community/src/utils/supabase-client.ts": 90,
+    "src/services/identity/connect/src/services/connect.svelte.ts": 94,
     "src/services/identity/connect/src/services/localStorageProfile.ts": 86,
     "src/services/identity/connect/src/services/supabaseProfile.svelte.ts": 71,
     "src/services/identity/connect/src/utils/allCourseAccess.ts": 100,
@@ -142,7 +142,6 @@
     "src/platform/metrics/src/endpoint.ts": 62,
     "src/platform/metrics/src/metrics.ts": 88,
     "src/platform/metrics/src/middleware.ts": 100,
-    "src/platform/privacy/src/data-inventory.ts": 0,
     "src/platform/rbac/src/lock-store.ts": 82,
     "src/platform/rbac/src/permissions.ts": 44,
     "src/platform/rbac/src/rbac-service.svelte.ts": 81,
@@ -155,6 +154,7 @@
     "src/services/community/src/services/live-activity.server.ts": 95,
     "src/ui/components/src/time/heatmap-layout.ts": 50,
     "src/services/course/src/validation/check.ts": 82,
+    "src/platform/privacy/src/consent.ts": 88,
     "src/apps/cli/src/run.ts": 0
   }
 }

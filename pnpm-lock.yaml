@@ -827,6 +827,9 @@ importers:
 
   src/platform/privacy:
     dependencies:
+      '@tutors/runes':
+        specifier: workspace:*
+        version: link:../runes
       svelte:
         specifier: ^5.0.0
         version: 5.56.8(@typescript-eslint/types@8.71.0)
@@ -966,6 +969,9 @@ importers:
       '@tutors/logger':
         specifier: workspace:*
         version: link:../../../platform/logger
+      '@tutors/privacy':
+        specifier: workspace:*
+        version: link:../../../platform/privacy
       '@tutors/rbac':
         specifier: workspace:*
         version: link:../../../platform/rbac
@@ -1129,6 +1135,9 @@ importers:
       '@tutors/logger':
         specifier: workspace:*
         version: link:../../platform/logger
+      '@tutors/privacy':
+        specifier: workspace:*
+        version: link:../../platform/privacy
       '@tutors/rbac':
         specifier: workspace:*
         version: link:../../platform/rbac
