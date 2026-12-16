@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import type { Finding } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { defaultSpec, writeCourseToFilesystem } from "../../../../packages/jsr/create/src/scaffolder.ts";
-import { runValidate, type ValidateIo } from "../../../../packages/jsr/create/src/validate-cli.ts";
+import type { Finding } from "../../../../src/course/rules/src/mod.ts";
+import { defaultSpec, writeCourseToFilesystem } from "../../../../src/course/creation/src/scaffolder.ts";
+import { runValidate, type ValidateIo } from "../../../../src/course/creation/src/validate-cli.ts";
 import { onlyIn } from "../../../support/only-in.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-validation-cli.feature");

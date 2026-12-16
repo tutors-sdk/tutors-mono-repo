@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initCalendar, type Course } from "../../../packages/jsr/model/src/tutors.ts";
+import { initCalendar, type Course } from "../../../src/course/model/src/tutors.ts";
 
 /** Three teaching weeks, one week apart, in the new calendar format. */
 function courseWithCalendar(): Course {
@@ -56,5 +56,33 @@ describe("initCalendar: which week is current", () => {
     const after = courseWithCalendar();
     initCalendar(after, Date.parse("2027-01-01T00:00:00Z"));
     expect(after.courseCalendar?.currentWeek).toBeUndefined();
+  });
+});
+
+describe("initCalendar: the last week of the calendar", () => {
+  const current = (instant: string) => {
+    const course = courseWithCalendar();
+    initCalendar(course, Date.parse(instant));
+    return course.courseCalendar?.currentWeek?.title;
+  };
+
+  it("is current during the seven days after it starts, like every other week", () => {
+    expect(current("2026-09-28T00:00:00.001Z")).toBe("Week Four");
+    expect(current("2026-10-01T12:00:00Z")).toBe("Week Four");
+  });
+
+  it("ends seven days after its start, with the same boundaries as the weeks before it", () => {
+    // Its start instant still belongs to the week before, as for any other week.
+    expect(current("2026-09-28T00:00:00.000Z")).toBe("Week Three");
+    expect(current("2026-10-05T00:00:00.000Z")).toBe("Week Four");
+    expect(current("2026-10-05T00:00:00.001Z")).toBeUndefined();
+  });
+
+  it("reads a calendar date written as a full ISO instant the same way", () => {
+    const course = {
+      calendar: { title: "Semester 1", weeks: [{ date: "2026-12-14T00:00:00.000Z", week: 16, topic: "Last Week" }] }
+    } as unknown as Course;
+    initCalendar(course, Date.parse("2026-12-16T12:00:00Z"));
+    expect(course.courseCalendar?.currentWeek?.title).toBe("Last Week");
   });
 });

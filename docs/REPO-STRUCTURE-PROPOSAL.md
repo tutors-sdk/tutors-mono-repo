@@ -1,6 +1,7 @@
 # Proposal: a repository root a newcomer can read
 
-**Status:** discussion. Nothing has been moved. Circulated for maintainer comment.
+**Status:** superseded by [REPO-RESTRUCTURE.md](REPO-RESTRUCTURE.md), the approved design, which moves the
+repository into the shape of rung 10. Kept as the record of the discussion; its paths are the old ones.
 
 ## The problem
 

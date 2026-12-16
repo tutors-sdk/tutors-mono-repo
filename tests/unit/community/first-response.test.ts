@@ -11,7 +11,7 @@ import {
   type PullRequest,
   type Response,
   type Wait
-} from "../../../scripts/community-first-response.ts";
+} from "../../../tools/scripts/community-first-response.ts";
 
 const pr = (over: Partial<PullRequest> = {}): PullRequest => ({
   number: 1,

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const recordPageLoad = vi.fn(async () => undefined);
-vi.mock("../../../apps/reader/src/lib/server/api/store.ts", () => ({ recordPageLoad, recordTick: vi.fn(async () => undefined) }));
-vi.mock("../../../apps/reader/src/lib/server/api/service-client.ts", () => ({ serviceClient: () => ({}) }));
+vi.mock("../../../src/apps/reader/src/lib/server/api/store.ts", () => ({ recordPageLoad, recordTick: vi.fn(async () => undefined) }));
+vi.mock("../../../src/apps/reader/src/lib/server/api/service-client.ts", () => ({ serviceClient: () => ({}) }));
 
-const { POST } = await import("../../../apps/reader/src/routes/api/analytics/+server.ts");
+const { POST } = await import("../../../src/apps/reader/src/routes/api/analytics/+server.ts");
 
 function pageLoad(day: string) {
   const request = new Request("http://reader.test/api/analytics", {

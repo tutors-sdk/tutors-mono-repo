@@ -4,11 +4,11 @@ import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
-import { MemoryFileSystem, validate } from "../../../../packages/jsr/course-rules/src/mod.ts";
-import { defaultSpec, generateCourseFiles, type CourseSpec } from "../../../../packages/jsr/create/src/generate.ts";
-import { runPatternCreate } from "../../../../packages/jsr/create/src/pattern-cli.ts";
-import { parseCourse } from "../../../../packages/jsr/gen/src/tutors.ts";
-import type { Lo } from "../../../../packages/jsr/model/src/tutors.ts";
+import { MemoryFileSystem, validate } from "../../../../src/course/rules/src/mod.ts";
+import { defaultSpec, generateCourseFiles, type CourseSpec } from "../../../../src/course/creation/src/generate.ts";
+import { runPatternCreate } from "../../../../src/course/creation/src/pattern-cli.ts";
+import { parseCourse } from "../../../../src/course/generator/src/tutors.ts";
+import type { Lo } from "../../../../src/course/model/src/tutors.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-patterns.feature");
 

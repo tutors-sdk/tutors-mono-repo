@@ -7,7 +7,7 @@ import {
   generateRefLink,
   generateVideoLink,
   generateCrumbLink,
-} from "../../../packages/jsr/gen/src/templates/utils";
+} from "../../../src/course/generator/src/templates/utils";
 import type { Lo } from "@tutors/tutors-model-lib";
 
 // ---------------------------------------------------------------------------

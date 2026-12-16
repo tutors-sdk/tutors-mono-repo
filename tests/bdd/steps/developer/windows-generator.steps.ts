@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { zipSync } from "fflate";
 import { expect } from "vitest";
-import { outputsOf, platformDifferences } from "../../../../scripts/checks/platform-outputs.mjs";
+import { outputsOf, platformDifferences } from "../../../../tools/scripts/checks/platform-outputs.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/windows-generator.feature");
 
