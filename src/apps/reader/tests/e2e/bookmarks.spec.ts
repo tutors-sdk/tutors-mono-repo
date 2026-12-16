@@ -61,7 +61,7 @@ test(
           urls.find((url) => url.includes("/runes/src/index.svelte.ts"))!
         );
         const { dataApi } = await import(
-          urls.find((url) => url.includes("/data-api/src/client.ts"))!
+          urls.find((url) => url.includes("/services/data/src/client.ts"))!
         );
         let bookmarks = [
           {
@@ -158,7 +158,7 @@ test(
 
     await page.evaluate(async (urls) => {
       const { dataApi } = await import(
-        urls.find((url) => url.includes("/data-api/src/client.ts"))!
+        urls.find((url) => url.includes("/services/data/src/client.ts"))!
       );
       dataApi.removeBookmark = async () => new Response(null, { status: 503 });
     }, modules);
@@ -234,7 +234,7 @@ test(
         urls.find((url) => url.includes("/runes/src/index.svelte.ts"))!
       );
       const { dataApi } = await import(
-        urls.find((url) => url.includes("/data-api/src/client.ts"))!
+        urls.find((url) => url.includes("/services/data/src/client.ts"))!
       );
       let bookmarks = [
         {
