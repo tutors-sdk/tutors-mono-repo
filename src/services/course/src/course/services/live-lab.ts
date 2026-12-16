@@ -46,7 +46,7 @@ export class LiveLab implements LabService {
   }
 
   convertMdToHtml() {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // oxlint-disable-next-line typescript/ban-ts-comment
     // @ts-ignore
     this.chaptersHtml = new Map(this.lab.los.map((chapter) => [encodeURI(chapter.shortTitle), chapter.contentHtml]));
     this.chaptersTitles = new Map(this.lab.los.map((chapter) => [chapter.shortTitle, removeLeadingHashes(chapter.title)]));
@@ -75,7 +75,7 @@ export class LiveLab implements LabService {
     if (currentChapterIndex !== -1) {
       let number = "";
       const prevChapter = this.lab.los[currentChapterIndex - 1];
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // oxlint-disable-next-line typescript/ban-ts-comment
       // @ts-ignore
       const prevTitle = prevChapter ? truncate(this.chaptersTitles.get(prevChapter.shortTitle)) : "";
       if (prevTitle) number = this.autoNumber ? prevChapter.shortTitle + ": " : "";
@@ -86,7 +86,7 @@ export class LiveLab implements LabService {
       number = "";
       const nextChapter = this.lab.los[currentChapterIndex + 1];
       if (nextChapter) number = this.autoNumber ? nextChapter.shortTitle + ": " : "";
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // oxlint-disable-next-line typescript/ban-ts-comment
       // @ts-ignore
       const nextTitle = nextChapter ? truncate(this.chaptersTitles.get(nextChapter.shortTitle)) : "";
       this.horizontalNavbarHtml += nextChapter
