@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { course, fitsViewport, lab, seedOneOnline } from "./support";
+import { course, duringReferenceSemester, fitsViewport, lab, seedOneOnline } from "./support";
 
 // Proves tests/bdd/features/ui/shell-and-navigation.feature: one test per scenario, titled and tagged to match.
 
@@ -25,6 +25,7 @@ test("Home page introduces Tutors above the courses", { tag: "@rule-0020" }, asy
 });
 
 test("Course home leads to the first topic", { tag: "@rule-0021" }, async ({ page }) => {
+  await duringReferenceSemester(page);
   await page.goto(course);
   await expect(page.getByRole("heading", { name: "Reference Course", exact: true })).toBeVisible();
   await expect(page.locator(".shell-header h1")).toHaveText("Reference Course");
@@ -84,6 +85,7 @@ test("Keyboard shortcut opens search", { tag: "@rule-0055" }, async ({ page }) =
 });
 
 test("Phone header opens the course tree and navigation", { tag: "@rule-0024" }, async ({ page }) => {
+  await duringReferenceSemester(page);
   await page.goto(course);
   const header = page.locator(".shell-header");
   for (const theme of ["tutors", "dyslexia"]) {
