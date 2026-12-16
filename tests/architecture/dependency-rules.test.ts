@@ -62,7 +62,12 @@ describe("architecture rules (runway tier A)", () => {
       ["no-cross-workspace-relative-import", "src/apps/reader/src/lib/borrowed.ts", "src/apps/catalogue/src/lib/page.ts"],
       ["no-cross-workspace-relative-import", "src/services/community/src/relative.ts", "src/platform/runes/src/index.ts"],
       ["no-cross-package-cycle", "src/platform/rbac/src/index.ts", "src/services/identity/connect/src/index.ts"],
-      ["no-database-client-in-browser-code", "src/services/identity/connect/src/direct-db.ts", "external/@supabase/supabase-js/index.ts"]
+      ["no-database-client-in-browser-code", "src/services/identity/connect/src/direct-db.ts", "external/@supabase/supabase-js/index.ts"],
+      ["area-course", "src/course/model/src/reaches-up.ts", "src/platform/runes/src/index.ts"],
+      ["area-platform", "src/platform/rbac/src/reaches-right.ts", "src/services/identity/connect/src/index.ts"],
+      ["area-platform", "src/platform/rbac/src/index.ts", "src/services/identity/connect/src/index.ts"],
+      ["area-services", "src/services/course/src/tree.ts", "src/ui/themes/src/index.ts"],
+      ["area-ui", "src/ui/components/src/reaches-up.ts", "src/apps/catalogue/src/lib/page.ts"]
     ])("%s catches %s -> %s", (rule, from, to) => {
       expect(violations).toContain(`${rule}: ${from} -> ${to}`);
     });
@@ -78,6 +83,7 @@ describe("architecture rules (runway tier A)", () => {
         "src/ui/components/src/tree/Children.ts",
         "src/apps/catalogue/src/lib/page.ts",
         "src/services/community/src/utils/supabase-client.ts",
+        "src/services/course/src/reads-left.ts",
         "src/services/identity/sveltekit/src/index.server.ts"
       ];
       const falsePositives = violations.filter((line) => cleanSources.some((source) => line.includes(`: ${source} -> `)));

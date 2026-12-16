@@ -57,7 +57,7 @@ export function lineTies(path: string, text: string, patterns: readonly LinePatt
 
 /** Whether a repo-relative path is product code: source under a src folder of an app or a package, at any depth. */
 export function isProductSource(path: string): boolean {
-  return /^(apps|packages)\/(.+\/)?src\//.test(path) && SOURCE.test(path) && !NOT_PRODUCT.test(path);
+  return /^src\/(.+\/)?src\//.test(path) && SOURCE.test(path) && !NOT_PRODUCT.test(path);
 }
 
 function subdirs(dir: string): string[] {
@@ -71,7 +71,7 @@ function subdirs(dir: string): string[] {
 export function portabilityTies(root: string = REPO_ROOT): string[] {
   const apps = subdirs(join(root, "src/apps"));
   // Every workspace package (npm or Deno manifest), however deep (src/platform/i18n as well as src/course/model).
-  const packages = [...new Set(walk(join(root, "packages"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map(dirname))];
+  const packages = [...new Set(walk(join(root, "src"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map(dirname))];
   const files = new Set([...apps, ...packages].flatMap((dir) => walk(join(dir, "src"), (name) => SOURCE.test(name))));
   const ties: string[] = [];
   for (const file of [...files].sort()) {

@@ -54,7 +54,8 @@
 <style>
   .calendar-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-6); }
   .calendar-filter { display: flex; align-items: center; gap: var(--space-3); color: var(--ui-muted); font-size: var(--font-label); }
-  select { appearance: auto; min-height: 44px; max-width: 220px; padding: var(--space-2) var(--space-3); border: 1px solid var(--ui-control-border); border-radius: var(--radius-control); color: var(--ui-ink); background-color: var(--ui-surface); font-size: var(--font-control); }
+  /* The native arrow only: the forms layer behind `.select` draws a second one as a background image. */
+  select { appearance: auto; background-image: none; min-height: 44px; max-width: 220px; padding: var(--space-2) var(--space-3); border: 1px solid var(--ui-control-border); border-radius: var(--radius-control); color: var(--ui-ink); background-color: var(--ui-surface); font-size: var(--font-control); }
   table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--font-label); }
   th { text-align: left; color: var(--ui-muted); font-size: var(--font-small); letter-spacing: .08em; text-transform: uppercase; font-weight: var(--weight-semibold); background: var(--ui-canvas); }
   th, td { padding: var(--space-4); border-bottom: 1px solid var(--ui-border); vertical-align: top; }

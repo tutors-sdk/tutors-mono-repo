@@ -132,9 +132,21 @@ function rootBoundary(before) {
   const c = before.at(-1);
   // After a variable ($repo/, ${{ github.workspace }}/), or a leading / that may mean the root (CODEOWNERS,
   // dependabot): rootSlash, which the caller holds to a path that names a file or folder of the repository.
-  if (c === "/") return /(\$\w+|\$\{\w+\}|\}\})\/$/.test(before) || rootSlash(before);
+  if (c === "/") return afterRootVariable(before) || rootSlash(before);
   return !/[\w.@$~-]/.test(c);
 }
+
+/**
+ * Whether `before` ends in a variable that holds the repository root, then a slash: $REPO_ROOT/, ${root}/,
+ * ${{ github.workspace }}/. Any other variable is a folder of its own (`${PR_REPORT_DIR}/stryker.config.json` is a
+ * file written there), so a path after it is not a root path.
+ */
+const afterRootVariable = (before) => {
+  const m = before.match(/(?:\$(\w+)|\$\{\s*(\w+)\s*\}|\$\{\{\s*([\w.]+)\s*\}\})\/$/);
+  // Its words (REPO_ROOT, repoRoot, github.workspace): PR_REPORT_DIR holds "repo" inside a word, which does not count.
+  const words = (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/).map((w) => w.toLowerCase());
+  return words.some((w) => w === "root" || w === "repo" || w === "workspace");
+};
 
 /**
  * Rewrite the references in one file.
@@ -243,7 +255,7 @@ export function rewriteText(file, text, trees) {
     if (!rootBoundary(before)) continue;
     const [whole, prefix, tail] = m;
     // /scripts/${name} in a container is not this repository: after a bare /, only a path that exists here.
-    if (before.endsWith("/") && rootSlash(before) && !/(\$\w+|\$\{\w+\}|\}\})\/$/.test(before)) {
+    if (before.endsWith("/") && rootSlash(before) && !afterRootVariable(before)) {
       const named = longestExisting(whole, "", trees.oldTree);
       // A whole top-level folder must be followed by something in it; a longer old path must exist as written.
       if (!named || named.length < (TOP_LEVEL.has(prefix) ? prefix.length + 2 : prefix.length)) continue;
