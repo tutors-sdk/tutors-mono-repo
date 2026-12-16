@@ -1,5 +1,5 @@
 -- The anon access an upgraded database may still hold before
--- supabase/migrations/20261216000000_revoke_anon_student_data.sql, for
+-- operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql, for
 -- tests/bdd/features/developer/anon-data-access.feature. Applied after supabase-defaults.sql and before the
 -- migrations. Everything here is made up.
 --
@@ -8,7 +8,7 @@
 -- name rather than by one signature; the signatures are made up from the arguments the reader passes), and write
 -- access installed by hand under names no migration knows, including grants to PUBLIC.
 
--- packages/svelte/utils/rbac/sql/002_content_locks.sql before this change.
+-- src/platform/rbac/sql/002_content_locks.sql before this change.
 CREATE TABLE IF NOT EXISTS tutors_content_locks (
   id          uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   course_id   text NOT NULL,

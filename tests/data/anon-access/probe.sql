@@ -1,5 +1,5 @@
 -- Probes for tests/bdd/features/developer/anon-data-access.feature: what anon, authenticated and service_role can
--- actually do to each table and function supabase/migrations/20261216000000_revoke_anon_student_data.sql covers,
+-- actually do to each table and function operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql covers,
 -- and the permissions it leaves. Plain SQL, so the same file runs on PGlite in the tests and on a disposable
 -- Postgres by hand. It lives in its own schema, access_probe, which nothing else uses; drop it after use.
 --
@@ -98,7 +98,7 @@ END $$;
 
 -- The permissions the migration decides, as text, to compare one database with another: each table's grants to
 -- anon, authenticated, service_role and PUBLIC, the policies that apply to anon, authenticated or PUBLIC, and
--- who may execute the functions from supabase/migrations.
+-- who may execute the functions from operate/supabase/migrations.
 CREATE OR REPLACE FUNCTION access_probe.permissions() RETURNS SETOF text
 LANGUAGE sql STABLE AS $$
   SELECT format('grant %s %s %s', c.relname, coalesce(g.rolname, 'PUBLIC'), a.privilege_type)

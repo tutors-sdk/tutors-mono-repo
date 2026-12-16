@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { actionFor, fixedTitle, messageFor, requiredHints, type Action, type FileChange, type Origin } from "../../../../scripts/checks/changelog-hint.ts";
+import { actionFor, fixedTitle, messageFor, requiredHints, type Action, type FileChange, type Origin } from "../../../../tools/scripts/checks/changelog-hint.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/changelog-hint.feature");
 
@@ -130,7 +130,7 @@ describeFeature(feature, ({ Rule, BeforeEachScenario }) => {
       };
       const namesTitle = () => {
         const use = "fix(reader): locks (persistence, sbom)";
-        expect(messageFor(action!, use, [{ artefact: "sbom", because: "apps/reader/package.json changes its dependencies" }])).toContain(use);
+        expect(messageFor(action!, use, [{ artefact: "sbom", because: "src/apps/reader/package.json changes its dependencies" }])).toContain(use);
       };
 
       RuleScenario("A fork's pull request fails with the title to use", ({ Given, When, Then, And }) => {

@@ -11,8 +11,8 @@ import {
   planRestore,
   planRetitle,
   validate
-} from "../../../packages/jsr/course-rules/src/mod.ts";
-import { parseValidateArgs } from "../../../packages/jsr/create/src/validate-cli.ts";
+} from "../../../src/course/rules/src/mod.ts";
+import { parseValidateArgs } from "../../../src/course/creation/src/validate-cli.ts";
 
 const course = (extra: Record<string, string> = {}) =>
   new MemoryFileSystem({

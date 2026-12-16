@@ -103,7 +103,7 @@ services:
       - /data:uid=1001,gid=1001
       - /config:uid=1001,gid=1001
     volumes:
-      - ../../deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../../operate/deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro
     ports:
       - "${READER_PORT:-3000}:3000"
       - "${CATALOGUE_PORT:-3001}:3001"
@@ -258,7 +258,7 @@ services:
     networks:
       default:
         ipv4_address: 172.30.0.11
-    # The browser reaches it as persistence.e2e.test too, mapped to 127.0.0.1 (playwright.e2e-stack.config.ts).
+    # The browser reaches it as persistence.e2e.test too, mapped to 127.0.0.1 (tools/config/playwright.e2e-stack.config.ts).
     ports:
       - "${PERSISTENCE_PORT:-8090}:8090"
     healthcheck:

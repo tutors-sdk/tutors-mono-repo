@@ -11,7 +11,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-CONFIG="$REPO_ROOT/stryker.config.json"
+CONFIG="$REPO_ROOT/tools/config/stryker.config.json"
 MODULE="${2:-}"
 CONCURRENCY="${STRYKER_CONCURRENCY:-4}"
 
@@ -37,19 +37,19 @@ run_module() {
 
   case "$module" in
     model)
-      mutate_glob="packages/jsr/model/src/**/*.ts"
+      mutate_glob="src/course/model/src/**/*.ts"
       ;;
     time)
-      mutate_glob="packages/jsr/time/src/**/*.ts"
+      mutate_glob="src/services/time/src/**/*.ts"
       ;;
     search)
-      mutate_glob="packages/jsr/model/src/services/search.ts"
+      mutate_glob="src/course/model/src/services/search.ts"
       ;;
     calendar)
-      mutate_glob="packages/jsr/time/src/services/base-calendar-model.ts,packages/jsr/time/src/utils/calendar-utils.ts"
+      mutate_glob="src/services/time/src/services/base-calendar-model.ts,src/services/time/src/utils/calendar-utils.ts"
       ;;
     lo-utils)
-      mutate_glob="packages/jsr/model/src/utils/lo-utils.ts"
+      mutate_glob="src/course/model/src/utils/lo-utils.ts"
       ;;
     *)
       echo "[mutation] Unknown module: $module"

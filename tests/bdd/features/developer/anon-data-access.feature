@@ -4,7 +4,7 @@ Feature: The anon key reaches only public data in the database
   I want the migrations to remove the database access the browser no longer uses
   So that the key every page ships cannot read a student's data or write anything
 
-  supabase/migrations/20261216000000_revoke_anon_student_data.sql is the contract step of guides/SERVER-WRITES.md.
+  operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql is the contract step of docs/guides/SERVER-WRITES.md.
   The scenarios run it on PGlite (Postgres in process) after the Supabase baseline, the legacy tables and the
   migrations before it, with tests/data/anon-access: Supabase's default grants (supabase-defaults.sql), the access an
   upgraded database may still hold (legacy-access.sql) and probes that try every read, write and function call as

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importsAnonClient, scanBrowserCode, scanBrowserSource } from "../../scripts/checks/browser-data-access.ts";
+import { importsAnonClient, scanBrowserCode, scanBrowserSource } from "../../tools/scripts/checks/browser-data-access.ts";
 
 describe("browser code reaches personal data only through the data API", () => {
   it("allows public reads, error reports and the aggregate functions", () => {

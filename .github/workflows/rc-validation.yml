@@ -158,7 +158,7 @@ jobs:
       - name: Verify build outputs exist
         run: |
           echo "Checking build outputs..."
-          for app in apps/reader apps/catalogue apps/live apps/time; do
+          for app in src/apps/reader src/apps/catalogue src/apps/live src/apps/time; do
             if [ -d "$app/.svelte-kit" ]; then
               echo "OK: $app built successfully"
             else
@@ -245,7 +245,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: playwright-report-${{ matrix.app }}-${{ matrix.browser }}
-          path: "apps/${{ matrix.app }}/playwright-report/"
+          path: "src/apps/${{ matrix.app }}/playwright-report/"
           retention-days: 30
 
   artifact-regression:

@@ -37,7 +37,7 @@
 # pnpm deploy:pin resets this to `claims: []` in the pin pull request for a release, moving
 # the old list to release/claims/<version>.yaml (Rule 0799). Field reference:
 # release/README.md here, claims/README.md in the harness repository.
-# supabase/migrations/20261216000000_revoke_anon_student_data.sql drops these policies (guides/MIGRATIONS.md,
+# operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql drops these policies (docs/guides/MIGRATIONS.md,
 # "Shipping a contract migration"); they are the ones the harness's legacy-table fixture holds. The same
 # migration also drops policies on tables the harness does not build (tutors-connect-profiles, assignments,
 # assignments_submissions, tutors_content_locks, whiteboard_scenes); tests/conformance/shipped-contract-migrations.txt

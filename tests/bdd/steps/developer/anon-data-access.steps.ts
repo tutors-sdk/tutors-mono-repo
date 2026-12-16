@@ -1,8 +1,8 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import type { PGlite } from "@electric-sql/pglite";
 import { expect, vi } from "vitest";
-import { applyMigrations, legacyDatabase, repoMigrations, type Migration } from "../../../../scripts/checks/data-schema.ts";
-import { readText } from "../../../../scripts/checks/lib/repo.ts";
+import { applyMigrations, legacyDatabase, repoMigrations, type Migration } from "../../../../tools/scripts/checks/data-schema.ts";
+import { readText } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/anon-data-access.feature");
 // PGlite starts a whole Postgres in process: allow a step the time a cold start takes on CI.
@@ -10,7 +10,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 const REVOCATION = "20261216000000_revoke_anon_student_data.sql";
 const FIXTURES = "tests/data/anon-access";
-const CONTENT_LOCKS = "packages/svelte/utils/rbac/sql/002_content_locks.sql";
+const CONTENT_LOCKS = "src/platform/rbac/sql/002_content_locks.sql";
 const PUBLIC_TABLES = ["tutors-connect-courses", "tutors-connect-latest", "tutors_content_locks"];
 const UNTRUSTED = ["anon", "authenticated"];
 

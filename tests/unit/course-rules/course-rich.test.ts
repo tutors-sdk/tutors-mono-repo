@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  MemoryFileSystem,
-  mermaidBlocks,
-  mermaidDiagrams,
-  messages,
-  ruleCatalogue,
-  validate,
-  type DiagramCheck,
-  type DiagramPort
-} from "../../../packages/jsr/course-rules/src/mod.ts";
-import { frontMatterOf, withoutCode } from "../../../packages/jsr/course-rules/src/rich.ts";
+import { MemoryFileSystem, mermaidBlocks, mermaidDiagrams, messages, ruleCatalogue, validate, type DiagramCheck, type DiagramPort } from "../../../src/course/rules/src/mod.ts";
+import { frontMatterOf, withoutCode } from "../../../src/course/rules/src/rich.ts";
 
 const NETLIFY = '[build]\n  publish = "json"\n';
 const course = (files: Record<string, string>) => new MemoryFileSystem({ "course.md": "# C\n", "netlify.toml": NETLIFY, "topic-01/topic.md": "# T\n", ...files });

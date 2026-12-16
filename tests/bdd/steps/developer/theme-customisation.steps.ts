@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
-import { convertMdToHtml, initHighlighter } from "../../../../packages/jsr/model/src/utils/markdown-utils.ts";
+import { convertMdToHtml, initHighlighter } from "../../../../src/course/model/src/utils/markdown-utils.ts";
 import { readFileSync } from "node:fs";
-import { themeService } from "../../../../packages/svelte/themes/src/services/themes.svelte.ts";
+import { themeService } from "../../../../src/ui/themes/src/services/themes.svelte.ts";
 import { startLaterSession, startWithNoStoredPreferences } from "../../support/theme.ts";
 
 // `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
-vi.mock("../../../../packages/svelte/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
+vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
 
 const feature = await loadFeature("tests/bdd/features/developer/theme-customisation.feature");
 
@@ -83,6 +83,26 @@ describeFeature(feature, ({ AfterEachScenario, Rule }) => {
     });
   });
 
+  Rule("If a stored display mode or card style is not one tutors offers, then tutors shall use and store light mode or the portrait card style in its place.", ({ RuleScenario }) => {
+    RuleScenario("A display mode and a card style tutors does not offer fall back to the defaults", ({ Given, When, Then, And }) => {
+      Given("the browser has stored the display mode {string} and the card style {string}", (_ctx, mode: string, style: string) => {
+        localStorage.clear();
+        localStorage.setItem("modeCurrent", mode);
+        localStorage.setItem("cardStyle", style);
+      });
+      When("the application starts again in a later session", () => startLaterSession(themeService));
+      Then("the display mode shall be {string}", displayModeIs);
+      And("the document shall not have the {string} class", (_ctx, cls: string) => {
+        expect(root().classList.contains(cls)).toBe(false);
+        expect(root().style.colorScheme).toBe("light");
+      });
+      And("the card style shall be {string}", (_ctx, expected: string) => {
+        expect(themeService.cardStyle.value).toBe(expected);
+        expect(localStorage.getItem("cardStyle")).toBe(expected);
+      });
+    });
+  });
+
   Rule("When the reader renders a fenced code block, the reader shall highlight it for its language in the selected code style.", ({ RuleScenario }) => {
     RuleScenario("Code syntax highlighting follows theme", ({ Given, When, Then, And }) => {
       // Stands in for Shiki, which the reader loads in the browser; the product code under test is the renderer that calls it.
@@ -108,11 +128,11 @@ describeFeature(feature, ({ AfterEachScenario, Rule }) => {
 
   Rule("Tutors shall load the Tutors theme stylesheets in every app through one shared index stylesheet.", ({ RuleScenario }) => {
     RuleScenario("Each app imports the shared theme index", ({ Given, Then, And }) => {
-      const STYLES = "packages/svelte/themes/src/styles";
+      const STYLES = "src/ui/themes/src/styles";
       const apps = ["reader", "catalogue", "live", "time"];
       let sheets: { app: string; css: string }[] = [];
       Given("the stylesheets of the reader, catalogue, live and time apps", () => {
-        sheets = apps.map((app) => ({ app, css: readFileSync(`apps/${app}/src/app.css`, "utf8") }));
+        sheets = apps.map((app) => ({ app, css: readFileSync(`src/apps/${app}/src/app.css`, "utf8") }));
       });
       Then("each stylesheet shall import {string} once", (_ctx, path: string) => {
         for (const { css } of sheets) expect(css.split(`@import "${path}";`).length - 1).toBe(1);

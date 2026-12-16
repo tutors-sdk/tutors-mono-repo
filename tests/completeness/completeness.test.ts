@@ -17,13 +17,14 @@ import {
   themeTokenFindings,
   themesLoadedBy,
   trackedFiles
-} from "../../scripts/checks/completeness.ts";
-import { describeRatchet, ratchet } from "../../scripts/checks/lib/ratchet.ts";
-import { REPO_ROOT, readBaseline, readText, toPosix, walk } from "../../scripts/checks/lib/repo.ts";
-import { FluentIconLib } from "../../packages/svelte/themes/src/icons/fluent-icons.ts";
-import { HeroIconLib } from "../../packages/svelte/themes/src/icons/hero-icons.ts";
-import { EasterIcons } from "../../packages/svelte/themes/src/icons/easter-icons.ts";
-import { FestiveIcons } from "../../packages/svelte/themes/src/icons/festive-icons.ts";
+} from "../../tools/scripts/checks/completeness.ts";
+import { describeRatchet, ratchet } from "../../tools/scripts/checks/lib/ratchet.ts";
+import { REPO_ROOT, readBaseline, readText, toPosix, walk } from "../../tools/scripts/checks/lib/repo.ts";
+import { FluentIconLib } from "../../src/ui/themes/src/icons/fluent-icons.ts";
+import { HeroIconLib } from "../../src/ui/themes/src/icons/hero-icons.ts";
+import { EasterIcons } from "../../src/ui/themes/src/icons/easter-icons.ts";
+import { FestiveIcons } from "../../src/ui/themes/src/icons/festive-icons.ts";
+import { SVELTE_ROOTS, inSveltePackage } from "../../tools/scripts/lib/layout.mjs";
 
 const BASELINE = "tests/completeness/known-gaps.txt";
 const STYLES = join(REPO_ROOT, THEMES_DIR, "styles");
@@ -92,10 +93,10 @@ describe("completeness (runway tier N)", () => {
       const files = new Map<string, string | undefined>([
         ["docs/guide.md", "# Guide\n\n## Getting Started\n"],
         ["docs/img.png", undefined],
-        ["packages/svelte/runes/src/index.ts", undefined]
+        ["src/platform/runes/src/index.ts", undefined]
       ]);
       const markdown = [
-        "[ok](guide.md) [ok anchor](guide.md#getting-started) [img](./img.png) [dir](../packages/svelte/runes)",
+        "[ok](guide.md) [ok anchor](guide.md#getting-started) [img](./img.png) [dir](../src/platform/runes)",
         "[url](https://tutors.dev) [mail](mailto:a@b.c) [self](#readme)",
         "[gone](missing.md) [bad anchor](guide.md#nope)",
         "`[inline](nowhere.md)`",
@@ -117,10 +118,10 @@ describe("completeness (runway tier N)", () => {
 
     it("READMEs: flags a missing README, an unlisted dependency and a package that does not exist", () => {
       const workspace = new Set(["@tutors/course", "@tutors/themes"]);
-      expect(readmeFindings("apps/time", undefined, ["@tutors/course"], workspace)).toEqual(["readme-missing: apps/time"]);
-      expect(readmeFindings("apps/reader", "- `@tutors/course`\n- `@tutors/ui`", ["@tutors/course", "@tutors/themes", "svelte"], workspace)).toEqual([
-        "readme-unknown-package: apps/reader: @tutors/ui",
-        "readme-unlisted-package: apps/reader: @tutors/themes"
+      expect(readmeFindings("src/apps/time", undefined, ["@tutors/course"], workspace)).toEqual(["readme-missing: src/apps/time"]);
+      expect(readmeFindings("src/apps/reader", "- `@tutors/course`\n- `@tutors/ui`", ["@tutors/course", "@tutors/themes", "svelte"], workspace)).toEqual([
+        "readme-unknown-package: src/apps/reader: @tutors/ui",
+        "readme-unlisted-package: src/apps/reader: @tutors/themes"
       ]);
       expect(readmeFindings("apps/x", undefined, ["svelte"], workspace)).toEqual([]);
     });
@@ -132,15 +133,16 @@ describe("completeness (runway tier N)", () => {
 
   it("the repo adds no gaps beyond the baseline, and the baseline has no stale entries", async () => {
     const { messages, declared } = await loadRepoMessages();
-    const used = ["apps", "packages/svelte"]
+    const used = ["src/apps", ...SVELTE_ROOTS]
       .flatMap((dir) => walk(join(REPO_ROOT, dir), (name) => /\.(svelte|ts)$/.test(name)))
+      .filter((path) => /^src\/apps\/(?!cli\/)/.test(toPosix(path)) || inSveltePackage(toPosix(path)))
       .flatMap((path) => extractTranslationKeys(toPosix(path), readText(path)));
 
     const themes = ["classic", "dyslexia", "high-contrast", "easter"].map((name) => ({ name, css: readText(join(STYLES, `${name}.css`)) }));
     const offered = offeredThemes(readText(join(REPO_ROOT, THEMES_DIR, "services/themes.svelte.ts")));
     // Only apps that depend on @tutors/themes show the theme menu.
     const themedApps = ["reader", "catalogue", "live", "time"].filter((app) =>
-      readText(join(REPO_ROOT, "apps", app, "package.json")).includes('"@tutors/themes"')
+      readText(join(REPO_ROOT, "src/apps", app, "package.json")).includes('"@tutors/themes"')
     );
 
     const current = [
@@ -149,7 +151,7 @@ describe("completeness (runway tier N)", () => {
       ...themedApps.flatMap((app) =>
         themeRegistryFindings(
           offered,
-          themesLoadedBy(readText(join(REPO_ROOT, "apps", app, "src/app.css")), (file) => readText(join(STYLES, file))),
+          themesLoadedBy(readText(join(REPO_ROOT, "src/apps", app, "src/app.css")), (file) => readText(join(STYLES, file))),
           app
         )
       ),

@@ -21,8 +21,8 @@ import {
   readVideoIds,
   readYaml,
   removeLeadingHashes,
-} from "../../../packages/jsr/gen/src/utils/lr-utils.ts";
-import type { LearningResource } from "../../../packages/jsr/gen/src/types/types.ts";
+} from "../../../src/course/generator/src/utils/lr-utils.ts";
+import type { LearningResource } from "../../../src/course/generator/src/types/types.ts";
 
 /**
  * Behaviour of the filesystem-reading helpers in lr-utils.ts, driven by real
@@ -171,6 +171,10 @@ describe("getWebLink / getGitLink", () => {
     const f = write("web/weburl", "https://example.com/page\r\nsecond line\n");
     expect(getWebLink(lr({ files: ["/other/readme.md", f] }))).toBe("https://example.com/page");
   });
+  it("removes every carriage return from the first line, not only the first", () => {
+    const f = write("web2/weburl", "https://example.com/pa\rge\r\r\nsecond line\n");
+    expect(getWebLink(lr({ files: [f] }))).toBe("https://example.com/page");
+  });
   it("returns the first line of the githubid file", () => {
     const f = write("git/githubid", "https://github.com/org/repo\nignored\n");
     expect(getGitLink(lr({ files: [f] }))).toBe("https://github.com/org/repo");
@@ -195,8 +199,11 @@ describe("getPodcastEpisode", () => {
   });
   it("removes interior carriage returns from name and value", () => {
     const f = write("pod2/episode", "ap\r\rple=12\r34\n");
-    // readFirstLineFromFile strips the first \r; the parser strips one more from each side
     expect(getPodcastEpisode(lr({ files: [f] }))).toEqual({ service: "apple", id: "1234" });
+  });
+  it("removes every carriage return, however many the line holds", () => {
+    const f = write("pod5/episode", "sp\r\rot\rify=a\rb\r\rc\r\n");
+    expect(getPodcastEpisode(lr({ files: [f] }))).toEqual({ service: "spotify", id: "abc" });
   });
   it("keeps the default when the first line has no '='", () => {
     const f = write("pod3/episode", "justanid\n");
@@ -256,6 +263,10 @@ describe("readVideoIds", () => {
   it("strips a carriage return from the service name", () => {
     const f = write("v3/videoid", "heanet\r=x\n");
     expect(readVideoIds(lr({ files: [f] })).videoIds).toEqual([{ service: "heanet", id: "x" }]);
+  });
+  it("strips every carriage return from the service name and the id", () => {
+    const f = write("v5/videoid", "heanet\r\r=x\r\ry\r\n");
+    expect(readVideoIds(lr({ files: [f] })).videoIds).toEqual([{ service: "heanet", id: "xy" }]);
   });
   it("uses the last youtube id as videoid when several are listed", () => {
     const f = write("v4/videoid", "first\nsecond\n");
