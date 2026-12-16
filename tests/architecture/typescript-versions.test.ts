@@ -20,7 +20,7 @@ describe("TypeScript versions", () => {
   });
 
   it("names TypeScript 6 only through @typescript/typescript6, so `tsc` stays TypeScript 7", () => {
-    const offenders = tracked(["package.json", "src/apps/*/package.json", "packages/**/package.json"])
+    const offenders = tracked(["package.json", "src/**/package.json"])
       .filter((file) => !file.includes("/fixtures/"))
       .flatMap((file) => {
         const pkg = JSON.parse(readFileSync(join(REPO_ROOT, file), "utf8"));
