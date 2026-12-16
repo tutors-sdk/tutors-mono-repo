@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { annotationFromRow, supabaseFeedbackStore } from "../../../packages/svelte/utils/feedback/src/server/index.ts";
-import { RECEIVED_LIMIT } from "../../../packages/svelte/utils/feedback/src/index.ts";
+import { annotationFromRow, supabaseFeedbackStore } from "../../../src/services/feedback/src/server/index.ts";
+import { RECEIVED_LIMIT } from "../../../src/services/feedback/src/index.ts";
 
 type Row = Record<string, unknown>;
 type Call = { op: string; filters: [string, string, unknown][]; order: [string, boolean][]; limit?: number; row?: Row; single?: boolean };

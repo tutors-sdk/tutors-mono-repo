@@ -1,7 +1,7 @@
 import "../../bdd/support/svelte-runes-shim.ts";
 import { describe, expect, it } from "vitest";
-import { readerInsightsDesk, type AnnotationFact, type HelpFact, type InsightsAnswer } from "../../../packages/svelte/utils/insights/src/index.ts";
-import { createInsightsService } from "../../../packages/svelte/utils/insights/src/service.svelte.ts";
+import { readerInsightsDesk, type AnnotationFact, type HelpFact, type InsightsAnswer } from "../../../src/services/insights/src/index.ts";
+import { createInsightsService } from "../../../src/services/insights/src/service.svelte.ts";
 import {
   annotationFactFromRow,
   helpFactFromRow,
@@ -16,7 +16,7 @@ import {
   supabaseInsightsRead,
   waitSeconds,
   type InsightsRead
-} from "../../../packages/svelte/utils/insights/src/server/index.ts";
+} from "../../../src/services/insights/src/server/index.ts";
 
 const ref = (stepId: string) => ({ courseId: "cs101", labRoute: "/lab/cs101/lab-01", stepId });
 const request = (over: Partial<HelpFact> = {}): HelpFact => ({

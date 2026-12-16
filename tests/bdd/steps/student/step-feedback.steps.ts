@@ -2,9 +2,9 @@ import "../../support/svelte-runes-shim.ts";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 import { feedbackWorld, type FeedbackWorld } from "../../support/feedback.ts";
-import { readerFeedbackDesk, type Annotation, type StepRef } from "../../../../packages/svelte/utils/feedback/src/index.ts";
-import { createFeedbackService, explanationToast, EXPLANATION_TOAST, type FeedbackService } from "../../../../packages/svelte/utils/feedback/src/service.svelte.ts";
-import type { StepFeedbackView } from "../../../../packages/svelte/utils/feedback/src/server/index.ts";
+import { readerFeedbackDesk, type Annotation, type StepRef } from "../../../../src/services/feedback/src/index.ts";
+import { createFeedbackService, explanationToast, EXPLANATION_TOAST, type FeedbackService } from "../../../../src/services/feedback/src/service.svelte.ts";
+import type { StepFeedbackView } from "../../../../src/services/feedback/src/server/index.ts";
 import { convertMdToHtml } from "../../../../src/course/model/src/tutors.ts";
 import { sanitizeHtml } from "../../../../src/ui/primitives/src/utils/sanitize.ts";
 

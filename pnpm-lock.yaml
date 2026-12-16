@@ -133,36 +133,6 @@ importers:
         specifier: '>=4.6.6 <5'
         version: 4.6.6
 
-  packages/svelte/utils/feedback:
-    dependencies:
-      '@supabase/supabase-js':
-        specifier: ^2.117.1
-        version: 2.118.0(@opentelemetry/api@1.9.1)
-      '@tutors/runes':
-        specifier: workspace:*
-        version: link:../../../../src/platform/runes
-      svelte:
-        specifier: ^5.0.0
-        version: 5.57.2(@typescript-eslint/types@8.71.0)
-
-  packages/svelte/utils/insights:
-    dependencies:
-      '@supabase/supabase-js':
-        specifier: ^2.117.1
-        version: 2.118.0(@opentelemetry/api@1.9.1)
-      '@tutors/community':
-        specifier: workspace:*
-        version: link:../../../../src/services/community
-      '@tutors/feedback':
-        specifier: workspace:*
-        version: link:../feedback
-      '@tutors/runes':
-        specifier: workspace:*
-        version: link:../../../../src/platform/runes
-      svelte:
-        specifier: ^5.0.0
-        version: 5.57.2(@typescript-eslint/types@8.71.0)
-
   src/apps/catalogue:
     dependencies:
       '@opentelemetry/api':
@@ -459,7 +429,7 @@ importers:
         version: link:../../services/data
       '@tutors/feedback':
         specifier: workspace:*
-        version: link:../../../packages/svelte/utils/feedback
+        version: link:../../services/feedback
       '@tutors/i18n':
         specifier: workspace:*
         version: link:../../platform/i18n
@@ -471,7 +441,7 @@ importers:
         version: link:../../services/identity/sveltekit
       '@tutors/insights':
         specifier: workspace:*
-        version: link:../../../packages/svelte/utils/insights
+        version: link:../../services/insights
       '@tutors/logger':
         specifier: workspace:*
         version: link:../../platform/logger
@@ -577,7 +547,7 @@ importers:
         version: link:../../platform/i18n
       '@tutors/insights':
         specifier: workspace:*
-        version: link:../../../packages/svelte/utils/insights
+        version: link:../../services/insights
       '@tutors/logger':
         specifier: workspace:*
         version: link:../../platform/logger
@@ -991,6 +961,18 @@ importers:
         specifier: workspace:*
         version: link:../time
 
+  src/services/feedback:
+    dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.117.1
+        version: 2.118.0(@opentelemetry/api@1.9.1)
+      '@tutors/runes':
+        specifier: workspace:*
+        version: link:../../platform/runes
+      svelte:
+        specifier: ^5.0.0
+        version: 5.57.2(@typescript-eslint/types@8.71.0)
+
   src/services/identity/connect:
     dependencies:
       '@tutors/community':
@@ -1029,6 +1011,24 @@ importers:
       better-auth:
         specifier: 1.7.7
         version: 1.7.7(@opentelemetry/api@1.9.1)(@sveltejs/kit@3.1.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.2(@typescript-eslint/types@8.71.0))(vite@8.3.5(@types/node@26.2.0)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.1)))(svelte@5.57.2(@typescript-eslint/types@8.71.0))(typescript@6.0.3)(vite@8.3.5(@types/node@26.2.0)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.1)))(svelte@5.57.2(@typescript-eslint/types@8.71.0))(vitest@5.0.4)
+
+  src/services/insights:
+    dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.117.1
+        version: 2.118.0(@opentelemetry/api@1.9.1)
+      '@tutors/community':
+        specifier: workspace:*
+        version: link:../community
+      '@tutors/feedback':
+        specifier: workspace:*
+        version: link:../feedback
+      '@tutors/runes':
+        specifier: workspace:*
+        version: link:../../platform/runes
+      svelte:
+        specifier: ^5.0.0
+        version: 5.57.2(@typescript-eslint/types@8.71.0)
 
   src/services/time:
     dependencies:
@@ -1091,7 +1091,7 @@ importers:
         version: link:../../services/data
       '@tutors/feedback':
         specifier: workspace:*
-        version: link:../../../packages/svelte/utils/feedback
+        version: link:../../services/feedback
       '@tutors/i18n':
         specifier: workspace:*
         version: link:../../platform/i18n

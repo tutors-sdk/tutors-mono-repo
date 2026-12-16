@@ -15,9 +15,9 @@ vi.mock("$app/env/private", () => ({ PRIVATE_SUPABASE_SERVICE_ROLE_KEY: "service
 import { GET as getInsights, OPTIONS as preflight } from "../../../../src/apps/reader/src/routes/api/insights/+server.ts";
 import { GET as getQueue } from "../../../../src/apps/reader/src/routes/api/assistance/+server.ts";
 import { tutorsJsonUrl } from "../../../../src/apps/reader/src/lib/server/assistance.ts";
-import { courseJsonUrl } from "../../../../packages/svelte/utils/feedback/src/server/index.ts";
-import { readerInsightsDesk, type CourseInsights } from "../../../../packages/svelte/utils/insights/src/index.ts";
-import { ANNOTATIONS_VIEW, HELP_VIEW } from "../../../../packages/svelte/utils/insights/src/server/index.ts";
+import { courseJsonUrl } from "../../../../src/services/feedback/src/server/index.ts";
+import { readerInsightsDesk, type CourseInsights } from "../../../../src/services/insights/src/index.ts";
+import { ANNOTATIONS_VIEW, HELP_VIEW } from "../../../../src/services/insights/src/server/index.ts";
 import { REFUSAL_MESSAGES } from "../../../../src/apps/time/src/lib/components/insights/format.ts";
 import en from "../../../../src/platform/i18n/src/messages/en.ts";
 import { at, FREE_TEXT, plus, seedAnnotation, seedRequest } from "../../support/insights.ts";

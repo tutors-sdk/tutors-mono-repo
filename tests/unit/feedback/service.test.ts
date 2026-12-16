@@ -1,7 +1,7 @@
 import "../../bdd/support/svelte-runes-shim.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FeedbackReadError, readerFeedbackDesk, type Annotation, type FeedbackDesk } from "../../../packages/svelte/utils/feedback/src/index.ts";
-import { createFeedbackService, explanationToast, FEEDBACK_POLL_MS } from "../../../packages/svelte/utils/feedback/src/service.svelte.ts";
+import { FeedbackReadError, readerFeedbackDesk, type Annotation, type FeedbackDesk } from "../../../src/services/feedback/src/index.ts";
+import { createFeedbackService, explanationToast, FEEDBACK_POLL_MS } from "../../../src/services/feedback/src/service.svelte.ts";
 
 const ref = { courseId: "cs101", labRoute: "/lab/cs101/lab-01", stepId: "02" };
 const broadcast = (id: string, createdAt: string, stepId = "02"): Annotation => ({

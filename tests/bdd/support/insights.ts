@@ -4,8 +4,8 @@
  * included, so a scenario can prove the views leave it out), and the insights API over the recorder,
  * with each course's published access rules held here instead of fetched.
  */
-import type { CourseAccess } from "../../../packages/svelte/utils/feedback/src/server/index.ts";
-import { insightsApi, supabaseInsightsRead } from "../../../packages/svelte/utils/insights/src/server/index.ts";
+import type { CourseAccess } from "../../../src/services/feedback/src/server/index.ts";
+import { insightsApi, supabaseInsightsRead } from "../../../src/services/insights/src/server/index.ts";
 import { recorder } from "./supabase-recorder.ts";
 
 type Row = Record<string, unknown>;

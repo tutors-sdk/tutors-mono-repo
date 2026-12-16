@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ENROLLMENT_LOGINS, admits, courseAccessReader, courseJsonUrl, educatorsOf, teaches } from "../../../packages/svelte/utils/feedback/src/server/index.ts";
+import { MAX_ENROLLMENT_LOGINS, admits, courseAccessReader, courseJsonUrl, educatorsOf, teaches } from "../../../src/services/feedback/src/server/index.ts";
 
 const answer =
   (body: unknown, ok = true) =>

@@ -4,9 +4,9 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { at, insightsWorld, plus, seedAnnotation, seedRequest } from "../../support/insights.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
-import { readerInsightsDesk, type CourseInsights, type StepStruggle } from "../../../../packages/svelte/utils/insights/src/index.ts";
-import { createInsightsService, type InsightsService } from "../../../../packages/svelte/utils/insights/src/service.svelte.ts";
-import { HELP_VIEW, ANNOTATIONS_VIEW } from "../../../../packages/svelte/utils/insights/src/server/index.ts";
+import { readerInsightsDesk, type CourseInsights, type StepStruggle } from "../../../../src/services/insights/src/index.ts";
+import { createInsightsService, type InsightsService } from "../../../../src/services/insights/src/service.svelte.ts";
+import { HELP_VIEW, ANNOTATIONS_VIEW } from "../../../../src/services/insights/src/server/index.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/learning-insights.feature");
 

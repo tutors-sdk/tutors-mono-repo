@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { memoryFeedbackStore, type FeedbackStore } from "../../../packages/svelte/utils/feedback/src/index.ts";
-import { feedbackApi, parseFeedbackPost } from "../../../packages/svelte/utils/feedback/src/server/index.ts";
+import { memoryFeedbackStore, type FeedbackStore } from "../../../src/services/feedback/src/index.ts";
+import { feedbackApi, parseFeedbackPost } from "../../../src/services/feedback/src/server/index.ts";
 
 const ref = { courseId: "cs101", labRoute: "/lab/cs101/lab-01", stepId: "02" };
 const course = { authLevel: 0, enrollment: { educators: ["ellen"] } };

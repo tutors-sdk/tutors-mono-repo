@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 import { feedbackWorld, type FeedbackWorld } from "../../support/feedback.ts";
-import type { Annotation, StepRef } from "../../../../packages/svelte/utils/feedback/src/index.ts";
-import type { Answer } from "../../../../packages/svelte/utils/feedback/src/server/index.ts";
+import type { Annotation, StepRef } from "../../../../src/services/feedback/src/index.ts";
+import type { Answer } from "../../../../src/services/feedback/src/server/index.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/contextual-feedback.feature");
 
