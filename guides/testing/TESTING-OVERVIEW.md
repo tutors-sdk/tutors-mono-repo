@@ -61,7 +61,7 @@ Every command below exists in the root `package.json`.
 | `pnpm test:e2e` | The three per-app Playwright configs in sequence, each against `vite dev` |
 | `pnpm test:e2e:reader` | The reader's UI contract plus signed-session browser regressions. Uses isolated OAuth fixtures; runs on PRs targeting `main` in Chromium |
 | `pnpm test:e2e:catalogue` / `:live` | One app's smoke config. Local only |
-| `pnpm e2e:stack:fixture` | Builds the fixture course (needs Deno) |
+| `pnpm e2e:stack:fixture` | Builds the fixture course |
 | `pnpm e2e:stack:up` / `:down` | The tier G compose stack |
 | `pnpm test:e2e:stack` | The journeys against the running stack |
 | `pnpm test:e2e:stack:ratchet` | Fails on stale lines in the journey baselines |
@@ -111,7 +111,6 @@ The rule is the same for all of them:
 | Baseline | Holds |
 |---|---|
 | `tests/architecture/known-violations.txt` | Dependency-cruiser violations |
-| `tests/architecture/known-manifest-drift.txt` | `deno.json` vs `package.json` drift |
 | `tests/architecture/known-knip.txt` | Unused files, exports and dependencies |
 | `tests/completeness/known-gaps.txt` | Translations, themes, icons, docs, READMEs |
 | `tests/suite-health/known-findings.txt` | Skips, assertionless tests, uncollected files |
@@ -132,7 +131,7 @@ it.skip("flaky in webkit", () => { ... });
 
 `ci.yml` ends in one job, **`CI success`**, which needs `build-and-test`,
 `platform-conformance`, `container-smoke`, `container-smoke-fixtures`, `dependency-audit`,
-`bundle-budgets`, `generator-diff`, `cli-tests`, `ears-audit`, `ui-contract` and `mutation-pr`.
+`bundle-budgets`, `generator-diff`, `validate-corpus`, `ears-audit`, `ui-contract`, `mutation-pr`, `static-reader`, the generator, tutors program and tutors-from-npm jobs on each platform.
 It treats a skipped or cancelled job as a failure. It is the one required status check in the
 ruleset on `main` (with one approving review), so adding a job to its `needs` extends the gate
 without touching repository settings. [CONTRIBUTING.md](../../CONTRIBUTING.md#what-ci-checks-on-your-pull-request)

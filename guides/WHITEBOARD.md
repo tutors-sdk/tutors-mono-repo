@@ -137,6 +137,6 @@ To add a whiteboard LO to a course:
 1. Create a folder with a `whiteboard-` prefix inside a topic (e.g., `topic-01/whiteboard-design`)
 2. Add an `.excalidraw` file (create one at [excalidraw.com](https://excalidraw.com/) and export as `.excalidraw`)
 3. Add a `properties.yaml` with title and optional icon
-4. Build the course with `npx -y deno-bin@latest run -A jsr:@tutors/tutors`
+4. Build the course with `npx tutors build`
 
 The whiteboard will appear in the course with the Excalidraw diagram rendered as SVG, and students can enter edit mode for collaboration.
