@@ -81,18 +81,18 @@
   {#if lo.type === "course"}
     <a class="tree-overview" href={lo.route} aria-current={page.url.pathname === lo.route ? "page" : undefined}>
       <Icon icon="lucide:book-open" height="20" />
-      <span>Course overview</span>
+      <span>{t("nav.context.overview")}</span>
     </a>
   {/if}
   <div class="tree-toolbar">
-    <span class="ui-eyebrow">Contents</span>
+    <span class="ui-eyebrow">{t("nav.context.contents")}</span>
     <button class="ui-button" onclick={toggleExpandAll} aria-label={allExpanded ? t("nav.context.collapseAll") : t("nav.context.expandAll")}>
       <Icon icon={allExpanded ? "lucide:chevrons-down-up" : "lucide:chevrons-up-down"} height="16" />
       {allExpanded ? t("nav.context.collapseAll") : t("nav.context.expandAll")}
     </button>
   </div>
   <TreeView.Provider value={treeView}>
-    <TreeView.Tree class="course-tree-items" aria-label="Course contents">
+    <TreeView.Tree class="course-tree-items" aria-label={t("nav.context.treeLabel")}>
       {#each collection.rootNode.children || [] as node, index (node)}
         {@render treeNode(node, [index])}
       {/each}
