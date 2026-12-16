@@ -157,6 +157,11 @@ describe("course activity", () => {
     ]);
   });
 
+  it("lists a course that has page views but no session and no one active", () => {
+    const rows = courseActivity([], [hourly("cs300", 7)]);
+    expect(rows.map((row) => [row.course, row.views])).toEqual([["cs300", 7]]);
+  });
+
   it("reports a zero rate rather than dividing by nothing", () => {
     expect(courseActivity([], [hourly("cs101", 0)])[0].returningRate).toBe(0);
   });
