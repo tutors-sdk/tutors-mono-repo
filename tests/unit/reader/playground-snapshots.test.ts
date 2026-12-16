@@ -173,7 +173,7 @@ describe("withdrawing a hand-in", () => {
 describe("the playground_snapshots migration", () => {
   it("turns row-level security on and grants the anonymous role nothing", async () => {
     const { readFileSync } = await import("node:fs");
-    const sql = readFileSync("operate/supabase/migrations/20261216000200_create_playground_snapshots.sql", "utf8");
+    const sql = readFileSync("operate/supabase/migrations/20261216004000_create_playground_snapshots.sql", "utf8");
     expect(sql).toContain("ENABLE ROW LEVEL SECURITY");
     expect(sql).not.toMatch(/CREATE POLICY/i);
   });
