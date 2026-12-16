@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 import { feedbackWorld, type FeedbackWorld } from "../../support/feedback.ts";
-import type { Annotation, StepRef } from "../../../../packages/svelte/utils/feedback/src/index.ts";
-import type { Answer } from "../../../../packages/svelte/utils/feedback/src/server/index.ts";
+import type { Annotation, StepRef } from "../../../../src/services/feedback/src/index.ts";
+import type { Answer } from "../../../../src/services/feedback/src/server/index.ts";
 
 const feature = await loadFeature("tests/bdd/features/instructor/contextual-feedback.feature");
 
@@ -132,7 +132,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
 
       RuleScenario("The table is closed to the anon key every browser holds", ({ Then }) => {
         Then("the feedback migration shall turn row level security on with no policy for the anon key", () => {
-          const sql = readFileSync("operate/supabase/migrations/20261018_feedback_annotations.sql", "utf8");
+          const sql = readFileSync("operate/supabase/migrations/20261216000300_feedback_annotations.sql", "utf8");
           expect(sql).toMatch(/ALTER TABLE public\.feedback_annotations ENABLE ROW LEVEL SECURITY;/);
           expect(sql).not.toMatch(/CREATE POLICY/i);
           expect(sql).toMatch(/REVOKE ALL ON public\.feedback_annotations FROM %I/);

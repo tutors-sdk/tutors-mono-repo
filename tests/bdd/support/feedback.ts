@@ -3,8 +3,8 @@
  * each course's published access rules held here instead of fetched, and a fetch that routes the
  * browser's requests to the handler as whoever is signed in.
  */
-import { memoryFeedbackStore, type FeedbackStore } from "../../../packages/svelte/utils/feedback/src/index.ts";
-import { feedbackApi, type Actor, type CourseAccess } from "../../../packages/svelte/utils/feedback/src/server/index.ts";
+import { memoryFeedbackStore, type FeedbackStore } from "../../../src/services/feedback/src/index.ts";
+import { feedbackApi, type Actor, type CourseAccess } from "../../../src/services/feedback/src/server/index.ts";
 
 export type FeedbackWorld = ReturnType<typeof feedbackWorld>;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audienceOf, memoryFeedbackStore, newestFirst, oldestFirst, stepRef } from "../../../packages/svelte/utils/feedback/src/index.ts";
+import { audienceOf, memoryFeedbackStore, newestFirst, oldestFirst, stepRef } from "../../../src/services/feedback/src/index.ts";
 
 describe("annotations", () => {
   it("names one step only when all its parts are there", () => {
