@@ -161,7 +161,7 @@
     "src/ui/components/src/time/heatmap-layout.ts": 50,
     "src/services/course/src/validation/check.ts": 82,
     "src/apps/cli/src/run.ts": 0,
-    "packages/jsr/tutors-scorm/src/version.ts": 100,
+    "src/course/generator/tutors-scorm/src/version.ts": 100,
     "src/course/generator/src/scorm/emitter.ts": 80,
     "src/course/generator/src/scorm/lms-runtime.ts": 100,
     "src/course/generator/src/scorm/manifest-parser.ts": 87,
@@ -171,7 +171,7 @@
     "src/course/generator/src/scorm/runtime.ts": 100,
     "src/course/generator/src/scorm/xml.ts": 73,
     "src/course/generator/src/scorm/zip.ts": 72,
-    "packages/jsr/tutors-scorm/src/run.ts": 100,
+    "src/course/generator/tutors-scorm/src/run.ts": 100,
     "src/ui/components/src/content/scorm-player.ts": 94
   }
 }
