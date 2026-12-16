@@ -139,12 +139,6 @@ importers:
         specifier: '>=4.6.6 <5'
         version: 4.6.6
 
-  packages/svelte/utils/code-runtime:
-    dependencies:
-      '@tutors/tutors-model-lib':
-        specifier: workspace:*
-        version: link:../../../../src/course/model
-
   src/apps/catalogue:
     dependencies:
       '@opentelemetry/api':
@@ -724,6 +718,12 @@ importers:
         specifier: workspace:*
         version: link:..
 
+  src/course/generator/tutors-scorm:
+    dependencies:
+      '@tutors/tutors-gen-lib':
+        specifier: workspace:*
+        version: link:..
+
   src/course/model:
     dependencies:
       '@mdit/plugin-katex':
@@ -874,6 +874,12 @@ importers:
         version: 5.56.8(@typescript-eslint/types@8.71.0)
 
   src/platform/runtime: {}
+
+  src/services/code-runtime:
+    dependencies:
+      '@tutors/tutors-model-lib':
+        specifier: workspace:*
+        version: link:../../course/model
 
   src/services/community:
     dependencies:
@@ -1052,7 +1058,7 @@ importers:
         version: link:../accessibility
       '@tutors/code-runtime':
         specifier: workspace:*
-        version: link:../../../packages/svelte/utils/code-runtime
+        version: link:../../services/code-runtime
       '@tutors/community':
         specifier: workspace:*
         version: link:../../services/community
@@ -10295,7 +10301,7 @@ snapshots:
   pyodide@314.0.8:
     dependencies:
       '@types/emscripten': 1.41.6
-      ws: 8.21.3
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate

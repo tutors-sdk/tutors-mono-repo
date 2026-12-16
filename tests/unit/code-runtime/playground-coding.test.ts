@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { inertFrames, makeKernel } from "../../support/runtime-kernel-harness";
-import { RUNTIME_NAMESPACE, type RuntimeEvent } from "../../../packages/svelte/utils/code-runtime/src/types";
-import { decodeShareLink, encodeShareLink, isReadOnly, memoryStore, mergeWorkspace } from "../../../packages/svelte/utils/code-runtime/src/workspace";
+import { RUNTIME_NAMESPACE, type RuntimeEvent } from "../../../src/services/code-runtime/src/types";
+import { decodeShareLink, encodeShareLink, isReadOnly, memoryStore, mergeWorkspace } from "../../../src/services/code-runtime/src/workspace";
 import type { Playground } from "../../../src/course/model/src/types/learning-objects";
 
 /**

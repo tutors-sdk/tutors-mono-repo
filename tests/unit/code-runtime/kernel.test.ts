@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { RUNTIME_NAMESPACE, type RuntimeEvent } from "../../../packages/svelte/utils/code-runtime/src/types.ts";
+import { RUNTIME_NAMESPACE, type RuntimeEvent } from "../../../src/services/code-runtime/src/types.ts";
 import { inertFrames, makeKernel } from "../../support/runtime-kernel-harness.ts";
 
 /**

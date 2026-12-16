@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { decodeShareLink, encodeShareLink, isReadOnly, memoryStore, mergeWorkspace, type Workspace } from "../../../packages/svelte/utils/code-runtime/src/workspace.ts";
+import { decodeShareLink, encodeShareLink, isReadOnly, memoryStore, mergeWorkspace, type Workspace } from "../../../src/services/code-runtime/src/workspace.ts";
 import type { Playground, PlaygroundFile } from "../../../src/course/model/src/types/learning-objects.ts";
-import type { RuntimeFile } from "../../../packages/svelte/utils/code-runtime/src/types.ts";
+import type { RuntimeFile } from "../../../src/services/code-runtime/src/types.ts";
 
 /**
  * A student's work: what it is made of, and what happens to it between visits.

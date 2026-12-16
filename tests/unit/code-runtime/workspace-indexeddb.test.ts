@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { indexedDbStore, type Workspace } from "../../../packages/svelte/utils/code-runtime/src/workspace.ts";
+import { indexedDbStore, type Workspace } from "../../../src/services/code-runtime/src/workspace.ts";
 
 /**
  * The default workspace store, against a small stand-in for IndexedDB: work survives a

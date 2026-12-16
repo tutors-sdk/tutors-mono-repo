@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { languageForPath, runtimeFileExtension, runtimeLabel } from "../../../packages/svelte/utils/code-runtime/src/languages.ts";
+import { languageForPath, runtimeFileExtension, runtimeLabel } from "../../../src/services/code-runtime/src/languages.ts";
 
 /** The small mappings the editor, the tabs and the run-time badge all read from. */
 

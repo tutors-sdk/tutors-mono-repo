@@ -54,7 +54,7 @@
         "@sveltejs/adapter-netlify"
       ]
     },
-    "src/{course/quiz,ui/*,services/{course,data,community},services/community/realtime-supabase,services/identity/*,platform/{app-config,runes,i18n,logger,metrics,privacy,rbac,runtime}}": {
+    "src/{course/quiz,ui/*,services/{course,data,community,code-runtime},services/community/realtime-supabase,services/identity/*,platform/{app-config,runes,i18n,logger,metrics,privacy,rbac,runtime}}": {
       "project": [
         "src/**/*.{ts,svelte}"
       ]

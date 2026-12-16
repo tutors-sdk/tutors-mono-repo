@@ -24,7 +24,7 @@ The last one is why the design leads with isolation rather than with languages.
 
 ### Kernel protocol
 
-`@tutors/code-runtime` (`packages/svelte/utils/code-runtime`; not to be confused with `@tutors/runtime`, the server clock seam) defines one
+`@tutors/code-runtime` (`src/services/code-runtime`; not to be confused with `@tutors/runtime`, the server clock seam) defines one
 language-agnostic protocol, shaped like Jupyter's so that notebooks and playgrounds share a
 single execution path:
 
