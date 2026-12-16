@@ -83,6 +83,26 @@ describeFeature(feature, ({ AfterEachScenario, Rule }) => {
     });
   });
 
+  Rule("If a stored display mode or card style is not one tutors offers, then tutors shall use and store light mode or the portrait card style in its place.", ({ RuleScenario }) => {
+    RuleScenario("A display mode and a card style tutors does not offer fall back to the defaults", ({ Given, When, Then, And }) => {
+      Given("the browser has stored the display mode {string} and the card style {string}", (_ctx, mode: string, style: string) => {
+        localStorage.clear();
+        localStorage.setItem("modeCurrent", mode);
+        localStorage.setItem("cardStyle", style);
+      });
+      When("the application starts again in a later session", () => startLaterSession(themeService));
+      Then("the display mode shall be {string}", displayModeIs);
+      And("the document shall not have the {string} class", (_ctx, cls: string) => {
+        expect(root().classList.contains(cls)).toBe(false);
+        expect(root().style.colorScheme).toBe("light");
+      });
+      And("the card style shall be {string}", (_ctx, expected: string) => {
+        expect(themeService.cardStyle.value).toBe(expected);
+        expect(localStorage.getItem("cardStyle")).toBe(expected);
+      });
+    });
+  });
+
   Rule("When the reader renders a fenced code block, the reader shall highlight it for its language in the selected code style.", ({ RuleScenario }) => {
     RuleScenario("Code syntax highlighting follows theme", ({ Given, When, Then, And }) => {
       // Stands in for Shiki, which the reader loads in the browser; the product code under test is the renderer that calls it.

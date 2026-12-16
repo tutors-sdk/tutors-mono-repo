@@ -33,7 +33,9 @@
     if (entries.length > 0 && children.length === 0) return null;
 
     return {
-      id: item.id || item.route || thisPath,
+      // The node's position, not the Lo's id or route: an id is unique only among siblings and a unit shares
+      // its topic's route, and the tree keys expansion, focus and element ids by this value.
+      id: thisPath,
       name: item?.title || "",
       lo: item,
       children,
