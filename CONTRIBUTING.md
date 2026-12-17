@@ -91,12 +91,13 @@ If any step of this did not work as written, that is a bug in this document. Ple
 
 ### Running the other apps
 
-All four apps read the same root `.env`, so the copy above is the only one needed:
+All five apps read the same root `.env`, so the copy above is the only one needed:
 
 ```bash
 pnpm --filter tutors-catalogue dev   # http://localhost:5175
 pnpm --filter tutors-live dev        # http://localhost:5174
 pnpm --filter tutors-time dev        # http://localhost:5176
+pnpm dev:validator                   # http://localhost:5177
 ```
 
 Package names differ from folder names. The README in each area folder (`src/apps`, `src/course`, ...) lists both.
@@ -118,7 +119,7 @@ pnpm build
 
 Read [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) first. It follows one course page from the URL to the rendered cards and names every file on the way. Most changes people want to make (how a page looks, what a card shows, how navigation behaves) live on that path.
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the full reference: every package, service and data flow. Use it to look things up, not as a first read.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the full reference: the areas and what may depend on what, every package and who uses it, how data flows, and where each boundary is enforced. Use it to look things up, not as a first read.
 
 The [Documentation](README.md#documentation) table in the README indexes everything else.
 
@@ -160,7 +161,7 @@ A pull request merges with one approving review and a green **CI success** check
 | --- | --- | --- |
 | Build & Test | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz` |
 | Platform conformance | a Kubernetes overlay that does not render or breaks policy | `pnpm check:k8s` (needs `kubectl` or `kustomize`) |
-| Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:ci . && pnpm check:container --image quay.io/tutors-sdk/tutors-reader:ci --app reader` (any of the four apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
+| Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:ci . && pnpm check:container --image quay.io/tutors-sdk/tutors-reader:ci --app reader` (any of the five apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
 | Dependency audit | a new advisory your dependency change introduces | `pnpm check:audit` |
 | Bundle budgets | an app bundle over its ceiling | `pnpm check:bundle` after a build |
 | Generator differential | a change in generated `tutors.json` that `tests/generator/claims.yaml` does not claim | `pnpm check:generator-diff` |
@@ -304,12 +305,16 @@ src/ui/        primitives, navigation, components, themes, accessibility, tours
 tests/         test suites by kind: unit, bdd, contract, architecture, e2e-stack, release, ...
 tools/         scripts, shared configs (tools/config), patches, jsr-forward
 operate/       deploy, observability, supabase
+reports/       API reports for the libraries
+release/       release claims and the release harness inputs
 docs/          walkthrough, architecture, guides
 ```
 
 **Where does my code go?** Pick the leftmost area that can hold it: `course ← platform ← services ← ui ← apps`.
 Code imports from its own area or one to its left, never to its right; `pnpm test:runway` fails otherwise. A
-new package goes in its area's folder and in that area's README.
+new package goes in its area's folder, in that area's README and in the package tables of
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#every-package), which `tests/architecture/architecture-doc.test.ts` holds to the workspace.
+[Where to start](docs/ARCHITECTURE.md#where-to-start) there names the folder for the common tasks.
 
 ## Community Roles
 

@@ -25,7 +25,7 @@ pnpm dev
 
 Then open **http://localhost:5173/course/reference-course**.
 
-That is it. `pnpm dev` builds the three UI packages in the right order and starts the reader. The copied `.env` sits at the repository root and all four apps read it. It has `PUBLIC_ANON_MODE=TRUE`, so no Supabase project, GitHub OAuth app or other backend is needed; the reader fetches the course straight from `https://reference-course.netlify.app/tutors.json`. Any published Tutors course works the same way: `http://localhost:5173/course/<course-id>`.
+That is it. `pnpm dev` starts the reader; the packages it uses have no build step. The copied `.env` sits at the repository root and all five apps read it. It has `PUBLIC_ANON_MODE=TRUE`, so no Supabase project, GitHub OAuth app or other backend is needed; the reader fetches the course straight from `https://reference-course.netlify.app/tutors.json`. Any published Tutors course works the same way: `http://localhost:5173/course/<course-id>`.
 
 If the page says **404 Page Not Found**, the reader could not reach `reference-course.netlify.app`: offline, behind a firewall, or a typo all look the same to the browser. [CONTRIBUTING.md](CONTRIBUTING.md#if-the-course-does-not-load) shows how to serve a course from your own machine instead.
 
@@ -63,6 +63,9 @@ or one to its left; `pnpm test:runway` checks it. Each area has a README listing
 [apps](src/apps/README.md), [course](src/course/README.md), [platform](src/platform/README.md),
 [services](src/services/README.md), [ui](src/ui/README.md).
 
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layout: what each area is for, every package and
+who uses it, the apps and what they compose, how data flows and where each boundary is enforced.
+
 Folder names and package names differ. The area READMEs list both: the package name is what you pass to
 `pnpm --filter`. Aligning the two is tracked in [#233](https://github.com/tutors-sdk/tutors-mono-repo/issues/233).
 
@@ -79,7 +82,7 @@ executables on each release; `tools/jsr-forward/` keeps the old `jsr:@tutors/...
 
 ### Installation
 
-The [Quick start](#quick-start) above is the whole install, for every app. All four read the single `.env` at the repository root: each app's `vite.config.ts` uses `createViteConfig` from `@tutors/app-config/vite`, which sets Vite's `envDir` and the SvelteKit plugin's `env.dir` to the root so `$app/env/public` and `$app/env/private` resolve from the same file. There is nothing further to copy.
+The [Quick start](#quick-start) above is the whole install, for every app. All five read the single `.env` at the repository root: each app's `vite.config.ts` uses `createViteConfig` from `@tutors/app-config/vite`, which sets Vite's `envDir` and the SvelteKit plugin's `env.dir` to the root so `$app/env/public` and `$app/env/private` resolve from the same file. There is nothing further to copy.
 
 Deployed builds are unaffected by this: they have no `.env` file and read their configuration from the platform environment.
 
@@ -164,25 +167,13 @@ Docs live in five places. This is the index.
 
 ## Architecture
 
-The monorepo follows a layered architecture with clear dependency boundaries:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the reference, and explains every rule below in plain words. In short:
 
-1. **Foundation** → No internal dependencies
-2. **Core Services** → Depend on foundation
-3. **Feature Services** → Depend on core + foundation
-4. **UI Primitives** → Low-level components (Icon, Menu, Sidebar, Image)
-5. **UI Navigators** → Navigation chrome (MainNavigator, Footer, TutorsShell)
-6. **UI Components** → Domain components (learning objects, time views) + pre-compiled CSS
-7. **Applications** → Consume packages as needed
+- **Areas.** `course ← platform ← services ← ui ← apps`: code imports from its own area or one to its left ([Structure](#structure)).
+- **Layers.** Inside that, the older layer rules order the packages, lowest first: foundation (no internal dependencies), core, feature, UI primitives (icon, menu, sidebar, image), UI navigators (navigation chrome, `TutorsShell`), UI components (learning objects, time views, the shared CSS), and the applications. A package imports from its own layer or one below. The three UI packages follow one direction: `ui-components → ui-navigators → ui-primitives`.
+- **Seams.** Only `@tutors/realtime-supabase` drives Supabase Realtime channels, behind the `@tutors/realtime` port and its budgeted gateway. Only `@tutors/identity-sveltekit` imports Better Auth, and browser entry points cannot reach server modules or private environment variables. Browser packages reach personal data only through `@tutors/data-api` and the reader's server routes, never through the database client ([SERVER-WRITES.md](docs/guides/SERVER-WRITES.md#the-data-api-the-seam)).
 
-Only `@tutors/realtime-supabase` drives Supabase Realtime channels; everything else publishes and subscribes through the `@tutors/realtime` gateway, which owns the per-tab budget, jittered rejoin and counts. The one exception is the whiteboard editor (`src/apps/reader/static/excalidraw-editor.html`): a static page cannot import workspace packages, so it opens its own `wb:{roomId}` channel and carries the same event cap and jittered rejoin inline, outside the gateway's per-tab count, until phase 4 (#477) routes it through the parent ([WHITEBOARD.md](docs/guides/WHITEBOARD.md)). `tests/architecture/realtime-boundary.test.ts` fails on any other file that opens a channel.
-
-Only `@tutors/identity-sveltekit` imports auth providers. Its `/server` export resolves a verified, request-scoped `locals.actor`; `/client` implements the injected sign-in/sign-out port. Browser entry points cannot reach server modules or private environment variables, including through barrels.
-
-The reader uses the GitHub-only Better Auth stateless adapter. See [identity rollout](docs/guides/identity-rollout.md) for configuration, session continuity and the required preceding rollout/rollback checkpoints before releasing the adapter cleanup.
-
-The three UI packages follow a strict one-directional dependency flow: `ui-components → ui-navigators → ui-primitives`.
-
-Browser packages reach personal data only through the typed data API, `@tutors/data-api` (a core package): never through the database client, which only the Realtime/public-read factory and server code may import. See [docs/guides/SERVER-WRITES.md](docs/guides/SERVER-WRITES.md#the-data-api-the-seam).
+`pnpm test:runway` checks all of them (`tools/config/.dependency-cruiser.cjs` and `tests/architecture/`).
 
 That is the vertical view, which answers "what may depend on what". [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) is the horizontal view, which answers "where does this pixel come from". Most changes need the second one.
 
