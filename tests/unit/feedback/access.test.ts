@@ -1,17 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ENROLLMENT_LOGINS, admits, courseAccessReader, courseJsonUrl, educatorsOf, teaches } from "../../../src/services/feedback/src/server/index.ts";
+import { MAX_ENROLLMENT_LOGINS, admits, courseAccessReader, educatorsOf, teaches } from "../../../src/services/feedback/src/server/index.ts";
 
 const answer =
   (body: unknown, ok = true) =>
   async () => ({ ok, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) });
 
+/** The reader's course lookup stands in here: a course id it knows, or null for one it will not fetch. */
+const courseUrl = (courseId: string) => (courseId.includes(".") ? null : `https://courses.test/${courseId}/tutors.json`);
+
 describe("course access for feedback", () => {
-  it("reads only a course on Netlify", () => {
-    expect(courseJsonUrl("cs101")).toBe("https://cs101.netlify.app/tutors.json");
-    expect(courseJsonUrl("CS101.netlify.app")).toBe("https://cs101.netlify.app/tutors.json");
-    expect(courseJsonUrl("localhost:3000")).toBeNull();
-    expect(courseJsonUrl("internal.example.com")).toBeNull();
-    expect(courseJsonUrl("-bad")).toBeNull();
+  it("reads a course only at the address the reader's lookup gives, and none it refuses", async () => {
+    const urls: string[] = [];
+    const read = courseAccessReader({ courseUrl });
+    const fetchFn = async (url: string) => {
+      urls.push(url);
+      return answer({ authLevel: 0 })();
+    };
+    expect(await read("cs101", fetchFn)).toEqual({ authLevel: 0, enrollment: null });
+    expect(await read("internal.example.com", fetchFn)).toBeNull();
+    expect(urls).toEqual(["https://courses.test/cs101/tutors.json"]);
   });
 
   it("admits anyone to a public course, and a private course's whitelist and educators only", () => {
@@ -29,10 +36,10 @@ describe("course access for feedback", () => {
   it("reads tutors.json once in the cache window, and remembers a course it could not read", async () => {
     let now = 0;
     let fetches = 0;
-    const read = courseAccessReader({ cacheMs: 1000, nowMs: () => now });
+    const read = courseAccessReader({ courseUrl, cacheMs: 1000, nowMs: () => now });
     const fetchFn = async (url: string, init?: { redirect?: "manual" }) => {
       fetches++;
-      expect(url).toBe("https://cs101.netlify.app/tutors.json");
+      expect(url).toBe("https://courses.test/cs101/tutors.json");
       expect(init).toEqual({ redirect: "manual" });
       return answer({ authLevel: 1, enrollment: { educators: ["ellen"] } })();
     };
@@ -52,7 +59,7 @@ describe("course access for feedback", () => {
 
   it("keeps only the enrollment's capped login lists, and forgets the oldest course past the limit", async () => {
     let fetches = 0;
-    const read = courseAccessReader({ maxCourses: 2 });
+    const read = courseAccessReader({ courseUrl, maxCourses: 2 });
     const fetchFn = async () => {
       fetches++;
       return answer({

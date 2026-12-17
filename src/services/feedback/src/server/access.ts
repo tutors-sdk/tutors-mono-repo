@@ -12,17 +12,11 @@ export type FetchLike = (url: string, init?: { redirect?: "manual" }) => Promise
 
 /**
  * Where the reader's server reads a course id's tutors.json, or null for a course it will not
- * fetch. Only a course on Netlify (`<id>` or `<id>.netlify.app`) is read, so a crafted course id
- * cannot point the server at another host; feedback is unavailable on any other course. The read
- * does not follow redirects, so a course site cannot send the server on to another host either.
+ * fetch. The reader hands in its own course lookup, so this package names no host; a crafted
+ * course id must not be able to point the server at another host. The read does not follow
+ * redirects, so a course site cannot send the server on to another host either.
  */
-export function courseJsonUrl(courseId: string): string | null {
-  const id = courseId
-    .trim()
-    .toLowerCase()
-    .replace(/\.netlify\.app$/, "");
-  return /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(id) ? `https://${id}.netlify.app/tutors.json` : null;
-}
+export type CourseUrl = (courseId: string) => string | null;
 
 export function educatorsOf(access: CourseAccess): string[] {
   const educators = access.enrollment?.educators;
@@ -56,16 +50,17 @@ const logins = (value: unknown): string[] | undefined =>
  * are remembered, so course ids a client makes up cannot grow the server's memory without limit.
  */
 export function courseAccessReader({
+  courseUrl,
   cacheMs = 5 * 60 * 1000,
   nowMs = () => Date.now(),
   maxCourses = MAX_CACHED_COURSES
-}: { cacheMs?: number; nowMs?: () => number; maxCourses?: number } = {}) {
+}: { courseUrl: CourseUrl; cacheMs?: number; nowMs?: () => number; maxCourses?: number }) {
   const cache = new Map<string, { access: CourseAccess | null; at: number }>();
   return async (courseId: string, fetchFn: FetchLike): Promise<CourseAccess | null> => {
     const cached = cache.get(courseId);
     if (cached && nowMs() - cached.at < cacheMs) return cached.access;
     let access: CourseAccess | null = null;
-    const url = courseJsonUrl(courseId);
+    const url = courseUrl(courseId);
     if (url) {
       try {
         const response = await fetchFn(url, { redirect: "manual" });
