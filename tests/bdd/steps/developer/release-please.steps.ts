@@ -358,7 +358,7 @@ describeFeature(feature, ({ Rule }) => {
           // A job that needs another is skipped when that one is, unless its `if` says always(): then it checks the
           // switch itself (claims, on the schedule) or that a job behind the switch succeeded (stamp).
           if (/always\(\)|!cancelled\(\)|failure\(\)/.test(job.if ?? "")) {
-            expect(job.if, name).toMatch(/vars\.RELEASE_PLEASE == 'true'|needs\.pull-request\.result == 'success'$/);
+            expect(job.if, name).toMatch(/(?:vars\.RELEASE_PLEASE == 'true')|(?:needs\.pull-request\.result == 'success'$)/);
           }
         }
       });
