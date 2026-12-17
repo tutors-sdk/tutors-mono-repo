@@ -475,6 +475,8 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- Nothing is pulled from Docker Hub: the Node, Caddy and Grafana images come from `mirror.gcr.io` (Google's mirror of Docker Hub, the same digests), Prometheus from `quay.io/prometheus`, and CI's BuildKit, QEMU binfmt and k6 images from `mirror.gcr.io` pinned by digest; the Dockerfiles drop the `# syntax=docker/dockerfile:1` line. Docker Hub's anonymous limits and token errors failed "Build and scan" and "Container smoke" at random. `tests/conformance/no-docker-hub.test.ts` refuses a new explicit or implicit Docker Hub reference in a Dockerfile, compose file or workflow. Images are still published only to `quay.io/tutors-sdk`; the image layers are unchanged (image-manifest)
+
 ### v18.0.0 (2026-12)
 
 - Development, CI, Netlify and container images use Node.js 26.13.0 LTS instead of Node 22; install the pinned pnpm version directly with npm because Node 26 no longer bundles Corepack. The devcontainer installs the same Node 26.13.0 release and Prometheus moves from 3.5.0 to 3.15.1 (runtime, image-manifest, sbom)

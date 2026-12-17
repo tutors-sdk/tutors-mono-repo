@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # Builds any of the four SvelteKit apps in this monorepo into a self-contained
 # Node.js image. Select the app with --build-arg APP_NAME=<reader|catalogue|live|time|validator>.
 #
@@ -26,10 +24,15 @@ ARG NODE_IMAGE=node-pinned
 # changes Node and Debian under the same commit whenever Docker Hub moves it:
 # on 2026-10-22 node 22.23.3 -> 22.23.4 reached all four images with no PR.
 # Dependabot's docker ecosystem bumps the digest in its own pull request.
-# Fully qualified so the file builds the same under Docker, Podman/Buildah and
-# Quay's builders, which do not assume docker.io for short names.
+# Pulled from mirror.gcr.io, Google's mirror of Docker Hub, never from Docker
+# Hub itself: Docker Hub's anonymous pull limits and token outages failed CI.
+# The mirror serves the Docker Official Image byte for byte, so the digest is
+# the one Docker Hub publishes. Fully qualified so the file builds the same
+# under Docker, Podman/Buildah and Quay's builders. No `# syntax=` line: the
+# frontend built into BuildKit is used, so no docker/dockerfile image is pulled.
+# tests/conformance/no-docker-hub.test.ts refuses a Docker Hub reference.
 # ---------------------------------------------------------------------------
-FROM docker.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS node-pinned
+FROM mirror.gcr.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS node-pinned
 
 # ---------------------------------------------------------------------------
 # base: Node plus the exact pnpm version pinned in package.json (via npm)

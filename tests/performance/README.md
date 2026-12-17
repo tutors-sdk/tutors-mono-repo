@@ -24,7 +24,7 @@ pnpm check:lighthouse --image tutors/reader:ci --record reports/lighthouse-sampl
 
 ## Setup
 
-- k6 runs from the pinned `grafana/k6` image (digest in `tools/scripts/checks/load-test.ts`) on a private Docker network with the app, so no host ports or local k6 install are needed.
+- k6 runs from the pinned `grafana/k6` image, pulled from mirror.gcr.io rather than Docker Hub (digest in `tools/scripts/checks/load-test.ts`, watched by Dependabot through `.github/ci-images/Dockerfile`) on a private Docker network with the app, so no host ports or local k6 install are needed.
 - Lighthouse is installed in isolation so it does not add ~25 packages to every contributor's install:
 
   ```bash
