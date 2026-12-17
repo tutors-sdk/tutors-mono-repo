@@ -62,7 +62,7 @@ Feature: Releases from the release pull request
 
     Scenario: The release workflow stamps the release pull request through the contents API
       Given the release-please workflow
-      Then its pull request job runs the stamp script on the release pull request's CHANGELOG.md
+      Then its stamp job runs the stamp script on the release pull request's CHANGELOG.md
       And it writes the stamped file to "release-please--branches--main" with the contents API, never with git credentials
 
   @rule-0908 @ears-event-driven
@@ -93,14 +93,14 @@ Feature: Releases from the release pull request
     @active
     Scenario: With the switch every push to main tags a merged release pull request and keeps the next one
       Given the release-please workflow
-      Then it runs on every push to "main" and by hand, one run at a time and never cancelled
+      Then it runs on every push to "main", on a schedule and by hand, one run at a time and never cancelled
       And its pull request job keeps the release pull request after the release job has tagged
 
     @inactive
     Scenario: Without the switch nothing runs
       Given the release-please workflow
       Then its release job runs only in "tutors-sdk/tutors-mono-repo" and only when RELEASE_PLEASE is "true"
-      And every other job needs the release job
+      And every other job needs the release job, or a job that needs it, and runs without the switch only if that job ran
 
   @rule-0911 @ears-ubiquitous
   Rule: Tutors shall leave the release pull request's bookkeeping out of the release changelog: its merge, its squash and the commits release-please pushes to its branch.

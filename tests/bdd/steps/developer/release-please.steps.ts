@@ -76,7 +76,8 @@ function diffOf(before: string, after: string): string {
   const dir = mkdtempSync(join(tmpdir(), "changelog-entry-"));
   writeFileSync(join(dir, "a.md"), before);
   writeFileSync(join(dir, "b.md"), after);
-  return spawnSync("git", ["diff", "--no-index", "--unified=0", "--no-color", "a.md", "b.md"], { cwd: dir, encoding: "utf8" }).stdout;
+  // The PATH's git, as the check runs it in CI; a test, run on a developer's or the runner's machine.
+  return spawnSync("git", ["diff", "--no-index", "--unified=0", "--no-color", "a.md", "b.md"], { cwd: dir, encoding: "utf8" }).stdout; // NOSONAR
 }
 
 /** `changelog` with `lines` inserted after the first line equal to `anchor` at or after the `## ` heading starting `section`. */
@@ -105,7 +106,8 @@ function runStep(script: string, env: Record<string, string>, stubs: Record<stri
     writeFileSync(join(dir, path), content);
   }
   for (const name of ["calls.log", "output", "summary"]) writeFileSync(join(dir, name), "");
-  const result = spawnSync("bash", ["-e", "-c", script], {
+  // The stand-ins come first on the PATH on purpose: that is how the step meets a fake gh.
+  const result = spawnSync("bash", ["-e", "-c", script], { // NOSONAR
     cwd: dir,
     encoding: "utf8",
     env: {
@@ -207,9 +209,9 @@ describeFeature(feature, ({ Rule }) => {
       RuleScenario("The release workflow stamps the release pull request through the contents API", ({ Given, Then, And }) => {
         let job: Job = {};
         Given("the release-please workflow", () => {
-          job = workflowAt(".github/workflows/release-please.yml").jobs["pull-request"]!;
+          job = workflowAt(".github/workflows/release-please.yml").jobs.stamp!;
         });
-        Then("its pull request job runs the stamp script on the release pull request's CHANGELOG.md", () => {
+        Then("its stamp job runs the stamp script on the release pull request's CHANGELOG.md", () => {
           const stampStep = job.steps!.find((step) => step.run?.includes("release-changelog-stamp.ts"));
           expect(stampStep?.run).toContain("contents/CHANGELOG.md?ref=$RELEASE_BRANCH");
           expect(stampStep?.run).toContain('--version "$version"');
@@ -327,9 +329,9 @@ describeFeature(feature, ({ Rule }) => {
       Given("the release-please workflow", () => {
         workflow = workflowAt(".github/workflows/release-please.yml");
       });
-      Then("it runs on every push to {string} and by hand, one run at a time and never cancelled", (_ctx: unknown, branch: string) => {
+      Then("it runs on every push to {string}, on a schedule and by hand, one run at a time and never cancelled", (_ctx: unknown, branch: string) => {
         expect(workflow.on.push?.branches).toEqual([branch]);
-        expect(Object.keys(workflow.on)).toContain("workflow_dispatch");
+        expect(Object.keys(workflow.on)).toEqual(["push", "schedule", "workflow_dispatch"]);
         expect(workflow.concurrency).toEqual({ group: "release-please", "cancel-in-progress": false });
       });
       And("its pull request job keeps the release pull request after the release job has tagged", () => {
@@ -346,14 +348,18 @@ describeFeature(feature, ({ Rule }) => {
         workflow = workflowAt(".github/workflows/release-please.yml");
       });
       Then("its release job runs only in {string} and only when RELEASE_PLEASE is {string}", (_ctx: unknown, repo: string, value: string) => {
-        expect(workflow.jobs.release!.if).toBe(`github.repository == '${repo}' && vars.RELEASE_PLEASE == '${value}'`);
+        expect(workflow.jobs.release!.if).toBe(`github.repository == '${repo}' && vars.RELEASE_PLEASE == '${value}' && github.event_name == 'push'`);
       });
-      And("every other job needs the release job", () => {
+      And("every other job needs the release job, or a job that needs it, and runs without the switch only if that job ran", () => {
+        const needsRelease = (name: string): boolean => name === "release" || [workflow.jobs[name]!.needs ?? []].flat().some(needsRelease);
         for (const [name, job] of Object.entries(workflow.jobs)) {
           if (name === "release") continue;
-          expect([job.needs].flat(), name).toContain("release");
-          // A job that needs another is skipped when that one is, unless its `if` says always().
-          expect(job.if ?? "", name).not.toMatch(/always\(\)|!cancelled\(\)|failure\(\)/);
+          expect(needsRelease(name), name).toBe(true);
+          // A job that needs another is skipped when that one is, unless its `if` says always(): then it checks the
+          // switch itself (claims, on the schedule) or that a job behind the switch succeeded (stamp).
+          if (/always\(\)|!cancelled\(\)|failure\(\)/.test(job.if ?? "")) {
+            expect(job.if, name).toMatch(/vars\.RELEASE_PLEASE == 'true'|needs\.pull-request\.result == 'success'$/);
+          }
         }
       });
     });

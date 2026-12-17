@@ -58,4 +58,13 @@ describe("release-please configuration", () => {
     expect(config["pull-request-title-pattern"]).toBe("chore(release): ${version}");
     expect(config["group-pull-request-title-pattern"]).toBe(config["pull-request-title-pattern"]);
   });
+
+  it("applies the forecast's claims to the release pull request twice a day, after the forecast, and after every rewrite", () => {
+    const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/release-please.yml"), "utf8");
+    expect(workflow).toContain('- cron: "23 6 * * *"');
+    expect(workflow).toContain('- cron: "23 17 * * *"');
+    expect(workflow).toMatch(/^ {2}claims:\n/m);
+    expect(workflow).toContain("pnpm --silent release:claims:proposal --out .proposal");
+    expect(workflow).toContain('gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/release/claims.yaml"');
+  });
 });

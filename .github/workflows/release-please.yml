@@ -16,9 +16,16 @@ name: Release Please
 #                    version (package.json and the apps') from the Conventional Commits merged since the last
 #                    release, and the release notes. Opened with the release app's token so its CI and
 #                    release-dispatch.yml start by themselves.
-#   4. stamp         gives the CHANGELOG.md lines under each section's `### Unreleased` their
+#   4. claims        applies the release harness's newest Main to RC forecast's proposed claims to
+#                    release/claims.yaml on that branch, planned against main's file
+#                    (tools/scripts/release-claims-proposal.ts, Rules 0841-0844), and keeps one comment on the
+#                    release pull request saying what was added, taken out and still needs a person. Also at
+#                    06:23 and 17:23 UTC and by hand, when it is the only job that runs.
+#   5. stamp         gives the CHANGELOG.md lines under each section's `### Unreleased` their
 #                    `### vX.Y.Z (YYYY-MM)` heading on that branch (tools/scripts/release-changelog-stamp.ts),
 #                    so the release tag carries the stamped file that check:migrations and the harness read.
+#                    Last, so the claims commit is not a candidate of its own: release-dispatch.yml waits for
+#                    the stamp.
 #
 # Off until the repository variable RELEASE_PLEASE is "true": until then nothing here runs, and releases
 # follow release/SOP.md with release/X.Y.Z branches as before. Setup: docs/RELEASES.md#what-to-set-up.
@@ -26,11 +33,17 @@ name: Release Please
 on:
   push:
     branches: [main]
+  # After the harness's nightly Main to RC forecast (its nightly A/A starts 02:17 UTC, the forecast follows it), and
+  # in the afternoon for a forecast dispatched by hand: the claims job only. A quiet day changes nothing.
+  schedule:
+    - cron: "23 6 * * *"
+    - cron: "23 17 * * *"
+  # By hand: the claims job only.
   workflow_dispatch:
 
 permissions: {}
 
-# Runs that tag or rewrite the release pull request take turns. Queued, never cancelled: every push to
+# Runs that tag, rewrite or claim the release pull request take turns. Queued, never cancelled: every push to
 # main must reach the release pull request, and a merged one must be tagged.
 concurrency:
   group: release-please
@@ -44,7 +57,7 @@ env:
 jobs:
   release:
     name: Tag a merged release pull request
-    if: github.repository == 'tutors-sdk/tutors-mono-repo' && vars.RELEASE_PLEASE == 'true'
+    if: github.repository == 'tutors-sdk/tutors-mono-repo' && vars.RELEASE_PLEASE == 'true' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -152,7 +165,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write # the release pull request's branch, and the CHANGELOG.md stamp on it
+      contents: write # the release pull request's branch
       pull-requests: write # open and update the release pull request
       issues: write # the autorelease labels
     env:
@@ -183,6 +196,151 @@ jobs:
           config-file: ${{ env.CONFIG_FILE }}
           manifest-file: ${{ env.MANIFEST_FILE }}
           skip-github-release: true
+
+  # Rules 0841-0844. After every rewrite (release-please has just reset the branch from main, dropping the claims
+  # applied before), on the schedule and by hand. Planned against main's release/claims.yaml, never the branch's,
+  # so applying it again changes nothing; when the branch already holds the proposed file there is no commit.
+  claims:
+    name: Apply the forecast's claims to the release pull request
+    needs: [release, pull-request]
+    if: >-
+      always() && github.repository == 'tutors-sdk/tutors-mono-repo' && vars.RELEASE_PLEASE == 'true' &&
+      (github.event_name != 'push' || needs.pull-request.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # release/claims.yaml on the release pull request's branch, through the contents API
+      pull-requests: write # the one claims comment on the release pull request
+    env:
+      HAS_APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Find the release pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$RELEASE_BRANCH" --state open --json number,headRepositoryOwner \
+            | jq -r --arg owner "$OWNER" '[.[] | select(.headRepositoryOwner.login == $owner)][0].number // empty')"
+          if [ -z "$pr" ]; then
+            echo "No open release pull request: no claims to apply." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+
+      # Main, whatever started the run: the plan is made against main's release/claims.yaml.
+      - name: Checkout main
+        if: steps.pr.outputs.number != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        if: steps.pr.outputs.number != ''
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        if: steps.pr.outputs.number != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install root dependencies
+        if: steps.pr.outputs.number != ''
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+
+      # Reads the harness's public main-preview branch; no token. Writes .proposal/plan.json, the proposed
+      # claims.yaml when it applies, and comment.md when the forecast carries a proposal.
+      - name: Plan from the newest forecast
+        id: plan
+        if: steps.pr.outputs.number != ''
+        run: |
+          pnpm --silent release:claims:proposal --out .proposal | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "kind=$(jq -r .kind .proposal/plan.json)" >> "$GITHUB_OUTPUT"
+          if [ -f .proposal/comment.md ]; then echo "comment=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Mint the release app token
+        id: app-token
+        if: (steps.plan.outputs.kind == 'apply' || steps.plan.outputs.comment == 'true') && vars.RELEASE_APP_CLIENT_ID != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # Through the contents API, as the stamp: one commit, no git credentials on disk. The stamp job runs after this
+      # one, so on a rewrite the claims commit is not a candidate of its own. On the schedule the claims commit is the
+      # new head: with the app token it starts CI and, under RELEASE_PR_AUTO_CANDIDATE, a candidate; with GITHUB_TOKEN
+      # it starts neither, and the candidate has to be cut again by hand.
+      - name: Write the claims to the release pull request
+        if: steps.plan.outputs.kind == 'apply'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          APP_TOKEN: ${{ steps.app-token.outcome == 'success' }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          message="$(jq -r .message .proposal/plan.json)"
+          gh api "repos/$GITHUB_REPOSITORY/contents/release/claims.yaml?ref=$RELEASE_BRANCH" > branch-claims.json
+          jq -r .content branch-claims.json | base64 -d > claims.branch.yaml
+          if cmp -s claims.branch.yaml .proposal/claims.yaml; then
+            echo "release/claims.yaml on #$PR already holds the proposed claims: no commit." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -n --arg message "$message" \
+            --arg content "$(base64 -w0 .proposal/claims.yaml)" \
+            --arg sha "$(jq -r .sha branch-claims.json)" \
+            --arg branch "$RELEASE_BRANCH" \
+            '{message: $message, content: $content, sha: $sha, branch: $branch}' > claims-put.json
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/release/claims.yaml" --input claims-put.json --silent
+          echo "Applied the forecast's claims to release/claims.yaml on #$PR." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$APP_TOKEN" != "true" ]; then
+            echo "::warning title=Release claims::Written with GITHUB_TOKEN, so the release pull request's CI and release candidate do not start by themselves: re-run CI and cut the candidate again (docs/RELEASES.md#what-to-set-up)."
+          fi
+
+      # One comment, found by its marker among the comments a bot wrote, created or rewritten.
+      - name: Post or update the claims comment
+        if: steps.plan.outputs.comment == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          MARKER: "<!-- tutors-release-claims-proposal -->"
+        run: |
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq '.[] | select(.user.type == "Bot") | {id, body}' \
+            | jq -rs --arg marker "$MARKER" '[.[] | select(.body | startswith($marker))][0].id // empty')"
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@.proposal/comment.md --silent
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@.proposal/comment.md --silent
+          fi
+          echo "Claims comment on #$PR $([ -n "$existing" ] && echo updated || echo created)." >> "$GITHUB_STEP_SUMMARY"
+
+  stamp:
+    name: Stamp CHANGELOG.md on the release pull request
+    needs: [pull-request, claims]
+    if: always() && needs.pull-request.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the CHANGELOG.md stamp on the release pull request's branch
+      pull-requests: read # find the release pull request
+    env:
+      HAS_APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+    steps:
+      # The stamp is the head release-dispatch.yml cuts a candidate from, so it is pushed with the app's token too.
+      - name: Mint the release app token
+        id: app-token
+        if: vars.RELEASE_APP_CLIENT_ID != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
 
       - name: Checkout the stamp script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
