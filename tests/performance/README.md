@@ -18,8 +18,8 @@ Ceilings are the measured size plus 5%, rounded up to a KiB. `pnpm check:bundle 
 One run of anything is noise. `tools/scripts/checks/lib/stats.ts` compares the median of several runs against the median of baseline runs, and calls a regression only outside a band. The band is the largest of three MADs of the baseline, a relative floor and an absolute floor, so one slow run or a very tight baseline cannot fail a build. Record samples on the CI runner that will be judged; laptop numbers do not transfer.
 
 ```bash
-pnpm check:load --image tutors/reader:ci --runs 3 --duration 2m --record reports/load-samples.json
-pnpm check:lighthouse --image tutors/reader:ci --record reports/lighthouse-samples.json
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --runs 3 --duration 2m --record reports/load-samples.json
+pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:ci --record reports/lighthouse-samples.json
 ```
 
 ## Setup

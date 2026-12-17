@@ -15,8 +15,24 @@ import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 
 const DOCKER_HUB_HOSTS = new Set(["docker.io", "index.docker.io", "registry-1.docker.io", "registry.hub.docker.com"]);
 
-/** Images Tutors builds itself and only ever tags locally (tutors/reader:ci, tutors-smoke-fixture): never pulled. */
-const OWN_LOCAL_IMAGE = /^(?:\$\{TUTORS_IMAGE_PREFIX:-tutors\/\}|tutors\/|tutors-)/;
+/** Test images CI builds and runs on the runner, never published or pulled (tutors-devcontainer:ci, tutors-smoke-fixture). */
+const OWN_LOCAL_IMAGE = /^tutors-(?:devcontainer|smoke-fixture)(?::|$)/;
+
+/** The name an image reference has when its variables are unset: `${VAR:-default}` becomes `default`. */
+export function withDefaults(reference: string): string {
+  return reference.replace(/\$\{\w+:-([^}]*)\}/g, "$1");
+}
+
+/** The apps' published repositories are quay.io/tutors-sdk/tutors-<app> (image-build.yml); a local build uses the same name. */
+const APP = "(?:reader|catalogue|live|time|validator|<app>|\\$\\{\\{ matrix\\.app \\}\\}|\\$\\{MATRIX_APP\\})";
+const SHORT_APP_NAME = new RegExp(`(?<![@\\w./-])tutors/${APP}|:-tutors/\\}|(?<![\\w./-])tutors-${APP}:(?!info\\b)`, "g");
+
+/** Places that name an app image by a short name (tutors/reader, tutors-reader:scan), which Docker resolves to Docker Hub. */
+export function shortAppNames(file: string, text: string): string[] {
+  return [...text.matchAll(SHORT_APP_NAME)]
+    .filter((m) => !/refused|unqualified|short name/.test(text.split("\n")[lineOf(text, m.index) - 1]!)) // prose about short names
+    .map((m) => `${file}:${lineOf(text, m.index)}: ${m[0]} is a short name. Name the image quay.io/tutors-sdk/tutors-<app>, with a local tag such as :local or :ci.`);
+}
 
 const HOW_TO_FIX =
   "Pull it from mirror.gcr.io instead (mirror.gcr.io/library/<name> for a Docker Official Image, mirror.gcr.io/<org>/<name> otherwise; " +
@@ -74,7 +90,7 @@ export function dockerfileFindings(file: string, text: string): string[] {
 /** Docker Hub references in a compose file's `image:` keys. */
 export function composeFindings(file: string, text: string): string[] {
   return [...text.matchAll(/^\s*image:\s*["']?([^\s"'#]+)/gm)]
-    .filter((m) => !OWN_LOCAL_IMAGE.test(m[1]!) && isDockerHub(m[1]!))
+    .filter((m) => !OWN_LOCAL_IMAGE.test(m[1]!) && isDockerHub(withDefaults(m[1]!)))
     .map((m) => finding(file, lineOf(text, m.index), m[1]!));
 }
 
@@ -168,8 +184,28 @@ describe("the detectors find what Docker would pull from Docker Hub", () => {
   });
 
   it("in a compose file, sparing the images Tutors builds itself", () => {
-    const text = "services:\n  a:\n    image: caddy:2\n  b:\n    image: tutors/reader:local\n  c:\n    image: ${TUTORS_IMAGE_PREFIX:-tutors/}live:local\n  d:\n    image: \"mirror.gcr.io/library/caddy:2\"\n";
-    expect(composeFindings("compose.yaml", text)).toEqual([expect.stringMatching(/^compose\.yaml:3: caddy:2 is pulled from Docker Hub/)]);
+    const text =
+      "services:\n  a:\n    image: caddy:2\n  b:\n    image: quay.io/tutors-sdk/tutors-reader:local\n  c:\n    image: ${TUTORS_IMAGE_PREFIX:-quay.io/tutors-sdk/tutors-}live:${TUTORS_TAG:-local}\n  d:\n    image: \"mirror.gcr.io/library/caddy:2\"\n  e:\n    image: tutors/reader:local\n  f:\n    image: ${TUTORS_IMAGE_PREFIX:-tutors/}live:local\n";
+    const out = composeFindings("compose.yaml", text);
+    expect(out).toHaveLength(3);
+    expect(out[0]).toMatch(/^compose\.yaml:3: caddy:2 is pulled from Docker Hub/);
+    expect(out[1]).toMatch(/^compose\.yaml:11: tutors\/reader:local is pulled from Docker Hub/);
+    expect(out[2]).toMatch(/^compose\.yaml:13: \$\{TUTORS_IMAGE_PREFIX:-tutors\/\}live:local is pulled from Docker Hub/);
+  });
+
+  it("short names for the apps' own images, wherever they are written", () => {
+    const text = [
+      "docker build --build-arg APP_NAME=reader -t tutors/reader:local .",
+      "image: ${TUTORS_IMAGE_PREFIX:-tutors/}live:local",
+      "tags: tutors-${{ matrix.app }}:scan",
+      "pnpm check:container --image \"tutors/${MATRIX_APP}:ci\"",
+      "docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .",
+      "image: ${TUTORS_IMAGE_PREFIX:-quay.io/tutors-sdk/tutors-}live:local",
+      'import { x } from "@tutors/reader-lib"; log("[tutors-reader:info]"); pnpm --filter tutors-reader build',
+      "a short name such as `tutors/reader` is refused by CRI-O"
+    ].join("\n");
+    const out = shortAppNames("x.md", text);
+    expect(out.map((f) => f.split(": ")[0])).toEqual(["x.md:1", "x.md:2", "x.md:3", "x.md:4"]);
   });
 
   it("in a workflow: buildx and QEMU defaults, services, containers and docker run", () => {
@@ -223,6 +259,16 @@ describe("Tutors pulls nothing from Docker Hub", () => {
 
   it("in the workflows and actions", () => {
     expect(workflows.flatMap((f) => workflowFindings(f, read(f)))).toEqual([]);
+  });
+
+  it("names the apps' own images quay.io/tutors-sdk/tutors-<app> in every file, so no local name resolves to Docker Hub", () => {
+    const text = files.filter(
+      (f) =>
+        /\.(?:md|ya?ml|json|ts|mts|mjs|js|sh)$|(?:^|\/)Dockerfile$/.test(f) &&
+        !/(?:^|\/)(?:static|node_modules)\/|^CHANGELOG\.md$|^docs\/knowledge-graph\/|^tests\/conformance\/(?:no-docker-hub|platform-conformance)\.test\.ts$/.test(f)
+    );
+    expect(text.length).toBeGreaterThan(100);
+    expect(text.flatMap((f) => shortAppNames(f, read(f)))).toEqual([]);
   });
 });
 

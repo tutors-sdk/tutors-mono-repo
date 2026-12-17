@@ -167,7 +167,7 @@ fixture course, the port and URL overrides and the file-by-file map; it is not r
 
 ```bash
 pnpm e2e:stack:fixture
-docker compose build reader catalogue live           # root compose.yaml tags them tutors/<app>:local
+docker compose build reader catalogue live           # root compose.yaml tags them quay.io/tutors-sdk/tutors-<app>:local
 pnpm e2e:stack:up
 pnpm test:e2e:stack --project=chromium --project=webkit
 pnpm test:e2e:stack:ratchet
@@ -261,8 +261,8 @@ and only the values in `.env.example`; and every env var the code reads is docum
 pnpm exec vitest run tests/conformance
 pnpm check:k8s                     # render overlays, apply policies
 pnpm check:k8s --out rendered      # also write manifests for kubeconform
-docker build --build-arg APP_NAME=reader -t tutors/reader:local .
-pnpm check:container --image tutors/reader:local
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local
 ```
 
 **Proves it can fail** with `tests/conformance/fixtures/faulty-image` — `FIXTURE_FAULT=readonly`
@@ -287,7 +287,7 @@ exports exactly the pinned app-level series with everything else under `process_
 
 ```bash
 pnpm exec vitest run tests/observability
-pnpm check:container --image tutors/reader:local     # the same contract against the image
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local     # the same contract against the image
 ```
 
 **Proves it can fail** with negative fixtures for a bad level, a completion line missing its
@@ -312,9 +312,9 @@ for how samples become baselines.
 ```bash
 pnpm exec vitest run tests/performance
 SVELTEKIT_ADAPTER=node pnpm --filter "tutors-reader..." build && pnpm check:bundle
-pnpm check:load --image tutors/reader:ci --rate 50 --duration 3m --runs 3
-pnpm check:load --image tutors/reader:ci --script reader-soak.js --rate 5 --duration 45m
-pnpm check:lighthouse --image tutors/reader:ci
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --rate 50 --duration 3m --runs 3
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --script reader-soak.js --rate 5 --duration 45m
+pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:ci
 ```
 
 Timings are never compared run to run: medians of repeated runs are compared against a noise
@@ -341,7 +341,7 @@ dependency advisories.
 pnpm exec vitest run tests/security
 pnpm check:audit                       # every advisory must be fixed or allow-listed
 pnpm check:audit --base-dir base       # PR mode: only advisories this branch adds
-pnpm check:container --image tutors/reader:local --app reader   # headers, cookies, CSRF
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader   # headers, cookies, CSRF
 ```
 
 A new `POST`/`PUT`/`PATCH`/`DELETE` endpoint or form action fails the suite until it is listed in
@@ -674,7 +674,7 @@ pnpm exec playwright show-report playwright-report/e2e-stack
 pnpm e2e:stack:down
 
 # The image, not the app
-pnpm check:container --image tutors/reader:local --app reader
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader
 
 # The public surface changed
 pnpm api-report && pnpm test:contract -u        # commit both

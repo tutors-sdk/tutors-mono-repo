@@ -96,7 +96,7 @@ The GitHub OAuth app's callback URL must match the port you are using, for examp
 The single `Dockerfile` builds any app; pick it with a build argument:
 
 ```bash
-docker build --build-arg APP_NAME=reader -t tutors/reader:local .
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
 docker compose up --no-build reader proxy
 ```
 

@@ -1,11 +1,11 @@
 /**
  * Load and soak orchestration (runway tier L).
  *
- *   pnpm check:load --image tutors/reader:local --rate 20 --duration 30s
- *   pnpm check:load --image tutors/reader:local --script reader-soak.js --rate 5 --duration 45m
- *   pnpm check:load --image tutors/reader:local --runs 3 --record reports/load-samples.json
- *   pnpm check:load --image tutors/reader:local --runs 3 --baseline tests/performance/load-baseline.json
- *   pnpm check:load --image tutors/reader:local --duration 20s --env P95_MS=0 --expect-fail
+ *   pnpm check:load --image quay.io/tutors-sdk/tutors-reader:local --rate 20 --duration 30s
+ *   pnpm check:load --image quay.io/tutors-sdk/tutors-reader:local --script reader-soak.js --rate 5 --duration 45m
+ *   pnpm check:load --image quay.io/tutors-sdk/tutors-reader:local --runs 3 --record reports/load-samples.json
+ *   pnpm check:load --image quay.io/tutors-sdk/tutors-reader:local --runs 3 --baseline tests/performance/load-baseline.json
+ *   pnpm check:load --image quay.io/tutors-sdk/tutors-reader:local --duration 20s --env P95_MS=0 --expect-fail
  *
  * Starts the image on a private Docker network with the same hardening as the
  * container smoke test, runs the pinned k6 image against it one or more times,

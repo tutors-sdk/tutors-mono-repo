@@ -200,17 +200,17 @@ These run as their own CI jobs rather than under Vitest:
 ```bash
 pnpm check:k8s                                     # render every overlay and apply the manifest policies
 pnpm check:k8s --out rendered                      # also write the output for kubeconform
-docker build --build-arg APP_NAME=reader -t tutors/reader:local .
-pnpm check:container --image tutors/reader:local   # random UID, read-only root, .env.example only: healthz, metrics, log contract, identical headers on repeat requests (except Date and x-request-id), /version shape
-pnpm check:container --image tutors/reader:local --app reader   # plus tier M: headers, cookies, CSRF
-pnpm check:container --image tutors/reader:local --app reader --env PUBLIC_ANON_MODE=FALSE   # the same with authentication enabled (CI runs both for the reader)
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local   # random UID, read-only root, .env.example only: healthz, metrics, log contract, identical headers on repeat requests (except Date and x-request-id), /version shape
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader   # plus tier M: headers, cookies, CSRF
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader --env PUBLIC_ANON_MODE=FALSE   # the same with authentication enabled (CI runs both for the reader)
 pnpm check:build-identity                          # after building the apps with SVELTEKIT_ADAPTER=node and GIT_SHA: only GET /version answers the commit and build date
 pnpm check:audit                                   # pnpm audit against security/audit-allowlist.json
 pnpm check:audit --base-dir base                   # PR mode: only advisories absent from base/pnpm-lock.yaml fail
 pnpm check:server                                  # after building the apps with SVELTEKIT_ADAPTER=node: no __dirname/__filename in build/server, no 5xx from node build/index.js with authentication enabled, no Docker
 pnpm check:bundle                                  # after building the apps with SVELTEKIT_ADAPTER=node
-pnpm check:load --image tutors/reader:ci --rate 50 --duration 3m --runs 3
-pnpm check:lighthouse --image tutors/reader:ci
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --rate 50 --duration 3m --runs 3
+pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:ci
 pnpm architecture-report                           # every dependency-cruiser violation, known ones included
 ```
 

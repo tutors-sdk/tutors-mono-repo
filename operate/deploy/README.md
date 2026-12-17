@@ -8,10 +8,10 @@ promoted through every environment and no secret is baked into a layer.
 ## Build
 
 ```bash
-docker build --build-arg APP_NAME=reader -t tutors/reader .
-docker build --build-arg APP_NAME=catalogue -t tutors/catalogue .
-docker build --build-arg APP_NAME=live -t tutors/live .
-docker build --build-arg APP_NAME=time -t tutors/time .
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+docker build --build-arg APP_NAME=catalogue -t quay.io/tutors-sdk/tutors-catalogue:local .
+docker build --build-arg APP_NAME=live -t quay.io/tutors-sdk/tutors-live:local .
+docker build --build-arg APP_NAME=time -t quay.io/tutors-sdk/tutors-time:local .
 ```
 
 Optional build args: `VERSION`, `GIT_SHA` and
@@ -63,7 +63,7 @@ docker build --build-arg APP_NAME=reader \
   --build-arg GIT_SHA=$(git rev-parse HEAD) \
   --build-arg BUILD_DATE=$(date -u +%FT%TZ) \
   --build-arg SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) \
-  -t tutors/reader .
+  -t quay.io/tutors-sdk/tutors-reader:local .
 ```
 
 ## Registry
@@ -79,12 +79,14 @@ Published images live on Quay, one repository per app:
 
 Quay repositories are exactly `quay.io/<org>/<repo>` with no nested path, which
 is why the app is part of the repository name rather than a path segment. The
-root `compose.yaml` builds `tutors/<app>:local` by default and takes the
-published names from two variables, so the same file builds, pushes or runs
-them:
+root `compose.yaml` names its images by these published names, with the tag
+`local` by default, so a local build never collides with a published tag.
+`TUTORS_TAG` picks another tag, so the same file builds, pushes or runs a
+release (`TUTORS_IMAGE_PREFIX` replaces `quay.io/tutors-sdk/tutors-` for another
+registry):
 
 ```bash
-export TUTORS_IMAGE_PREFIX=quay.io/tutors-sdk/tutors- TUTORS_TAG=16.2.2
+export TUTORS_TAG=16.2.2
 GIT_SHA=$(git rev-parse HEAD) BUILD_DATE=$(date -u +%FT%TZ) docker compose build
 docker compose push                                  # needs `docker login quay.io`
 docker compose pull && docker compose up --no-build  # run what was published
