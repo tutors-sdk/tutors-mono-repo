@@ -31,7 +31,7 @@ export interface Entry {
   text: string;
 }
 
-const HEADING = /^(#{1,6})\s+(.*?)\s*$/;
+const HEADING = /^(#{1,6})\s+(\S.*)$/;
 const UNRELEASED = /^unreleased$/i;
 
 /** The new-file line numbers a unified diff (any context, one file) adds. */
@@ -68,8 +68,8 @@ function unreleasedLines(changelog: string): Map<number, Omit<Entry, "line">> {
   changelog.split(/\r?\n/).forEach((text, i) => {
     const heading = HEADING.exec(text);
     if (heading && heading[1]!.length <= 3) {
-      if (heading[1]!.length <= 2) section = heading[2]!;
-      unreleased = heading[1]!.length === 3 && UNRELEASED.test(heading[2]!);
+      if (heading[1]!.length <= 2) section = heading[2]!.trim();
+      unreleased = heading[1]!.length === 3 && UNRELEASED.test(heading[2]!.trim());
       return;
     }
     if (unreleased) out.set(i + 1, { section, text });
@@ -88,7 +88,9 @@ export function addedEntries(changelog: string, diff: string): Entry[] {
 /** One line of output; the scripts here write through process.stdout, not console. */
 const say = (line: string) => process.stdout.write(`${line}\n`);
 
-const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+const GIT_OPTIONS = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] } as const;
+// git from the PATH is the point: the check runs on the CI runner's own git, or a developer's.
+const git = (...args: string[]) => execFileSync("git", args, GIT_OPTIONS); // NOSONAR typescript:S4036
 
 function main(argv: string[]): number {
   const arg = (name: string) => {
