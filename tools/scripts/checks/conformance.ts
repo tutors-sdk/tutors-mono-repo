@@ -134,6 +134,123 @@ export function repoFrozenClockFindings(root: string = REPO_ROOT): string[] {
   return frozenClockFindings(files.map((path) => ({ file: toPosix(path, root), text: readText(path) })));
 }
 
+/* ---------------- request body limit ---------------- */
+
+/**
+ * The image runs every app under adapter-node, which answers 413 to a request body larger than
+ * BODY_SIZE_LIMIT before any route reads it. Its default is 512K, so a route that accepts more (the
+ * reader's whiteboard save takes 4 MiB) never saw the larger bodies in a container. The Dockerfile's
+ * runtime stage sets the limit, the one place every container, compose service and Kubernetes pod gets
+ * it from, to the largest limit an app's route passes to `readJson`: each app's limit covers its routes
+ * and stays no larger than the largest of them. Each route's own limit is still the guard that counts.
+ */
+const ADAPTER_NODE_DEFAULT_BODY_SIZE_LIMIT = "512K";
+
+/** BODY_SIZE_LIMIT in bytes, parsed as adapter-node 6 parses it: a number with an optional K, M or G suffix. NaN if invalid. */
+export function parseBodySize(value: string): number {
+  const multiplier = ({ K: 1024, M: 1024 * 1024, G: 1024 * 1024 * 1024 } as Record<string, number>)[value.at(-1)?.toUpperCase() ?? ""];
+  return multiplier ? Number(value.slice(0, -1)) * multiplier : Number(value);
+}
+
+/** The variables the Dockerfile's runtime stage (`FROM … AS runtime` up to the next FROM) sets with ENV. */
+export function runtimeStageEnv(dockerfile: string): Record<string, string> {
+  const text = dockerfile.replace(/\\\r?\n\s*/g, " ");
+  const start = text.search(/^FROM\s+\S+\s+AS\s+runtime\b/im);
+  if (start < 0) return {};
+  const rest = text.slice(start);
+  const next = rest.slice(1).search(/^FROM\s/im);
+  const stage = next < 0 ? rest : rest.slice(0, next + 1);
+  const env: Record<string, string> = {};
+  for (const line of stage.matchAll(/^ENV\s+(.*)$/gim)) {
+    for (const pair of line[1]!.matchAll(/([A-Za-z_][A-Za-z0-9_]*)=("[^"]*"|\S*)/g)) env[pair[1]!] = pair[2]!.replace(/^"(.*)"$/, "$1");
+  }
+  return env;
+}
+
+/** One body limit a route passes to `readJson`: in bytes, or undefined when the expression cannot be measured. */
+interface RouteBodyLimit {
+  app: string;
+  file: string;
+  expression: string;
+  bytes?: number;
+}
+
+/** A byte count written as integers joined by `*`, or a `const` of that form in the same file. */
+function bytesOf(expression: string, text: string): number | undefined {
+  const product = (expr: string) =>
+    /^\d[\d_]*(?:\s*\*\s*\d[\d_]*)*$/.test(expr) ? expr.split("*").reduce((n, part) => n * Number(part.trim().replaceAll("_", "")), 1) : undefined;
+  const direct = product(expression);
+  if (direct !== undefined || !/^[A-Za-z_$][\w$]*$/.test(expression)) return direct;
+  const declared = new RegExp(`\\bconst\\s+${expression}\\s*(?::\\s*number\\s*)?=\\s*([^;\\n]+)`).exec(text);
+  return declared ? product(declared[1]!.trim()) : undefined;
+}
+
+/**
+ * The body limits an app's server code passes to `readJson(request, maxBytes)`; a call without a limit takes the
+ * default its definition declares (`maxBytes = 64 * 1024`).
+ */
+export function routeBodyLimits(app: string, files: { file: string; text: string }[]): RouteBodyLimit[] {
+  const definition = files
+    .map(({ file, text }) => ({ file, text, match: /\bfunction\s+readJson\s*\([^,()]*,\s*maxBytes\s*=\s*([^,()]+?)\s*\)/.exec(text) }))
+    .find((d) => d.match);
+  const limits: RouteBodyLimit[] = [];
+  for (const { file, text } of files) {
+    for (const call of text.matchAll(/(?<!function\s+)\breadJson\s*\(\s*[^,()]+?\s*(?:,\s*([^()]+?)\s*)?\)/g)) {
+      if (call[1] !== undefined) {
+        limits.push({ app, file, expression: call[1], bytes: bytesOf(call[1], text) });
+      } else if (definition) {
+        limits.push({ app, file, expression: definition.match![1]!, bytes: bytesOf(definition.match![1]!, definition.text) });
+      } else {
+        limits.push({ app, file, expression: "the default of a readJson this app does not define" });
+      }
+    }
+  }
+  return limits;
+}
+
+export function bodySizeFindings(imageLimit: string | undefined, routes: RouteBodyLimit[], overrides: string[]): string[] {
+  const findings = routes
+    .filter((r) => r.bytes === undefined)
+    .map((r) => `body-size: ${r.file}: cannot measure the readJson limit ${r.expression}: write it as a byte count (4 * 1024 * 1024) or a const in the same file`);
+  findings.push(...overrides.map((file) => `body-size: ${file} sets BODY_SIZE_LIMIT, which overrides the image's: set it only in the Dockerfile's runtime stage`));
+  const value = imageLimit ?? ADAPTER_NODE_DEFAULT_BODY_SIZE_LIMIT;
+  const label = imageLimit === undefined ? `unset (adapter-node's default ${value})` : value;
+  const limit = parseBodySize(value);
+  if (!Number.isFinite(limit) || limit <= 0) return [...findings, `body-size: Dockerfile: BODY_SIZE_LIMIT ${JSON.stringify(value)} is not a size adapter-node accepts`];
+  const measured = routes.filter((r): r is RouteBodyLimit & { bytes: number } => r.bytes !== undefined);
+  const largest = new Map<string, RouteBodyLimit & { bytes: number }>();
+  for (const r of measured) if (r.bytes > (largest.get(r.app)?.bytes ?? -1)) largest.set(r.app, r);
+  for (const [app, r] of [...largest].sort(([a], [b]) => a.localeCompare(b))) {
+    if (r.bytes > limit) {
+      findings.push(`body-size: ${app}: ${r.file} accepts ${r.bytes} bytes, but the image's BODY_SIZE_LIMIT is ${label} (${limit} bytes), so adapter-node answers 413 to larger bodies first: raise it in the Dockerfile's runtime stage`);
+    }
+  }
+  const top = [...largest.values()].sort((a, b) => b.bytes - a.bytes)[0];
+  if (imageLimit !== undefined && top && limit > top.bytes) {
+    findings.push(`body-size: Dockerfile: BODY_SIZE_LIMIT ${value} (${limit} bytes) is above the largest route limit, ${top.bytes} bytes in ${top.file}: lower it to match`);
+  }
+  return findings;
+}
+
+export function repoBodySizeFindings(root: string = REPO_ROOT): string[] {
+  const routes = readdirSync(join(root, "src/apps"))
+    .filter(isWebApp)
+    .flatMap((app) => {
+      const files = walk(join(root, "src/apps", app, "src"), (name) => /\.(ts|js)$/.test(name) && !/\.(test|spec)\.ts$/.test(name)).map((path) => ({
+        file: toPosix(path, root),
+        text: readText(path)
+      }));
+      return routeBodyLimits(app, files);
+    });
+  // Deployment files only (never a real .env): a BODY_SIZE_LIMIT in any of them would replace the image's.
+  const deployment = [
+    ...walk(join(root, "operate/deploy"), (name) => /\.ya?ml$|\.example$/.test(name)),
+    ...[".env.example", "compose.yaml", "operate/observability/compose.yaml", "tests/e2e-stack/compose.yaml"].map((name) => join(root, name))
+  ].filter((path) => existsSync(path));
+  const overrides = deployment.filter((path) => /\bBODY_SIZE_LIMIT\b/.test(readText(path))).map((path) => toPosix(path, root));
+  return bodySizeFindings(runtimeStageEnv(readText(join(root, "Dockerfile"))).BODY_SIZE_LIMIT, routes, overrides);
+}
+
 /* ---------------- manifest policy ---------------- */
 
 type Obj = Record<string, unknown>;
