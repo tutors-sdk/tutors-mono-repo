@@ -86,6 +86,7 @@
     "src/services/community/src/utils/supabase-client.ts": 88,
     "src/services/identity/connect/src/services/connect.svelte.ts": 92,
     "src/services/identity/connect/src/services/localStorageProfile.ts": 86,
+    "src/services/identity/connect/src/services/presenceChoice.ts": 95,
     "src/services/identity/connect/src/services/supabaseProfile.svelte.ts": 71,
     "src/services/identity/connect/src/utils/allCourseAccess.ts": 100,
     "src/services/course/src/course/services/course.svelte.ts": 76,
