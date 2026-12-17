@@ -1,6 +1,8 @@
 # Tutors Mono Repo
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tutors-sdk/tutors-mono-repo/badge)](https://scorecard.dev/viewer/?uri=github.com/tutors-sdk/tutors-mono-repo) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15165/baseline)](https://www.bestpractices.dev/projects/15165)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tutors-sdk/tutors-mono-repo/badge)](https://scorecard.dev/viewer/?uri=github.com/tutors-sdk/tutors-mono-repo) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15165/baseline)](https://www.bestpractices.dev/projects/15165) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo) [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=bugs)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo) [![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo) [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo)
+
+Static analysis of main runs on [SonarCloud](https://sonarcloud.io/project/overview?id=tutors-sdk_tutors-mono-repo); `.sonarcloud.properties` holds its settings.
 
 A modern monorepo for the Tutors educational platform - an open-source course reader and learning management system built with Svelte 5, SvelteKit, and TypeScript.
 
@@ -117,12 +119,24 @@ The `...` suffix in `pnpm --filter tutors-reader... build` (which is what `pnpm 
 
 ### Containers
 
-The apps also build as containers. `compose.yaml` at the repository root brings
-up all five locally, and `operate/deploy/k8s` holds kustomize bases with per-app
-overlays. Setting `SVELTEKIT_ADAPTER=node` switches a build from `adapter-auto`
-to `adapter-node`; leaving it unset keeps the Netlify build path unchanged. See
-[docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md) for the local standup, and
-`operate/observability/compose.yaml` for the Prometheus and Grafana stack.
+Tutors runs from quay.io and pulls nothing from Docker Hub.
+
+- **One Dockerfile, one image per app.** The root `Dockerfile` builds any app, chosen with `--build-arg APP_NAME=<app>`.
+- **Published only to quay.io.** [`image-build.yml`](.github/workflows/image-build.yml) pushes `quay.io/tutors-sdk/tutors-<app>` for `reader`, `catalogue`, `live` and `time` from `main`, `rc/**` and release candidate tags; a final release tag promotes the candidate's image (same digest, no rebuild). Pull requests build and Trivy-scan the images but push nothing. The Kubernetes overlays (`operate/deploy/k8s/overlays/<app>`) pin each image by digest, and `pnpm deploy:pin` moves the pins at release.
+- **Base and helper images from `mirror.gcr.io`.** Node, Caddy, Grafana, BuildKit, binfmt and k6 come from Google's mirror of Docker Hub, and Prometheus from its publisher at `quay.io/prometheus`. Each is pinned by digest and Dependabot keeps the pins current. [`tests/conformance/no-docker-hub.test.ts`](tests/conformance/no-docker-hub.test.ts) fails on any Docker Hub reference, including a short name such as `node:26` or `tutors/reader`.
+- **Local images use the published names.** `compose.yaml`, the e2e stack, CI and every guide name a local build `quay.io/tutors-sdk/tutors-<app>` with a tag that is never published (`:local`, or `:ci` in CI). Nothing local is ever pushed.
+
+Build and run one app locally (needs Docker with BuildKit):
+
+```bash
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+docker compose up --no-build reader proxy     # then open http://localhost:3000
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader
+```
+
+`docker compose up --build` builds and starts all of them. Setting `SVELTEKIT_ADAPTER=node` is what the Dockerfile does to switch a build from `adapter-auto` to `adapter-node`; leaving it unset keeps the Netlify build path unchanged.
+
+The detail lives in [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md) (local stack, ports, sign-in, troubleshooting) and [operate/deploy/README.md](operate/deploy/README.md) ([Base images](operate/deploy/README.md#base-images), [Registry](operate/deploy/README.md#registry), [Published images](operate/deploy/README.md#published-images), [Verifying an image](operate/deploy/README.md#verifying-an-image), Kubernetes). `operate/observability/compose.yaml` runs Prometheus and Grafana.
 
 ## Documentation
 
@@ -132,6 +146,7 @@ Docs live in five places. This is the index.
 |---|---|
 | [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) | Understand how one course page gets from URL to pixels. **Start here.** |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Set up, find an issue, and know what a PR needs |
+| [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) | Find the right root `pnpm` script: what each one does, when to run it, and whether CI does |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Look something up: every package, service and data flow, in depth |
 | [docs/guides/testing/TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md) | See the test tiers on one page; [docs/guides/testing/TESTING.md](docs/guides/testing/TESTING.md) is the long form and [tests/TESTING.md](tests/TESTING.md) the per-directory reference |
 | [docs/guides/testing/EARS-METHODOLOGY.md](docs/guides/testing/EARS-METHODOLOGY.md), [docs/guides/testing/MUTATION-TESTING.md](docs/guides/testing/MUTATION-TESTING.md) | Write BDD specs or run the mutation suite; start with `pnpm ears:dashboard` to browse every requirement |

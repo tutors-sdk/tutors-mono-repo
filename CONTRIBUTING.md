@@ -142,8 +142,10 @@ The repository has several test tiers. You are expected to run three things befo
 ```bash
 pnpm lint                        # ESLint
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
-pnpm check                       # svelte-check on the reader, catalogue, live and time apps
+pnpm check                       # svelte-check on the reader, catalogue, live, time and validator apps
 ```
+
+The root `package.json` has many more scripts, most of them CI gates and release tooling. [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) groups them into families and says which ones you can ignore.
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
 
@@ -159,7 +161,7 @@ A pull request merges with one approving review and a green **CI success** check
 | --- | --- | --- |
 | Build & Test | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz` |
 | Platform conformance | a Kubernetes overlay that does not render or breaks policy | `pnpm check:k8s` (needs `kubectl` or `kustomize`) |
-| Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t tutors/reader:ci . && pnpm check:container --image tutors/reader:ci --app reader` (any of the five apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
+| Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:ci . && pnpm check:container --image quay.io/tutors-sdk/tutors-reader:ci --app reader` (any of the five apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
 | Dependency audit | a new advisory your dependency change introduces | `pnpm check:audit` |
 | Bundle budgets | an app bundle over its ceiling | `pnpm check:bundle` after a build |
 | Generator differential | a change in generated `tutors.json` that `tests/generator/claims.yaml` does not claim | `pnpm check:generator-diff` |

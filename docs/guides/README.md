@@ -2,6 +2,8 @@
 
 How Tutors is built, tested and released, and how it got here.
 
+[SCRIPTS.md](SCRIPTS.md) lists every root `pnpm` script by family: what it does, when to run it and whether CI runs it.
+
 ## Testing
 
 Everything about how we test lives in [testing/](testing).
