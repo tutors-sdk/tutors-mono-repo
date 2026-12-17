@@ -35,8 +35,7 @@ export const SOURCE_MOVES = [
   ["packages/jsr/realtime", "src/services/community/realtime"],
   ["packages/svelte/realtime-supabase", "src/services/community/realtime-supabase"],
   ["packages/svelte/connect", "src/services/identity/connect"],
-  // Added on a branch that predates the move (learning insights, #499); no release had them in packages/.
-  ["packages/svelte/utils/feedback", "src/services/feedback"],
+  // Added on a branch that predates the move (learning insights, #499); no release had it in packages/.
   ["packages/svelte/utils/insights", "src/services/insights"],
   ["packages/svelte/identity-sveltekit", "src/services/identity/sveltekit"],
   ["packages/jsr/identity", "src/platform/identity"],
