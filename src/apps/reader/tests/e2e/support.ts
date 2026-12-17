@@ -59,8 +59,12 @@ export async function seedOneOnline(page: Page, { online = 1 } = {}): Promise<vo
   }).toPass({ timeout: 20_000 });
 }
 
-/** Obtains signed cookies through the reader's real OAuth routes, then hydrates its normal layout. */
-export async function signInAs(page: Page, role: "student" | "lecturer"): Promise<void> {
+/**
+ * Obtains signed cookies through the reader's real OAuth routes, then hydrates its normal layout. Presence sharing is
+ * off until a person turns it on (Rule 0919), and the course tools need it, so the person has turned it on in this
+ * browser unless `sharing` is false.
+ */
+export async function signInAs(page: Page, role: "student" | "lecturer", sharing = true): Promise<void> {
   // Enrollment is course content, not a browser identity/role override.
   await page.route("https://reference-course.netlify.app/tutors.json", async route => {
     const response = await route.fetch();
@@ -86,6 +90,11 @@ export async function signInAs(page: Page, role: "student" | "lecturer"): Promis
   } finally {
     await http.dispose();
   }
+  // The identity stub signs in the GitHub login named after the role.
+  await page.evaluate(({ login, sharing }) => {
+    if (sharing) localStorage.setItem(`tutors-consent:${login}`, JSON.stringify({ analytics: false, presence: true, decidedAt: new Date().toISOString() }));
+    else localStorage.removeItem(`tutors-consent:${login}`);
+  }, { login: role, sharing });
   await page.reload();
   await expect(page.getByRole("button", { name: "Profile menu", exact: true })).toBeVisible();
 }
