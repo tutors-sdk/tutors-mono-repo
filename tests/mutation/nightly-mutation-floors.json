@@ -155,6 +155,7 @@
     "src/services/community/src/services/live-activity.server.ts": 95,
     "src/ui/components/src/time/heatmap-layout.ts": 50,
     "src/services/course/src/validation/check.ts": 82,
+    "src/ui/components/src/content/whiteboard/whiteboard-scene.ts": 100,
     "src/apps/cli/src/run.ts": 0
   }
 }
