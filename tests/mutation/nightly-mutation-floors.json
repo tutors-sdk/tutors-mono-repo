@@ -47,7 +47,7 @@
     "src/course/generator/src/templates/utils.ts": 97,
     "src/course/generator/src/templates/vento-templates.ts": 100,
     "src/course/generator/src/tutors.ts": 96,
-    "src/course/generator/src/utils/file-utils.ts": 79,
+    "src/course/generator/src/utils/file-utils.ts": 83,
     "src/course/generator/src/utils/llms.ts": 100,
     "src/course/generator/src/utils/lr-utils.ts": 95,
     "src/course/generator/src/utils/netlify.ts": 100,
