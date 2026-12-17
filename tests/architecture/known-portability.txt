@@ -35,7 +35,6 @@ netlify.app: src/services/time/src/services/course-time.ts #1
 netlify.app: src/services/course/src/course/services/lo-tree.ts #1
 netlify.app: src/services/course/src/course/services/lo-tree.ts #2
 netlify.app: src/services/course/src/course/services/lo-tree.ts #3
-netlify.app: src/services/feedback/src/server/access.ts #1
 netlify.toml: src/apps/catalogue/netlify.toml #1
 netlify.toml: src/apps/live/netlify.toml #1
 netlify.toml: src/apps/reader/netlify.toml #1
@@ -50,7 +49,6 @@ supabase-js import: src/services/time/src/services/supabase.ts #1
 supabase-js import: src/services/community/src/services/live-activity.server.ts #1
 supabase-js import: src/services/community/src/utils/supabase-client.ts #1
 supabase-js import: src/services/community/realtime-supabase/src/index.ts #1
-supabase-js import: src/services/feedback/src/server/supabase-store.ts #1
 supabase-js import: src/services/insights/src/server/read.ts #1
 tutors.dev: src/apps/time/src/lib/time-source.ts #1
 tutors.dev: src/apps/validator/src/lib/published.ts #1

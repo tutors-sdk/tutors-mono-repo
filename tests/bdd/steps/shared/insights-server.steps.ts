@@ -15,7 +15,6 @@ vi.mock("$app/env/private", () => ({ PRIVATE_SUPABASE_SERVICE_ROLE_KEY: "service
 import { GET as getInsights, OPTIONS as preflight } from "../../../../src/apps/reader/src/routes/api/insights/+server.ts";
 import { GET as getQueue } from "../../../../src/apps/reader/src/routes/api/assistance/+server.ts";
 import { tutorsJsonUrl } from "../../../../src/apps/reader/src/lib/server/assistance.ts";
-import { courseJsonUrl } from "../../../../src/services/feedback/src/server/index.ts";
 import { readerInsightsDesk, type CourseInsights } from "../../../../src/services/insights/src/index.ts";
 import { ANNOTATIONS_VIEW, HELP_VIEW } from "../../../../src/services/insights/src/server/index.ts";
 import { REFUSAL_MESSAGES } from "../../../../src/apps/time/src/lib/components/insights/format.ts";
@@ -38,7 +37,7 @@ describeFeature(feature, ({ Background, Rule }) => {
   const firstLab = () => `/lab/${courseId}/topic-1/lab-1`;
   /** The course's tutors.json, as its site publishes it; any other URL is not on the network. */
   const courseSite = async (url: string | URL | Request) =>
-    String(url) === courseJsonUrl(courseId) || String(url) === tutorsJsonUrl(courseId) ? Response.json({ enrollment: { educators } }) : new Response(null, { status: 404 });
+    String(url) === tutorsJsonUrl(courseId) ? Response.json({ enrollment: { educators } }) : new Response(null, { status: 404 });
   const event = (path: string, login: string | null, origin: string | null) => {
     const url = new URL(path, READER);
     const request = new Request(url, { headers: origin ? { origin } : {} });

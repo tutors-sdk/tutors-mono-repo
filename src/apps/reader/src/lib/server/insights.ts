@@ -6,6 +6,7 @@
  */
 import * as publicEnv from "$app/env/public";
 import { courseAccessReader } from "@tutors/feedback/server";
+import { tutorsJsonUrl } from "#lib/server/feedback.ts";
 import { serviceSupabase } from "#lib/server/supabase-service.ts";
 import { insightsApi, supabaseInsightsRead, type InsightsRead } from "@tutors/insights/server";
 
@@ -19,7 +20,7 @@ function insightsRead(): InsightsRead | null {
 }
 
 /** One cache of course access rules for the server's lifetime, five minutes per course. */
-const accessOf = courseAccessReader();
+const accessOf = courseAccessReader({ courseUrl: tutorsJsonUrl });
 
 /**
  * The insights API for one request, reading courses with the request's fetch. A redirect is not
