@@ -51,7 +51,7 @@ const SECTION_BY_PATH: readonly [RegExp, Section][] = [
   [/^src\/apps\/catalogue\//, "Catalogue"],
   [/^src\/apps\/time\//, "Time"],
   // The Svelte packages (packages/svelte before the move) ship inside the apps, and almost all of them inside the reader.
-  [/^src\/(course\/quiz\/|ui\/|services\/(course|data|identity)\/|services\/community\/(?!realtime\/)|platform\/(?!identity\/))/, "Reader"],
+  [/^src\/(course\/quiz\/|ui\/|services\/(course|data|feedback|identity)\/|services\/community\/(?!realtime\/)|platform\/(?!identity\/))/, "Reader"],
   // The Node packages (packages/jsr): the generators and the tutors program, and the libraries they share.
   [/^src\/(course\/|apps\/cli\/(?!npm\/)|services\/time\/|services\/community\/realtime\/|platform\/identity\/)/, "Shared Packages"],
   [/^(operate\/(deploy|observability|supabase)|reports\/api)\/|^Dockerfile$|^compose\.yaml$|^\.github\/workflows\/(image-build|deploy|release-dispatch|release-harness-report)\.yml$/, "Infrastructure"]

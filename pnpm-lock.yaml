@@ -427,6 +427,9 @@ importers:
       '@tutors/data-api':
         specifier: workspace:*
         version: link:../../services/data
+      '@tutors/feedback':
+        specifier: workspace:*
+        version: link:../../services/feedback
       '@tutors/i18n':
         specifier: workspace:*
         version: link:../../platform/i18n
@@ -952,6 +955,21 @@ importers:
         specifier: workspace:*
         version: link:../time
 
+  src/services/feedback:
+    dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.117.1
+        version: 2.118.0(@opentelemetry/api@1.9.1)
+      '@tutors/realtime-supabase':
+        specifier: workspace:*
+        version: link:../community/realtime-supabase
+      '@tutors/runes':
+        specifier: workspace:*
+        version: link:../../platform/runes
+      svelte:
+        specifier: ^5.0.0
+        version: 5.57.2(@typescript-eslint/types@8.71.0)
+
   src/services/identity/connect:
     dependencies:
       '@tutors/community':
@@ -1050,6 +1068,9 @@ importers:
       '@tutors/data-api':
         specifier: workspace:*
         version: link:../../services/data
+      '@tutors/feedback':
+        specifier: workspace:*
+        version: link:../../services/feedback
       '@tutors/i18n':
         specifier: workspace:*
         version: link:../../platform/i18n
