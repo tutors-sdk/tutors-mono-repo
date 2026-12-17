@@ -63,6 +63,7 @@
     "check:release-claims": "tsx tools/scripts/checks/release-claims.ts",
     "check:changelog-hint": "tsx tools/scripts/checks/changelog-hint.ts",
     "check:pr-title": "tsx tools/scripts/checks/pr-title.ts",
+    "check:changelog-entry": "tsx tools/scripts/checks/changelog-entry.ts",
     "check:openvex": "tsx tools/scripts/checks/openvex.ts",
     "check:slo": "tsx tools/scripts/checks/slo.ts",
     "slo:alerts": "tsx tools/scripts/checks/slo.ts --write-alerts",
