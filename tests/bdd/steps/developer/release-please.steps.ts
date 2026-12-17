@@ -1,13 +1,17 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect } from "vitest";
+import { addedEntries, type Entry } from "../../../../tools/scripts/checks/changelog-entry.ts";
 import { TYPES, checkTitle } from "../../../../tools/scripts/checks/pr-title.ts";
 import { releasedVersions } from "../../../../tools/scripts/checks/migrations.ts";
 import { REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
 import { stampChangelog, type Stamp } from "../../../../tools/scripts/release-changelog-stamp.ts";
 import { pullRequestOf } from "../../../../tools/scripts/release-changelog.ts";
+import { gateStatus, type GateStatus, type Outcome, type WaitState } from "../../../../tools/scripts/release-report-comment.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/release-please.feature");
 
@@ -66,6 +70,61 @@ function section(changelog: string, name: string): string[] {
   const end = lines.findIndex((line, i) => i > start && line.startsWith("## "));
   return lines.slice(start, end < 0 ? lines.length : end);
 }
+
+/** The -U0 diff git makes from `before` to `after`, as the CHANGELOG entry check reads it. */
+function diffOf(before: string, after: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "changelog-entry-"));
+  writeFileSync(join(dir, "a.md"), before);
+  writeFileSync(join(dir, "b.md"), after);
+  return spawnSync("git", ["diff", "--no-index", "--unified=0", "--no-color", "a.md", "b.md"], { cwd: dir, encoding: "utf8" }).stdout;
+}
+
+/** `changelog` with `lines` inserted after the first line equal to `anchor` at or after the `## ` heading starting `section`. */
+function insertAfter(changelog: string, section: string, anchor: string, lines: string[]): string {
+  const all = changelog.split("\n");
+  const from = all.findIndex((line) => line.startsWith(`## ${section}`));
+  const at = all.findIndex((line, i) => i > from && line === anchor);
+  expect(at, `${anchor} in ${section}`).toBeGreaterThan(from);
+  all.splice(at + 1, 0, "", ...lines);
+  return all.join("\n");
+}
+
+/**
+ * Runs a workflow step's shell the way GitHub runs it (bash -e), in a scratch directory, with `gh` and any other
+ * command in `stubs` replaced by a stand-in that logs its arguments to $STUB_DIR/calls.log.
+ */
+function runStep(script: string, env: Record<string, string>, stubs: Record<string, string>, files: Record<string, string> = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "release-step-"));
+  const bin = join(dir, "bin");
+  mkdirSync(bin);
+  for (const [name, body] of Object.entries(stubs)) {
+    writeFileSync(join(bin, name), `#!/usr/bin/env bash\necho "${name} $*" >> "$STUB_DIR/calls.log"\n${body}\n`, { mode: 0o755 });
+  }
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(dir, path, ".."), { recursive: true });
+    writeFileSync(join(dir, path), content);
+  }
+  for (const name of ["calls.log", "output", "summary"]) writeFileSync(join(dir, name), "");
+  const result = spawnSync("bash", ["-e", "-c", script], {
+    cwd: dir,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${bin}${delimiter}${process.env.PATH}`,
+      STUB_DIR: dir,
+      GITHUB_OUTPUT: join(dir, "output"),
+      GITHUB_STEP_SUMMARY: join(dir, "summary"),
+      GITHUB_REPOSITORY: "tutors-sdk/tutors-mono-repo",
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_RUN_ID: "1",
+      ...env
+    }
+  });
+  const read = (name: string) => readFileSync(join(dir, name), "utf8");
+  return { status: result.status, out: `${result.stdout}${result.stderr}`, outputs: read("output"), calls: read("calls.log") };
+}
+
+const SHA = "0123456789abcdef0123456789abcdef01234567";
 
 describeFeature(feature, ({ Rule }) => {
   Rule(
@@ -222,7 +281,9 @@ describeFeature(feature, ({ Rule }) => {
         let publish: Step[] = [];
         Given("the release-please workflow", () => {
           workflow = workflowAt(".github/workflows/release-please.yml");
-          publish = workflow.jobs.publish!.steps!;
+          // From the promotion on; the release gate check before it is Rule 0926's.
+          const steps = workflow.jobs.publish!.steps!;
+          publish = steps.slice(steps.findIndex((s) => s.name === "Promote the judged candidate's images"));
         });
         Then("its release job tags with the workflow token and opens no pull request", () => {
           const step = workflow.jobs.release!.steps!.find((s) => s.uses?.startsWith("googleapis/release-please-action@"))!;
@@ -319,4 +380,265 @@ describeFeature(feature, ({ Rule }) => {
       });
     }
   );
+
+  Rule(
+    'If a pull request to main adds no line under a "### Unreleased" heading of CHANGELOG.md, then tutors shall fail its CHANGELOG entry check, unless its head is a branch of this repository for the release pull request, a release/X.Y.Z branch, a Dependabot update or a deploy pin.',
+    ({ RuleScenario }) => {
+      let after = "";
+      let entries: Entry[] = [];
+      const given = () => {
+        after = CHANGELOG;
+        entries = [];
+      };
+      const check = () => {
+        entries = addedEntries(after, diffOf(CHANGELOG, after));
+      };
+      const oneEntry = (_ctx: unknown, name: string) => {
+        expect(entries).toHaveLength(1);
+        expect(entries[0]!.section.startsWith(name)).toBe(true);
+      };
+      RuleScenario("A line added under Unreleased is an entry, wherever its sub-heading", ({ Given, When, Then }) => {
+        Given("a changelog with {string} sections for {string} and {string}", given);
+        When("a pull request adds {string} under the Reader's {string}", (_ctx: unknown, line: string, heading: string) => {
+          after = insertAfter(CHANGELOG, "Reader", "### Unreleased", [heading, "", line]);
+          check();
+        });
+        Then("the check finds one entry, in the {string} section", oneEntry);
+      });
+      RuleScenario("A (none) hint is an entry", ({ Given, When, Then }) => {
+        Given("a changelog with {string} sections for {string} and {string}", given);
+        When("a pull request adds {string} under the Development's Unreleased heading", (_ctx: unknown, line: string) => {
+          after = insertAfter(CHANGELOG, "Development", "### Unreleased", [line]);
+          check();
+        });
+        Then("the check finds one entry, in the {string} section", oneEntry);
+      });
+      RuleScenario("A line under a released version, a heading or a blank line is not an entry", ({ Given, When, Then }) => {
+        Given("a changelog with {string} sections for {string} and {string}", given);
+        When("a pull request adds a line under {string}, a {string} heading and a blank line under Unreleased", (_ctx: unknown, released: string, heading: string) => {
+          after = insertAfter(CHANGELOG, "Reader", released, ["- A late addition to a shipped release (dom) (PR #700)"]);
+          after = insertAfter(after, "Live", "### Unreleased", [heading, ""]);
+          check();
+        });
+        Then("the check finds no entry", () => {
+          expect(diffOf(CHANGELOG, after)).toContain("+- A late addition");
+          expect(entries).toEqual([]);
+        });
+      });
+      RuleScenario("The workflow exempts the bot and release branches by head branch, never by title", ({ Given, Then, And }) => {
+        let source = "";
+        let job: Job = {};
+        Given("the CHANGELOG entry workflow", () => {
+          source = text(".github/workflows/changelog-entry.yml");
+          job = (yaml.load(source) as Workflow).jobs.entry!;
+        });
+        Then("its job is skipped for this repository's {string}, {string}, {string} and {string} branches", (_ctx: unknown, ...refs: string[]) => {
+          const condition = job.if!;
+          expect(condition).toContain("github.event.pull_request.head.repo.full_name == github.repository");
+          expect(condition).toMatch(/^\$\{\{ !\(/);
+          for (const ref of refs) {
+            expect(condition).toContain(ref.endsWith("/") || ref.endsWith("-") ? `startsWith(github.head_ref, '${ref}')` : `github.head_ref == '${ref}'`);
+          }
+        });
+        And("nothing in it reads the pull request's title", () => {
+          expect(source).not.toMatch(/pull_request\.title|PR_TITLE/);
+        });
+        And("it runs the check with Node, read-only and without credentials", () => {
+          expect(job.permissions).toEqual({ contents: "read" });
+          const checkout = job.steps!.find((s) => s.uses?.startsWith("actions/checkout@"))!;
+          expect(checkout.with?.["persist-credentials"]).toBe(false);
+          const run = job.steps!.find((s) => s.run?.includes("changelog-entry.ts"))!;
+          expect(run.run).toBe('node --no-warnings tools/scripts/checks/changelog-entry.ts --base "$BASE_SHA" --head "$HEAD_SHA"');
+        });
+      });
+    }
+  );
+
+  Rule(
+    'When a pull request to main is opened or its head moves, tutors shall set the head\'s "Release gate" commit status to pending for this repository\'s release pull request whose head has no gate yet, and to success for any other pull request whose head has no gate.',
+    ({ RuleScenario }) => {
+      RuleScenario("Every pull request gets a gate, and only the release pull request waits", ({ Given, Then, And }) => {
+        let source = "";
+        let workflow: Workflow = { on: {}, jobs: {} };
+        let job: Job = {};
+        const mark = (ref: string, repo: string, current: string) =>
+          runStep(
+            job.steps![0]!.run!,
+            { ...(job as unknown as { env: Record<string, string> }).env, HEAD_SHA: SHA, HEAD_REF: ref, HEAD_REPO: repo, CURRENT: current },
+            { gh: 'case "$*" in *"/status --jq"*) printf \'%s\\n\' "$CURRENT" ;; esac' }
+          );
+        const posted = (calls: string) => calls.split("\n").filter((line) => line.includes(`statuses/${SHA}`));
+        Given("the release gate workflow", () => {
+          source = text(".github/workflows/release-gate.yml");
+          workflow = yaml.load(source) as Workflow;
+          job = workflow.jobs.gate!;
+        });
+        Then("it runs on pull_request_target for pull requests to {string}, with statuses write and no other permission", (_ctx: unknown, branch: string) => {
+          expect(Object.keys(workflow.on)).toEqual(["pull_request_target"]);
+          expect(workflow.on.pull_request_target?.branches).toEqual([branch]);
+          expect((workflow as unknown as { permissions: unknown }).permissions).toEqual({});
+          expect(job.permissions).toEqual({ statuses: "write" });
+        });
+        And("it checks nothing out and reads the pull request only through env", () => {
+          expect(job.steps!.every((s) => s.uses === undefined)).toBe(true);
+          for (const step of job.steps!) expect(step.run).not.toContain("${{");
+          expect(source).not.toMatch(/pull_request\.(title|body)|head_ref/);
+        });
+        And("the release pull request's head is set pending only when it has no {string} status", (_ctx: unknown, context: string) => {
+          const fresh = mark(RELEASE_BRANCH, "tutors-sdk/tutors-mono-repo", "");
+          expect(fresh.status, fresh.out).toBe(0);
+          expect(posted(fresh.calls)).toHaveLength(1);
+          expect(posted(fresh.calls)[0]).toContain("state=pending");
+          expect(posted(fresh.calls)[0]).toContain(`context=${context}`);
+          for (const current of ["pending", "success", "failure"]) {
+            expect(posted(mark(RELEASE_BRANCH, "tutors-sdk/tutors-mono-repo", current).calls), current).toEqual([]);
+          }
+          const fork = mark(RELEASE_BRANCH, "someone/tutors-mono-repo", "");
+          expect(posted(fork.calls)[0]).toContain("state=failure");
+        });
+        And("any other head is set success, {string}, only when it has no {string} status", (_ctx: unknown, description: string, context: string) => {
+          const fresh = mark("fix/quiz-wall", "someone/tutors-mono-repo", "");
+          expect(fresh.status, fresh.out).toBe(0);
+          expect(posted(fresh.calls)).toHaveLength(1);
+          expect(posted(fresh.calls)[0]).toContain("state=success");
+          expect(posted(fresh.calls)[0]).toContain(`context=${context}`);
+          expect(posted(fresh.calls)[0]).toContain(`description=${description}`);
+          expect(posted(mark("fix/quiz-wall", "tutors-sdk/tutors-mono-repo", "pending").calls)).toEqual([]);
+        });
+      });
+    }
+  );
+
+  Rule(
+    'When a release candidate is cut from the release pull request, tutors shall set the "Release gate" status of the candidate\'s commit pending, and set it to success only when the harness verdict for the rc tag that names that commit has exit code 0.',
+    ({ RuleScenario, RuleScenarioOutline }) => {
+      RuleScenarioOutline("The harness verdict decides the gate", ({ Given, When, Then }, variables) => {
+        let candidate = "";
+        let gate: GateStatus | undefined;
+        Given("the release gate of candidate {string}", (_ctx: unknown, value: string) => {
+          candidate = value;
+        });
+        When('the wait for the harness ended "<wait>" with the outcome "<outcome>"', () => {
+          const outcome = variables.outcome === "none" ? undefined : (variables.outcome as Outcome);
+          gate = gateStatus(candidate, variables.wait as WaitState, outcome);
+        });
+        Then('the gate is "<state>"', () => {
+          expect(gate!.state).toBe(variables.state);
+          expect(gate!.description.length).toBeLessThanOrEqual(140);
+          expect(gate!.description).toContain(`v${candidate}`);
+          // release-please.yml's publish job opens only on this wording (Rule 0926).
+          expect(/ passed the release harness/.test(gate!.description)).toBe(gate!.state === "success");
+        });
+      });
+      RuleScenario("The cut sets the gate pending and the report sets it from the verdict", ({ Given, Then, And }) => {
+        let dispatch: Workflow = { on: {}, jobs: {} };
+        let report: Job = {};
+        let gateStep: Step = {};
+        Given("the release candidate dispatch workflow", () => {
+          dispatch = workflowAt(".github/workflows/release-dispatch.yml");
+          report = workflowAt(".github/workflows/release-harness-report.yml").jobs.report!;
+          gateStep = report.steps!.find((s) => s.name === "Set the release gate")!;
+        });
+        Then("cutting a candidate on {string} sets its {string} pending", (_ctx: unknown, branch: string, context: string) => {
+          const tag = dispatch.jobs.candidate!.steps!.find((s) => s.name === "Tag the next release candidate")!.run!;
+          const cut = tag.slice(tag.indexOf(`if [ "$GITHUB_REF_NAME" = "${branch}" ]; then`));
+          expect(cut).toContain(`-f state=pending -f context="${context}"`);
+          expect(cut).not.toContain("|| echo");
+        });
+        And("the report workflow sets the {string} of the candidate's commit from the verdict, whatever happened before it", (_ctx: unknown, context: string) => {
+          expect(report.permissions?.statuses).toBe("write");
+          expect(gateStep.if).toBe(`always() && steps.inputs.outcome == 'success' && env.BRANCH == '${RELEASE_BRANCH}'`);
+          expect(gateStep.env).toMatchObject({ STATE: "${{ steps.wait.outputs.state }}", OUTCOME: "${{ steps.comment.outputs.outcome }}" });
+          expect(gateStep.run).toContain('release:report-comment gate --candidate "$CANDIDATE"');
+          expect(gateStep.run).toContain(`statuses/$SHA" --silent -f "state=$state" -f "context=${context}"`);
+          const comment = report.steps!.find((s) => s.name === "Post or update the comment")!.run!;
+          expect(comment.indexOf('echo "outcome=')).toBeGreaterThan(-1);
+          expect(comment.indexOf('echo "outcome=')).toBeLessThan(comment.indexOf("gh pr list"));
+        });
+        And("the report workflow opens the gate only when the rc tag names that commit", () => {
+          expect(gateStep.run).toContain('git/ref/tags/v$CANDIDATE" --jq .object.sha');
+          expect(gateStep.run).toMatch(/if \[ "\$tagged" != "\$SHA" \]; then\s+state=error/);
+        });
+      });
+    }
+  );
+
+  Rule(
+    'If a merged release pull request\'s head carries no "Release gate" success from a harness verdict, then tutors shall promote no image and start neither the release assets nor the npm publish.',
+    ({ RuleScenario }) => {
+      RuleScenario("The publish job checks the gate before anything is promoted", ({ Given, Then, And }) => {
+        let job: Job = {};
+        let check: Step = {};
+        const run = (head: string, gate: string) =>
+          runStep(
+            check.run!,
+            { RELEASE_SHA: SHA, TAG: "v18.1.0", RELEASE_BRANCH, HEAD: head, GATE: gate },
+            { gh: 'case "$*" in *"/pulls "*) printf \'%s\\n\' "$HEAD" ;; *"/statuses"*) printf \'%s\\n\' "$GATE" ;; esac' }
+          );
+        Given("the release-please workflow", () => {
+          job = workflowAt(".github/workflows/release-please.yml").jobs.publish!;
+          check = job.steps![0]!;
+        });
+        Then("its publish job's first step reads the {string} of the merged release pull request's head", (_ctx: unknown, context: string) => {
+          expect(check.name).toBe("Check the release gate of the merged release pull request");
+          expect(check.run).toContain('commits/$RELEASE_SHA/pulls');
+          expect(check.run).toContain(`select(.context == "${context}")`);
+          expect(job.steps!.findIndex((s) => s.run?.includes("image-build.yml"))).toBeGreaterThan(0);
+        });
+        And("only a success from GitHub Actions that says the candidate passed the release harness lets it go on", () => {
+          const passed = gateStatus("18.1.0-rc.2", "done", "pass").description;
+          expect(run(SHA, `success github-actions[bot] ${passed}`).status).toBe(0);
+          for (const gate of [
+            "none",
+            "pending github-actions[bot] v18.1.0-rc.2: waiting for the release harness",
+            `failure github-actions[bot] ${gateStatus("18.1.0-rc.2", "done", "fail").description}`,
+            "success github-actions[bot] Not a release pull request",
+            `success someone ${passed}`
+          ]) {
+            expect(run(SHA, gate).status, gate).toBe(1);
+          }
+          expect(run("", `success github-actions[bot] ${passed}`).status).toBe(1);
+        });
+        And("the publish job can read pull requests and statuses and write nothing but workflow runs", () => {
+          expect(job.permissions).toEqual({ actions: "write", "pull-requests": "read", statuses: "read" });
+        });
+      });
+    }
+  );
+
+  Rule("Where the repository variable RELEASE_PLEASE is true, tutors shall cut no release candidate from a release/X.Y.Z branch.", ({ RuleScenario }) => {
+    const version = (branch: string, releasePlease: string) => {
+      const step = workflowAt(".github/workflows/release-dispatch.yml").jobs.candidate!.steps!.find((s) => s.name === "Work out the version")!;
+      expect(step.env?.RELEASE_PLEASE).toBe("${{ vars.RELEASE_PLEASE }}");
+      // gh says no tag exists; package.json carries the branch's version, and the claims file is there.
+      return runStep(
+        step.run!,
+        { GITHUB_REF_NAME: branch, GITHUB_EVENT_NAME: "push", RELEASE_PLEASE: releasePlease, AUTO_CANDIDATE: "" },
+        { gh: "exit 1" },
+        { "package.json": JSON.stringify({ version: branch.replace(/^release\/v?/, "") }), "release/claims.yaml": "claims: []\n" }
+      );
+    };
+    RuleScenario("With release-please on, a hotfix goes through the release pull request", ({ Given, Then }) => {
+      Given("the release candidate dispatch workflow", () => expect(text(".github/workflows/release-dispatch.yml")).toContain("RELEASE_PLEASE"));
+      Then(
+        "a push to {string} with RELEASE_PLEASE {string} fails before a version is worked out, saying hotfixes go through the release pull request",
+        (_ctx: unknown, branch: string, value: string) => {
+          const r = version(branch, value);
+          expect(r.status).toBe(1);
+          expect(r.out).toContain("goes through the release pull request");
+          expect(r.outputs).toContain("ready=false");
+          expect(r.outputs).not.toContain("version=");
+        }
+      );
+    });
+    RuleScenario("With release-please off, a release branch is a candidate, as the rollback", ({ Given, Then }) => {
+      Given("the release candidate dispatch workflow", () => expect(text(".github/workflows/release-dispatch.yml")).toContain("RELEASE_PLEASE"));
+      Then("a push to {string} with RELEASE_PLEASE {string} works out version {string} from the branch", (_ctx: unknown, branch: string, value: string, expected: string) => {
+        const r = version(branch, value);
+        expect(r.status, r.out).toBe(0);
+        expect(r.outputs).toContain(`version=${expected}\n`);
+        expect(r.outputs).toContain("ready=true\n");
+      });
+    });
+  });
 });

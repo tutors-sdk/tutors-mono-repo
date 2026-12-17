@@ -111,3 +111,87 @@ Feature: Releases from the release pull request
       And the squash "chore(release): 18.1.0 (#710)" is bookkeeping
       And the commit "chore(release): stamp CHANGELOG.md for v18.1.0" is bookkeeping
       And the squash "feat(reader): quiz wall (dom) (#711)" is pull request 711 and not bookkeeping
+
+  @rule-0923 @ears-unwanted
+  Rule: If a pull request to main adds no line under a "### Unreleased" heading of CHANGELOG.md, then tutors shall fail its CHANGELOG entry check, unless its head is a branch of this repository for the release pull request, a release/X.Y.Z branch, a Dependabot update or a deploy pin.
+
+    Scenario: A line added under Unreleased is an entry, wherever its sub-heading
+      Given a changelog with "### Unreleased" sections for "Reader" and "Development"
+      When a pull request adds "- Quiz wall (dom) (PR #720)" under the Reader's "#### Features"
+      Then the check finds one entry, in the "Reader" section
+
+    Scenario: A (none) hint is an entry
+      Given a changelog with "### Unreleased" sections for "Reader" and "Development"
+      When a pull request adds "- The release gate (none) (PR #709)" under the Development's Unreleased heading
+      Then the check finds one entry, in the "Development" section
+
+    Scenario: A line under a released version, a heading or a blank line is not an entry
+      Given a changelog with "### Unreleased" sections for "Reader" and "Development"
+      When a pull request adds a line under "### v18.0.0 (2026-12)", a "#### Fixes" heading and a blank line under Unreleased
+      Then the check finds no entry
+
+    Scenario: The workflow exempts the bot and release branches by head branch, never by title
+      Given the CHANGELOG entry workflow
+      Then its job is skipped for this repository's "release-please--branches--main", "release/", "dependabot/" and "deploy/pin-" branches
+      And nothing in it reads the pull request's title
+      And it runs the check with Node, read-only and without credentials
+
+  @rule-0924 @ears-event-driven
+  Rule: When a pull request to main is opened or its head moves, tutors shall set the head's "Release gate" commit status to pending for this repository's release pull request whose head has no gate yet, and to success for any other pull request whose head has no gate.
+
+    Scenario: Every pull request gets a gate, and only the release pull request waits
+      Given the release gate workflow
+      Then it runs on pull_request_target for pull requests to "main", with statuses write and no other permission
+      And it checks nothing out and reads the pull request only through env
+      And the release pull request's head is set pending only when it has no "Release gate" status
+      And any other head is set success, "Not a release pull request", only when it has no "Release gate" status
+
+  @rule-0925 @ears-event-driven
+  Rule: When a release candidate is cut from the release pull request, tutors shall set the "Release gate" status of the candidate's commit pending, and set it to success only when the harness verdict for the rc tag that names that commit has exit code 0.
+
+    Scenario Outline: The harness verdict decides the gate
+      Given the release gate of candidate "18.1.0-rc.2"
+      When the wait for the harness ended "<wait>" with the outcome "<outcome>"
+      Then the gate is "<state>"
+
+      Examples:
+        | wait      | outcome         | state   |
+        | done      | pass            | success |
+        | done      | warn            | success |
+        | done      | fail-overridden | success |
+        | done      | fail            | failure |
+        | done      | could-not-judge | failure |
+        | done      | none            | error   |
+        | timeout   | pending         | pending |
+        | none      | none            | error   |
+        | denied    | none            | error   |
+        | ambiguous | none            | error   |
+        | skipped   | none            | error   |
+
+    Scenario: The cut sets the gate pending and the report sets it from the verdict
+      Given the release candidate dispatch workflow
+      Then cutting a candidate on "release-please--branches--main" sets its "Release gate" pending
+      And the report workflow sets the "Release gate" of the candidate's commit from the verdict, whatever happened before it
+      And the report workflow opens the gate only when the rc tag names that commit
+
+  @rule-0926 @ears-unwanted
+  Rule: If a merged release pull request's head carries no "Release gate" success from a harness verdict, then tutors shall promote no image and start neither the release assets nor the npm publish.
+
+    Scenario: The publish job checks the gate before anything is promoted
+      Given the release-please workflow
+      Then its publish job's first step reads the "Release gate" of the merged release pull request's head
+      And only a success from GitHub Actions that says the candidate passed the release harness lets it go on
+      And the publish job can read pull requests and statuses and write nothing but workflow runs
+
+  @rule-0927 @ears-optional
+  Rule: Where the repository variable RELEASE_PLEASE is true, tutors shall cut no release candidate from a release/X.Y.Z branch.
+
+    @active
+    Scenario: With release-please on, a hotfix goes through the release pull request
+      Given the release candidate dispatch workflow
+      Then a push to "release/18.0.1" with RELEASE_PLEASE "true" fails before a version is worked out, saying hotfixes go through the release pull request
+
+    @inactive
+    Scenario: With release-please off, a release branch is a candidate, as the rollback
+      Given the release candidate dispatch workflow
+      Then a push to "release/18.0.1" with RELEASE_PLEASE "false" works out version "18.0.1" from the branch
