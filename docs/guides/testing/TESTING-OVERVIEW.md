@@ -44,7 +44,7 @@ Three tiers predate the runway letters and still carry weight:
 
 ## Commands
 
-Every command below exists in the root `package.json`.
+Every command below exists in the root `package.json`; [../SCRIPTS.md](../SCRIPTS.md) lists all of them by family.
 
 | Command | What it runs |
 |---|---|
@@ -77,7 +77,7 @@ Every command below exists in the root `package.json`.
 | `pnpm check:container` | Smoke a built image: UID, read-only root, healthz, metrics, logs, headers |
 | `pnpm check:test-time` | Per-file time budgets from a Vitest JSON report |
 | `pnpm check:generator-diff` | Generator differential against a base ref, or the nightly corpus |
-| `pnpm check:all` | `check`, `test`, `test:contract`, `build` — currently fails at the first step, because the root `check` script is broken (see the long form) |
+| `pnpm check:all` | `check`, `test`, `test:contract`, `build`, in that order |
 
 Before opening a PR the expected local run is `pnpm lint` and `pnpm test`; see
 [../CONTRIBUTING.md](../../../CONTRIBUTING.md).

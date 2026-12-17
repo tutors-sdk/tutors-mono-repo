@@ -2,6 +2,8 @@
 
 How Tutors is built, tested and released, and how it got here.
 
+[SCRIPTS.md](SCRIPTS.md) lists every root `pnpm` script by family: what it does, when to run it and whether CI runs it.
+
 ## Testing
 
 Everything about how we test lives in [testing/](testing).
@@ -40,6 +42,12 @@ changed from June 2026 on, with its charts and the scripts that measure them.
 
 ## Architecture
 
+[../ARCHITECTURE.md](../ARCHITECTURE.md) is the reference for the layout: the areas under `src/`, every
+package, how data flows and where each boundary is enforced. These guides go deeper on one seam each.
+
 | Guide | Read it to |
 |---|---|
+| [../COURSE-PAGE-WALKTHROUGH.md](../COURSE-PAGE-WALKTHROUGH.md) | Follow one course page from URL to screen, file by file |
+| [SERVER-WRITES.md](SERVER-WRITES.md) | See how student data goes through the reader's server routes, and who may call each one |
+| [identity-rollout.md](identity-rollout.md) | Configure sign-in with Better Auth, and roll it out or back |
 | [SHARED-TYPES.md](SHARED-TYPES.md) | Use `@tutors/tutors-types`, and see the plan for moving existing code onto it |

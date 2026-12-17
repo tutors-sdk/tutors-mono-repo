@@ -198,9 +198,13 @@
         }
       },
       "expect": {
-        "*": 202
+        "anonymous": 401,
+        "operator": 401,
+        "student": 202,
+        "enrolled": 202,
+        "lecturer": 202
       },
-      "why": "anyone may report a learning event, as the anon key it replaced allowed; the body is validated and the day's Live budget applies (tests/security/mutating-routes.txt)"
+      "why": "a signed-in student reports their own learning event; it is published under the session's identity, the body is validated and the day's Live budget applies (Rules 0890, 0891; tests/security/mutating-routes.txt)"
     },
     {
       "key": "time GET /healthz",
@@ -520,6 +524,37 @@
         "*": 200
       },
       "why": "probes and build identity answer everyone: the platform and the release harness ask without a session"
+    },
+    {
+      "key": "reader POST /create/course.zip",
+      "request": {
+        "path": "/create/course.zip",
+        "body": {
+          "courseName": "Web Development",
+          "lecturerName": "",
+          "icon": "",
+          "topics": [
+            {
+              "title": "Getting started",
+              "summary": "",
+              "icon": "",
+              "items": [
+                {
+                  "kind": "slides",
+                  "title": "Welcome",
+                  "summary": "",
+                  "icon": "",
+                  "url": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "*": 200
+      },
+      "why": "the /create page builds a starter course for anyone, signed in or not: words in, a .zip out, nothing stored"
     }
   ]
 }

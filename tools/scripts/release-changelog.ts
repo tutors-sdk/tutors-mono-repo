@@ -173,7 +173,8 @@ export function sectionsOf(paths: string[]): Section[] {
   const touched = SECTIONS.filter((section) => files.has(section));
   if (touched.length === 0) return ["Development"];
   const product = touched.filter((section) => section !== "Development");
-  const primary = (product.length > 0 ? product : touched).reduce((best, section) => (files.get(section)! > files.get(best)! ? section : best));
+  const candidates = product.length > 0 ? product : touched;
+  const primary = candidates.reduce((best, section) => (files.get(section)! > files.get(best)! ? section : best), candidates[0]);
   return [primary, ...touched.filter((section) => section !== primary)];
 }
 
