@@ -4,7 +4,7 @@
 
 This document defines the release strategy for Tutors. It replaces the previous model of staging work on a long-lived `development` branch with a trunk-based workflow where `main` is always the source of truth and releases are cut, hardened, and shipped through a release candidate (RC) process.
 
-> **release-please.** [docs/RELEASES.md](../RELEASES.md) designs a shorter path: release-please keeps the next version and its notes in one release pull request, the release candidate is cut from that pull request's head, and merging it tags `vX.Y.Z`, creates the GitHub release, promotes the judged images and opens the pin pull request. It is switched off until the repository variable `RELEASE_PLEASE` is `true`; until then, and as its rollback, releases follow this document.
+> **release-please.** [docs/RELEASES.md](../RELEASES.md) designs a shorter path: release-please keeps the next version and its notes in one release pull request, the release candidate is cut from that pull request's head, and merging it tags `vX.Y.Z`, creates the GitHub release, promotes the judged images and opens the pin pull request. It is switched off until the repository variable `RELEASE_PLEASE` is `true`; until then, and as its rollback, releases follow this document. With it on, the hardening phase and the hotfix process below do not apply: every fix is a `fix:` pull request to main, the release pull request becomes the patch, and its merge waits for the "Release gate" status of a candidate that passed the harness ([Hotfixes](../RELEASES.md#hotfixes-go-through-the-release-pull-request), [the release gate](../RELEASES.md#the-release-gate)). `release-dispatch.yml` refuses `release/X.Y.Z` branches while the switch is on.
 
 ## Principles
 
@@ -97,7 +97,7 @@ main ─────●─────●─────●───────
 
 ### 3. Hardening Phase
 
-During the RC phase, the release branch accepts **only** bug fixes:
+With `RELEASE_PLEASE` on, hardening fixes are `fix:` pull requests to main and this section does not apply ([docs/RELEASES.md](../RELEASES.md#hotfixes-go-through-the-release-pull-request)). Otherwise, during the RC phase, the release branch accepts **only** bug fixes:
 
 - Fixes are developed on short-lived branches off `release/vX.Y.Z`.
 - Each fix is cherry-picked or merged back to `main` to prevent regression.
@@ -136,6 +136,8 @@ When the RC is validated and stable:
    Two things follow from retaining it. A branch is mutable where a tag is not, so a retained release branch must not be pushed to after its release ships — once it moves it no longer records what was released. And retention is not a substitute for tagging: every release still gets a `vX.Y.Z` tag and a GitHub Release, which are what consumers and tooling read.
 
 ### 5. Hotfix Process
+
+With `RELEASE_PLEASE` on, a hotfix is a `fix:` pull request to main: release-please makes the release pull request a patch, a candidate is cut from it, and it merges when its "Release gate" is green. No hand-made tag or `release/X.Y.Z` branch: a hand release would need its version written into `.github/release-please/manifest.json` separately and would bypass the gate ([docs/RELEASES.md](../RELEASES.md#hotfixes-go-through-the-release-pull-request)). The steps below are the rollback path, with the switch off.
 
 Critical production bugs that cannot wait for the next release cycle:
 
