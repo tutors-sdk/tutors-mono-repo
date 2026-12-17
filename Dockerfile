@@ -104,10 +104,16 @@ LABEL org.opencontainers.image.title="tutors-${APP_NAME}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="MIT"
 
+# BODY_SIZE_LIMIT: adapter-node answers 413 to a request body over it before any
+# route reads it, and its default (512K) is below the reader's 4 MiB whiteboard
+# save. Set here, the one place every container, compose service and pod gets
+# it from, to the largest limit an app's route passes to readJson; each route's
+# own limit stays the real guard. The conformance test keeps the two equal.
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
-    NODE_OPTIONS=--enable-source-maps
+    NODE_OPTIONS=--enable-source-maps \
+    BODY_SIZE_LIMIT=4M
 
 # Pick up Debian security fixes published after the base image was cut, then
 # drop npm, npx, corepack and yarn: the runtime only ever runs

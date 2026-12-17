@@ -9,7 +9,7 @@
 // tutors.json and never answers: a course host that has stalled (Rule 0614).
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 
 const root = resolve(process.argv[2] ?? process.env.COURSE_ROOT ?? "tests/e2e-stack/work/course");
 const port = Number(process.argv[3] ?? process.env.PORT ?? 8080);
@@ -38,7 +38,8 @@ createServer((req, res) => {
   if (fault === "hang" && pathname === "/tutors.json") return;
 
   const file = normalize(join(root, pathname));
-  if (!file.startsWith(root)) return res.writeHead(403, headers).end();
+  // root + sep, so a sibling folder whose name starts with root's (course-old beside course) is outside it too.
+  if (file !== root && !file.startsWith(root + sep)) return res.writeHead(403, headers).end();
   try {
     const target = statSync(file).isDirectory() ? join(file, "index.html") : file;
     statSync(target);

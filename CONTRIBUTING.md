@@ -141,8 +141,10 @@ The repository has several test tiers. You are expected to run three things befo
 ```bash
 pnpm lint                        # ESLint
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
-pnpm check                       # svelte-check on the reader, catalogue, live and time apps
+pnpm check                       # svelte-check on the reader, catalogue, live, time and validator apps
 ```
+
+The root `package.json` has many more scripts, most of them CI gates and release tooling. [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) groups them into families and says which ones you can ignore.
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
 

@@ -141,7 +141,7 @@ export function dataAccessIn(file: string, text: string, into: DataAccess = { ta
 }
 
 const SOURCE = /\.(ts|svelte)$/;
-const NOT_PRODUCT = /(^|\/)(node_modules|dist|build|\.svelte-kit|tests?|__tests__|e2e)(\/|$)|\.(test|spec)\.ts$/;
+const NOT_PRODUCT = /(?:(?:^|\/)(?:node_modules|dist|build|\.svelte-kit|tests?|__tests__|e2e)(?:\/|$))|(?:\.(?:test|spec)\.ts$)/;
 
 /** Every product source file's use of the database. Svelte files are read for their script. */
 export function discoverDataAccess(root: string = REPO_ROOT): DataAccess {
