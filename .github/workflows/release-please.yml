@@ -5,8 +5,10 @@ name: Release Please
 #   1. release       when a release pull request has just been merged, tag vX.Y.Z on its merge commit and
 #                    publish the GitHub release with its notes. GITHUB_TOKEN on purpose: the tag and the
 #                    release start no workflow by themselves, so step 2 starts each one, once, in order.
-#   2. publish       image-build.yml on the tag with require_promotion, which promotes the release
-#                    candidate the harness judged (never a rebuild) and opens the deploy pin pull request;
+#   2. publish       checks that the merged release pull request's head passed its "Release gate" (the
+#                    harness verdict of a candidate of that very commit); then image-build.yml on the tag
+#                    with require_promotion, which promotes the release candidate the harness judged (never
+#                    a rebuild) and opens the deploy pin pull request;
 #                    then release-assets.yml (static reader, tutors binaries, tutors-release.json, Studio) and
 #                    npm-publish.yml (the tutors package, when npm lacks its version). Nothing is published
 #                    when the images could not be promoted.
@@ -52,6 +54,7 @@ jobs:
     outputs:
       created: ${{ steps.release.outputs.release_created }}
       tag: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - name: Tag and publish the release
         id: release
@@ -70,11 +73,40 @@ jobs:
     timeout-minutes: 90
     permissions:
       actions: write # start image-build.yml, release-assets.yml and npm-publish.yml, and watch the image build
+      pull-requests: read # find the release pull request the tagged commit merged
+      statuses: read # read the release gate of its head
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.release.outputs.tag }}
+      RELEASE_SHA: ${{ needs.release.outputs.sha }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
+      # Defence in depth behind the ruleset (docs/RELEASES.md#the-release-gate, Rule 0926): the merged release pull
+      # request's head must carry a "Release gate" success that GitHub Actions set, which release-harness-report.yml
+      # does only for a candidate of that head whose harness verdict passed. A merge that bypassed the required check
+      # is tagged by the step above, but nothing is promoted, attached or published from it.
+      - name: Check the release gate of the merged release pull request
+        run: |
+          if ! [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=Release gate::release-please named no commit for $TAG ('$RELEASE_SHA')"
+            exit 1
+          fi
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA/pulls" \
+            --jq "[.[] | select(.merged_at != null and .head.ref == \"$RELEASE_BRANCH\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\")][0].head.sha // empty")"
+          if [ -z "$head" ]; then
+            echo "::error title=Release gate::No merged release pull request from $RELEASE_BRANCH has $RELEASE_SHA, so $TAG has no release gate. Nothing is promoted or published: docs/RELEASES.md#when-the-images-are-not-promoted"
+            exit 1
+          fi
+          # The newest "Release gate" status wins. Only release-harness-report.yml's success says "passed the release
+          # harness"; release-gate.yml's success on other pull requests says "Not a release pull request".
+          gate="$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/statuses?per_page=100" \
+            --jq '[.[] | select(.context == "Release gate")][0] | if . == null then "none" else "\(.state) \(.creator.login) \(.description)" end')"
+          if ! [[ "$gate" =~ ^success\ github-actions\[bot\]\ v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+\ passed\ the\ release\ harness ]]; then
+            echo "::error title=Release gate::The release pull request's head $head has release gate '$gate', not a success from the harness verdict. Nothing is promoted or published: docs/RELEASES.md#when-the-images-are-not-promoted"
+            exit 1
+          fi
+          echo "Release gate: $head passed the release harness." | tee -a "$GITHUB_STEP_SUMMARY"
+
       # require_promotion: the four images must be the last vX.Y.Z-rc.N's, whose git tree is this tag's
       # (Release-Strategy.md#final-tag-the-candidate-ships); an image the harness never judged fails here,
       # before anything is pushed. image-build.yml calls deploy-pin-pr.yml when the images are out.

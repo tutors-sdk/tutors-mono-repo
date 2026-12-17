@@ -38,7 +38,11 @@ name: Release Candidate Dispatch
 #     rewrites this branch on every push to main, so a push becomes a candidate only when the repository
 #     variable RELEASE_PR_AUTO_CANDIDATE is "true"; otherwise a maintainer cuts one when the release is
 #     ready with Run workflow on this branch (gh workflow run release-dispatch.yml --ref
-#     release-please--branches--main).
+#     release-please--branches--main). Its head's "Release gate" status goes pending here and is set by
+#     release-harness-report.yml from the verdict; merging the release pull request needs it green.
+#
+# While RELEASE_PLEASE is "true" a release/X.Y.Z branch is refused: hotfixes go through the release pull
+# request too (docs/RELEASES.md#hotfixes). release/X.Y.Z is the rollback path, with the switch off.
 
 on:
   push:
@@ -66,7 +70,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # create the vX.Y.Z-rc.N tag ref
-      statuses: write # mark the commit as the candidate, so the release pull request shows it
+      statuses: write # mark the commit as the candidate, and set its release gate pending, so the release pull request shows both
     outputs:
       ready: ${{ steps.version.outputs.ready }}
       candidate: ${{ steps.tag.outputs.candidate }}
@@ -97,8 +101,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AUTO_CANDIDATE: ${{ vars.RELEASE_PR_AUTO_CANDIDATE }}
+          RELEASE_PLEASE: ${{ vars.RELEASE_PLEASE }}
         run: |
           package="$(node -p "require('./package.json').version")"
+          # One path while release-please is on (docs/RELEASES.md#hotfixes, Rule 0927): a hand-made release/X.Y.Z
+          # would need its version written into .github/release-please/manifest.json separately, and would ship
+          # without the release pull request's gate. Turning RELEASE_PLEASE off is the rollback that reopens it.
+          if [ "$RELEASE_PLEASE" = "true" ] && [[ "$GITHUB_REF_NAME" == release/* ]]; then
+            echo "::error title=Release Please is on::No candidate from $GITHUB_REF_NAME: with RELEASE_PLEASE on, every release, hotfixes included, goes through the release pull request. Merge the fix to main as a fix: pull request and cut the candidate from release-please--branches--main. See docs/RELEASES.md#hotfixes."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
           case "$GITHUB_REF_NAME" in
             release-please--branches--main)
               if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$AUTO_CANDIDATE" != "true" ]; then
@@ -224,6 +237,14 @@ jobs:
             -f state=success -f context="Release candidate" -f "description=v$candidate" \
             -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             || echo "::warning::Could not mark $GITHUB_SHA as the candidate v$candidate."
+          # The release gate (docs/RELEASES.md#the-release-gate, Rule 0925): cutting a candidate is not passing.
+          # Pending until release-harness-report.yml reads the harness's verdict for this candidate and sets it.
+          # A failure here fails the run: a candidate whose gate could not be reset must not keep an older success.
+          if [ "$GITHUB_REF_NAME" = "release-please--branches--main" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
+              -f state=pending -f context="Release gate" -f "description=v$candidate: waiting for the release harness" \
+              -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
 
   images:
     name: Publish the candidate's images

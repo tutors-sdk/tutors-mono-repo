@@ -15,6 +15,11 @@ name: Release Harness Report
 #   4. comment   create or update ONE comment on the open pull request of the
 #                release branch, found by a hidden marker in its first line. No
 #                new comment per push; the comment is rewritten for each candidate.
+#   5. gate      on the release pull request's branch, set the "Release gate" commit status of the
+#                candidate's commit: success only when the verdict's exit code is 0 (pass, warn, an
+#                overridden fail), failure or error otherwise. release-dispatch.yml set it pending when it
+#                cut the candidate. The ruleset on main requires it, so this is the final gate before
+#                production (docs/RELEASES.md#the-release-gate).
 #
 # Started by the `report` job of release-dispatch.yml, on the default branch: the
 # code that holds HARNESS_TOKEN and can write to a pull request is the code on
@@ -24,7 +29,7 @@ name: Release Harness Report
 # request yet, a token that cannot read the harness's runs, a timeout) is said in
 # this run's summary and nothing about tagging or dispatching depends on it.
 #
-# Permissions: pull-requests: write and contents: read, on the one job. The
+# Permissions: pull-requests: write, statuses: write and contents: read, on the one job. The
 # harness token needs Actions: read on the harness repository, see
 # docs/guides/Release-Strategy.md#the-harness-verdict-on-the-release-pr.
 #
@@ -75,6 +80,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write # create or update the one marked comment; nothing else
+      statuses: write # the "Release gate" status of the candidate's commit, on the release pull request's branch only
     env:
       CANDIDATE: ${{ inputs.candidate }}
       PRODUCTION: ${{ inputs.production }}
@@ -83,6 +89,7 @@ jobs:
       DISPATCHED_AT: ${{ inputs.dispatched_at }}
     steps:
       - name: Check the inputs
+        id: inputs
         run: |
           fail() { echo "::error::$1"; exit 1; }
           printf '%s' "$CANDIDATE" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || fail "candidate is not X.Y.Z-rc.N."
@@ -212,8 +219,10 @@ jobs:
           fi
           state done
 
-      # Untrusted: the report. The script escapes it; the workflow only passes files.
+      # Untrusted: the report. The script escapes it; the workflow only passes files. Rendered before the pull request
+      # is looked for, so the release gate below has the verdict even when there is no pull request to post it on.
       - name: Post or update the comment
+        id: comment
         if: steps.wait.outputs.state == 'done' || steps.wait.outputs.state == 'timeout'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -224,20 +233,21 @@ jobs:
         run: |
           note() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
 
+          if [ ! -f run.json ]; then gh api "repos/$HARNESS_REPO/actions/runs/$RUN" > run.json; fi
+          if ! pnpm --silent release:report-comment render \
+            --candidate "$CANDIDATE" --production "$PRODUCTION" --run run.json --report-dir harness-report \
+            --jobs jobs.json --artifacts artifacts.json --state "$STATE" --how "$HOW" --max-hunks 10 --out body.md > verdict.json; then
+            note "The comment was not rendered (the run matched by time judged another candidate, or the inputs are unusable). Nothing was posted."
+            exit 0
+          fi
+          echo "outcome=$(jq -r .outcome verdict.json)" >> "$GITHUB_OUTPUT"
+
           # The open pull request from THIS repository's release branch; a fork's
           # branch of the same name is not the release.
           pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number,headRepositoryOwner \
             | jq -r --arg owner "$OWNER" '[.[] | select(.headRepositoryOwner.login == $owner)][0].number // empty')"
           if [ -z "$pr" ]; then
             note "There is no open pull request for \`$BRANCH\` yet (the branch was pushed before the pull request), so nothing was posted. Open it and re-run this workflow, or start it again from release-dispatch.yml."
-            exit 0
-          fi
-
-          if [ ! -f run.json ]; then gh api "repos/$HARNESS_REPO/actions/runs/$RUN" > run.json; fi
-          if ! pnpm --silent release:report-comment render \
-            --candidate "$CANDIDATE" --production "$PRODUCTION" --run run.json --report-dir harness-report \
-            --jobs jobs.json --artifacts artifacts.json --state "$STATE" --how "$HOW" --max-hunks 10 --out body.md > verdict.json; then
-            note "The comment was not rendered (the run matched by time judged another candidate, or the inputs are unusable). Nothing was posted."
             exit 0
           fi
 
@@ -252,6 +262,31 @@ jobs:
             action=created
           fi
           note "Verdict **$(jq -r .label verdict.json)**: $action [the comment on #$pr]($url)."
+
+      # The final gate before production (docs/RELEASES.md#the-release-gate, Rule 0925): the "Release gate" status on
+      # the candidate's own commit, which the ruleset on main requires. Success only for a verdict with exit code 0,
+      # and only when the rc tag still names this commit; a status belongs to one commit, so a later push to the
+      # release pull request has none until its own candidate passes. Runs whatever happened above, so a run that
+      # read no verdict closes the gate instead of leaving the cut's pending. release/X.Y.Z (the rollback path) is
+      # gated at its tag, not here.
+      - name: Set the release gate
+        if: always() && steps.inputs.outcome == 'success' && env.BRANCH == 'release-please--branches--main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ steps.wait.outputs.state }}
+          OUTCOME: ${{ steps.comment.outputs.outcome }}
+        run: |
+          gate="$(pnpm --silent release:report-comment gate --candidate "$CANDIDATE" --state "${STATE:-error}" --outcome "${OUTCOME:-none}")"
+          state="$(jq -r .state <<< "$gate")"
+          description="$(jq -r .description <<< "$gate")"
+          tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$CANDIDATE" --jq .object.sha 2>/dev/null || true)"
+          if [ "$tagged" != "$SHA" ]; then
+            state=error
+            description="v$CANDIDATE does not name this commit, so its verdict cannot open this commit's gate"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent -f "state=$state" -f "context=Release gate" \
+            -f "description=$description" -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "Release gate on \`$SHA\`: **$state**, $description" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Say what failed
         if: failure()
