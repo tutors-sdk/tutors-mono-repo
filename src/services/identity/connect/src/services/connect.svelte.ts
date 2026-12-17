@@ -66,15 +66,18 @@ export const tutorsConnectService: TutorsConnectService = {
     if (anonMode) return;
     if (user) {
       this.profile = supabaseProfile;
-      tutorsId.value = { ...user, share: "true", sentiment: "neutral" };
+      // Nothing is shared until the student's setting is known: the first page after sign-in would otherwise
+      // report a student who turned sharing off while their setting loads (Rule 0896).
+      tutorsId.value = { ...user, share: "false", sentiment: "neutral" };
       tutorsId.value.sentiment! = (await getTutorsConnectUserSentiment(user.login)) ?? "neutral";
-      tutorsId.value.share = (await getTutorsConnectUserOnlineStatus(user.login)) ?? "online";
-      addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
+      const stored = await getTutorsConnectUserOnlineStatus(user.login);
       if (browser) {
-        if (!localStorage.share) {
-          localStorage.share = true;
-        }
+        // Sharing is on unless the student turned it off, in this browser or in the setting stored with their
+        // profile, which follows them to a new browser (Rule 0897).
+        localStorage.share = stored === "offline" || localStorage.share === "false" ? "false" : "true";
         tutorsId.value.share = localStorage.share;
+        // Saved once the setting is decided: saving the placeholder would store "offline" for every student.
+        addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
         if (localStorage.loginCourse) {
           const courseId = localStorage.loginCourse;
           localStorage.removeItem("loginCourse");
@@ -201,6 +204,7 @@ export const tutorsConnectService: TutorsConnectService = {
     return this.profile.getCourseVisits();
   },
 
+  lastPageView: "",
   lastLearningEvent: "",
   /** The first page of a session is arrived at, so there is a navigation to report from the start. */
   pendingNavigation: true,
@@ -238,30 +242,25 @@ export const tutorsConnectService: TutorsConnectService = {
   /**
    * Records a learning event and broadcasts if sharing enabled
    *
-   * Reports once per page the student arrives at. The course layout calls this from an `$effect`
-   * tracking the course, the learning object and the id, so one navigation runs it several times as
-   * those resolve: once with the previous learning object still in place, again when the new one
-   * arrives, again when the id settles. Each repeat cost a page-load count the student had not made
-   * and a broadcast to every other student in the course.
-   *
-   * Two things make an event worth reporting, and payload alone cannot tell them apart. A navigation
-   * means the student went somewhere, including back to a page they had already read, which is a
-   * second genuine page load. A change in the payload - a new learning object, or a mood Tutors Live
-   * renders - means something worth telling others even with no navigation. A repeat of the same
-   * payload with no navigation behind it is neither, and is the only case dropped here.
+   * The course layout runs again as the student and their preferences load. Count a page
+   * once per arrival, including genuine return visits. A change to sharing or sentiment
+   * can update Tutors Live without recording another page load.
    *
    * @param params - Event parameters to record
    */
   learningEvent(params: Record<string, string>): void {
     if (anonMode || this.navigationInFlight) return;
     if (currentCourse.value && currentLo.value && tutorsId.value) {
-      const identity = [params.loid ?? "", currentLo.value.route, tutorsId.value.login ?? "", tutorsId.value.sentiment ?? "", tutorsId.value.share ?? ""].join("|");
-      if (!this.pendingNavigation && identity === this.lastLearningEvent) return;
+      const page = JSON.stringify([currentCourse.value.courseId, params.loid ?? "", currentLo.value.route, tutorsId.value.login ?? ""]);
+      const presence = JSON.stringify([page, tutorsId.value.sentiment, tutorsId.value.share]);
+      const newPage = this.pendingNavigation || page !== this.lastPageView;
+      const newPresence = this.pendingNavigation || presence !== this.lastLearningEvent;
       this.pendingNavigation = false;
-      this.lastLearningEvent = identity;
+      this.lastPageView = page;
+      this.lastLearningEvent = presence;
 
-      if (analyticsEnabled) analyticsService.learningEvent(currentCourse.value, params, currentLo.value, tutorsId.value);
-      if (tutorsId.value.share === "true" && !currentCourse.value.isPrivate) {
+      if (newPage && analyticsEnabled) analyticsService.learningEvent(currentCourse.value, params, currentLo.value, tutorsId.value);
+      if (newPresence && tutorsId.value.share === "true" && !currentCourse.value.isPrivate) {
         presenceService.sendLoEvent(currentCourse.value, currentLo.value, tutorsId.value);
       }
     }
