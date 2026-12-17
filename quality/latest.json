@@ -1,16 +1,192 @@
 {
   "schemaVersion": 1,
-  "commit": "378ff0d7f9e36813f0f859a9d7475cef960b1cbe",
+  "commit": "5a919223bb2b619693546826975926c2afc4609d",
   "base": "0d83a7c25e592cbb37b24791f271304d3e18cb88",
-  "generatedAt": "2026-12-16T15:40:17Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/49815933257",
+  "generatedAt": "2026-12-17T10:59:21Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/50021775242",
+  "packages": [
+    {
+      "name": "@tutors/a11y",
+      "mutationScore": 81.74,
+      "changed": false,
+      "path": "src/ui/accessibility"
+    },
+    {
+      "name": "@tutors/community",
+      "mutationScore": 90.02,
+      "changed": true,
+      "path": "src/services/community"
+    },
+    {
+      "name": "@tutors/connect",
+      "mutationScore": 88.27,
+      "changed": false,
+      "path": "src/services/identity/connect"
+    },
+    {
+      "name": "@tutors/course",
+      "mutationScore": 83.37,
+      "changed": true,
+      "path": "src/services/course"
+    },
+    {
+      "name": "@tutors/course-rules",
+      "mutationScore": 98.21,
+      "changed": true,
+      "path": "src/course/rules"
+    },
+    {
+      "name": "@tutors/data-api",
+      "mutationScore": 90.48,
+      "changed": true,
+      "path": "src/services/data"
+    },
+    {
+      "name": "@tutors/i18n",
+      "mutationScore": 72.73,
+      "changed": true,
+      "path": "src/platform/i18n"
+    },
+    {
+      "name": "@tutors/identity-sveltekit",
+      "mutationScore": 98.48,
+      "changed": false,
+      "path": "src/services/identity/sveltekit"
+    },
+    {
+      "name": "@tutors/logger",
+      "mutationScore": 82.4,
+      "changed": true,
+      "path": "src/platform/logger"
+    },
+    {
+      "name": "@tutors/metrics",
+      "mutationScore": 75.93,
+      "changed": false,
+      "path": "src/platform/metrics"
+    },
+    {
+      "name": "@tutors/privacy",
+      "mutationScore": 0,
+      "changed": false,
+      "path": "src/platform/privacy"
+    },
+    {
+      "name": "@tutors/quiz",
+      "mutationScore": 100,
+      "changed": false,
+      "path": "src/course/quiz"
+    },
+    {
+      "name": "@tutors/rbac",
+      "mutationScore": 80.59,
+      "changed": true,
+      "path": "src/platform/rbac"
+    },
+    {
+      "name": "@tutors/realtime",
+      "mutationScore": 85.03,
+      "changed": false,
+      "path": "src/services/community/realtime"
+    },
+    {
+      "name": "@tutors/realtime-supabase",
+      "mutationScore": 100,
+      "changed": false,
+      "path": "src/services/community/realtime-supabase"
+    },
+    {
+      "name": "@tutors/runes",
+      "mutationScore": 97.14,
+      "changed": false,
+      "path": "src/platform/runes"
+    },
+    {
+      "name": "@tutors/runtime",
+      "mutationScore": 91.55,
+      "changed": false,
+      "path": "src/platform/runtime"
+    },
+    {
+      "name": "@tutors/themes",
+      "mutationScore": 45.38,
+      "changed": true,
+      "path": "src/ui/themes"
+    },
+    {
+      "name": "@tutors/tour",
+      "mutationScore": 58.33,
+      "changed": false,
+      "path": "src/ui/tours"
+    },
+    {
+      "name": "@tutors/tutors-cli",
+      "mutationScore": 72.5,
+      "changed": true,
+      "path": "src/apps/cli"
+    },
+    {
+      "name": "@tutors/tutors-create",
+      "mutationScore": 93.67,
+      "changed": true,
+      "path": "src/course/creation"
+    },
+    {
+      "name": "@tutors/tutors-gen-lib",
+      "mutationScore": 83.7,
+      "changed": true,
+      "path": "src/course/generator"
+    },
+    {
+      "name": "@tutors/tutors-lite",
+      "mutationScore": 100,
+      "changed": false,
+      "path": "src/course/generator/tutors-lite"
+    },
+    {
+      "name": "@tutors/tutors-model-lib",
+      "mutationScore": 91.05,
+      "changed": true,
+      "path": "src/course/model"
+    },
+    {
+      "name": "@tutors/tutors-time-lib",
+      "mutationScore": 93.07,
+      "changed": false,
+      "path": "src/services/time"
+    },
+    {
+      "name": "@tutors/tutors-types",
+      "mutationScore": 90.48,
+      "changed": true,
+      "path": "src/course/types"
+    },
+    {
+      "name": "@tutors/ui-components",
+      "mutationScore": 95.56,
+      "changed": true,
+      "path": "src/ui/components"
+    },
+    {
+      "name": "@tutors/ui-navigators",
+      "mutationScore": 56.09,
+      "changed": true,
+      "path": "src/ui/navigation"
+    },
+    {
+      "name": "@tutors/ui-primitives",
+      "mutationScore": 27.85,
+      "changed": true,
+      "path": "src/ui/primitives"
+    }
+  ],
   "nightly": {
     "result": "failure",
     "jobs": {
       "contract-snapshots": "success",
       "mutation": "failure",
-      "mutation-nightly": "cancelled",
-      "suite-health": "success",
+      "mutation-nightly": "success",
+      "suite-health": "failure",
       "e2e-stack-nightly": "failure",
       "timezone-matrix": "success",
       "lighthouse": "success",
