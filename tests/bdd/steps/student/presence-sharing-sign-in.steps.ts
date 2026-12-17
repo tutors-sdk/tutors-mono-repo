@@ -38,6 +38,8 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     const loading = tutorsConnectService.reconnect(user);
     await openLo(course, lab(1));
     await loading;
+    // The course layout's effect runs again when the preference resolves, without a navigation.
+    tutorsConnectService.learningEvent({});
     await settle();
   };
   const signsInAndOpens = async (_ctx: unknown, name: string) => {
@@ -97,6 +99,12 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         expect(stored(login)).toEqual([expect.objectContaining({ payload: expect.objectContaining({ loRoute: lab(n).route }) })]);
         expect(readerServer.posts.map((post) => (post.body as LoRecord).loRoute)).toContain(lab(n).route);
         expect(tutorsId.value?.share).toBe("true");
+      });
+      And("lab {number} has one page load and one presence report for {string}", (_ctx, n: number, name: string) => {
+        const route = lab(n).route;
+        const row = recorder.rows("learning_records").find((r) => r.course_id === course.courseId && r.student_id === name.toLowerCase() && r.lo_id === route);
+        expect(row).toMatchObject({ count: 1 });
+        expect(readerServer.posts.filter((post) => (post.body as LoRecord).loRoute === route)).toHaveLength(1);
       });
       And("the setting stored with the profile of {string} is to share", (_ctx, name: string) => {
         expect(recorder.rows("tutors-connect-users").find((row) => row.github_id === name.toLowerCase())?.online_status).toBe("online");
