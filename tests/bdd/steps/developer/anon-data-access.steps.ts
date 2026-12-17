@@ -264,7 +264,8 @@ describeFeature(feature, ({ Rule }) => {
 
       RuleScenario("A database without the covered tables", ({ Given, When, Then }) => {
         Given("a database holding only the Supabase baseline", async () => {
-          db = await legacyDatabase();
+          // The seeded copy, which the file has already started: the rows go with the tables, and starting an unseeded one costs a second boot.
+          db = await legacyDatabase(undefined, { seeded: true });
           await db.exec(`DROP TABLE public."tutors-connect-users", public."tutors-connect-courses", public."tutors-connect-latest", public.calendar, public.learning_records`);
         });
         When("the revocation migration is applied", async () => {
