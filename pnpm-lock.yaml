@@ -1026,6 +1026,9 @@ importers:
       '@tutors/feedback':
         specifier: workspace:*
         version: link:../feedback
+      '@tutors/realtime-supabase':
+        specifier: workspace:*
+        version: link:../community/realtime-supabase
       '@tutors/runes':
         specifier: workspace:*
         version: link:../../platform/runes

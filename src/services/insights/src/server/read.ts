@@ -5,7 +5,7 @@
  * reader's server reads them, with the service-role client. Every read names the course and the
  * period, over an index that leads with both (Rule 0417).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { supabaseRealtimeAdapter } from "@tutors/realtime-supabase";
 import type { AnnotationFact, HelpFact, InsightsPeriod } from "../facts.ts";
 
 export interface InsightsRead {
@@ -31,6 +31,9 @@ export const HELP_VIEW = "insights_help_requests";
 export const ANNOTATIONS_VIEW = "insights_annotations";
 export const HELP_COLUMNS = "id, course_id, lab_route, step_id, learner_id, kind, requested_at, acknowledged_at, closed_at, closed_reason";
 export const ANNOTATION_COLUMNS = "id, course_id, lab_route, step_id, learner_id, created_at, revoked_at";
+
+/** The Supabase client the reader's server hands in, typed through the Realtime adapter that already takes one. */
+type SupabaseClient = Parameters<typeof supabaseRealtimeAdapter>[0];
 
 type Row = Record<string, unknown>;
 type Answer = { data: unknown; error: { message: string; code?: string } | null };

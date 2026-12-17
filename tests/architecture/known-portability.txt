@@ -49,7 +49,6 @@ supabase-js import: src/services/time/src/services/supabase.ts #1
 supabase-js import: src/services/community/src/services/live-activity.server.ts #1
 supabase-js import: src/services/community/src/utils/supabase-client.ts #1
 supabase-js import: src/services/community/realtime-supabase/src/index.ts #1
-supabase-js import: src/services/insights/src/server/read.ts #1
 tutors.dev: src/apps/time/src/lib/time-source.ts #1
 tutors.dev: src/apps/validator/src/lib/published.ts #1
 tutors.dev: src/apps/validator/src/lib/published.ts #2
@@ -78,4 +77,3 @@ tutors.dev: src/platform/i18n/src/messages/es.ts #1
 tutors.dev: src/platform/i18n/src/messages/fr.ts #1
 tutors.dev: src/platform/i18n/src/messages/ga.ts #1
 tutors.dev: src/platform/i18n/src/messages/it.ts #1
-tutors.dev: src/apps/reader/src/lib/server/insights.ts #1

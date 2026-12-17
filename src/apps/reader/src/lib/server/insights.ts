@@ -9,6 +9,7 @@ import { courseAccessReader } from "@tutors/feedback/server";
 import { tutorsJsonUrl } from "#lib/server/feedback.ts";
 import { serviceSupabase } from "#lib/server/supabase-service.ts";
 import { insightsApi, supabaseInsightsRead, type InsightsRead } from "@tutors/insights/server";
+import { siteUrls } from "@tutors/ui-primitives/utils/site-urls";
 
 let read: InsightsRead | null | undefined;
 
@@ -31,9 +32,12 @@ export function insights(fetchFn: typeof fetch) {
   return insightsApi({ read: insightsRead(), accessOf: (courseId) => accessOf(courseId, (url) => fetchFn(url, { redirect: "manual" })) });
 }
 
-/** Tutors Time's origin, the one other origin that may read insights with the session. */
+/**
+ * Tutors Time's origin, the one other origin that may read insights with the session: PUBLIC_TIME_ORIGIN,
+ * or the reader's own default for Tutors Time (siteUrls.time) when it is not set.
+ */
 function timeOrigin(): string {
-  const origin = publicEnv.PUBLIC_TIME_ORIGIN?.trim() || "https://time.tutors.dev";
+  const origin = publicEnv.PUBLIC_TIME_ORIGIN?.trim() || siteUrls.time;
   return origin.endsWith("/") ? origin.slice(0, -1) : origin;
 }
 
