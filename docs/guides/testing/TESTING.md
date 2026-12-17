@@ -38,9 +38,9 @@ listed with a reason in `NETWORK_ALLOWED_FILES`.
 
 ### `pnpm check` at the root
 
-The root `check` script type-checks all four apps
-(`pnpm --filter tutors-reader --filter tutors-catalogue --filter tutors-live --filter tutors-time check`).
-`rc-validation.yml` Gate 1 runs the same command.
+The root `check` script type-checks all five apps
+(`pnpm --filter tutors-reader --filter tutors-catalogue --filter tutors-live --filter tutors-time --filter tutors-validator check`).
+`rc-validation.yml` Gate 1 runs the same command; `ci.yml` runs it one app per step.
 
 ## Tier A — structure
 
@@ -440,7 +440,7 @@ equivalent mutants: optional chaining on values that are always defined and a fe
 `searchHits` computes but never returns.
 
 ```bash
-pnpm test:mutation            # npx stryker run
+pnpm test:mutation            # stryker run tools/config/stryker.config.json
 ```
 
 It runs its own Vitest config (`tools/config/vitest.config.mutation.ts`) listing the unit and property files
@@ -692,7 +692,7 @@ G, and in `src/apps/<app>/playwright-report/` for the smoke configs. CI uploads 
   contract in a real browser instead.
 - Specified scenarios that only a browser can check are prose: [specifications/](../specifications/README.md).
 - Only the twelve targeted modules are held to 90% mutation; the comprehensive nightly run holds every other module at its measured floor, 58.5% overall.
-- `rc-validation.yml` needs reconciling with `ci.yml`, and the root `pnpm check` script the fixes described above.
+- Reconcile the remaining release gates in `rc-validation.yml` with `ci.yml`.
 - The schema carries known gaps (`tests/data/schema/known-gaps.txt`): tables and functions no migration creates. The
   authorisation matrix's known-gaps file is empty. Both files may only shrink.
 - No Playwright configuration retries (Rule 0620), so a flaky journey fails the night; that is the point.

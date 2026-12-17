@@ -37,7 +37,7 @@ export const LINE_PATTERNS: readonly LinePattern[] = [
 ];
 
 const SOURCE = /\.(ts|js|mjs|cjs|svelte|html)$/;
-const NOT_PRODUCT = /(^|\/)(test|tests|__tests__|fixtures|__mocks__)\/|\.(test|spec|stories)\.[a-z]+$/;
+const NOT_PRODUCT = /(?:(?:^|\/)(?:test|tests|__tests__|fixtures|__mocks__)\/)|(?:\.(?:test|spec|stories)\.[a-z]+$)/;
 const COMMENT = /^\s*(\/\/|\/\*|\*|<!--)/;
 
 /** Ties of each line-pattern kind in one file's text, comment lines ignored. */
