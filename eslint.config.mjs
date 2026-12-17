@@ -109,6 +109,10 @@ export default tseslint.config(
       "src/platform/identity/**",
       "services/**",
       ".claude/**",
+      // Pyodide, the TypeScript compiler and KaTeX, copied in by tools/scripts/sync-runtimes.mts.
+      "src/apps/reader/static/runtimes/pyodide/**",
+      "src/apps/reader/static/runtimes/typescript/**",
+      "src/apps/reader/static/runtimes/katex/**",
       ".generator-diff/**",
       ".validate-corpus/**",
     ],

@@ -20,7 +20,7 @@ const LAYERS = [
     name: "foundation",
     paths: [
       "src/course/(?:types|model|rules|creation|generator)",
-      "src/course/generator/tutors(?:-lite)?",
+      "src/course/generator/tutors(?:-lite|-scorm)?",
       "src/apps/cli",
       "src/services/time",
       "src/services/community/realtime",
@@ -54,14 +54,14 @@ const LAYERS = [
 
 /** Workspaces inside another workspace's folder (src/apps/cli/npm/tutors, src/services/community/realtime, ...): a
  * path in one belongs to it, not to the folder around it. */
-const NESTED = "(?:npm|tutors|tutors-lite|realtime|realtime-supabase)/";
+const NESTED = "(?:npm|tutors|tutors-lite|tutors-scorm|realtime|realtime-supabase)/";
 
 const anyOf = (paths) => `^(${paths.map((path) => `${path}(?!/${NESTED})`).join("|")})/`;
 
 /** A workspace root: src/<area>/<package>, or one of the workspaces nested inside another. The npm package of the
  * tutors program (src/apps/cli/npm, packages/npm before the move) bundles the program's source, and was never one. */
 const WORKSPACE =
-  "^(?!src/apps/cli/npm/)(src/course/generator/tutors(?:-lite)?(?=/)|src/services/community/realtime(?:-supabase)?(?=/)|src/services/identity/[^/]+|src/[^/]+/[^/]+)/";
+  "^(?!src/apps/cli/npm/)(src/course/generator/tutors(?:-lite|-scorm)?(?=/)|src/services/community/realtime(?:-supabase)?(?=/)|src/services/identity/[^/]+|src/[^/]+/[^/]+)/";
 
 /** Inside the workspace WORKSPACE captured as $1, and not inside a workspace nested in it. */
 const OWN = `^$1/(?!${NESTED})`;
@@ -70,7 +70,7 @@ const OWN = `^$1/(?!${NESTED})`;
 const SVELTE = [
   "src/course/quiz",
   "src/ui/[^/]+",
-  "src/services/(?:course|data|community)",
+  "src/services/(?:course|data|community|code-runtime)",
   "src/services/community/realtime-supabase",
   "src/services/identity/[^/]+",
   "src/platform/(?!identity/)[^/]+"
@@ -195,7 +195,7 @@ module.exports = {
     doNotFollow: { path: "node_modules" },
     exclude: {
       // Build output of our own workspaces only: a dependency resolves into its own dist/.
-      path: "(^|/)(\\.svelte-kit|__tests__|test|tests)/|^(?!src/apps/cli/npm/)(src/course/generator/tutors(?:-lite)?|src/services/community/realtime(?:-supabase)?|src/services/identity/[^/]+|src/[^/]+/[^/]+)/(build|dist)/|\\.(test|spec)\\.ts$"
+      path: "(^|/)(\\.svelte-kit|__tests__|test|tests)/|^(?!src/apps/cli/npm/)(src/course/generator/tutors(?:-lite|-scorm)?|src/services/community/realtime(?:-supabase)?|src/services/identity/[^/]+|src/[^/]+/[^/]+)/(build|dist)/|\\.(test|spec)\\.ts$"
     },
     tsPreCompilationDeps: true,
     // Workspace packages resolve through node_modules symlinks to their source.

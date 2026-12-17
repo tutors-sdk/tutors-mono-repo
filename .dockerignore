@@ -13,6 +13,7 @@ tools/*
 !tools/scripts
 tools/scripts/*
 !tools/scripts/generate-validator-schema.ts
+!tools/scripts/sync-runtimes.mts
 
 # Generated output and local-only files inside the allowed trees. The image
 # rebuilds all of these from source.

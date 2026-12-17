@@ -6,6 +6,7 @@ import { writeFile } from "./utils/file-utils.ts";
 import { generateNetlifyToml } from "./utils/netlify.ts";
 import { generateLlms } from "./utils/llms.ts";
 import { emitStaticCourse } from "./services/course-emitter.ts";
+import { generateScormPlayers } from "./scorm/player.ts";
 import { writeVentoTemplates } from "./templates/template-writer.ts";
 import { initTemplateEngine } from "./templates/template-engine.ts";
 import { buildTree, buildUnprunedTree, copyAssetFiles, pruneTree } from "./services/resource-builder.ts";
@@ -15,6 +16,9 @@ import type { LearningResource } from "./types/types.ts";
 // The model lib loads KaTeX on demand so the reader's bundle can skip it; the
 // generator renders every course up front, so it always has math on.
 await loadMath();
+
+export { generateScormCourse } from "./scorm/emitter.ts";
+export type { ScormExportOptions } from "./scorm/emitter.ts";
 
 export function parseCourse(folder: string, silent: boolean = false): [Course, LearningResource] {
   const lr = buildTree(folder);
@@ -50,6 +54,7 @@ export function decorateCourse(course: Course) {
 
 export function generateDynamicCourse(lo: Lo, folder: string) : boolean {
   writeFile(folder, "tutors.json", JSON.stringify(lo));
+  generateScormPlayers(lo, folder);
   generateNetlifyToml(folder);
   generateLlms(lo as Course, folder);
   return true;
