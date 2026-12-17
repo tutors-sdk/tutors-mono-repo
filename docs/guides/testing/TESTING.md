@@ -38,9 +38,9 @@ listed with a reason in `NETWORK_ALLOWED_FILES`.
 
 ### `pnpm check` at the root
 
-The root `check` script type-checks all four apps
-(`pnpm --filter tutors-reader --filter tutors-catalogue --filter tutors-live --filter tutors-time check`).
-`rc-validation.yml` Gate 1 runs the same command.
+The root `check` script type-checks all five apps
+(`pnpm --filter tutors-reader --filter tutors-catalogue --filter tutors-live --filter tutors-time --filter tutors-validator check`).
+`rc-validation.yml` Gate 1 runs the same command; `ci.yml` runs it one app per step.
 
 ## Tier A — structure
 
@@ -167,7 +167,7 @@ fixture course, the port and URL overrides and the file-by-file map; it is not r
 
 ```bash
 pnpm e2e:stack:fixture
-docker compose build reader catalogue live           # root compose.yaml tags them tutors/<app>:local
+docker compose build reader catalogue live           # root compose.yaml tags them quay.io/tutors-sdk/tutors-<app>:local
 pnpm e2e:stack:up
 pnpm test:e2e:stack --project=chromium --project=webkit
 pnpm test:e2e:stack:ratchet
@@ -261,8 +261,8 @@ and only the values in `.env.example`; and every env var the code reads is docum
 pnpm exec vitest run tests/conformance
 pnpm check:k8s                     # render overlays, apply policies
 pnpm check:k8s --out rendered      # also write manifests for kubeconform
-docker build --build-arg APP_NAME=reader -t tutors/reader:local .
-pnpm check:container --image tutors/reader:local
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local
 ```
 
 **Proves it can fail** with `tests/conformance/fixtures/faulty-image` — `FIXTURE_FAULT=readonly`
@@ -287,7 +287,7 @@ exports exactly the pinned app-level series with everything else under `process_
 
 ```bash
 pnpm exec vitest run tests/observability
-pnpm check:container --image tutors/reader:local     # the same contract against the image
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local     # the same contract against the image
 ```
 
 **Proves it can fail** with negative fixtures for a bad level, a completion line missing its
@@ -312,9 +312,9 @@ for how samples become baselines.
 ```bash
 pnpm exec vitest run tests/performance
 SVELTEKIT_ADAPTER=node pnpm --filter "tutors-reader..." build && pnpm check:bundle
-pnpm check:load --image tutors/reader:ci --rate 50 --duration 3m --runs 3
-pnpm check:load --image tutors/reader:ci --script reader-soak.js --rate 5 --duration 45m
-pnpm check:lighthouse --image tutors/reader:ci
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --rate 50 --duration 3m --runs 3
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --script reader-soak.js --rate 5 --duration 45m
+pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:ci
 ```
 
 Timings are never compared run to run: medians of repeated runs are compared against a noise
@@ -341,7 +341,7 @@ dependency advisories.
 pnpm exec vitest run tests/security
 pnpm check:audit                       # every advisory must be fixed or allow-listed
 pnpm check:audit --base-dir base       # PR mode: only advisories this branch adds
-pnpm check:container --image tutors/reader:local --app reader   # headers, cookies, CSRF
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader   # headers, cookies, CSRF
 ```
 
 A new `POST`/`PUT`/`PATCH`/`DELETE` endpoint or form action fails the suite until it is listed in
@@ -440,7 +440,7 @@ equivalent mutants: optional chaining on values that are always defined and a fe
 `searchHits` computes but never returns.
 
 ```bash
-pnpm test:mutation            # npx stryker run
+pnpm test:mutation            # stryker run tools/config/stryker.config.json
 ```
 
 It runs its own Vitest config (`tools/config/vitest.config.mutation.ts`) listing the unit and property files
@@ -617,11 +617,10 @@ the workflows). `scorecard.yml` runs weekly and on pushes to `main`.
 
 Gate 1 lint and type check, 2a unit and BDD with a coverage upload, 2b contract, 2c fuzz at
 `FUZZ_RUNS=1000`, 3a build verification, 3b dependency
-audit, 4 cross-browser E2E for the reader, 6 artifact regression, then an `RC Readiness Report`
+audit, 4 the reader's `@ui` Rules in Chromium and Firefox (`pnpm test:e2e:reader`), 6 artifact regression, then an `RC Readiness Report`
 that fails if any gate failed.
 
-This workflow has not kept pace with the runway and one of its gates cannot pass as written:
-Gate 4 runs `pnpm --filter tutors-reader test:e2e`, a script the apps do not define. It also duplicates work `ci.yml` now does better. Reconciling it
+This workflow has not kept pace with the runway: most of its gates duplicate work `ci.yml` now does better. Reconciling it
 is open work; do not read it as the authority on what a release is checked against.
 
 ### `release-testing.yml` — push to `rc/**`, or `workflow_dispatch` with a baseline version
@@ -674,7 +673,7 @@ pnpm exec playwright show-report playwright-report/e2e-stack
 pnpm e2e:stack:down
 
 # The image, not the app
-pnpm check:container --image tutors/reader:local --app reader
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader
 
 # The public surface changed
 pnpm api-report && pnpm test:contract -u        # commit both
@@ -693,7 +692,7 @@ G, and in `src/apps/<app>/playwright-report/` for the smoke configs. CI uploads 
   contract in a real browser instead.
 - Specified scenarios that only a browser can check are prose: [specifications/](../specifications/README.md).
 - Only the twelve targeted modules are held to 90% mutation; the comprehensive nightly run holds every other module at its measured floor, 58.5% overall.
-- `rc-validation.yml` and the root `pnpm check` script need the fixes described above.
+- Reconcile the remaining release gates in `rc-validation.yml` with `ci.yml`.
 - The schema carries known gaps (`tests/data/schema/known-gaps.txt`): tables and functions no migration creates. The
   authorisation matrix's known-gaps file is empty. Both files may only shrink.
 - No Playwright configuration retries (Rule 0620), so a flaky journey fails the night; that is the point.

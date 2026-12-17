@@ -15,12 +15,13 @@ reader POST /api/courses/visit | who: anyone viewing a course; counts a visit to
 reader POST /api/presence | who: a signed-in student who shares presence; stored under the session's login (Rule 0072)
 reader PUT /api/locks | who: a signed-in educator of the course (enrollment.yaml educators or PRIVATE_TUTORS_ADMINS), else 403 (Rule 0065)
 reader DELETE /api/locks | who: a signed-in educator of the course, else 403 (Rule 0065)
-reader PUT /api/whiteboard | who: a signed-in user; a personal room is always the session's own (Rule 0068)
+reader PUT /api/whiteboard | who: a signed-in user; a personal room is always the session's own (Rule 0068); a shared room only for a published course that admits the user (its educators, admins and whitelist when it needs sign-in), else 404 or 403 (Rules 0893, 0895)
 reader POST /api/auth/sign-in/social | hook | who: anyone; GitHub only, Better Auth verifies origin and return URL
 reader POST /api/auth/callback/github | hook | who: OAuth callback holder; Better Auth verifies signed state (GitHub normally uses GET)
 reader POST /api/auth/sign-out | hook | who: session holder; Better Auth verifies origin and deletes browser cookies
 reader POST /api/auth/get-session | hook | who: session holder; Better Auth verifies cookies and renews the session
 reader POST /api/auth/update-user | hook | who: session holder; Better Auth verifies origin, adapter rejects githubId/login changes including null
 reader PUT /api/courses/[courseid]/locks | who: signed-in educators of the published course (requireEducator; Rules 0630-0632); locked_by comes from the session
-reader POST /api/live/activity | who: anyone, as the anon key it replaces allowed; the body is validated (4 KB, LoRecord shape) and published only to watched topics within the day's Live budget
+reader POST /api/live/activity | who: a signed-in student (verified identity (locals.actor), else 401; Rule 0890); published under the session's login, name and avatar (Rule 0891); the body is validated (4 KB, LoRecord shape) and published only to watched topics within the day's Live budget
 reader POST /api/courses/[courseid]/moodle-sync | who: signed-in educators of the published course (requireEducator, checked before Moodle is contacted)
+reader POST /create/course.zip | who: anyone; words only (64 KB of JSON answers), checked and size-limited, nothing stored; answers a starter course .zip (Rules 0813, 0814)

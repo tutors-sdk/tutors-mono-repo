@@ -16,3 +16,5 @@ What a course is, and the tools that make one. Nothing here knows about the brow
 **Imports:** only from `src/course`. This is the first area in `course ← platform ← services ← ui ← apps`.
 
 Tests are under `tests/`, by kind rather than by area; [tests/TESTING.md](../../tests/TESTING.md) maps them.
+
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) lists every package with who uses it, and explains the rules that hold the areas apart.

@@ -149,16 +149,20 @@ export async function checkMarp(tree: CourseTree, read: Read): Promise<Finding[]
 export function mermaidBlocks(text: string): { source: string; line: number }[] {
   const blocks: { source: string; line: number }[] = [];
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  for (let at = 0; at < lines.length; at++) {
+  let at = 0;
+  while (at < lines.length) {
     const open = FENCE_OPEN.exec(lines[at]);
-    if (open === null) continue;
+    if (open === null) {
+      at++;
+      continue;
+    }
     const fence = open[1];
     const body: string[] = [];
     let end = at + 1;
     while (end < lines.length && !closes(lines[end], fence)) body.push(lines[end++]);
     // Any other fence is code, so a mermaid fence inside it is an example, not a diagram the reader draws.
     if (/^\s*mermaid\s*$/i.test(lines[at].trim().slice(fence.length))) blocks.push({ source: body.join("\n"), line: at + 2 });
-    at = end;
+    at = end + 1; // past the closing fence
   }
   return blocks;
 }

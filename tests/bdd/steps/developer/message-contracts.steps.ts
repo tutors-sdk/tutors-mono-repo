@@ -176,7 +176,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         });
         When("each accepted lo-event recording arrives at the reader's server and over Realtime", async () => {
           for (const payload of accepted("lo-event")) {
-            answers.push((await postToReaderServer(JSON.stringify(payload))).status);
+            answers.push((await postToReaderServer(JSON.stringify(payload), githubUser("Alice"))).status);
             recorder.relay(ALL_COURSES_CHANNEL, { type: "broadcast", event: "lo-event", payload });
           }
           await settle();
@@ -227,7 +227,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         });
         And("the reader's server answers 400 to each negative lo-event", async () => {
           for (const { file, payload } of fixtures.filter((f) => f.name === "lo-event")) {
-            expect((await postToReaderServer(JSON.stringify(payload))).status, file).toBe(400);
+            expect((await postToReaderServer(JSON.stringify(payload), githubUser("Alice"))).status, file).toBe(400);
           }
         });
       });

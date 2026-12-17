@@ -6,7 +6,7 @@ import { AuthorizationUnavailableError } from "../../../../lib/server/api/author
 import { recordCourseVisit } from "../../../../lib/server/api/store.ts";
 import * as check from "../../../../lib/server/api/validate.ts";
 
-const NOT_A_CATALOGUE_COURSE = /^(main--|master--|deploy-preview--)|-{2}/;
+const NOT_A_CATALOGUE_COURSE = /(?:^(?:main|master|deploy-preview)--)|(?:--)/;
 
 export const POST: RequestHandler = async ({ request }) => {
   const body = await readJson(request);
