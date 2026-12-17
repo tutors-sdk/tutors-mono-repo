@@ -38,6 +38,7 @@ const LAYERS = [
     paths: [
       "src/ui/themes",
       "src/services/community",
+      "src/services/feedback",
       "src/services/identity/connect",
       "src/services/identity/sveltekit",
       "src/services/community/realtime-supabase",
@@ -70,7 +71,7 @@ const OWN = `^$1/(?!${NESTED})`;
 const SVELTE = [
   "src/course/quiz",
   "src/ui/[^/]+",
-  "src/services/(?:course|data|community)",
+  "src/services/(?:course|data|community|feedback|insights)",
   "src/services/community/realtime-supabase",
   "src/services/identity/[^/]+",
   "src/platform/(?!identity/)[^/]+"
