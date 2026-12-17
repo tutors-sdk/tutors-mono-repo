@@ -96,6 +96,22 @@ describeFeature(feature, ({ Background, Rule }) => {
     await answer(await readerRequest("PUT", "/api/whiteboard", { courseId, route: firstLab().route, shared: false, elements: [{ id: `${who ?? "anonymous"}-rect`, type: "rectangle" }] }));
   };
 
+  /** The whiteboard route's body limit in bytes (MAX_WHITEBOARD_SAVE_BYTES in routes/api/whiteboard/+server.ts). */
+  const WHITEBOARD_LIMIT_BYTES = 4 * 1024 * 1024;
+  const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+  /** A whiteboard save body of exactly `bytes` UTF-8 bytes, its text drawn in `char`, topped up with ASCII. */
+  function whiteboardBodyOf(who: string, bytes: number, char: string): string {
+    const envelope = (text: string) => JSON.stringify({ courseId: course.courseId, route: firstLab().route, shared: false, elements: [{ id: `${who}-text`, type: "text", text }] });
+    const room = bytes - utf8Bytes(envelope(""));
+    const width = utf8Bytes(char);
+    const sent = envelope(char.repeat(Math.floor(room / width)) + "a".repeat(room % width));
+    expect(utf8Bytes(sent)).toBe(bytes);
+    return sent;
+  }
+  const putWhiteboard = async (sent: string, headers: Record<string, string> = {}) => {
+    await answer(await globalThis.fetch("/api/whiteboard", { method: "PUT", headers: { "content-type": "application/json", ...headers }, body: sent }));
+  };
+
   const askToLock = async (_ctx: unknown, courseId: string) => {
     expectCourse(courseId);
     await answer(await readerRequest("PUT", "/api/locks", { courseId, loRoute: firstLab().route, locked: true }));
@@ -412,6 +428,52 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     }
   );
+
+  Rule("If a request body sent to the reader's server is larger in bytes than the route's limit, then the reader shall answer 413 and write no row.", ({ RuleScenario }) => {
+    const noScene = () => {
+      expect(recorder.rows("whiteboard_scenes")).toEqual([]);
+    };
+
+    RuleScenario("A whiteboard save of three-byte characters one byte over the limit is refused", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When(
+        "{string} saves a whiteboard drawing on the first lab of {string} whose body is {number} byte over the limit in three-byte characters",
+        async (_ctx, name: string, courseId: string, over: number) => {
+          expectCourse(courseId);
+          await putWhiteboard(whiteboardBodyOf(name, WHITEBOARD_LIMIT_BYTES + over, "\u20ac"));
+        }
+      );
+      Then("the reader answers {number}", readerAnswers);
+      And("no whiteboard scene is stored", noScene);
+    });
+
+    RuleScenario("A whiteboard save that declares a length over the limit is refused", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When(
+        "{string} saves a small whiteboard drawing on the first lab of {string} whose declared length is {number} byte over the limit",
+        async (_ctx, name: string, courseId: string, over: number) => {
+          expectCourse(courseId);
+          await putWhiteboard(whiteboardBodyOf(name, 200, "a"), { "content-length": String(WHITEBOARD_LIMIT_BYTES + over) });
+        }
+      );
+      Then("the reader answers {number}", readerAnswers);
+      And("no whiteboard scene is stored", noScene);
+    });
+
+    RuleScenario("A whiteboard save of ASCII characters exactly at the limit is accepted", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When("{string} saves a whiteboard drawing on the first lab of {string} whose body is exactly the limit in ASCII characters", async (_ctx, name: string, courseId: string) => {
+        expectCourse(courseId);
+        await putWhiteboard(whiteboardBodyOf(name, WHITEBOARD_LIMIT_BYTES, "a"));
+      });
+      Then("the reader answers {number}", readerAnswers);
+      And("the whiteboard of the first lab holds the drawing of {string} for {string}", (_ctx, name: string, login: string) => {
+        const scenes = recorder.rows("whiteboard_scenes");
+        expect(scenes).toHaveLength(1);
+        expect(scenes[0]).toMatchObject({ room_id: personalRoom(course, firstLab(), login), elements: [{ id: `${name}-text`, type: "text" }] });
+      });
+    });
+  });
 
   Rule("Tutors shall give the anon key no read access to the rows of app_errors.", ({ RuleScenario }) => {
     RuleScenario("A browser can report an error but cannot read the error log", ({ When, Then, And }) => {

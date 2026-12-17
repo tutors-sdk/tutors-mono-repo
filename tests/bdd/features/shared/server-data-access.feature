@@ -161,6 +161,27 @@ Feature: Student data goes through the reader's server
       Then the reader answers 401
       And no whiteboard scene is stored
 
+  @rule-0903 @ears-unwanted
+  Rule: If a request body sent to the reader's server is larger in bytes than the route's limit, then the reader shall answer 413 and write no row.
+
+    Scenario: A whiteboard save of three-byte characters one byte over the limit is refused
+      Given "Alice" is signed in to the reader
+      When "Alice" saves a whiteboard drawing on the first lab of "web-dev-101" whose body is 1 byte over the limit in three-byte characters
+      Then the reader answers 413
+      And no whiteboard scene is stored
+
+    Scenario: A whiteboard save that declares a length over the limit is refused
+      Given "Alice" is signed in to the reader
+      When "Alice" saves a small whiteboard drawing on the first lab of "web-dev-101" whose declared length is 1 byte over the limit
+      Then the reader answers 413
+      And no whiteboard scene is stored
+
+    Scenario: A whiteboard save of ASCII characters exactly at the limit is accepted
+      Given "Alice" is signed in to the reader
+      When "Alice" saves a whiteboard drawing on the first lab of "web-dev-101" whose body is exactly the limit in ASCII characters
+      Then the reader answers 204
+      And the whiteboard of the first lab holds the drawing of "Alice" for "alice"
+
   @rule-0069 @ears-ubiquitous
   Rule: Tutors shall give the anon key no read access to the rows of app_errors.
 
