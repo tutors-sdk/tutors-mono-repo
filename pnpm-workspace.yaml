@@ -53,8 +53,9 @@ overrides:
   semver@>=7.0.0 <7.8.6: ">=7.8.6 <8"
   markdown-it@>=14.0.0 <14.3.3: ">=14.3.3 <15"
   markdown-it@>=15.0.0 <15.0.3: ">=15.0.3 <16"
-  # GHSA-587h-7wmj-h5pm and four more, CVE-2026-112942 (vitest > vite, vite > launch-editor).
-  vite@>=8.0.0 <8.3.3: ">=8.3.3 <9"
+  # GHSA-587h-7wmj-h5pm and four more, CVE-2026-112942 (vitest > vite, vite > launch-editor);
+  # GHSA-p4f5-76q4-ffq7 (the dev server exposed on the network, fixed in 8.3.7).
+  vite@>=8.0.0 <8.3.7: ">=8.3.7 <9"
   # GHSA-xjj6-f33q-929c, CVE-2026-109869 (Node fetch in the apps > undici).
   undici@>=8.0.0 <8.12.2: ">=8.12.2 <9"
   # GHSA-mrhx-c7xc-m3w5 (better-auth and others > zod).
