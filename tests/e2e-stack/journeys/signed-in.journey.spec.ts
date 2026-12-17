@@ -15,6 +15,7 @@ import {
   signedIn,
   signedInCourse,
   startSignIn,
+  turnOnSharing,
   written
 } from "./signed-in.ts";
 
@@ -124,6 +125,7 @@ test("A student who shares presence appears in Tutors Live (exercises Rules 0330
   await persistence.relay();
   const student = await (await contextFor(browser, "student")).newPage();
   await signInToCourse(student, signedIn.publicCourseId, fixture.title);
+  await turnOnSharing(student);
   await student.goto(`${signedIn.reader}/lab/${signedIn.publicCourseId}/${fixture.labPath}`);
   await expect(labStepHeading(student, fixture.firstStep.heading)).toBeVisible(VISIBLE);
 
@@ -156,6 +158,7 @@ test("A lecturer opens the time dashboard's medians with the course PIN (exercis
 test("A student who shares presence picks a sentiment and sees themself online (exercises Rules 0046, 0064, 0280)", { tag: "@rule-0635" }, async ({ browser }) => {
   const page = await (await contextFor(browser, "student")).newPage();
   await signInToCourse(page, signedIn.publicCourseId, fixture.title);
+  await turnOnSharing(page);
   await page.getByRole("button", { name: "Profile menu" }).filter({ visible: true }).first().click();
   await expect(page.getByRole("button", { name: "Share Presence · On" })).toBeVisible(VISIBLE);
   await page.getByRole("button", { name: /^Course sentiment/ }).filter({ visible: true }).first().click();

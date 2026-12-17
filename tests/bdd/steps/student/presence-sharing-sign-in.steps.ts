@@ -12,12 +12,13 @@ vi.mock("$app/env/private", async () => (await import("../../support/supabase-re
 
 import { ALL_COURSES_CHANNEL, freshBrowser, githubUser, labsOf, liveWatcher, openLo, publishedCourse, readerServer } from "../../support/connect.ts";
 import { setReaderSession } from "../../support/reader-api.ts";
-import { browserStorage, recorder, settle } from "../../support/supabase-recorder.ts";
+import { recorder, settle } from "../../support/supabase-recorder.ts";
 import type { Course } from "../../../../src/course/model/src/tutors.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
 import type { LoRecord } from "../../../../src/services/community/src/types.svelte.ts";
 import { tutorsConnectService } from "../../../../src/services/identity/connect/src/services/connect.svelte.ts";
 import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
+import { recordPresenceChoice } from "../../../../src/services/identity/connect/src/services/presenceChoice.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/presence-sharing-sign-in.feature");
 
@@ -55,8 +56,24 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   };
   const sharingOff = () => {
     expect(tutorsId.value?.share).toBe("false");
-    expect(localStorage.share).toBe("false");
     expect(presenceService.listeningTo).toBe("");
+  };
+  const choice = (name: string) => localStorage.getItem(`tutors-consent:${name.toLowerCase()}`);
+  const choseHere = (presence: boolean) => (_ctx: unknown, name: string) => recordPresenceChoice(name.toLowerCase(), presence);
+  const neverChose = (_ctx: unknown, name: string) => expect(choice(name)).toBeNull();
+  const profileSays = (_ctx: unknown, name: string, status: string) => {
+    const login = name.toLowerCase();
+    recorder.seed("tutors-connect-users", [{ github_id: login, full_name: name, avatar_url: `https://avatars.example/${login}.png`, email: `${login}@example.com`, sentiment: "neutral", online_status: status }]);
+  };
+  const storedSettingIs = (_ctx: unknown, name: string, status: string) => {
+    expect(recorder.rows("tutors-connect-users").find((row) => row.github_id === name.toLowerCase())?.online_status).toBe(status);
+  };
+  const opensLab = (_ctx: unknown, _name: string, n: number) => openLo(course, lab(n));
+  const reportedOn = (_ctx: unknown, name: string, n: number) => {
+    const login = name.toLowerCase();
+    expect(stored(login)).toEqual([expect.objectContaining({ payload: expect.objectContaining({ loRoute: lab(n).route }) })]);
+    expect(readerServer.posts.map((post) => (post.body as LoRecord).loRoute)).toContain(lab(n).route);
+    expect(tutorsId.value?.share).toBe("true");
   };
 
   AfterEachScenario(() => {
@@ -78,65 +95,54 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
 
   Rule("If a student who has turned off sharing their presence signs in, then the reader shall report none of their activity while their setting loads.", ({ RuleScenario }) => {
     RuleScenario("The first page opened after sign-in is not shared", ({ Given, When, Then, And }) => {
-      Given("{string} turned off sharing their presence in this browser", () => {
-        localStorage.share = "false";
-      });
+      Given("{string} turned off sharing their presence in this browser", choseHere(false));
       When("{string} signs in and opens lab {number} of the course before her setting has loaded", signsInAndOpensBeforeLoaded);
       Then("none of the activity of {string} is stored, sent to the reader's server or broadcast", nothingShared);
       And("sharing stays off for {string}", sharingOff);
     });
 
     RuleScenario("A student who shares is reported once their setting has loaded", ({ Given, When, Then, And }) => {
-      Given("{string} has never turned off sharing their presence", () => {
-        expect(localStorage.share).toBeUndefined();
-      });
+      Given("{string} turned on sharing their presence in this browser", choseHere(true));
       When("{string} signs in and opens lab {number} of the course before her setting has loaded", signsInAndOpensBeforeLoaded);
-      And("{string} opens lab {number} of the course", (_ctx, _name: string, n: number) => openLo(course, lab(n)));
-      Then("the activity of {string} on lab {number} is stored and sent to the reader's server", (_ctx, name: string, n: number) => {
-        const login = name.toLowerCase();
-        expect(stored(login)).toEqual([expect.objectContaining({ payload: expect.objectContaining({ loRoute: lab(n).route }) })]);
-        expect(readerServer.posts.map((post) => (post.body as LoRecord).loRoute)).toContain(lab(n).route);
-        expect(tutorsId.value?.share).toBe("true");
-      });
-      And("the setting stored with the profile of {string} is to share", (_ctx, name: string) => {
-        expect(recorder.rows("tutors-connect-users").find((row) => row.github_id === name.toLowerCase())?.online_status).toBe("online");
-      });
+      And("{string} opens lab {number} of the course", opensLab);
+      Then("the activity of {string} on lab {number} is stored and sent to the reader's server", reportedOn);
+      And("the setting stored with the profile of {string} is {string}", storedSettingIs);
     });
   });
 
-  Rule("When a student signs in on a browser that holds no sharing setting, the reader shall use the setting stored with the student's profile.", ({ RuleScenario }) => {
-    RuleScenario("Sharing turned off elsewhere stays off in a new browser", ({ Given, When, Then, And }) => {
-      Given("{string} turned off sharing their presence in another browser", (_ctx, name: string) => {
-        const login = name.toLowerCase();
-        recorder.seed("tutors-connect-users", [{ github_id: login, full_name: name, avatar_url: `https://avatars.example/${login}.png`, email: `${login}@example.com`, sentiment: "neutral", online_status: "offline" }]);
-        expect(localStorage.share).toBeUndefined();
+  Rule(
+    "When a student signs in, the reader shall keep sharing their presence off if the setting stored with the student's profile says they turned it off elsewhere.",
+    ({ RuleScenario }) => {
+      RuleScenario("Sharing turned off elsewhere stays off in a browser where it was on", ({ Given, When, Then, And }) => {
+        Given("{string} turned on sharing their presence in this browser", choseHere(true));
+        And("{string} turned off sharing their presence in another browser", (ctx, name: string) => profileSays(ctx, name, "offline"));
+        When("{string} signs in and opens lab {number} of the course", signsInAndOpens);
+        Then("none of the activity of {string} is stored, sent to the reader's server or broadcast", nothingShared);
+        And("sharing stays off for {string}", sharingOff);
       });
+    }
+  );
+
+  Rule("While a signed-in student has not turned on sharing their presence in this browser, the reader shall report none of their activity.", ({ RuleScenario }) => {
+    RuleScenario("A student who has never chosen shares nothing, whatever an earlier release stored", ({ Given, When, Then, And }) => {
+      Given("{string} has never chosen whether to share their presence in this browser", neverChose);
+      And("an earlier release stored the setting of {string} as {string}", profileSays);
       When("{string} signs in and opens lab {number} of the course", signsInAndOpens);
       Then("none of the activity of {string} is stored, sent to the reader's server or broadcast", nothingShared);
       And("sharing stays off for {string}", sharingOff);
+      And("the setting stored with the profile of {string} is {string}", storedSettingIs);
     });
 
-    RuleScenario("Sharing left on stays on in a new browser", ({ Given, When, Then }) => {
-      Given("{string} signed in on another browser and kept sharing her presence", async (_ctx, name: string) => {
-        const user = githubUser(name);
-        setReaderSession(user);
-        await tutorsConnectService.reconnect(user);
-        await settle();
-        await openLo(course, lab(2));
-        // The other browser is closed: this one holds no setting, and the activity that one sent is not this test's.
-        presenceService.stopPresenceListener();
-        const storage = browserStorage();
-        vi.stubGlobal("localStorage", storage);
-        vi.stubGlobal("window", { localStorage: storage });
-        recorder.rows("tutors-connect-latest").length = 0;
-        readerServer.posts.length = 0;
-      });
+    RuleScenario("A student who turns sharing on is reported from then on", ({ Given, When, Then, And }) => {
+      Given("{string} has never chosen whether to share their presence in this browser", neverChose);
       When("{string} signs in and opens lab {number} of the course", signsInAndOpens);
-      Then("the activity of {string} on lab {number} is stored and sent to the reader's server", (_ctx, name: string, n: number) => {
-        expect(stored(name.toLowerCase())).toEqual([expect.objectContaining({ payload: expect.objectContaining({ loRoute: lab(n).route }) })]);
-        expect(readerServer.posts.map((post) => (post.body as LoRecord).loRoute)).toContain(lab(n).route);
-        expect(tutorsId.value?.share).toBe("true");
+      And("{string} turns on sharing their presence from the profile menu", async () => {
+        tutorsConnectService.toggleShare();
+        await settle();
       });
+      And("{string} opens lab {number} of the course", opensLab);
+      Then("the activity of {string} on lab {number} is stored and sent to the reader's server", reportedOn);
+      And("the setting stored with the profile of {string} is {string}", storedSettingIs);
     });
   });
 });

@@ -195,7 +195,7 @@ Se ti registri o accedi, avrai prima bisogno di un account Github. L'accesso ren
 
 Per alcuni corsi, Tutors richiederà sempre un account per ottenere l'accesso, e verrai portato qui. Una volta effettuato l'accesso, Tutors può registrare per quanto tempo ogni vista rimane attiva e inviare questi dati all'archivio dati TutorsTime. Puoi visualizzare queste informazioni tramite la funzione Time nel menu del profilo. Questi dati sono disponibili per te e per l'istruttore del tuo corso, ma non per gli altri studenti. Non vengono raccolti altri dati, né questi dati vengono trasmessi altrove oltre che all'archivio dati TutorsTime.
 
-La funzione Live, disponibile dal menu del profilo, può usare questi dati anche per mostrare un pannello degli studenti attualmente online. **Puoi disattivare queste funzioni disabilitando l'opzione Condividi presenza dal menu del profilo.** Per saperne di più su TutorsTime consulta:
+La funzione Live, disponibile dal menu del profilo, può usare questi dati anche per mostrare un pannello degli studenti attualmente online. **Tutors ti mostra nel pannello Live solo dopo che hai attivato l'opzione Condividi presenza dal menu del profilo, e puoi disattivarla di nuovo in qualsiasi momento.** Per saperne di più su TutorsTime consulta:
 
 - [FAQ Tutors Time](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-time-faq.md)
 - [FAQ Tutors Live](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-live-faq.md)

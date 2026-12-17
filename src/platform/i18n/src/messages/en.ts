@@ -195,7 +195,7 @@ If you do sign up/log in, then you will need a github account first. Logging in 
 
 For some courses, Tutors will always require an account to gain access - and you will be landed here. Once logged in, Tutors may record how much time each view is active and send this to the TutorsTime data store. You can view this information via the Time feature on the profile menu. This data is available to you + the instructor of your course, but not to other students. No other data is gathered, nor is this data transmitted anywhere other than the TutorsTime data store.
 
-The Live feature, available from the profile menu, may also use this data to display of panel of students currently online. **You can opt out of these features by disabling the Share Presence option from the profile menu.** To learn more about TutorsTime please consult:
+The Live feature, available from the profile menu, may also use this data to display of panel of students currently online. **Tutors shows you on the Live panel only after you turn on the Share Presence option from the profile menu, and you can turn it off again at any time.** To learn more about TutorsTime please consult:
 
 - [Tutors Time FAQ](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-time-faq.md)
 - [Tutors Live FAQ](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-live-faq.md)

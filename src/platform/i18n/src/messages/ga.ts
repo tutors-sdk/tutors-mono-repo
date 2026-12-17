@@ -195,7 +195,7 @@ Má shíníonn tú isteach, beidh cuntas Github uait ar dtús. Trí logáil iste
 
 I gcás roinnt cúrsaí, éileoidh Tutors cuntas i gcónaí chun rochtain a fháil - agus tabharfar anseo thú. Nuair a bheidh tú logáilte isteach, féadfaidh Tutors taifead a dhéanamh ar an méid ama a bhíonn gach radharc gníomhach agus é seo a sheoladh chuig stóras sonraí TutorsTime. Is féidir leat an t-eolas seo a fheiceáil trí ghné an Ama ar an roghchlár próifíle. Tá na sonraí seo ar fáil duit + do theagascóir, ach ní do mhic léinn eile. Ní bhailítear aon sonraí eile, ná ní tharchuirtear na sonraí seo in áit ar bith seachas stóras sonraí TutorsTime.
 
-Féadfaidh an ghné Beo, ar fáil ón roghchlár próifíle, na sonraí seo a úsáid freisin chun painéal mac léinn atá ar líne faoi láthair a thaispeáint. **Is féidir leat roghnú amach as na gnéithe seo trí an rogha Comhroinnt Láithreachta a dhíchumasú ón roghchlár próifíle.** Chun tuilleadh a fhoghlaim faoi TutorsTime le do thoil féach ar:
+Féadfaidh an ghné Beo, ar fáil ón roghchlár próifíle, na sonraí seo a úsáid freisin chun painéal mac léinn atá ar líne faoi láthair a thaispeáint. **Ní thaispeánann Tutors thú ar an bpainéal Beo go dtí go gcuireann tú an rogha Comhroinnt Láithreachta ar siúl ón roghchlár próifíle, agus is féidir leat í a mhúchadh arís am ar bith.** Chun tuilleadh a fhoghlaim faoi TutorsTime le do thoil féach ar:
 
 - [Ceisteanna Coitianta TutorsTime](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-time-faq.md)
 - [Ceisteanna Coitianta TutorsLive](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-live-faq.md)

@@ -195,7 +195,7 @@ Si te registras o inicias sesión, primero necesitarás una cuenta de Github. Al
 
 Para algunos cursos, Tutors siempre requerirá una cuenta para obtener acceso, y llegarás aquí. Una vez que hayas iniciado sesión, Tutors puede registrar cuánto tiempo permanece activa cada vista y enviar esta información al almacén de datos TutorsTime. Puedes ver esta información mediante la función Time del menú de perfil. Estos datos están disponibles para ti y para el instructor de tu curso, pero no para otros estudiantes. No se recopilan otros datos, ni estos datos se transmiten a ningún lugar distinto del almacén de datos TutorsTime.
 
-La función Live, disponible desde el menú de perfil, también puede usar estos datos para mostrar un panel de estudiantes que están actualmente en línea. **Puedes desactivar estas funciones deshabilitando la opción Compartir presencia desde el menú de perfil.** Para obtener más información sobre TutorsTime, consulta:
+La función Live, disponible desde el menú de perfil, también puede usar estos datos para mostrar un panel de estudiantes que están actualmente en línea. **Tutors solo te muestra en el panel Live después de que actives la opción Compartir presencia desde el menú de perfil, y puedes desactivarla de nuevo en cualquier momento.** Para obtener más información sobre TutorsTime, consulta:
 
 - [Preguntas frecuentes de Tutors Time](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-time-faq.md)
 - [Preguntas frecuentes de Tutors Live](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-live-faq.md)

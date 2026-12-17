@@ -136,6 +136,14 @@ export async function backToTopic(page: Page, title: string): Promise<void> {
 }
 
 /** Escape until no dialog is open. */
+/** The student turns on sharing their presence from the profile menu: it is off until they do (Rule 0919). */
+export async function turnOnSharing(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Profile menu" }).filter({ visible: true }).first().click();
+  await page.getByRole("button", { name: "Share Presence · Off" }).click();
+  await expect(page.getByRole("button", { name: "Share Presence · On" })).toBeVisible(VISIBLE);
+  await closeEveryDialog(page);
+}
+
 export async function closeEveryDialog(page: Page): Promise<void> {
   for (let i = 0; i < 5 && (await page.getByRole("dialog").count()) > 0; i++) {
     await page.keyboard.press("Escape");

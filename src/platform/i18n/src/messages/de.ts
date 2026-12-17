@@ -195,7 +195,7 @@ Wenn Sie sich registrieren oder anmelden, benötigen Sie zuerst ein Github-Konto
 
 Für einige Kurse verlangt Tutors immer ein Konto, um Zugriff zu erhalten, und Sie landen dann hier. Nach der Anmeldung kann Tutors aufzeichnen, wie lange jede Ansicht aktiv ist, und diese Daten an den TutorsTime-Datenspeicher senden. Sie können diese Informationen über die Time-Funktion im Profilmenu einsehen. Diese Daten stehen Ihnen und der Lehrperson Ihres Kurses zur Verfügung, jedoch nicht anderen Studierenden. Es werden keine weiteren Daten erhoben, und diese Daten werden nirgendwohin ausser an den TutorsTime-Datenspeicher übermittelt.
 
-Die Live-Funktion, die im Profilmenu verfügbar ist, kann diese Daten ebenfalls nutzen, um ein Panel der derzeit online befindlichen Studierenden anzuzeigen. **Sie können diese Funktionen deaktivieren, indem Sie im Profilmenu die Option Präsenz teilen ausschalten.** Weitere Informationen zu TutorsTime finden Sie hier:
+Die Live-Funktion, die im Profilmenu verfügbar ist, kann diese Daten ebenfalls nutzen, um ein Panel der derzeit online befindlichen Studierenden anzuzeigen. **Tutors zeigt Sie im Live-Panel erst, nachdem Sie im Profilmenü die Option Präsenz teilen eingeschaltet haben, und Sie können sie jederzeit wieder ausschalten.** Weitere Informationen zu TutorsTime finden Sie hier:
 
 - [Tutors Time FAQ](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-time-faq.md)
 - [Tutors Live FAQ](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-live-faq.md)

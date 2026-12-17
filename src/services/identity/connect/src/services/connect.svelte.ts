@@ -14,6 +14,7 @@ import * as env from "$app/env/public";
 import { currentCourse, currentLo, tutorsId, isEducator } from "@tutors/runes";
 import { rbacService } from "@tutors/rbac";
 import { localStorageProfile } from "./localStorageProfile.ts";
+import { choiceToShare, recordPresenceChoice } from "./presenceChoice.ts";
 
 import { updateCourseList } from "../utils/allCourseAccess.ts";
 import { type ConnectUser, type CourseVisit, type TutorsConnectService } from "../types.ts";
@@ -72,12 +73,14 @@ export const tutorsConnectService: TutorsConnectService = {
       tutorsId.value.sentiment! = (await getTutorsConnectUserSentiment(user.login)) ?? "neutral";
       const stored = await getTutorsConnectUserOnlineStatus(user.login);
       if (browser) {
-        // Sharing is on unless the student turned it off, in this browser or in the setting stored with their
-        // profile, which follows them to a new browser (Rule 0897).
-        localStorage.share = stored === "offline" || localStorage.share === "false" ? "false" : "true";
-        tutorsId.value.share = localStorage.share;
-        // Saved once the setting is decided: saving the placeholder would store "offline" for every student.
-        addOrUpdateStudent(tutorsId.value).catch((err) => log.error("Failed to update student record:", err));
+        // Sharing is off until the student turns it on in this browser, and stays off once they turn it off
+        // anywhere: the setting stored with their profile follows them (Rules 0897, 0919).
+        const chosen = choiceToShare(user.login);
+        tutorsId.value.share = stored !== "offline" && chosen === true ? "true" : "false";
+        // The stored setting changes only with a choice made in this browser: a browser that holds none must not
+        // turn sharing off for the student's other browsers.
+        const record = chosen === null ? { ...tutorsId.value, share: "" } : tutorsId.value;
+        addOrUpdateStudent(record).catch((err) => log.error("Failed to update student record:", err));
         if (localStorage.loginCourse) {
           const courseId = localStorage.loginCourse;
           localStorage.removeItem("loginCourse");
@@ -105,12 +108,9 @@ export const tutorsConnectService: TutorsConnectService = {
    */
   toggleShare() {
     if (tutorsId.value && browser) {
-      if (tutorsId.value.share === "true") {
-        localStorage.share = tutorsId.value.share = "false";
-      } else {
-        localStorage.share = tutorsId.value.share = "true";
-      }
+      tutorsId.value.share = tutorsId.value.share === "true" ? "false" : "true";
       const login = tutorsId.value.login;
+      if (login) recordPresenceChoice(login, tutorsId.value.share === "true");
       if (tutorsId.value.share === "true" && login && currentCourse.value) {
         void presenceService.startCourseRoster(currentCourse.value.courseId);
       } else {

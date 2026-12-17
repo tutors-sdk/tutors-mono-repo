@@ -7,6 +7,7 @@ import { presenceService } from "../../../src/services/community/src/services/pr
 import { realtime } from "../../../src/services/community/src/services/realtime.ts";
 import { tutorsConnectService } from "../../../src/services/identity/connect/src/services/connect.svelte.ts";
 import { localStorageProfile } from "../../../src/services/identity/connect/src/services/localStorageProfile.ts";
+import { recordPresenceChoice } from "../../../src/services/identity/connect/src/services/presenceChoice.ts";
 import { supabaseProfile } from "../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts";
 import { recordingFunctions } from "../../../src/apps/reader/src/lib/server/api/store.ts";
 import { currentCourse, currentLo, tutorsId } from "../../../src/platform/runes/src/index.svelte.ts";
@@ -124,6 +125,8 @@ export function labsOf(course: Course): Lo[] {
 
 /** What the reader's root layout does once the identity adapter reports a session. */
 export async function signIn(user: TutorsId): Promise<void> {
+  // Sharing is off until a student turns it on (Rule 0919): a user who shares has done so in this browser.
+  if (user.share === "true") recordPresenceChoice(user.login, true);
   setReaderSession(user);
   await tutorsConnectService.reconnect(user);
   await settle();

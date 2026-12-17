@@ -195,7 +195,7 @@ Si vous vous inscrivez ou vous connectez, vous aurez d'abord besoin d'un compte 
 
 Pour certains cours, Tutors exigera toujours un compte pour obtenir l'accès, et vous arriverez alors ici. Une fois connecté, Tutors peut enregistrer la durée pendant laquelle chaque vue reste active et envoyer ces données au magasin de données TutorsTime. Vous pouvez consulter ces informations via la fonctionnalité Time du menu de profil. Ces données sont disponibles pour vous et pour l'enseignant de votre cours, mais pas pour les autres étudiants. Aucune autre donnée n'est collectée, et ces données ne sont transmises nulle part ailleurs qu'au magasin de données TutorsTime.
 
-La fonctionnalité Live, disponible depuis le menu de profil, peut aussi utiliser ces données pour afficher un panneau des étudiants actuellement en ligne. **Vous pouvez vous désinscrire de ces fonctionnalités en désactivant l'option Partager la présence dans le menu de profil.** Pour en savoir plus sur TutorsTime, consultez :
+La fonctionnalité Live, disponible depuis le menu de profil, peut aussi utiliser ces données pour afficher un panneau des étudiants actuellement en ligne. **Tutors ne vous affiche dans le panneau Live qu'après que vous avez activé l'option Partager la présence dans le menu de profil, et vous pouvez la désactiver à tout moment.** Pour en savoir plus sur TutorsTime, consultez :
 
 - [FAQ Tutors Time](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-time-faq.md)
 - [FAQ Tutors Live](https://github.com/tutors-sdk/tutors-faqs/blob/main/tutors-live-faq.md)
