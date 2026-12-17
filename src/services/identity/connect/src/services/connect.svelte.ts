@@ -151,7 +151,7 @@ export const tutorsConnectService: TutorsConnectService = {
     if (anonMode) return;
     // A course that turns the person away is not one they visited, so it stays out of their Recently accessed.
     if (analyticsEnabled && !turnsAway(course)) {
-      updateCourseList(course);
+      updateCourseList(course).catch((error: unknown) => log.error("Could not record course visit:", error));
       this.profile.logCourseVisit(course);
     }
     if (tutorsId.value?.login && tutorsId.value.share === "true") {

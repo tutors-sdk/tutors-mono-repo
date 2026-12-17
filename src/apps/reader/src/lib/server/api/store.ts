@@ -182,9 +182,10 @@ export async function removeLock(db: SupabaseClient, courseId: string, loRoute: 
 
 
 export function whiteboardRoomId(courseId: string, route: string, owner: string | null): string {
-  const base = `wb-${courseId}-${route.replace(/[^a-zA-Z0-9-]/g, "-")}`;
-  // Personal rooms need a separate namespace: "route-owner" is a valid shared route.
-  return owner ? `wb-personal:${encodeURIComponent(courseId)}:${encodeURIComponent(route)}:${encodeURIComponent(owner)}` : base;
+  // Every part is encoded, so two different courses, routes or owners never share a stored room, and the
+  // personal and shared namespaces never meet.
+  const room = `${encodeURIComponent(courseId)}:${encodeURIComponent(route)}`;
+  return owner ? `wb-personal:${room}:${encodeURIComponent(owner)}` : `wb-shared:${room}`;
 }
 
 export interface WhiteboardScene {

@@ -85,7 +85,7 @@ function namedImages(): { file: string; image: string }[] {
 }
 
 /** Images Tutors builds itself: tagged by the build, never by a registry digest. */
-const OWN_IMAGE = /^(?:\$\{TUTORS_IMAGE_PREFIX:-tutors\/\}|tutors\/|quay\.io\/tutors-sdk\/)/;
+const OWN_IMAGE = /^(?:\$\{TUTORS_IMAGE_PREFIX:-quay\.io\/tutors-sdk\/tutors-\}|quay\.io\/tutors-sdk\/)/;
 
 describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   let stage = "";

@@ -94,7 +94,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   const readTimes = (_ctx: unknown, count: number) => expect(onlineListLoads()).toBe(count);
   const answers = (_ctx: unknown, status: number) => expect(answer?.status).toBe(status);
   const sendsFor = async (_ctx: unknown, name: string) => {
-    answer = await postToReaderServer(JSON.stringify(learningEvent(name)));
+    answer = await postToReaderServer(JSON.stringify(learningEvent(name)), githubUser(name));
   };
 
   AfterEachScenario(() => {
@@ -275,7 +275,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
             "a 5000 byte body": () => JSON.stringify({ ...event, img: "x".repeat(5000 - JSON.stringify(event).length) }),
             "a body that is not JSON": () => "{ not json"
           };
-          answer = await postToReaderServer(faults[fault]());
+          answer = await postToReaderServer(faults[fault](), githubUser("Alice"));
         });
         Then("the reader's server answers with status {number}", answers);
         And("the course feed has {number} broadcasts for {string}", courseFeedHas);
@@ -315,4 +315,35 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       And("the course feed has {number} broadcasts for {string}", courseFeedHas);
     });
   });
+  Rule("If a learning event reaches the reader's server without a signed-in session, then the reader shall reject it with status 401 and publish nothing.", ({ RuleScenario }) => {
+    RuleScenario("A client with no session cannot post activity", ({ Given, When, Then, And }) => {
+      Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+      When("a client with no session sends the reader's server a learning event for {string}", async (_ctx, name: string) => {
+        answer = await postToReaderServer(JSON.stringify(learningEvent(name)), null);
+      });
+      Then("the reader's server answers with status {number}", answers);
+      And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      And("the day's Live spend is {number} messages", spendIs);
+    });
+  });
+
+  Rule(
+    "When the reader's server publishes a learning event, the reader shall name the student by the login, name and avatar of the session that sent it, whatever the event names.",
+    ({ RuleScenario }) => {
+      RuleScenario("An event naming another student is published under the sender", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server a learning event for {string}", async (_ctx, sender: string, named: string) => {
+          answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+        });
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+        And("the course feed has {number} broadcasts for {string} with the login, name and avatar of {string}", (_ctx, count: number, name: string, sender: string) => {
+          const user = githubUser(sender);
+          const sent = broadcastsFor(course.courseId, name);
+          expect(sent).toHaveLength(count);
+          expect((sent[0].payload as LoRecord).user).toEqual({ id: user.login, fullName: user.name, avatar: user.image, sentiment: "neutral" });
+        });
+      });
+    }
+  );
 });

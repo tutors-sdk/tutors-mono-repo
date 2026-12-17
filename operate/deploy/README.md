@@ -8,28 +8,62 @@ promoted through every environment and no secret is baked into a layer.
 ## Build
 
 ```bash
-docker build --build-arg APP_NAME=reader -t tutors/reader .
-docker build --build-arg APP_NAME=catalogue -t tutors/catalogue .
-docker build --build-arg APP_NAME=live -t tutors/live .
-docker build --build-arg APP_NAME=time -t tutors/time .
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+docker build --build-arg APP_NAME=catalogue -t quay.io/tutors-sdk/tutors-catalogue:local .
+docker build --build-arg APP_NAME=live -t quay.io/tutors-sdk/tutors-live:local .
+docker build --build-arg APP_NAME=time -t quay.io/tutors-sdk/tutors-time:local .
 ```
 
 Optional build args: `VERSION`, `GIT_SHA` and
 `BUILD_DATE` for the OCI labels and `GET /version`, and `SOURCE_DATE_EPOCH` for
 reproducible static-file headers (see [Deterministic responses](#deterministic-responses)).
-The build needs BuildKit (default in Docker 23+). Base images are fully
-qualified (`docker.io/library/node`), so the same file builds under
-Podman/Buildah and Quay's builders; `NODE_IMAGE` overrides the base for a
-mirror. The default base, `node:26.13.0-bookworm-slim`, is pinned by digest, so the
-same commit always builds on the same Node and Debian; Dependabot moves the
-digest in its own pull request.
+The build needs BuildKit (default in Docker 23+). `NODE_IMAGE` overrides the
+base for another mirror. The default base, `node:26.14.0-bookworm-slim`, is pinned
+by digest, so the same commit always builds on the same Node and Debian;
+Dependabot moves the digest in its own pull request.
+
+### Base images
+
+Tutors publishes to quay.io (see [Registry](#registry)) and pulls nothing from
+Docker Hub: its anonymous pull limits and token outages ("authentication
+required", 429) failed CI builds at random. Every third-party image is fully
+qualified, so the same files build under Docker, Podman/Buildah and Quay's
+builders, and comes from the publisher's own registry where one is maintained,
+otherwise from `mirror.gcr.io`, Google's mirror of Docker Hub. The mirror serves
+the image Docker Hub publishes byte for byte, so the digest pins are the same.
+It was chosen over AWS ECR Public because it mirrors every image Tutors needs
+from one host (ECR Public's `docker/library` carries only the Docker Official
+Images, not `moby/buildkit`, `tonistiigi/binfmt` or `grafana/*`), and because
+ECR Public limits anonymous pulls to about one a second per IP and answered
+`toomanyrequests` while this was set up.
+
+| Image | Used by | Source |
+| --- | --- | --- |
+| `node` | `Dockerfile`, `tests/e2e-stack`, the smoke fixture | `mirror.gcr.io/library/node` |
+| `caddy` | `compose.yaml`, `operate/deploy/staging`, `tests/e2e-stack` | `mirror.gcr.io/library/caddy` |
+| `grafana/grafana` | `operate/observability` | `mirror.gcr.io/grafana/grafana` |
+| `prometheus` | `operate/observability` | `quay.io/prometheus/prometheus` (its publisher) |
+| `moby/buildkit` | every `docker/setup-buildx-action` (`driver-opts: image=`) | `mirror.gcr.io/moby/buildkit` |
+| `tonistiigi/binfmt` | `docker/setup-qemu-action` in `image-build.yml` | `mirror.gcr.io/tonistiigi/binfmt` |
+| `grafana/k6` | `pnpm check:load` | `mirror.gcr.io/grafana/k6` |
+| devcontainer base | `.devcontainer/Dockerfile` | `mcr.microsoft.com` (its publisher) |
+
+The Dockerfiles have no `# syntax=` line, so BuildKit's built-in Dockerfile
+frontend is used and no `docker/dockerfile` image is pulled. Trivy fetches its
+vulnerability database from `mirror.gcr.io/aquasec/trivy-db` (its default).
+Dependabot watches every pin: the Dockerfiles and compose files directly, and the
+CI tool images (BuildKit, binfmt, k6) through `.github/ci-images/Dockerfile`, a
+file that is never built. `tests/conformance/no-docker-hub.test.ts` fails on a
+Docker Hub reference, explicit (`docker.io/...`) or implicit (a short name such
+as `node:26`), in a Dockerfile, compose file or workflow, and on a CI tool image
+that differs from its pin.
 
 ```bash
 docker build --build-arg APP_NAME=reader \
   --build-arg GIT_SHA=$(git rev-parse HEAD) \
   --build-arg BUILD_DATE=$(date -u +%FT%TZ) \
   --build-arg SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) \
-  -t tutors/reader .
+  -t quay.io/tutors-sdk/tutors-reader:local .
 ```
 
 ## Registry
@@ -45,12 +79,14 @@ Published images live on Quay, one repository per app:
 
 Quay repositories are exactly `quay.io/<org>/<repo>` with no nested path, which
 is why the app is part of the repository name rather than a path segment. The
-root `compose.yaml` builds `tutors/<app>:local` by default and takes the
-published names from two variables, so the same file builds, pushes or runs
-them:
+root `compose.yaml` names its images by these published names, with the tag
+`local` by default, so a local build never collides with a published tag.
+`TUTORS_TAG` picks another tag, so the same file builds, pushes or runs a
+release (`TUTORS_IMAGE_PREFIX` replaces `quay.io/tutors-sdk/tutors-` for another
+registry):
 
 ```bash
-export TUTORS_IMAGE_PREFIX=quay.io/tutors-sdk/tutors- TUTORS_TAG=16.2.2
+export TUTORS_TAG=16.2.2
 GIT_SHA=$(git rev-parse HEAD) BUILD_DATE=$(date -u +%FT%TZ) docker compose build
 docker compose push                                  # needs `docker login quay.io`
 docker compose pull && docker compose up --no-build  # run what was published
@@ -252,6 +288,7 @@ Runtime configuration and overlay metadata:
 | `TUTORS_ORIGIN` | Overlay metadata for the Route/Ingress host; request origins come from trusted proxy headers |
 | `PUBLIC_READER_ORIGIN`, `PUBLIC_CATALOGUE_ORIGIN`, `PUBLIC_LIVE_ORIGIN`, `PUBLIC_TIME_ORIGIN` | Destinations for links between the four apps |
 | `PROTOCOL_HEADER`, `HOST_HEADER`, `ADDRESS_HEADER`, `XFF_DEPTH` | Trust proxy headers when behind a Route or Ingress |
+| `BODY_SIZE_LIMIT` | Set in the image (`4M`), not here: adapter-node answers 413 to a larger request body before a route reads it. It is the largest limit an app's route accepts (the reader's whiteboard save); each route still enforces its own. Don't set it lower in a deployment |
 | `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` | Supabase project; omit both to run without it |
 | `PUBLIC_ANON_MODE` | `TRUE` disables authentication and analytics |
 | `PRIVATE_AUTH_GITHUB_ID`, `PRIVATE_AUTH_GITHUB_SECRET`, `PRIVATE_AUTH_SECRET` | GitHub OAuth for the reader app |

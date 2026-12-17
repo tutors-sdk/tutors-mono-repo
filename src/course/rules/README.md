@@ -3,7 +3,7 @@
 The rules core behind `tutors validate` and Tutors Studio. It walks a course folder, reports every problem with the file or folder at fault and a fix written for a lecturer, and never writes.
 
 ```ts
-import { MemoryFileSystem, validate } from "jsr:@tutors/course-rules";
+import { MemoryFileSystem, validate } from "@tutors/course-rules";
 
 const findings = await validate(new MemoryFileSystem({ "course.md": "# My course\n", "Week 3/slides.pdf": "%PDF" }));
 // [{ rule: "V002", severity: "error", path: "Week 3", message: "The folder \"Week 3\" won't appear in your course ...", suggestedName: "topic-week-3" }]
@@ -52,7 +52,7 @@ V017 needs Mermaid, which the package does not import. A shell that has it hands
 
 ```ts
 import mermaid from "mermaid";
-import { mermaidDiagrams, validate } from "jsr:@tutors/course-rules";
+import { mermaidDiagrams, validate } from "@tutors/course-rules";
 
 const findings = await validate(fs, "", { diagrams: mermaidDiagrams(mermaid) });
 ```

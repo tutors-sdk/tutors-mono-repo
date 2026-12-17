@@ -188,12 +188,12 @@ export const themeService: ThemeService = {
    */
   eventTrigger(): void {
     if (this.currentTheme.value === "festive") {
-      makeItSnow();
+      void makeItSnow();
       this.isSnowing = true;
     } else {
       if (this.isSnowing) {
         this.isSnowing = false;
-        makeItStopSnowing();
+        void makeItStopSnowing();
       }
     }
   }

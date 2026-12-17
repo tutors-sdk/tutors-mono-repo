@@ -133,6 +133,6 @@ await writeFile(
 
 process.chdir(courseDir);
 const [course, lr] = parseCourse(courseDir);
-generateDynamicCourse(course, outDir);
+await generateDynamicCourse(course, outDir);
 copyAssets(lr, outDir);
 process.stdout.write(`signed-in fixture course written to ${outDir}\n`);
