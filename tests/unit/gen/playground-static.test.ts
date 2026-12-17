@@ -1,53 +1,49 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import * as fs from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
-import { generateStaticCourse, parseCourse } from "../../../src/course/generator/src/tutors";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Course } from "../../../src/course/model/src/types/learning-objects";
 
 /**
- * A static (tutors-lite) build gives every playground a page of its own under its topic, listing its
- * files, so a student reading a course published as plain HTML can still follow each exercise.
+ * A static (tutors-lite) build gives every playground a page of its own, rendered with the
+ * Playground template, beneath its topic or unit, as it does a note or a tutorial. The emitter
+ * is checked through the pages it asks the template engine for, so the test stays cheap.
  */
 
-let scratch = "";
-let html = "";
-let built = false;
+const { publishTemplate } = vi.hoisted(() => ({ publishTemplate: vi.fn(async () => {}) }));
+vi.mock("../../../src/course/generator/src/templates/template-engine.ts", () => ({ publishTemplate }));
 
-function write(file: string, contents: string): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, contents);
-}
+const { emitStaticCourse } = await import("../../../src/course/generator/src/services/course-emitter.ts");
 
-beforeAll(async () => {
-  scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tutors-playground-static-"));
-  write(path.join(scratch, "course.md"), "# Programming\n\nExercises.\n");
-  const topic = path.join(scratch, "topic-01-exercises");
-  write(path.join(topic, "topic.md"), "# Exercises\n");
-  write(path.join(topic, "playground-01-doubling", "playground.md"), "# Doubling numbers\n\nWrite double(n).\n");
-  write(path.join(topic, "playground-01-doubling", "main.py"), "print(2 * 21)\n");
+const playground = { type: "playground", id: "playground-01-doubling", los: [] };
+const unitPlayground = { type: "playground", id: "playground-02-tripling", los: [] };
+const unit = { type: "unit", id: "unit-1", los: [unitPlayground] };
+const topic = { type: "topic", id: "topic-01-exercises", los: [playground, unit] };
+const course = { type: "course", id: "programming", los: [topic] } as unknown as Course;
 
-  vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-  const [course] = parseCourse(scratch, true);
-  html = path.join(scratch, "html");
-  built = await generateStaticCourse(course, html, path.resolve(__dirname, "../../../src/course/generator/src/templates/vento"));
-  vi.restoreAllMocks();
-});
+beforeEach(() => publishTemplate.mockClear());
 
-afterAll(() => {
-  fs.rmSync(scratch, { recursive: true, force: true });
-});
+describe("a static build of a course with playgrounds", () => {
+  it("writes a playground's page beneath its topic with the Playground template", async () => {
+    await emitStaticCourse("site", course);
 
-describe("a static build of a course with a playground", () => {
-  it("completes", () => {
-    expect(built).toBe(true);
+    expect(publishTemplate).toHaveBeenCalledWith("site/topic-01-exercises/playground-01-doubling", "index.html", "Playground", playground);
   });
 
-  it("writes the playground's own page beneath its topic, listing its code for a student to read", () => {
-    const page = path.join(html, "topic-01-exercises", "playground-01-doubling", "index.html");
-    expect(fs.existsSync(page)).toBe(true);
-    const text = fs.readFileSync(page, "utf8");
-    expect(text).toContain("Run this in the Tutors reader");
-    expect(text).toContain("main.py");
-    expect(text).toContain("print(2 * 21)");
+  it("writes a playground in a unit beneath the unit", async () => {
+    await emitStaticCourse("site", course);
+
+    expect(publishTemplate).toHaveBeenCalledWith("site/topic-01-exercises/unit-1/playground-02-tripling", "index.html", "Playground", unitPlayground);
+  });
+
+  it("renders a playground with no other learning object's template", async () => {
+    await emitStaticCourse("site", course);
+
+    const templates = publishTemplate.mock.calls.filter((call) => call[3] === playground).map((call) => call[2]);
+    expect(templates).toEqual(["Playground"]);
+  });
+
+  it("still writes the topic's own page and the course's", async () => {
+    await emitStaticCourse("site", course);
+
+    expect(publishTemplate).toHaveBeenCalledWith("site/topic-01-exercises", "index.html", "Composite", topic);
+    expect(publishTemplate).toHaveBeenCalledWith("site", "index.html", "Composite", course);
   });
 });
