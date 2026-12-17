@@ -21,6 +21,10 @@
 
 ### Unreleased
 
+#### Removed
+
+- Removed Moodle sync from Educator Control and the Reader API. Enrollment export and Moodle companion links remain available. Existing database records are unchanged (dom, network, persistence, logs)
+
 #### Database
 
 - **Contract step: the anon access to student data is revoked by a migration.** `supabase/migrations/20261216000000_revoke_anon_student_data.sql`, written for PR #320 as `supabase/contracts/revoke_anon_student_data.sql`, removes what the anon key could still do in the database although no browser of v17.1.0 or later uses it: read or write `tutors-connect-users`, `tutors-connect-profiles`, `learning_records`, `calendar`, `assignments`, `assignments_submissions` and `whiteboard_scenes`; write `tutors-connect-latest`, `tutors-connect-courses` and `tutors_content_locks`; and call `get_count_learning_records`, `increment_calendar`, `record_page_view` and `record_heartbeat`. It drops every policy that lets anon, authenticated or PUBLIC in, whatever its name, revokes the table and function grants from all three, keeps the public reads of the catalogue, shared presence and content locks, and refuses to finish, changing nothing, if a privilege it removes is still there afterwards. It contracts for v18.0.0. **Apply it after this release's reader pods are serving**, not before the deploy like the other migrations: v18.0.0's enrollment export still read with the anon key on the server. Browser tabs opened before v17.1.0 stop saving until reloaded. Until it has run on a database, that database still allows the old access; the rehearsal and post-run checks are in guides/SERVER-WRITES.md, "Rehearsal and rollout" (migration) (#321, PR #688)
@@ -415,6 +419,10 @@
 
 ### Unreleased
 
+#### Removed
+
+- Removed the Assignments report. Existing bookmarks redirect to course medians and the Reader no longer queries assignment or submission tables (dom, network, persistence)
+
 ### v18.0.0 (2026-12)
 
 - Course time data is read from the reader's `GET /api/time/<course>` with the viewer's reader session instead of from the database with the anon key; an educator of the course sees every student, anyone else signed in sees their own time, and a viewer not signed in to the reader is shown a link to sign in (Rule 0067). The reader logs each read with the course and the viewer's role (network, dom, screenshot, logs) (PR #320)
@@ -663,6 +671,10 @@ Rules can be traced to the work that introduced them.
 - Vitest 5, vitest-cucumber 8 and markdown-it-deflist 4; TypeScript held at 6 (PR #479)
 
 ### Unreleased
+
+#### Removed
+
+- `tutors import` now accepts folders only. Moodle backup (.mbz) and Common Cartridge (.imscc) imports have been removed (none)
 
 ### v18.0.0 (2026-12)
 

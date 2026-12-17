@@ -242,7 +242,7 @@ builds nothing, so `IMAGE_TAG` selects exactly what to run (default `main`):
 
 ```bash
 cd operate/deploy/staging
-cp .env.example .env               # Supabase, OAuth, Moodle, origins
+cp .env.example .env               # Supabase, OAuth, origins
 IMAGE_TAG=16.3.0-rc.1 docker compose up -d
 docker compose pull && docker compose up -d   # roll forward
 ```
@@ -292,11 +292,10 @@ Runtime configuration and overlay metadata:
 | `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` | Supabase project; omit both to run without it |
 | `PUBLIC_ANON_MODE` | `TRUE` disables authentication and analytics |
 | `PRIVATE_AUTH_GITHUB_ID`, `PRIVATE_AUTH_GITHUB_SECRET`, `PRIVATE_AUTH_SECRET` | GitHub OAuth for the reader app |
-| `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` | Reader only: the Supabase service_role key the reader's `/api` routes and educator-only Moodle sync use. It bypasses Row-Level Security; a Secret only ([docs/guides/SERVER-WRITES.md](../../docs/guides/SERVER-WRITES.md)) |
+| `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` | Reader only: the Supabase service_role key the reader's `/api` routes use. It bypasses Row-Level Security; a Secret only ([docs/guides/SERVER-WRITES.md](../../docs/guides/SERVER-WRITES.md)) |
 | `PRIVATE_API_ALLOWED_ORIGINS` | Reader: origins (the time app) allowed to read `/api/time` with the reader's session cookie |
 | `PRIVATE_TUTORS_ADMINS`, `PRIVATE_COURSE_HOSTS` | Reader: logins that are educators of every course; hosts besides `*.netlify.app` that serve courses |
 | `PUBLIC_READER_URL` | Time: the reader it reads course time data from |
-| `MOODLE_WS_URL`, `MOODLE_WS_TOKEN`, `MOODLE_WS_REST_FORMAT`, `SYNC_INTERVAL_MINUTES` | Reader only: the educator-only Moodle sync in Educator Control |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` |
 | `METRICS_TOKEN` | When set, `GET /metrics` requires `Authorization: Bearer <token>`; unset leaves it open |
 | `HARNESS_NOW` | **Release harness only.** An ISO 8601 instant that freezes the clock the server stamps into responses and records. Never set it in a deployment |
@@ -485,7 +484,7 @@ an `AsyncLocalStorage` context, so every line logged while serving the request
 carries the id, including lines from workspace packages that know nothing
 about requests. Supabase calls made through `@tutors/community`'s client
 forward the id in `x-request-id` (`withRequestId`); the time library's own
-client and the time app's Moodle calls do not yet. `/healthz` probes and
+client does not yet. `/healthz` probes and
 `/metrics` scrapes get the header but no log line unless they answer 4xx or
 5xx (a scraper with a stale `METRICS_TOKEN` gets a 401 line).
 
@@ -593,7 +592,7 @@ applying. The reader overlay expects a `reader-tutors-app-oauth` Secret; copy
 `overlays/reader/secrets.yaml.example`
 to `secrets.yaml` (git-ignored) and apply it separately. Every app also reads
 an optional `<app>-tutors-app-secrets` Secret for `METRICS_TOKEN`
-(`base/secrets.yaml.example`). The reader's `MOODLE_WS_TOKEN` goes in its `reader-tutors-app-oauth` Secret.
+(`base/secrets.yaml.example`).
 
 `pnpm check:k8s` renders every overlay and checks it against the policies in
 `tools/scripts/checks/conformance.ts`: registry-qualified and pinned images (a short
