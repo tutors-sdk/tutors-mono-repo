@@ -37,6 +37,10 @@ function personalRoom(course: Course, lo: Lo, login: string): string {
   return `wb-personal:${encodeURIComponent(course.courseId)}:${encodeURIComponent(lo.route)}:${encodeURIComponent(login)}`;
 }
 
+function sharedRoom(courseId: string, route: string): string {
+  return `wb-shared:${encodeURIComponent(courseId)}:${encodeURIComponent(route)}`;
+}
+
 type TimeData = { role: string; calendar: Record<string, unknown>[]; learningRecords: Record<string, unknown>[]; users: Record<string, unknown>[] };
 
 describeFeature(feature, ({ Background, Rule }) => {
@@ -471,6 +475,110 @@ describeFeature(feature, ({ Background, Rule }) => {
         const scenes = recorder.rows("whiteboard_scenes");
         expect(scenes).toHaveLength(1);
         expect(scenes[0]).toMatchObject({ room_id: personalRoom(course, firstLab(), login), elements: [{ id: `${name}-text`, type: "text" }] });
+      });
+    });
+  });
+
+  /** A shared drawing on `route` of `courseId`, saved by whoever is signed in; its one element names the course and route. */
+  const saveShared = async (courseId: string, route: string) => {
+    await answer(await readerRequest("PUT", "/api/whiteboard", { courseId, route, shared: true, elements: [{ id: `${tutorsId.value?.name}|${courseId}|${route}`, type: "rectangle" }] }));
+  };
+  const askShared = async (courseId: string, route: string) => {
+    const query = new URLSearchParams({ courseId, route, shared: "true" });
+    await answer(await readerRequest("GET", `/api/whiteboard?${query}`));
+  };
+  const savesSharedOnFirstLab = (_ctx: unknown, courseId: string) => saveShared(courseId, firstLab().route);
+  const noScene = () => expect(recorder.rows("whiteboard_scenes")).toEqual([]);
+  const closedCourse = (_ctx: unknown, courseId: string, educator: string, whitelisted: string) => {
+    course = publishedCourse(courseId, 1, { auth: 1 }, { educators: [educator], whitelist: [whitelisted], students: [] });
+  };
+  const asksForShared = async (visitor: string, courseId: string) => {
+    if (visitor === "a signed-out visitor") nobodySignedIn();
+    else await signIn(githubUser(visitor));
+    await askShared(courseId, firstLab().route);
+  };
+  const sharedDrawingOf = (name: string, courseId: string) => ({ scene: { elements: [{ id: `${name}|${courseId}|${firstLab().route}` }] } });
+
+  Rule(
+    "If a request to save a shared whiteboard names a course that is not published, or one whose whitelist does not admit the signed-in user, then the reader shall answer 404 or 403 and store no scene.",
+    ({ RuleScenario }) => {
+      RuleScenario("A shared board of a course that is not published is not saved", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        When("the browser saves a shared drawing on the whiteboard of the first lab of {string}", savesSharedOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("no whiteboard scene is stored", noScene);
+      });
+
+      RuleScenario("A student the whitelist leaves out cannot save the course's shared board", ({ Given, When, Then, And }) => {
+        Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+        And("{string} is signed in to the reader", signedIn);
+        When("the browser saves a shared drawing on the whiteboard of the first lab of {string}", savesSharedOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("no whiteboard scene is stored", noScene);
+      });
+
+      RuleScenario("A whitelisted student saves the course's shared board", ({ Given, When, Then, And }) => {
+        Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+        And("{string} is signed in to the reader", signedIn);
+        When("the browser saves a shared drawing on the whiteboard of the first lab of {string}", savesSharedOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("the shared whiteboard of the first lab of {string} holds the drawing of {string}", (_ctx, courseId: string, name: string) => {
+          const scene = recorder.rows("whiteboard_scenes").find((row) => row.room_id === sharedRoom(courseId, firstLab().route));
+          expect(scene?.elements).toEqual([{ id: `${name}|${courseId}|${firstLab().route}`, type: "rectangle" }]);
+        });
+      });
+    }
+  );
+
+  Rule(
+    "If a visitor whom a course's whitelist does not admit asks for one of its shared whiteboards, then the reader shall answer 401 or 403 and return no scene.",
+    ({ RuleScenario, RuleScenarioOutline }) => {
+      RuleScenarioOutline("A visitor the whitelist leaves out cannot read the shared board", ({ Given, When, Then, And }, variables) => {
+        Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+        And("{string} is signed in to the reader", signedIn);
+        And("the browser saves a shared drawing on the whiteboard of the first lab of {string}", async (_ctx, courseId: string) => {
+          await savesSharedOnFirstLab(_ctx, courseId);
+          expect(response.status).toBe(204);
+        });
+        When("{string} asks for the shared whiteboard of the first lab of {string}", (_ctx, _visitor: string, courseId: string) => asksForShared(String(variables.visitor), courseId));
+        Then("the reader answers with status <status>", () => expect(response.status).toBe(Number(variables.status)));
+        And("the answer holds no scene", () => expect(JSON.stringify(body)).not.toContain("|closed-course|"));
+      });
+
+      RuleScenario("Anyone can read the shared board of a course open to everyone", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        And("the browser saves a shared drawing on the whiteboard of the first lab of {string}", async (_ctx, courseId: string) => {
+          await savesSharedOnFirstLab(_ctx, courseId);
+          expect(response.status).toBe(204);
+        });
+        When("{string} asks for the shared whiteboard of the first lab of {string}", (_ctx, visitor: string, courseId: string) => asksForShared(visitor, courseId));
+        Then("the reader answers {number}", readerAnswers);
+        And("the answer holds the drawing of {string}", (_ctx, name: string) => expect(body).toMatchObject(sharedDrawingOf(name, course.courseId)));
+      });
+    }
+  );
+
+  Rule("The reader shall store the shared whiteboard of each course and learning object in a room that no other course or learning object shares.", ({ RuleScenarioOutline }) => {
+    RuleScenarioOutline("Shared boards of different courses or learning objects are stored apart", ({ Given, When, Then, And }, variables) => {
+      const boards = () => [
+        { courseId: String(variables["first course"]), route: String(variables["first route"]) },
+        { courseId: String(variables["second course"]), route: String(variables["second route"]) }
+      ];
+      Given("the course {string} is published with {string} as its educator", (_ctx, _course: string, educator: string) => publishWithEducator(_ctx, boards()[0].courseId, educator));
+      And("the course {string} is published with {string} as its educator", (_ctx, _course: string, educator: string) => publishWithEducator(_ctx, boards()[1].courseId, educator));
+      And("{string} is signed in to the reader", signedIn);
+      When("the browser saves shared drawings on {string} of {string} and on {string} of {string}", async () => {
+        for (const board of boards()) {
+          await saveShared(board.courseId, board.route);
+          expect(response.status, `${board.courseId} ${board.route}`).toBe(204);
+        }
+      });
+      Then("{number} shared whiteboard scenes are stored", (_ctx, count: number) => expect(recorder.rows("whiteboard_scenes")).toHaveLength(count));
+      And("the reader gives back each drawing for its own course and route", async () => {
+        for (const board of boards()) {
+          await askShared(board.courseId, board.route);
+          expect(body).toEqual({ scene: expect.objectContaining({ elements: [{ id: `Bob|${board.courseId}|${board.route}`, type: "rectangle" }] }) });
+        }
       });
     });
   });

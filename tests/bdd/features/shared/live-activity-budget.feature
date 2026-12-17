@@ -192,3 +192,23 @@ Feature: Tutors Live within a daily Realtime budget
       When a client sends the reader's server a learning event for "Alice"
       Then the reader's server answers with status 202
       And the course feed has 1 broadcasts for "Alice"
+
+  @rule-0890 @ears-unwanted
+  Rule: If a learning event reaches the reader's server without a signed-in session, then the reader shall reject it with status 401 and publish nothing.
+
+    Scenario: A client with no session cannot post activity
+      Given a live dashboard is watching the course feed
+      When a client with no session sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 401
+      And the course feed has 0 broadcasts for "Alice"
+      And the day's Live spend is 0 messages
+
+  @rule-0891 @ears-event-driven
+  Rule: When the reader's server publishes a learning event, the reader shall name the student by the login, name and avatar of the session that sent it, whatever the event names.
+
+    Scenario: An event naming another student is published under the sender
+      Given a live dashboard is watching the course feed
+      When "Mallory" sends the reader's server a learning event for "Alice"
+      Then the reader's server answers with status 202
+      And the course feed has 0 broadcasts for "Alice"
+      And the course feed has 1 broadcasts for "Mallory" with the login, name and avatar of "Mallory"
