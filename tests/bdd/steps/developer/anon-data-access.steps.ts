@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import type { PGlite } from "@electric-sql/pglite";
-import { expect, vi } from "vitest";
+import { afterAll, expect, vi } from "vitest";
 import { applyMigrations, legacyDatabase, repoMigrations, type Migration } from "../../../../tools/scripts/checks/data-schema.ts";
 import { readText } from "../../../../tools/scripts/checks/lib/repo.ts";
 
@@ -33,14 +33,24 @@ async function supabaseDatabase(): Promise<PGlite> {
   return db;
 }
 
-/** An upgraded database: the old access, then every migration before the revocation, then the probes. */
-async function upgradedDatabase(): Promise<PGlite> {
-  const db = await supabaseDatabase();
-  await db.exec(fixture("legacy-access.sql"));
-  await applyMigrations(db, before);
-  await db.exec(fixture("probe.sql"));
-  return db;
+let upgradedOnce: Promise<PGlite> | undefined;
+
+/**
+ * An upgraded database: the old access, then every migration before the revocation, then the probes. It is built
+ * once per file. Starting a copy of a database costs far more than the scenario that uses it, so most scenarios
+ * run in a transaction on this one and roll it back; the ones where the revocation must fail get a copy of their own.
+ */
+function upgradedDatabase(): Promise<PGlite> {
+  upgradedOnce ??= (async () => {
+    const db = await supabaseDatabase();
+    await db.exec(fixture("legacy-access.sql"));
+    await applyMigrations(db, before);
+    await db.exec(fixture("probe.sql"));
+    return db;
+  })();
+  return upgradedOnce;
 }
+afterAll(async () => (await upgradedOnce)?.close());
 
 /** A database built today: the content-lock script before or after every migration, the revocation included. */
 async function freshDatabase(order: string): Promise<PGlite> {
@@ -89,9 +99,25 @@ describeFeature(feature, ({ Rule }) => {
   let failure: Error | undefined;
   let snapshot: string[];
 
+  /** The shared upgraded database, in a transaction that `release` rolls back. */
   const upgraded = async () => {
     db = await upgradedDatabase();
+    // A scenario that failed part-way may have left its transaction open.
+    await db.exec("ROLLBACK");
+    await db.exec("BEGIN");
     failure = undefined;
+  };
+  /**
+   * A copy of the upgraded database, for a revocation that must fail: it runs outside any transaction, as it does
+   * in production, so what it leaves behind is its own doing and not a rollback's.
+   */
+  const upgradedCopy = async () => {
+    db = (await (await upgradedDatabase()).clone()) as PGlite;
+    failure = undefined;
+  };
+  const release = async (d: PGlite = db) => {
+    if (d === (await upgradedOnce)) await d.exec("ROLLBACK");
+    else await d.close();
   };
   const revoke = async (migration: Migration = revocation) => {
     snapshot = await permissions(db);
@@ -102,7 +128,7 @@ describeFeature(feature, ({ Rule }) => {
   };
   const unchanged = async () => {
     expect(await permissions(db)).toEqual(snapshot);
-    await db.close();
+    await release();
   };
 
   Rule(
@@ -145,7 +171,7 @@ describeFeature(feature, ({ Rule }) => {
         });
         And("no policy on a covered table lets anon, authenticated or PUBLIC write or read personal rows", async () => {
           expect(await leftovers(db)).toEqual([]);
-          await db.close();
+          await release();
         });
       });
 
@@ -159,7 +185,7 @@ describeFeature(feature, ({ Rule }) => {
         Then("the database is left with access the revocation removes", async () => {
           expect(failure).toBeUndefined();
           expect((await leftovers(db)).length).toBeGreaterThan(0);
-          await db.close();
+          await release();
         });
       });
     }
@@ -180,7 +206,7 @@ describeFeature(feature, ({ Rule }) => {
           const rows = (await probes(db)).filter((r) => r.role_name === "service_role");
           expect(rows.length).toBe(10 * 4 + 5);
           expect(rows.filter((r) => r.outcome !== "allowed")).toEqual([]);
-          await db.close();
+          await release();
         });
       });
     }
@@ -207,8 +233,8 @@ describeFeature(feature, ({ Rule }) => {
             (await probes(d)).filter((r) => UNTRUSTED.includes(r.role_name) && !isFunction(r.target)).map((r) => `${r.role_name} ${r.operation} ${r.target}: ${r.outcome}`);
           expect(await reach(fresh)).toEqual(await reach(db));
           expect(await leftovers(fresh)).toEqual([]);
-          await fresh.close();
-          await db.close();
+          await release(fresh);
+          await release();
         });
       });
 
@@ -249,7 +275,7 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then("it completes without an error", async () => {
           expect(failure).toBeUndefined();
-          await db.close();
+          await release();
         });
       });
     }
@@ -264,7 +290,7 @@ describeFeature(feature, ({ Rule }) => {
       };
 
       RuleScenario("A privilege granted by another role", ({ Given, And, When, Then }) => {
-        Given("an upgraded database holding the old anon access and every migration before the revocation", upgraded);
+        Given("an upgraded database holding the old anon access and every migration before the revocation", upgradedCopy);
         And("another role has granted anon insert on {string}", async (_ctx, table: string) => {
           await db.exec(`
             CREATE ROLE probe_grantor NOLOGIN;
@@ -279,7 +305,7 @@ describeFeature(feature, ({ Rule }) => {
       });
 
       RuleScenario("A public table readable only through a policy that also allows writes", ({ Given, And, When, Then }) => {
-        Given("an upgraded database holding the old anon access and every migration before the revocation", upgraded);
+        Given("an upgraded database holding the old anon access and every migration before the revocation", upgradedCopy);
         And("{string} is readable by anon only through a policy for every command", async (_ctx, table: string) => {
           await db.exec(`DROP POLICY anon_select ON public."${table}"; DROP POLICY anon_insert ON public."${table}";
             CREATE POLICY anon_all ON public."${table}" FOR ALL TO anon USING (true) WITH CHECK (true);`);
