@@ -3,9 +3,12 @@
  * (operate/supabase/migrations/20261216001200_feedback_annotations.sql). The table is closed to the anon key every
  * browser holds, so only the reader's server reads and writes it, with the service-role client.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { supabaseRealtimeAdapter } from "@tutors/realtime-supabase";
 import { newestFirst, type Annotation, type StepRef } from "../annotation.ts";
 import { RECEIVED_LIMIT, type FeedbackStore } from "../store.ts";
+
+/** The Supabase client the reader's server hands in, typed through the Realtime adapter that already takes one. */
+type SupabaseClient = Parameters<typeof supabaseRealtimeAdapter>[0];
 
 export const ANNOTATIONS_TABLE = "feedback_annotations";
 
