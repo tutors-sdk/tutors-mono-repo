@@ -22,6 +22,7 @@ import {
   type Course,
   type Lab,
   type Lo,
+  type Scorm,
   type Talk,
   type Topic,
   type Tutorial,
@@ -182,6 +183,10 @@ function injectCourseUrl(los: Lo[], id: string, url: string, protocol = "https:/
       const whiteboard = lo as Whiteboard;
       whiteboard.excalidraw = whiteboard.excalidraw?.replace("{{COURSEURL}}", url);
     }
+    if (lo.type === "scorm") {
+      const scorm = lo as Scorm;
+      scorm.scorm = scorm.scorm?.replace("{{COURSEURL}}", url);
+    }
 
     localizePath(lo, protocol);
     fixRoutePaths(lo);
@@ -198,6 +203,9 @@ function localizePath(lo: Lo, protocol: string) {
     }
     if ((lo as any).excalidraw) {
       (lo as any).excalidraw = (lo as any).excalidraw?.replace("https://", "http://");
+    }
+    if ((lo as any).scorm) {
+      (lo as any).scorm = (lo as any).scorm?.replace("https://", "http://");
     }
   }
 }

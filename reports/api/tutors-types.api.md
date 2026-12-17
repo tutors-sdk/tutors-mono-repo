@@ -88,7 +88,7 @@ export type TickEvent = { kind: "tick"; courseId: string; loId: string | null; d
 export type TutorsJsonCourse = TutorsJsonLoBase & { type: "course"; route: "/"; los: TutorsJsonLo[]; properties?: Record<string, unknown>; calendar?: Record<string, unknown>; enrollment?: Record<string, unknown>; };
 
 // (from src/tutors-json.ts)
-export type TutorsJsonLo = TutorsJsonLoBase & { los?: (TutorsJsonLo | TutorsJsonStep)[]; pdf?: string; pdfFile?: string; archiveFile?: string; episode?: { service: string; id: string }; cells?: TutorsJsonNotebookCell[]; kernelLanguage?: string; kernelName?: string; excalidraw?: string; excalidrawFile?: string; };
+export type TutorsJsonLo = TutorsJsonLoBase & { los?: (TutorsJsonLo | TutorsJsonStep)[]; pdf?: string; pdfFile?: string; archiveFile?: string; episode?: { service: string; id: string }; cells?: TutorsJsonNotebookCell[]; kernelLanguage?: string; kernelName?: string; excalidraw?: string; excalidrawFile?: string; scorm?: string; scormFile?: string; scormVersion?: "1.2" | "2004"; masteryScore?: number; };
 
 // (from src/tutors-json.ts)
 export type TutorsJsonLoBase = { type: string; id: string; title: string; summary: string; contentMd: string; frontMatter: Record<string, unknown>; route: string; img: string; imgFile: string; video: string; videoids: TutorsJsonVideoIds; hide: boolean; authLevel: number; };

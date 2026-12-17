@@ -22,6 +22,7 @@ export const LO_SIMPLE_TYPES = [
   "notebook",
   "whiteboard",
   "quiz",
+  "scorm",
 ] as const;
 
 /** Learning objects that contain other learning objects. Same members as model-lib's `loCompositeTypes`. */
