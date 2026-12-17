@@ -155,6 +155,18 @@
     "src/services/community/src/services/live-activity.server.ts": 95,
     "src/ui/components/src/time/heatmap-layout.ts": 50,
     "src/services/course/src/validation/check.ts": 82,
+    "src/platform/badges/src/credential.ts": 100,
+    "src/platform/badges/src/criteria.ts": 89,
+    "src/platform/badges/src/definitions.ts": 50,
+    "src/platform/badges/src/image.ts": 90,
+    "src/platform/badges/src/issue.ts": 100,
+    "src/platform/badges/src/share.ts": 100,
+    "src/platform/badges/src/signing-client.ts": 83,
+    "src/platform/badges/src/slashes.ts": 90,
+    "src/platform/xapi/src/lrs-client.ts": 81,
+    "src/platform/xapi/src/recorder.ts": 100,
+    "src/platform/xapi/src/slashes.ts": 95,
+    "src/platform/xapi/src/statement.ts": 100,
     "src/apps/cli/src/run.ts": 0
   }
 }
