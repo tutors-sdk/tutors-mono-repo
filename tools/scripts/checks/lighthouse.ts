@@ -3,9 +3,9 @@
  *
  *   pnpm --dir tests/performance/lighthouse install --ignore-workspace --frozen-lockfile
  *   pnpm exec playwright install chromium
- *   pnpm check:lighthouse --image tutors/reader:local
+ *   pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:local
  *   pnpm check:lighthouse --base-url http://localhost:3000 --record reports/lighthouse-samples.json
- *   pnpm check:lighthouse --image tutors/reader:local --baseline tests/performance/lighthouse-baseline.json
+ *   pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:local --baseline tests/performance/lighthouse-baseline.json
  *
  * Pages, run count and score floors live in tests/performance/lighthouse.json.
  * Each page is audited several times; scores are judged by their median
@@ -19,7 +19,7 @@
  *
  *   pnpm e2e:stack:fixture
  *   docker compose -f tests/e2e-stack/compose.yaml up -d --wait course
- *   LIGHTHOUSE_COURSE=localhost:8080 LIGHTHOUSE_LAB=unit-1/topic-01/book-lab-01  *     pnpm check:lighthouse --image tutors/reader:local
+ *   LIGHTHOUSE_COURSE=localhost:8080 LIGHTHOUSE_LAB=unit-1/topic-01/book-lab-01  *     pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:local
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";

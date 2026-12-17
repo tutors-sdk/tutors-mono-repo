@@ -183,7 +183,7 @@ jobs:
         with:
           context: .
           build-args: APP_NAME=${{ matrix.app }}
-          tags: tutors/${{ matrix.app }}:ci
+          tags: quay.io/tutors-sdk/tutors-${{ matrix.app }}:ci
           load: true
           push: false
           cache-from: type=gha,scope=smoke-${{ matrix.app }}
@@ -191,7 +191,7 @@ jobs:
 
       # --app adds the tier M checks: header contract, cookie flags, cross-site POSTs.
       - name: Smoke test the image
-        run: pnpm check:container --image "tutors/${MATRIX_APP}:ci" --app "${MATRIX_APP}"
+        run: pnpm check:container --image "quay.io/tutors-sdk/tutors-${MATRIX_APP}:ci" --app "${MATRIX_APP}"
         env:
           MATRIX_APP: ${{ matrix.app }}
 
@@ -201,7 +201,7 @@ jobs:
       # in exactly this mode.
       - name: Smoke test the image with authentication enabled
         if: matrix.app == 'reader'
-        run: pnpm check:container --image tutors/reader:ci --app reader --env PUBLIC_ANON_MODE=FALSE
+        run: pnpm check:container --image quay.io/tutors-sdk/tutors-reader:ci --app reader --env PUBLIC_ANON_MODE=FALSE
 
   container-smoke-fixtures:
     name: Container smoke negative fixtures

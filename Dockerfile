@@ -1,7 +1,7 @@
 # Builds any of the four SvelteKit apps in this monorepo into a self-contained
 # Node.js image. Select the app with --build-arg APP_NAME=<reader|catalogue|live|time|validator>.
 #
-#   docker build --build-arg APP_NAME=reader -t tutors/reader .
+#   docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
 #   docker compose up --no-build reader proxy # local HTTP origin headers
 #
 # Published images live at quay.io/tutors-sdk/tutors-<app> (Quay repositories

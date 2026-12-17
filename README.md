@@ -116,12 +116,24 @@ The `...` suffix in `pnpm --filter tutors-reader... build` (which is what `pnpm 
 
 ### Containers
 
-The apps also build as containers. `compose.yaml` at the repository root brings
-up all four locally, and `operate/deploy/k8s` holds kustomize bases with per-app
-overlays. Setting `SVELTEKIT_ADAPTER=node` switches a build from `adapter-auto`
-to `adapter-node`; leaving it unset keeps the Netlify build path unchanged. See
-[docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md) for the local standup, and
-`operate/observability/compose.yaml` for the Prometheus and Grafana stack.
+Tutors runs from quay.io and pulls nothing from Docker Hub.
+
+- **One Dockerfile, one image per app.** The root `Dockerfile` builds any app, chosen with `--build-arg APP_NAME=<app>`.
+- **Published only to quay.io.** [`image-build.yml`](.github/workflows/image-build.yml) pushes `quay.io/tutors-sdk/tutors-<app>` for `reader`, `catalogue`, `live` and `time` from `main`, `rc/**` and release candidate tags; a final release tag promotes the candidate's image (same digest, no rebuild). Pull requests build and Trivy-scan the images but push nothing. The Kubernetes overlays (`operate/deploy/k8s/overlays/<app>`) pin each image by digest, and `pnpm deploy:pin` moves the pins at release.
+- **Base and helper images from `mirror.gcr.io`.** Node, Caddy, Grafana, BuildKit, binfmt and k6 come from Google's mirror of Docker Hub, and Prometheus from its publisher at `quay.io/prometheus`. Each is pinned by digest and Dependabot keeps the pins current. [`tests/conformance/no-docker-hub.test.ts`](tests/conformance/no-docker-hub.test.ts) fails on any Docker Hub reference, including a short name such as `node:26` or `tutors/reader`.
+- **Local images use the published names.** `compose.yaml`, the e2e stack, CI and every guide name a local build `quay.io/tutors-sdk/tutors-<app>` with a tag that is never published (`:local`, or `:ci` in CI). Nothing local is ever pushed.
+
+Build and run one app locally (needs Docker with BuildKit):
+
+```bash
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+docker compose up --no-build reader proxy     # then open http://localhost:3000
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader
+```
+
+`docker compose up --build` builds and starts all of them. Setting `SVELTEKIT_ADAPTER=node` is what the Dockerfile does to switch a build from `adapter-auto` to `adapter-node`; leaving it unset keeps the Netlify build path unchanged.
+
+The detail lives in [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md) (local stack, ports, sign-in, troubleshooting) and [operate/deploy/README.md](operate/deploy/README.md) ([Base images](operate/deploy/README.md#base-images), [Registry](operate/deploy/README.md#registry), [Published images](operate/deploy/README.md#published-images), [Verifying an image](operate/deploy/README.md#verifying-an-image), Kubernetes). `operate/observability/compose.yaml` runs Prometheus and Grafana.
 
 ## Documentation
 

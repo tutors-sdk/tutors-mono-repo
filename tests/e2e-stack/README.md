@@ -5,7 +5,7 @@ with a fixture course server so GitHub and Netlify are not dependencies.
 
 ```bash
 pnpm e2e:stack:fixture                 # scaffold + generate the fixture course
-docker compose up --build --no-start   # or build tutors/<app>:local however you like
+docker compose up --build --no-start   # or build quay.io/tutors-sdk/tutors-<app>:local however you like
 pnpm e2e:stack:up                      # reader, catalogue, live, fixture servers
 pnpm test:e2e:stack --project=chromium --project=webkit
 pnpm test:e2e:stack --project=signed-in   # signed-in, resilience and authorisation journeys
@@ -19,7 +19,7 @@ Ports in use locally? Every published port has an override
 (`READER_PORT`, `CATALOGUE_PORT`, `LIVE_PORT`, `READER_UNCONFIGURED_PORT`,
 `COURSE_PORT`, `BROKEN_COURSE_PORT`), and the journeys read the matching URLs
 (`READER_URL`, `CATALOGUE_URL`, `LIVE_URL`, `READER_UNCONFIGURED_URL`,
-`COURSE_ID`, `BROKEN_COURSE_ID`). Images default to `tutors/<app>:local`; set
+`COURSE_ID`, `BROKEN_COURSE_ID`). Images default to `quay.io/tutors-sdk/tutors-<app>:local`; set
 `TUTORS_TAG` to use another tag.
 
 | File | Purpose |

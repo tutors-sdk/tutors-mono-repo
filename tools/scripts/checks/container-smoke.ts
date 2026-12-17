@@ -1,7 +1,7 @@
 /**
  * Container smoke test (runway tiers J and K against the built artefact).
  *
- *   pnpm check:container --image tutors/reader:local
+ *   pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local
  *   pnpm check:container --image tutors-fixture --env FIXTURE_FAULT=readonly --expect-fail
  *
  * Runs the image the way OpenShift's restricted SCC would — an arbitrary
