@@ -617,11 +617,10 @@ the workflows). `scorecard.yml` runs weekly and on pushes to `main`.
 
 Gate 1 lint and type check, 2a unit and BDD with a coverage upload, 2b contract, 2c fuzz at
 `FUZZ_RUNS=1000`, 3a build verification, 3b dependency
-audit, 4 cross-browser E2E for the reader, 6 artifact regression, then an `RC Readiness Report`
+audit, 4 the reader's `@ui` Rules in Chromium and Firefox (`pnpm test:e2e:reader`), 6 artifact regression, then an `RC Readiness Report`
 that fails if any gate failed.
 
-This workflow has not kept pace with the runway and one of its gates cannot pass as written:
-Gate 4 runs `pnpm --filter tutors-reader test:e2e`, a script the apps do not define. It also duplicates work `ci.yml` now does better. Reconciling it
+This workflow has not kept pace with the runway: most of its gates duplicate work `ci.yml` now does better. Reconciling it
 is open work; do not read it as the authority on what a release is checked against.
 
 ### `release-testing.yml` — push to `rc/**`, or `workflow_dispatch` with a baseline version
@@ -693,7 +692,7 @@ G, and in `src/apps/<app>/playwright-report/` for the smoke configs. CI uploads 
   contract in a real browser instead.
 - Specified scenarios that only a browser can check are prose: [specifications/](../specifications/README.md).
 - Only the twelve targeted modules are held to 90% mutation; the comprehensive nightly run holds every other module at its measured floor, 58.5% overall.
-- `rc-validation.yml` needs the fixes described above.
+- Reconcile the remaining release gates in `rc-validation.yml` with `ci.yml`.
 - The schema carries known gaps (`tests/data/schema/known-gaps.txt`): tables and functions no migration creates. The
   authorisation matrix's known-gaps file is empty. Both files may only shrink.
 - No Playwright configuration retries (Rule 0620), so a flaky journey fails the night; that is the point.
