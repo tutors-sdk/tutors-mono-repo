@@ -27,7 +27,7 @@ export function indexRules(files: { path: string; text: string }[]): Map<string,
     for (const rule of parseGherkin(text).rules) {
       const id = ruleId(rule);
       if (!id) continue;
-      const digest = createHash("sha1").update(ruleBlock(text, rule).join("\n")).digest("hex");
+      const digest = createHash("sha1").update(ruleBlock(text, rule).join("\n")).digest("hex"); // NOSONAR typescript:S4790 a change marker published in rules.json and compared across releases, not a security control
       index.set(id, { id, title: rule.title, file: path, line: rule.line, digest });
     }
   }
