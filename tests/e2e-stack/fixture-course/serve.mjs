@@ -13,10 +13,13 @@ import { extname, resolve, sep } from "node:path";
 
 // This file runs on its own in the stack's course container, so it carries its own copy of
 // tools/scripts/lib/confine.mjs: a path is used only when it is `base` or inside it.
+function isInside(path, root) {
+  const prefix = root.endsWith(sep) ? root : root + sep;
+  return path === root || path.startsWith(prefix);
+}
 function inside(path, base) {
   const full = resolve(base, path);
-  const prefix = base.endsWith(sep) ? base : base + sep;
-  if (full === base || full.startsWith(prefix)) return full;
+  if (isInside(full, resolve(base))) return full;
   throw new Error(`${path} is outside ${base}`);
 }
 
