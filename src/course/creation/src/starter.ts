@@ -231,7 +231,7 @@ export function readStarterAnswers(json: unknown): StarterAnswers | null {
 const pad = (n: number) => String(n).padStart(2, "0");
 /** A folder's name: its kind, its number and a few words of its title ("topic-02-arrays"), as tutors-starter names them. */
 const folderName = (kind: string, n: number, title: string) => {
-  const words = slugify(title).slice(0, 32).replace(/-+$/, "");
+  const words = slugify(title).slice(0, 32).replace(/(?<!-)-+$/, "");
   return words === "" ? `${kind}-${pad(n)}` : `${kind}-${pad(n)}-${words}`;
 };
 

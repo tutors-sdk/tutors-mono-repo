@@ -65,7 +65,7 @@ export function unzip(data: Uint8Array): ArchiveFiles {
   return files;
 }
 
-const field = (block: Uint8Array, from: number, length: number) => text(block.subarray(from, from + length)).replace(/\0.*$/s, "");
+const field = (block: Uint8Array, from: number, length: number) => text(block.subarray(from, from + length)).split("\0")[0];
 
 /** Every file in a tar, gzipped or not: ustar names, GNU long names and pax paths. */
 export function untar(input: Uint8Array): ArchiveFiles {
@@ -108,8 +108,8 @@ const decode = (value: string) =>
       body[0] !== "#" ? (ENTITIES[body.toLowerCase()] ?? whole) : String.fromCodePoint(body[1] === "x" || body[1] === "X" ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1))),
   );
 const local = (name: string) => name.replace(/^.*:/, "").toLowerCase();
-const TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/gi;
-const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)(?<!<[^\s/>]*<)([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/gi;
+const ATTRIBUTE = /(?<![^\s=/>])([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
 /** A small read-only XML scanner: enough for a Moodle backup's and a cartridge's manifests. Never validates. */
 export function parseXml(xml: string): XmlNode {

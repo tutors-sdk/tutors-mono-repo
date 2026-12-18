@@ -32,7 +32,7 @@ export function safeName(name: string): string {
     .replace(/[\\/:*?"<>|]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/\.+$/, "")
+    .replace(/(?<!\.)\.+$/, "")
     .slice(0, 60)
     .trim();
 }
@@ -104,7 +104,7 @@ export function moodleSections(files: ArchiveFiles): Section[] {
       for (const id of ids) {
         const file = stored.get(id);
         if (!file) continue;
-        const inner = kind === "folder" ? `${safeName(title)}/${file.path.replace(/^\/+|\/+$/g, "")}` : "";
+        const inner = kind === "folder" ? `${safeName(title)}/${file.path.replace(/^\/+|(?<!\/)\/+$/g, "")}` : "";
         section.things.push({ kind: "file", name: [inner, file.name].filter(Boolean).join("/").replace(/\/+/g, "/"), bytes: file.bytes });
       }
     } else if (kind === "url") {

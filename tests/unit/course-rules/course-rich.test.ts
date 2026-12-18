@@ -116,6 +116,21 @@ describe("V015 and V016 Marp decks", () => {
     expect(await findings(talk(deck), "V016")).toEqual([2, 3, 4, 5, 8].map((slide) => `topic-01/talk-01/talk.marp :: ${messages.marpScript("talk.marp", slide)}`));
   });
 
+  it("finds a handler or javascript: value after a run of < or in a tag that never closes, and none after a >", async () => {
+    const slides = [
+      "<<img onerror=y",
+      "a < b\nonclick\t= c",
+      "<p>x</p> onclick=y",
+      '<a<b href=\n"\njavascript:x',
+      "<x =javascript:y",
+      "<i>a</i> = 'javascript: never'",
+      "<x = '\tjavascript:y'>",
+      "<x>= javascript:y"
+    ];
+    const deck = `---\nmarp: true\n---\n${slides.join("\n\n---\n\n")}\n`;
+    expect(await findings(talk(deck), "V016")).toEqual([1, 2, 4, 5, 7].map((slide) => `topic-01/talk-01/talk.marp :: ${messages.marpScript("talk.marp", slide)}`));
+  });
+
   it("takes out inline code spans, matching a run of backticks only with a run of the same length", () => {
     expect(withoutCode("a `x` b `y` c")).toBe("a  b  c");
     expect(withoutCode("a `` x`y `` b")).toBe("a  b");
