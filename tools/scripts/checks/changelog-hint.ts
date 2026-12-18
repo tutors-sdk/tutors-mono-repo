@@ -54,7 +54,7 @@ const DOCKERFILE = /(^|\/)Dockerfile[^/]*$/;
 const SOURCE = /^src\/.+\/src\/.+\.(ts|js|svelte)$/;
 const TEST = /(\.(test|spec)\.[a-z]+$)|(\/(tests?|e2e|__tests__)\/)/;
 const LOG_CALL = /\blog(?:ger)?\.(?:error|warn)\s*\(/;
-const HINT = /\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
+const HINT = /(?<!\s)\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
 
 function dependencies(text: string | null): string {
   if (text === null) return "{}";
@@ -132,7 +132,7 @@ function withoutComments(body: string): string {
 function changelogLine(body: string): string | undefined {
   for (const line of withoutComments(body).split(/\r?\n/)) {
     if (/^\s*[-*]\s*\[\s\]/.test(line)) continue;
-    const m = /\bCHANGELOG(?: line| entry| hint)?\s*:\s*(.+)$/.exec(line);
+    const m = /\bCHANGELOG(?: line| entry| hint)?\s*:\s*(\S.*|[^\S\n\r\u2028\u2029])$/.exec(line);
     if (!m) continue;
     const rest = m[1]!.trim();
     const ticked = /^`([^`]+)`/.exec(rest);

@@ -205,9 +205,9 @@ export function lintFeatureFiles(root: string = REPO_ROOT): FeatureFinding[] {
     .filter(({ file }) => !file.includes("/fixtures/"))
     .flatMap(({ path, file }): FeatureFinding[] => {
       const text = readText(path);
-      if (!/^\s*Scenario( Outline)?:/m.test(text)) return [{ kind: "no-scenarios", file }];
+      if (!/^[^\S\n\r\u2028\u2029]*Scenario( Outline)?:/m.test(text)) return [{ kind: "no-scenarios", file }];
       // A feature tagged @ui or @journey is proved by Playwright tests; the EARS audit checks each scenario has one.
-      const provedInBrowser = /^\s*(@\S+\s+)*@(ui|journey)\b[^\n]*\n\s*Feature:/m.test(text);
+      const provedInBrowser = /^[^\S\n\r\u2028\u2029]*(?:@\S+[^\S\n\r\u2028\u2029]+)*@(ui|journey)\b[^\n]*\n\s*Feature:/m.test(text);
       if (!bound.has(file) && !provedInBrowser && !globs.some((glob) => glob.test(file))) return [{ kind: "documentation-only", file }];
       return text.split(/\r?\n/).flatMap((line): FeatureFinding[] => {
         if (DROPPED_STEP.test(line)) return [{ kind: "dropped-step", file, detail: line.trim() }];
@@ -228,8 +228,9 @@ export interface TestRunner {
 }
 
 const RUNNER_CONFIG = /^(vitest|playwright)[\w.-]*\.config(\.[\w-]+)?\.[cm]?[jt]s$/;
-/** Vitest's and Playwright's default: any `.test` or `.spec` file under the config's directory. */
-const DEFAULT_MATCH = /(?:.*\/)?[^/]*\.(test|spec)\.[cm]?[jt]sx?$/;
+/** Vitest's and Playwright's default: any `.test` or `.spec` file under the config's directory (its folders: DEFAULT_FOLDERS). */
+const DEFAULT_MATCH = /(?<![^/])[^/]*\.(test|spec)\.[cm]?[jt]sx?$/;
+const DEFAULT_FOLDERS = String.raw`(?:[^/\n\r\u2028\u2029]*\/)*`;
 
 function stringsOf(node: ts.Expression): string[] | undefined {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
@@ -282,7 +283,7 @@ export function readRunner(config: string, text: string): TestRunner {
     const clean = glob.replace(/^\.\//, "");
     return new RegExp(`^${escapeRegExp(base)}${globToRegExp(clean.includes("/") ? clean : `**/${clean}`).source.slice(1)}`);
   };
-  const defaultMatch = new RegExp(`^${escapeRegExp(base)}${DEFAULT_MATCH.source}`);
+  const defaultMatch = new RegExp(`^${escapeRegExp(base)}${DEFAULT_FOLDERS}${DEFAULT_MATCH.source}`);
   const include = values.get(vitest ? "include" : "testMatch")?.map(pattern) ?? [defaultMatch];
   return { config, include, exclude: (values.get(vitest ? "exclude" : "testIgnore") ?? []).map(pattern) };
 }

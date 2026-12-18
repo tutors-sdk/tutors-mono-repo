@@ -279,9 +279,9 @@ function extractFunctionSignature(source: string, startIndex: number): string {
   let paramStr = params;
   // Clean up default values: replace ` = <value>` with just the type
   // But keep simple defaults visible (numbers, strings, booleans)
-  paramStr = paramStr.replace(/\s*=\s*"[^"]*"/g, ""); // strip string defaults
-  paramStr = paramStr.replace(/\s*=\s*'[^']*'/g, "");  // strip string defaults
-  paramStr = paramStr.replace(/\s*=\s*`[^`]*`/g, "");  // strip template defaults
+  paramStr = paramStr.replace(/(?<!\s)\s*=\s*"[^"]*"/g, ""); // strip string defaults
+  paramStr = paramStr.replace(/(?<!\s)\s*=\s*'[^']*'/g, "");  // strip string defaults
+  paramStr = paramStr.replace(/(?<!\s)\s*=\s*`[^`]*`/g, "");  // strip template defaults
 
   let sig = (beforeParen + paramStr).replace(/\s+/g, " ").trim();
   if (returnType) {
@@ -358,6 +358,25 @@ function extractDeclSignature(source: string, startIndex: number): string {
  * Parse a TypeScript source file and extract all exported symbols.
  * Follows `export * from` chains to collect re-exported symbols.
  */
+/**
+ * The type annotation of a `const`, `let` or `var` declaration, as the lazy
+ * `/(?:const|let|var)\s+\w+\s*:\s*([^=]+?)(?:\s*=|$)/` captured it, without its super-linear backtracking: after the
+ * colon and its spaces, up to the spaces before the first `=`, or to the end when there is none. Before an `=` straight
+ * after the spaces it is the last space; with no space it is no match there, and the next declaration is tried.
+ */
+function annotationOf(line: string): string | undefined {
+  const head = /(?:const|let|var)\s+\w+\s*:/g;
+  for (let m = head.exec(line); m; head.lastIndex = m.index + 1, m = head.exec(line)) {
+    const colon = m.index + m[0].length;
+    const start = colon + (line.length - colon - line.slice(colon).trimStart().length);
+    const equals = line.indexOf("=", start);
+    const end = equals < 0 ? line.length : equals;
+    if (end > start) return equals < 0 ? line.slice(start) : line.slice(start, start + line.slice(start, end).trimEnd().length);
+    if (start > colon) return line[start - 1];
+  }
+  return undefined;
+}
+
 function extractExportsFromFile(
   filePath: string,
   pkgDir: string,
@@ -400,7 +419,7 @@ function extractExportsFromFile(
       const requestedNames = names
         .split(",")
         .map((n) => {
-          const parts = n.trim().split(/\s+as\s+/);
+          const parts = n.trim().split(/(?<!\s)\s+as\s+/);
           return { original: parts[0].replace(/^type\s+/, "").trim(), alias: (parts[1] || parts[0]).trim() };
         });
 
@@ -437,7 +456,7 @@ function extractExportsFromFile(
       const requestedNames = names
         .split(",")
         .map((n) => {
-          const parts = n.trim().split(/\s+as\s+/);
+          const parts = n.trim().split(/(?<!\s)\s+as\s+/);
           return { original: parts[0].trim(), alias: (parts[1] || parts[0]).trim() };
         });
 
@@ -502,7 +521,7 @@ function extractExportsFromFile(
   }
 
   // export type Name = ...
-  const typePattern = /export\s+type\s+(\w+)\s*(?:<[^>]*>)?\s*=/g;
+  const typePattern = /export\s+type\s+(\w+)\s*(?:<[^>]*>\s*)?=/g;
   let typeMatch;
   while ((typeMatch = typePattern.exec(cleaned)) !== null) {
     const name = typeMatch[1];
@@ -524,8 +543,8 @@ function extractExportsFromFile(
     // Extract just the declaration part (type annotation)
     // Only the declaration's own line: an unannotated `const X = [` must not borrow a later declaration's type.
     const declLine = cleaned.slice(varMatch.index).split("\n", 1)[0];
-    const colonMatch = declLine.match(/(?:const|let|var)\s+\w+\s*:\s*([^=]+?)(?:\s*=|$)/);
-    const typeAnnotation = colonMatch ? colonMatch[1].trim() : "";
+    const annotation = annotationOf(declLine);
+    const typeAnnotation = annotation !== undefined ? annotation.trim() : "";
 
     symbols.push({
       name,

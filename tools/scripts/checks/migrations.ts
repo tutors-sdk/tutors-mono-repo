@@ -273,7 +273,7 @@ function opaqueContracts(file: string, sql: string): Finding[] {
 export function scanMigration(file: string, sql: string): Finding[] {
   const statements = splitStatements(sql).flatMap((s) => {
     const drafts = readStatement(s.text);
-    const revoke = /^revoke\b.*\bfrom\s+(.*)$/i.exec(s.text);
+    const revoke = /^revoke\b.*\bfrom\s+(\S.*|)$/i.exec(s.text);
     if (revoke && /\b(anon|authenticated)\b/i.test(revoke[1])) {
       drafts.push({ kind: "revoke", scope: "grant", severity: "contract", message: "revokes a privilege from anon or authenticated" });
     }
