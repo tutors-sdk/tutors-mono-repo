@@ -10,6 +10,7 @@
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // This file runs on its own in the stack's course container, so it carries its own copy of
 // tools/scripts/lib/confine.mjs: a path is used only when it is `base` or inside it.
@@ -23,8 +24,14 @@ function inside(path, base) {
   throw new Error(`${path} is outside ${base}`);
 }
 
-// The course folder is under the folder the server starts in: the repository, or / in the container.
-const root = inside(process.argv[2] ?? process.env.COURSE_ROOT ?? "tests/e2e-stack/work/course", resolve(process.cwd()));
+// The course folder is one the fixture builders write (tests/e2e-stack/work/), or the stack's mount of it (/srv/).
+const COURSE_FOLDERS = [fileURLToPath(new URL("../work", import.meta.url)), resolve("/srv")];
+function courseRoot(path) {
+  const full = resolve(path);
+  for (const folder of COURSE_FOLDERS) if (isInside(full, folder)) return full;
+  throw new Error(`${path} is outside ${COURSE_FOLDERS.join(" and ")}`);
+}
+const root = courseRoot(process.argv[2] ?? process.env.COURSE_ROOT ?? "tests/e2e-stack/work/course");
 const port = Number(process.argv[3] ?? process.env.PORT ?? 8080);
 const fault = process.env.FIXTURE_FAULT ?? "";
 
