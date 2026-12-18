@@ -5,7 +5,7 @@ import { vi } from "vitest";
 // Execute the iframe's actual script with React hooks and Supabase as the seams; no CDN or network.
 export function mountWhiteboardEditor(personal = false) {
   const html = readFileSync("src/apps/reader/static/excalidraw-editor.html", "utf8");
-  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)![1].replace(/^\s*import .*;$/gm, "");
+  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)![1].replace(/(?:(?<![\s\S])|(?<=(?<!\s)[^\S\n\r\u2028\u2029]*[\n\r\u2028\u2029]))\s*import .*;$/gm, "");
   const effects: (() => void | (() => void))[] = [];
   const handlers = new Map<string, (message?: { payload: unknown }) => void>();
   const stateSetters: ReturnType<typeof vi.fn>[] = [];

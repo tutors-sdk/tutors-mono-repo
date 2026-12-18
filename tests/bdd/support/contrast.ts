@@ -25,7 +25,7 @@ function themeRoles(css: string, theme: string): Map<string, [string, string]> {
   if (start < 0) throw new Error(`no [data-theme="${theme}"] block`);
   const block = css.slice(start, css.indexOf("}", start));
   const roles = new Map<string, [string, string]>();
-  for (const [, name, light, dark] of block.matchAll(/--([\w-]+):\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)/g)) roles.set(name, [light, dark]);
+  for (const [, name, light, dark] of block.matchAll(/(?<!-)--([\w-]+):\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)/g)) roles.set(name, [light, dark]);
   return roles;
 }
 

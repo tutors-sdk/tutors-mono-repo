@@ -12,7 +12,9 @@ const routeModules = import.meta.glob<RouteModule>("../../../src/apps/reader/src
 const routes = Object.entries(routeModules).map(([file, load]) => {
   const id = file.replace(/^.*\/apps\/reader\/src\/routes/, "").replace(/\/\+server\.ts$/, "");
   const names: string[] = [];
-  const pattern = id.replace(/\[([^\]]+)\]/g, (_m, name: string) => {
+  // An unclosed "[" is consumed and kept, so the scan never starts again inside it.
+  const pattern = id.replace(/\[([^\]]*)\]?/g, (whole, name: string) => {
+    if (name === "" || !whole.endsWith("]")) return whole;
     names.push(name);
     return "([^/]+)";
   });
