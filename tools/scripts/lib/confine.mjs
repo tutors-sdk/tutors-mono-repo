@@ -1,5 +1,7 @@
 // A path named on a repo script's command line, held to the folders that script may read or write. The scripts
 // write into the repository or a temporary folder; one that names anywhere else stops before it touches a file.
+// The generator (src/course/generator) takes no part: its paths are the course and output folders a course author
+// names to the tutors CLI, which may be anywhere on their machine, so a script confines a path before handing it over.
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 
