@@ -6,6 +6,7 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { afterAll, expect, vi } from "vitest";
 import { buildDashboard, PATTERN_GUIDE, PATTERNS, renderDashboard, type DashboardData, type DashboardRule } from "../../../../tools/scripts/ears-dashboard.ts";
 import { gitIn } from "../../../../tools/scripts/checks/lib/rules-index.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 // Building the page runs the whole audit and, since a ref, git; a full parallel run can pass the 5s default.
 vi.setConfig({ testTimeout: 30_000 });
@@ -94,7 +95,7 @@ describeFeature(feature, ({ Rule }) => {
       Given("the example repository", exampleRepository);
       When("the EARS dashboard is built", () => build());
       Then("it lists Rules {string}", (_ctx, ids: string) => {
-        expect(data.features.flatMap((f) => f.rules.map((r) => r.id)).sort()).toEqual(ids.split(/,\s*/));
+        expect(data.features.flatMap((f) => f.rules.map((r) => r.id)).sort(byCodeUnit)).toEqual(ids.split(/,\s*/));
       });
       And("Rule {string} is {string} in {string}", (_ctx, id: string, pattern: string, file: string) => {
         expect(ruleById(id).pattern).toBe(pattern);

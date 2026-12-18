@@ -1,4 +1,5 @@
 import { extensionOf as writtenExtension } from "./tree.ts";
+import { byCodeUnit } from "./ports.ts";
 
 /** Lecturers' files come with any case (Slides.PDF); import reads the extension case-blind. */
 const extensionOf = (path: string) => writtenExtension(path).toLowerCase();
@@ -172,7 +173,7 @@ export function proposeShape(files: readonly ImportFile[]): ShapeProposal {
     const extras = wanted
       .filter((file) => file.path.startsWith(`${folder}/`) && !steps.includes(file.path))
       .map((file) => file.path)
-      .sort();
+      .sort(byCodeUnit);
     candidates.push({ item: { kind: "lab", title: titleOf(baseName(folder)), files: [...steps, ...extras] }, path: folder });
   }
   for (const file of wanted) {
@@ -183,7 +184,7 @@ export function proposeShape(files: readonly ImportFile[]): ShapeProposal {
   }
 
   const numbered = candidates.some((candidate) => weekOfPath(candidate.path) !== null);
-  const dates = numbered ? [] : [...new Set(candidates.map((candidate) => dateOfPath(candidate.path)).filter((date) => date !== null))].sort();
+  const dates = numbered ? [] : [...new Set(candidates.map((candidate) => dateOfPath(candidate.path)).filter((date) => date !== null))].sort(byCodeUnit);
   const weekFor = (path: string): number | null => {
     if (numbered) return weekOfPath(path);
     const date = dateOfPath(path);
@@ -203,5 +204,5 @@ export function proposeShape(files: readonly ImportFile[]): ShapeProposal {
       week,
       items: items.sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || (a.files[0] < b.files[0] ? -1 : a.files[0] > b.files[0] ? 1 : 0))
     }));
-  return { topics, tray: tray.sort() };
+  return { topics, tray: tray.sort(byCodeUnit) };
 }

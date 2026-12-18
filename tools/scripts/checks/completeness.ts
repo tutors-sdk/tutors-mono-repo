@@ -4,6 +4,7 @@ import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
 import { isWebApp } from "../lib/layout.mjs";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Completeness checks (runway tier N): translations, themes, icon libraries,
@@ -47,7 +48,7 @@ export function i18nFindings(
   for (const { file, key } of usedKeys) {
     if (!(key in base)) findings.push(`unknown-key: ${file}: ${key}`);
   }
-  return [...new Set(findings)].sort();
+  return [...new Set(findings)].sort(byCodeUnit);
 }
 
 /** Literal keys passed to `t(...)` in Svelte and TypeScript source. Dynamic keys are out of reach. */
@@ -90,7 +91,7 @@ export function themeTokenFindings(base: { name: string; css: string }, themes: 
       const present = cssTokens(css);
       return [...required].filter((token) => !present.has(token)).map((token) => `missing-token: ${name}: ${token}`);
     })
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /** Every theme offered in the theme menu is actually loaded by the app stylesheet. */
@@ -132,7 +133,7 @@ export function iconLibraryFindings(base: { name: string; icons: object }, libra
   const required = Object.keys(base.icons);
   return libraries
     .flatMap(({ name, icons }) => required.filter((key) => !(key in icons)).map((key) => `missing-icon: ${name}: ${key}`))
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /* ---------------- documentation links ---------------- */
@@ -214,7 +215,7 @@ export function repoLinkFindings(root: string = REPO_ROOT): string[] {
   return tracked
     .filter((f) => f.endsWith(".md") && !f.includes("/fixtures/"))
     .flatMap((f) => linkFindings(f, files.get(f)!, files))
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /* ---------------- app READMEs ---------------- */
@@ -233,7 +234,7 @@ export function readmeFindings(
   return [
     ...internal.filter((dep) => !mentioned.has(dep)).map((dep) => `readme-unlisted-package: ${app}: ${dep}`),
     ...[...mentioned].filter((name) => !workspacePackages.has(name)).map((name) => `readme-unknown-package: ${app}: ${name}`)
-  ].sort();
+  ].sort(byCodeUnit);
 }
 
 export function workspacePackageNames(root: string = REPO_ROOT): Set<string> {

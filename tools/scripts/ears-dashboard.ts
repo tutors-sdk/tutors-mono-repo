@@ -37,6 +37,7 @@ import {
 import { parseGherkin, ruleId } from "./checks/lib/gherkin-rules.ts";
 import { REPO_ROOT, readBaseline, readText, toPosix, walk } from "./checks/lib/repo.ts";
 import { diffRules, gitIn, rulesAtRef, rulesInWorkingTree, type GitRunner } from "./checks/lib/rules-index.ts";
+import { byCodeUnit } from "./lib/order.mjs";
 
 export const DEFAULT_OUT = "reports/ears-dashboard/index.html";
 export const DEFAULT_REPO_URL = "https://github.com/tutors-sdk/tutors-mono-repo";
@@ -201,7 +202,7 @@ export function descriptionAfter(lines: string[], line: number): string {
 /** Steps files under tests/bdd/steps keyed by the feature path each passes to `loadFeature`, with the text of each. */
 export function stepsFilesByFeature(root: string): Map<string, { file: string; text: string }[]> {
   const byFeature = new Map<string, { file: string; text: string }[]>();
-  for (const path of walk(join(root, STEPS_DIR), (name) => /\.steps\.(ts|js|mjs)$/.test(name)).sort()) {
+  for (const path of walk(join(root, STEPS_DIR), (name) => /\.steps\.(ts|js|mjs)$/.test(name)).sort(byCodeUnit)) {
     const text = readText(path);
     for (const match of text.matchAll(/\bloadFeature\(\s*["'`]([^"'`$]+\.feature)["'`]/g)) {
       const feature = match[1].replace(/^\.\//, "");

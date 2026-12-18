@@ -43,6 +43,7 @@ import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
 import { REPO_ROOT } from "./lib/repo.ts";
 import { pathIn } from "../lib/layout.mjs";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const MIGRATIONS_DIR = "operate/supabase/migrations";
 
@@ -343,7 +344,7 @@ export function layoutFindings(all: string[], existing: string[] = [], changes: 
     if (other) errors.push(`${file}: shares its version prefix ${version} with ${other}; two migrations from one day need distinct timestamps`);
     else seen.set(version, file);
   }
-  const newest = [...existing].filter((f) => f.endsWith(".sql")).sort().pop();
+  const newest = [...existing].filter((f) => f.endsWith(".sql")).sort(byCodeUnit).pop();
   for (const change of changes) {
     const file = change.file;
     if (change.status === "M") errors.push(`${file}: a merged migration is never edited. The harness applies only files the deployed version lacks, so the edit would not be rehearsed. Add a new migration instead`);

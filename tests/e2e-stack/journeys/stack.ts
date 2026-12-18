@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { byCodeUnit } from "../../../tools/scripts/lib/order.mjs";
 
 /**
  * Where the stack under test lives. Defaults match tests/e2e-stack/compose.yaml;
@@ -93,7 +94,7 @@ export async function auditAccessibility(page: Page, pageKey: string, testInfo: 
   await settle(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const keys = [...new Set(serious.map((v) => key(testInfo, pageKey, v.id)))].sort();
+  const keys = [...new Set(serious.map((v) => key(testInfo, pageKey, v.id)))].sort(byCodeUnit);
   record("a11y", testInfo, pageKey, keys);
 
   const known = readBaseline(A11Y_BASELINE);
@@ -121,7 +122,7 @@ export async function auditReducedMotion(page: Page, pageKey: string, testInfo: 
       found.add(`${element.tagName.toLowerCase()} ${animates ? "animation" : `transition(${style.transitionProperty.split(",")[0].trim()})`}`);
     }
     if (getComputedStyle(document.documentElement).scrollBehavior === "smooth") found.add("html scroll-behavior:smooth");
-    return [...found].sort();
+    return [...found].sort(byCodeUnit);
   });
   await page.emulateMedia({ reducedMotion: null });
   const keys = offenders.map((offender) => key(testInfo, pageKey, offender));

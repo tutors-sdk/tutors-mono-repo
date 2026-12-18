@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { MemoryFileSystem, mermaidDiagrams, validate, type Finding, type MermaidParser } from "../../../../src/course/rules/src/mod.ts";
 import { extractQuizBlock, parseQuizMarkdown, QuizDraftError, writeQuizBlock, type ParsedQuiz, type QuizDraft } from "../../../../src/course/rules/src/quiz/mod.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-rich-content.feature");
 
@@ -31,8 +32,8 @@ describeFeature(feature, ({ Rule }) => {
     findings = await validate(course, "", { diagrams: mermaidDiagrams(await readersMermaid()) });
   };
   const exactly = (_ctx: unknown, expected: string) => {
-    const actual = findings.map((f) => `${f.rule} ${f.severity} ${f.path}`).sort();
-    expect(actual).toEqual(expected.split("; ").sort());
+    const actual = findings.map((f) => `${f.rule} ${f.severity} ${f.path}`).sort(byCodeUnit);
+    expect(actual).toEqual(expected.split("; ").sort(byCodeUnit));
   };
   const none = () => expect(findings).toEqual([]);
   const says = (_ctx: unknown, path: string, text: string) =>

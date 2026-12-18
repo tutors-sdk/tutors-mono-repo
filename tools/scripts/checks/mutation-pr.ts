@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { changedPaths } from "../lib/layout.mjs";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
 import { NIGHTLY_MUTATION_FLOORS_PATH, failingFindings, mutationFloorFindings, mutationSummary, type MutationFloors, type MutationReport } from "./mutation-floors.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const NIGHTLY_CONFIG = "tools/config/stryker.nightly.config.json";
 export const PR_REPORT_DIR = "reports/mutation-pr";
@@ -31,7 +32,7 @@ export function mutates(mutate: string[], file: string): boolean {
 
 /** The changed files the nightly run would mutate: the library modules this pull request touches, sorted. */
 export function changedModules(changed: string[], mutate: string[]): string[] {
-  return [...new Set(changed.filter((file) => file.endsWith(".ts") && mutates(mutate, file)))].sort();
+  return [...new Set(changed.filter((file) => file.endsWith(".ts") && mutates(mutate, file)))].sort(byCodeUnit);
 }
 
 /**

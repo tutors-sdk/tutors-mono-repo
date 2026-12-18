@@ -2,6 +2,7 @@ import ts from "typescript";
 import yaml from "js-yaml";
 import { z } from "zod";
 import { CORE_LOG_KEYS, DEFAULT_LOG_EVENT, LOG_EVENT_FIELDS } from "../../../src/platform/logger/src/index.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Observability contracts (runway tier K). Logging and metrics rot silently
@@ -390,7 +391,7 @@ export function promqlMetricNames(expr: string): string[] {
   for (const match of stripped.matchAll(/(?<![\w:.])([a-zA-Z_:][a-zA-Z0-9_:]*)(?![\w:])(?!\s*\()/g)) {
     if (!PROMQL_KEYWORDS.has(match[1].toLowerCase())) names.add(match[1]);
   }
-  return [...names].sort();
+  return [...names].sort(byCodeUnit);
 }
 
 /** Series names present in Prometheus text exposition output, including histogram `_bucket`/`_sum`/`_count`. */
