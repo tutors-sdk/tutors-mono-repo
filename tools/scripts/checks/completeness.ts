@@ -201,7 +201,7 @@ export function linkFindings(file: string, markdown: string, files: Map<string, 
 
 /** Tracked files only, so local scratch files never affect the result. */
 export function trackedFiles(root: string = REPO_ROOT): string[] {
-  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }) // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
     .split("\0")
     .filter(Boolean);
 }

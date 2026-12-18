@@ -327,7 +327,7 @@ export function buildDashboard(root: string = REPO_ROOT, options: BuildOptions =
 
 function currentRef(root: string): string {
   try {
-    return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
   } catch {
     return "main";
   }

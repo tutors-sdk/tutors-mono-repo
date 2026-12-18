@@ -61,7 +61,7 @@ export async function officialNode(target, version = readFileSync(join(ROOT, ".n
   else {
     writeFileSync(join(dir, "node.tar.gz"), bytes);
     const member = `${file.replace(/\.tar\.gz$/, "")}/bin/node`;
-    writeFileSync(node, execFileSync("tar", ["-xzOf", join(dir, "node.tar.gz"), member], { maxBuffer: 512 * 1024 * 1024 }));
+    writeFileSync(node, execFileSync("tar", ["-xzOf", join(dir, "node.tar.gz"), member], { maxBuffer: 512 * 1024 * 1024 })); // NOSONAR javascript:S4036 repo tooling runs the developer's or CI runner's own tar
   }
   chmodSync(node, 0o755);
   return node;

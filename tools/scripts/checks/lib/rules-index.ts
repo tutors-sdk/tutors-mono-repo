@@ -44,7 +44,7 @@ export function rulesInWorkingTree(root: string = REPO_ROOT): Map<string, Indexe
 export type GitRunner = (args: string[]) => string;
 
 export function gitIn(cwd: string = REPO_ROOT): GitRunner {
-  return (args) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return (args) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 export function rulesAtRef(ref: string, git: GitRunner = gitIn()): Map<string, IndexedRule> {
