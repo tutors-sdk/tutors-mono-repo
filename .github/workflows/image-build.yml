@@ -6,8 +6,6 @@ name: Container Image Build
 #
 #   pull_request            linux/amd64 build and Trivy scan only, nothing is pushed
 #   push to main            push  sha-<short>  and  main
-#   push to rc/**           push  sha-<short>  and the branch name with "/" as "-"
-#                           (rc/16.2.0 becomes rc-16.2.0)
 #   push tag vX.Y.Z         PROMOTE the release candidate's image: retag the digest of
 #                           X.Y.Z-rc.N (highest N) as X.Y.Z, X.Y, latest and
 #                           sha-<short>, nothing rebuilt, when that image was built
@@ -55,7 +53,7 @@ name: Container Image Build
 
 on:
   push:
-    branches: [main, "rc/**"]
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -150,7 +148,7 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
 
-  # Pushes to main, rc/** and v* tags, and dispatches on a v* tag: scan, publish multi-arch, sign, attest.
+  # Pushes to main and v* tags, and dispatches on a v* tag: scan, publish multi-arch, sign, attest.
   publish:
     name: Publish ${{ matrix.app }}
     if: >-
@@ -335,7 +333,6 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ steps.what.outputs.backfill != 'true' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
             type=sha,prefix=sha-,format=short,priority=650
-            type=ref,event=branch,enable=${{ startsWith(github.ref, 'refs/heads/rc/') }}
             type=raw,value=main,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.title=tutors-${{ matrix.app }}

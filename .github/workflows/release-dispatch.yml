@@ -28,9 +28,26 @@ name: Release Candidate Dispatch
 #     release branch the overlay already names the version being released.
 #     So are the production digests: the `digest:` of each overlay on main.
 
+#
+# Two kinds of branch carry a candidate (docs/RELEASES.md):
+#
+#   - release/X.Y.Z, the branch release/SOP.md cuts by hand: every push is a candidate once package.json
+#     carries the branch's version.
+#   - release-please--branches--main, the release pull request release-please.yml keeps: the version is
+#     package.json's, and the head is a candidate once CHANGELOG.md is stamped for it. release-please
+#     rewrites this branch on every push to main, so a push becomes a candidate only when the repository
+#     variable RELEASE_PR_AUTO_CANDIDATE is "true"; otherwise a maintainer cuts one when the release is
+#     ready with Run workflow on this branch (gh workflow run release-dispatch.yml --ref
+#     release-please--branches--main). Its head's "Release gate" status goes pending here and is set by
+#     release-harness-report.yml from the verdict; merging the release pull request needs it green.
+#
+# While RELEASE_PLEASE is "true" a release/X.Y.Z branch is refused: hotfixes go through the release pull
+# request too (docs/RELEASES.md#hotfixes). release/X.Y.Z is the rollback path, with the switch off.
+
 on:
   push:
-    branches: ["release/**"]
+    branches: ["release/**", "release-please--branches--main"]
+  workflow_dispatch:
 
 # One candidate at a time per branch, and never cancel between tagging and
 # dispatching: a tag without a harness run is a candidate nobody judged.
@@ -53,6 +70,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # create the vX.Y.Z-rc.N tag ref
+      statuses: write # mark the commit as the candidate, and set its release gate pending, so the release pull request shows both
     outputs:
       ready: ${{ steps.version.outputs.ready }}
       candidate: ${{ steps.tag.outputs.candidate }}
@@ -65,26 +83,84 @@ jobs:
         with:
           persist-credentials: false
 
+      # The stamp check of the release pull request runs the TypeScript with Node itself.
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
       # release/16.3.0 and release/v16.3.0 are both in use. The branch is a
       # candidate once package.json carries the branch's version (step 3 of the
       # release cut); pushes before that, and pushes to a retained branch whose
-      # release has shipped, are not candidates.
+      # release has shipped, are not candidates. The release pull request's
+      # branch takes its version from package.json, which release-please set,
+      # and is a candidate once CHANGELOG.md is stamped for that version.
       - name: Work out the version
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          AUTO_CANDIDATE: ${{ vars.RELEASE_PR_AUTO_CANDIDATE }}
+          RELEASE_PLEASE: ${{ vars.RELEASE_PLEASE }}
         run: |
-          version="${GITHUB_REF_NAME#release/}"
-          version="${version#v}"
+          package="$(node -p "require('./package.json').version")"
+          # One path while release-please is on (docs/RELEASES.md#hotfixes, Rule 0927): a hand-made release/X.Y.Z
+          # would need its version written into .github/release-please/manifest.json separately, and would ship
+          # without the release pull request's gate. Turning RELEASE_PLEASE off is the rollback that reopens it.
+          # A release/X.Y.Z branch at the commit vX.Y.Z names is the read-only snapshot release-please.yml keeps for
+          # Netlify (Rule 0930), or a retained branch after its release: not a candidate, and not a failure either.
+          if [[ "$GITHUB_REF_NAME" == release/* ]]; then
+            name="${GITHUB_REF_NAME#release/}"
+            tag="v${name#v}"
+            obj="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.type + " " + .object.sha' 2>/dev/null || true)"
+            case "$obj" in
+              "commit "*) tagged="${obj#commit }" ;;
+              "tag "*) tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${obj#tag }" --jq .object.sha 2>/dev/null || true)" ;;
+              *) tagged="" ;;
+            esac
+            if [ -n "$tagged" ] && [ "$tagged" = "$GITHUB_SHA" ]; then
+              echo "::notice title=Release snapshot::$GITHUB_REF_NAME is at $tag's commit: a snapshot of a shipped release, not a candidate."
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          if [ "$RELEASE_PLEASE" = "true" ] && [[ "$GITHUB_REF_NAME" == release/* ]]; then
+            echo "::error title=Release Please is on::No candidate from $GITHUB_REF_NAME: with RELEASE_PLEASE on, every release, hotfixes included, goes through the release pull request. Merge the fix to main as a fix: pull request and cut the candidate from release-please--branches--main. See docs/RELEASES.md#hotfixes."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          case "$GITHUB_REF_NAME" in
+            release-please--branches--main)
+              if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$AUTO_CANDIDATE" != "true" ]; then
+                echo "::notice::The release pull request moved. Cut a candidate from it when the release is ready: Run workflow on $GITHUB_REF_NAME (or set RELEASE_PR_AUTO_CANDIDATE to true)."
+                echo "ready=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              version="$package"
+              ;;
+            release/*)
+              version="${GITHUB_REF_NAME#release/}"
+              version="${version#v}"
+              ;;
+            *)
+              echo "::error::$GITHUB_REF_NAME is not a release branch: run this on release/X.Y.Z or on the release pull request's branch, release-please--branches--main."
+              exit 1
+              ;;
+          esac
           if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Branch $GITHUB_REF_NAME does not name a version (expected release/X.Y.Z or release/vX.Y.Z)."
+            echo "::error::Branch $GITHUB_REF_NAME does not name a version (expected release/X.Y.Z or release/vX.Y.Z, or X.Y.Z in package.json)."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-          package="$(node -p "require('./package.json').version")"
           if [ "$package" != "$version" ]; then
             echo "::notice::package.json is at $package, the branch says $version. Not a candidate until the version is bumped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_REF_NAME" = "release-please--branches--main" ] \
+            && ! node --no-warnings tools/scripts/release-changelog-stamp.ts --version "$version" --check; then
+            echo "::notice::CHANGELOG.md is not stamped for $version yet; release-please.yml stamps it next. Not a candidate until it has."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -172,6 +248,20 @@ jobs:
           fi
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
           echo "Candidate \`v$candidate\` at \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          # Shown on the release pull request's head: merging a head with this status ships the candidate's
+          # images; a head without it has no candidate, and the final tag's images would not be promoted.
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
+            -f state=success -f context="Release candidate" -f "description=v$candidate" \
+            -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            || echo "::warning::Could not mark $GITHUB_SHA as the candidate v$candidate."
+          # The release gate (docs/RELEASES.md#the-release-gate, Rule 0925): cutting a candidate is not passing.
+          # Pending until release-harness-report.yml reads the harness's verdict for this candidate and sets it.
+          # A failure here fails the run: a candidate whose gate could not be reset must not keep an older success.
+          if [ "$GITHUB_REF_NAME" = "release-please--branches--main" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
+              -f state=pending -f context="Release gate" -f "description=v$candidate: waiting for the release harness" \
+              -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
 
   images:
     name: Publish the candidate's images

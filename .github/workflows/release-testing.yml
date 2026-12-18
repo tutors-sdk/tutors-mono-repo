@@ -1,8 +1,9 @@
 name: Release Testing
 
+# Run it by hand on the release pull request's branch before cutting a candidate
+# (gh workflow run release-testing.yml --ref release-please--branches--main), or on any ref.
+# It used to run on pushes to rc/** branches, which releases stopped using after 16.2.0 (docs/RELEASES.md).
 on:
-  push:
-    branches: ["rc/**"]
   workflow_dispatch:
     inputs:
       baseline_version:
