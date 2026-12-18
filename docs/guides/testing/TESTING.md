@@ -596,7 +596,45 @@ lands.
 | `CI success` | Needs every job above; a skipped or cancelled job counts as a failure. The one required check |
 
 `codeql.yml` and `zizmor.yml` also run on every PR (CodeQL for JavaScript/TypeScript, zizmor over
-the workflows). `scorecard.yml` runs weekly and on pushes to `main`.
+the workflows). `scorecard.yml` runs weekly and on pushes to `main`. `sonarcloud.yml` runs on every
+push to `main`, every PR to `main` and every Saturday ([SonarCloud](#sonarcloud)).
+
+### `sonarcloud.yml` — push to `main`, every PR to `main`, Saturdays 04:43 UTC, or `workflow_dispatch`
+
+#### SonarCloud
+
+[SonarCloud](https://sonarcloud.io/project/overview?id=tutors-sdk_tutors-mono-repo) analyses the
+repository from CI (Rule 0941), not with its automatic analysis: automatic analysis runs only on
+pushes and PRs, cannot be scheduled and imports no coverage.
+
+| Job | What it does |
+|---|---|
+| `token` | Checks that `SONAR_TOKEN` is available. Without it (a PR from a fork or Dependabot, or before the secret exists) it leaves a notice and the analysis is skipped; nothing fails |
+| `analyse` | Install, `svelte-kit sync`, `pnpm build`, then `vitest run --coverage`, which writes `coverage/lcov.info`, then `SonarSource/sonarqube-scan-action` (pinned by SHA; it downloads the scanner from binaries.sonarsource.com, not a container image). A failed scan only warns on a PR and fails on `main` |
+
+`sonar-project.properties` holds the settings: the project key and organisation, `tests/`, the
+Playwright suites under `src/apps/*/tests/` and any `*.test.*` or `*.spec.*` file classified as tests
+(the production security and bug rules do not apply to them), the deliberately broken fixtures
+excluded, `sonar.javascript.lcov.reportPaths=coverage/lcov.info`, and coverage counted over what
+Vitest measures (Rule 0110), so `tools/`, configuration files and vendored static assets are not
+counted as uncovered.
+
+The workflow runs the unit tests itself rather than taking `ci.yml`'s coverage as an artifact: the
+Saturday run has no `ci.yml` run to take it from (scheduling `ci.yml` would rerun its whole matrix,
+and `mutation-pr` and `generator-diff` read a push's or PR's diff), and reading another workflow's
+artifact needs `workflow_run`, which would hand the secret to a fork's code. The cost is about a
+minute of tests. `ci.yml` stays the gate for failing tests and coverage floors; `CI success` does not
+need the SonarCloud job, so a SonarCloud outage never blocks a merge.
+
+What a maintainer does once, in this order:
+
+1. In SonarCloud, turn **off** Automatic Analysis (Administration > Analysis Method). A CI analysis
+   fails while it is on.
+2. In SonarCloud, create a token (My Account > Security) and add it to the repository as the
+   `SONAR_TOKEN` Actions secret.
+
+Until both are done the job is skipped with a notice. Run the workflow by hand (`workflow_dispatch`)
+to see the first analysis.
 
 ### `nightly.yml` — 03:00 UTC, or `workflow_dispatch`
 
