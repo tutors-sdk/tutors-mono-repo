@@ -122,7 +122,7 @@ export function firstResponse(pr: PullRequest, responses: Response[], now: Date)
     .map((r) => Date.parse(r.submitted_at ?? r.created_at ?? ""))
     .filter((t) => Number.isFinite(t) && t >= opened);
   const answered = times.length > 0;
-  const closedAt = pr.closed_at ? Date.parse(pr.closed_at) : NaN;
+  const closedAt = pr.closed_at ? Date.parse(pr.closed_at) : Number.NaN;
   const closed = !answered && Number.isFinite(closedAt);
   const until = answered ? Math.min(...times) : closed ? closedAt : now.getTime();
   return {

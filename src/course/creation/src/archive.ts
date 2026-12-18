@@ -75,7 +75,7 @@ export function untar(input: Uint8Array): ArchiveFiles {
   for (let at = 0; at + 512 <= data.byteLength;) {
     const header = data.subarray(at, at + 512);
     if (header.every((byte) => byte === 0)) break;
-    const size = parseInt(field(header, 124, 12).trim() || "0", 8);
+    const size = Number.parseInt(field(header, 124, 12).trim() || "0", 8);
     if (Number.isNaN(size)) throw new ArchiveError("This tar file is damaged.");
     const type = String.fromCharCode(header[156]);
     const body = data.subarray(at + 512, at + 512 + size);
@@ -105,7 +105,7 @@ const decode = (value: string) =>
   value.replace(
     /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
     (whole, body: string) =>
-      body[0] !== "#" ? (ENTITIES[body.toLowerCase()] ?? whole) : String.fromCodePoint(body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : Number(body.slice(1))),
+      body[0] !== "#" ? (ENTITIES[body.toLowerCase()] ?? whole) : String.fromCodePoint(body[1] === "x" || body[1] === "X" ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1))),
   );
 const local = (name: string) => name.replace(/^.*:/, "").toLowerCase();
 const TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/gi;
