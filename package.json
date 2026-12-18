@@ -64,6 +64,7 @@
     "check:changelog-hint": "tsx tools/scripts/checks/changelog-hint.ts",
     "check:pr-title": "tsx tools/scripts/checks/pr-title.ts",
     "check:changelog-entry": "tsx tools/scripts/checks/changelog-entry.ts",
+    "check:tutors-cli-version": "tsx tools/scripts/checks/tutors-cli-version.ts",
     "check:migrations": "tsx tools/scripts/checks/migrations.ts",
     "check:release-claims": "tsx tools/scripts/checks/release-claims.ts",
     "check:openvex": "tsx tools/scripts/checks/openvex.ts",
