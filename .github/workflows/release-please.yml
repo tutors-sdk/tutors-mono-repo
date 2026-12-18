@@ -343,10 +343,10 @@ jobs:
             exit 0
           fi
           jq -n --arg message "$message" \
-            --arg content "$(base64 -w0 .proposal/claims.yaml)" \
+            --rawfile content .proposal/claims.yaml \
             --arg sha "$(jq -r .sha branch-claims.json)" \
             --arg branch "$RELEASE_BRANCH" \
-            '{message: $message, content: $content, sha: $sha, branch: $branch}' > claims-put.json
+            '{message: $message, content: ($content | @base64), sha: $sha, branch: $branch}' > claims-put.json
           gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/release/claims.yaml" --input claims-put.json --silent
           echo "Applied the forecast's claims to release/claims.yaml on #$PR." | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$APP_TOKEN" != "true" ]; then
@@ -437,9 +437,9 @@ jobs:
             exit 0
           fi
           jq -n --arg message "chore(release): stamp CHANGELOG.md for v$version" \
-            --arg content "$(base64 -w0 CHANGELOG.release.md)" \
+            --rawfile content CHANGELOG.release.md \
             --arg sha "$(jq -r .sha changelog.json)" \
             --arg branch "$RELEASE_BRANCH" \
-            '{message: $message, content: $content, sha: $sha, branch: $branch}' > stamp.json
+            '{message: $message, content: ($content | @base64), sha: $sha, branch: $branch}' > stamp.json
           gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md" --input stamp.json --silent
           echo "Stamped CHANGELOG.md for v$version on #$pr." | tee -a "$GITHUB_STEP_SUMMARY"
