@@ -15,6 +15,7 @@ const reader = spawn(process.execPath, ["build/index.js"], {
   stdio: "inherit"
 });
 const PROXY_ORIGIN = "http://localhost:5173";
+const READER_ORIGIN = `http://127.0.0.1:${port}`;
 // Where the reader may send the browser: back to itself, or to the GitHub sign-in the tests intercept.
 const REDIRECT_ORIGINS = new Set([PROXY_ORIGIN, "http://127.0.0.1:5173", "https://github.com"]);
 const allowedRedirect = (location) => {
@@ -27,7 +28,12 @@ const allowedRedirect = (location) => {
 const proxy = createServer((incoming, outgoing) => {
   // Only the path and query go upstream, always to the reader this script started.
   const { pathname, search } = new URL(incoming.url ?? "/", PROXY_ORIGIN);
-  const upstream = request({ host: "127.0.0.1", port, path: `${pathname}${search}`, method: incoming.method,
+  const target = new URL(`${pathname}${search}`, READER_ORIGIN);
+  if (target.origin !== READER_ORIGIN) {
+    outgoing.writeHead(400).end();
+    return;
+  }
+  const upstream = request(target, { method: incoming.method,
     headers: { ...incoming.headers, "x-forwarded-proto": "http", "x-forwarded-host": incoming.headers.host }
   }, (response) => {
     // The reader's headers, one by one from the raw list: no object keyed by a header name, and no redirect elsewhere.

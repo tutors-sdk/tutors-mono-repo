@@ -16,8 +16,8 @@ import { extname, resolve, sep } from "node:path";
 function inside(path, base) {
   const full = resolve(base, path);
   const prefix = base.endsWith(sep) ? base : base + sep;
-  if (full !== base && !full.startsWith(prefix)) throw new Error(`${path} is outside ${base}`);
-  return full;
+  if (full === base || full.startsWith(prefix)) return full;
+  throw new Error(`${path} is outside ${base}`);
 }
 
 // The course folder is under the folder the server starts in: the repository, or / in the container.
