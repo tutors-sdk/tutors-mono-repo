@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { confinedPath } from "../lib/confine.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TARGETS = JSON.parse(readFileSync(join(ROOT, "src/apps/cli/targets.json"), "utf8"));
@@ -100,5 +101,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const target = values.target ?? hostTarget();
   const node = values["official-node"] ? await officialNode(target) : values.node;
-  process.stdout.write(`${await buildProgram(positionals[0], { target, node })}\n`);
+  process.stdout.write(`${await buildProgram(confinedPath(positionals[0], [ROOT, tmpdir()]), { target, node })}\n`);
 }

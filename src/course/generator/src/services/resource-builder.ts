@@ -1,3 +1,6 @@
+// Paths here are the course author's own: the course folder and the output folder they name to the tutors CLI, which may
+// be anywhere on their machine. Scripts in this repository that pass a path from their command line confine it first
+// (tools/scripts/lib/confine.mjs).
 import * as fs from "node:fs";
 import path from "node:path";
 import { copyFileToFolder, findLastMatchingString, getFileName, getFileType } from "../utils/file-utils.ts";
