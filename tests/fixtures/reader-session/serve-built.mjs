@@ -33,7 +33,7 @@ const proxy = createServer((incoming, outgoing) => {
     outgoing.writeHead(400).end();
     return;
   }
-  const upstream = request(target, { method: incoming.method,
+  const upstream = request({ host: "127.0.0.1", port, path: `${target.pathname}${target.search}`, method: incoming.method,
     headers: { ...incoming.headers, "x-forwarded-proto": "http", "x-forwarded-host": incoming.headers.host }
   }, (response) => {
     // The reader's headers, one by one from the raw list: no object keyed by a header name, and no redirect elsewhere.
