@@ -107,8 +107,7 @@ function runStep(script: string, env: Record<string, string>, stubs: Record<stri
   }
   for (const name of ["calls.log", "output", "summary"]) writeFileSync(join(dir, name), "");
   // The stand-ins come first on the PATH on purpose: that is how the step meets a fake gh.
-  const result = spawnSync("bash", ["-e", "-c", script], {
-    // NOSONAR
+  const options = {
     cwd: dir,
     encoding: "utf8",
     env: {
@@ -122,7 +121,8 @@ function runStep(script: string, env: Record<string, string>, stubs: Record<stri
       GITHUB_RUN_ID: "1",
       ...env
     }
-  });
+  } as const;
+  const result = spawnSync("bash", ["-e", "-c", script], options); // NOSONAR typescript:S4036
   const read = (name: string) => readFileSync(join(dir, name), "utf8");
   return { status: result.status, out: `${result.stdout}${result.stderr}`, outputs: read("output"), calls: read("calls.log") };
 }

@@ -76,7 +76,7 @@ export function touchedInputs(changed: readonly string[], inputs: readonly strin
   const set = new Set(inputs);
   const touched = changed.filter((path) => set.has(path));
   if (manifestChanged && !touched.includes(PACKAGE_JSON)) touched.push(PACKAGE_JSON);
-  return touched.sort();
+  return touched.sort((a, b) => a.localeCompare(b));
 }
 
 /** Whether two package.json texts differ in anything but their version. */

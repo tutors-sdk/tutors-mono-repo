@@ -84,7 +84,7 @@ export async function bundleInputs(root = resolve(here, "../../../../..")) {
   return Object.keys(result.metafile.inputs)
     .map((path) => path.replaceAll("\\", "/"))
     .filter((path) => !path.startsWith("node_modules/") && !path.includes("/node_modules/"))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /**
