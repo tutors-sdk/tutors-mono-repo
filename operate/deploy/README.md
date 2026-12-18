@@ -107,7 +107,6 @@ builds all four apps from this Dockerfile and publishes them to
 | --- | --- |
 | Pull request (touching the build context) | none; amd64 build and scan only |
 | Push to `main` | `sha-<short>`, `main` |
-| Push to an `rc/**` branch | `sha-<short>`, the branch name with `/` as `-` (`rc/16.2.0` gives `rc-16.2.0`) |
 | Release tag `vX.Y.Z` | `X.Y.Z`, `X.Y`, `latest`, `sha-<short>`: **promoted** from the release candidate (the same digest, not rebuilt) when one matches, see below |
 | Prerelease tag `vX.Y.Z-rc.N` | `X.Y.Z-rc.N`, `sha-<short>` |
 | Backfill: dispatched from `main` with `release_tag=vX.Y.Z` | `X.Y.Z`, `X.Y`, `sha-<short>` (never `latest`) |

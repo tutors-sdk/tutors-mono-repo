@@ -507,7 +507,7 @@ jobs:
           retention-days: 14
 
   # The reader's @ui Rules (tests/bdd/features/ui): every scenario is a Playwright test in
-  # src/apps/reader/tests/e2e, run against the dev server. Release candidates add Firefox (rc-validation.yml Gate 4).
+  # src/apps/reader/tests/e2e, run against the dev server.
   ui-contract:
     name: UI contract (reader, Chromium)
     runs-on: ubuntu-latest

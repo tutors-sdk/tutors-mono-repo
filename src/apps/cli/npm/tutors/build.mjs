@@ -33,7 +33,7 @@ const npmPackagesStayImports = {
       if (args.kind === "entry-point" || compiledIn(args.path)) return undefined;
       return { path: args.path, external: true };
     });
-  },
+  }
 };
 
 const common = {
@@ -44,7 +44,7 @@ const common = {
   target: "node22",
   metafile: true,
   legalComments: "none",
-  logLevel: "warning",
+  logLevel: "warning"
 };
 
 const bin = `#!/usr/bin/env node
@@ -70,8 +70,21 @@ export async function bundle(outdir = resolve(here, "dist")) {
   return {
     imported: [...imported].sort(),
     missing: [...imported].filter((name) => !declared.has(name)).sort(),
-    unused: [...declared].filter((name) => !imported.has(name)).sort(),
+    unused: [...declared].filter((name) => !imported.has(name)).sort()
   };
+}
+
+/**
+ * The files the npm bundle compiles in, repository-relative with forward slashes: esbuild's own input graph (its
+ * metafile), so a Tutors library under src/course or src/platform counts exactly when the program imports it.
+ * Nothing is written. tools/scripts/checks/tutors-cli-version.ts intersects these with a pull request's diff.
+ */
+export async function bundleInputs(root = resolve(here, "../../../../..")) {
+  const result = await build({ ...common, absWorkingDir: root, write: false, outfile: resolve(root, ".tutors-inputs/tutors.mjs"), plugins: [npmPackagesStayImports] });
+  return Object.keys(result.metafile.inputs)
+    .map((path) => path.replaceAll("\\", "/"))
+    .filter((path) => !path.startsWith("node_modules/") && !path.includes("/node_modules/"))
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /**
@@ -86,7 +99,7 @@ export async function standalone(outfile) {
     ...common,
     entryPoints: [main],
     outfile,
-    banner: { js: 'import { createRequire as __tutorsRequire } from "node:module"; const require = __tutorsRequire(import.meta.url);' },
+    banner: { js: 'import { createRequire as __tutorsRequire } from "node:module"; const require = __tutorsRequire(import.meta.url);' }
   });
 }
 

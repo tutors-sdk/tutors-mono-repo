@@ -1,0 +1,72 @@
+name: Release Gate
+
+# "Release gate" is the commit status the "Protect main" ruleset requires, so that the release harness is the final
+# gate before production (docs/RELEASES.md#the-release-gate, Rule 0924):
+#
+#   - on the release pull request (release-please--branches--main, from this repository) it is set pending here
+#     when a head has no gate yet; release-dispatch.yml sets it pending again when it cuts a candidate, and
+#     release-harness-report.yml sets it success only when the harness's verdict for that candidate passed. A status
+#     belongs to one commit, so every push to the release pull request starts with no gate until a candidate of
+#     that very head has passed.
+#   - on every other pull request to main it is success, "not a release pull request", so the requirement blocks
+#     nothing else. A commit that already carries a gate keeps it: a pull request opened on the release pull
+#     request's head does not open its gate.
+#
+# pull_request_target, so that a fork's pull request, whose pull_request token cannot write a status, gets its
+# success too. It is safe because it reads nothing from the pull request but four fields of the event (the head's
+# commit, branch and repository, and the number for the concurrency group), checks nothing out and runs no code
+# from it; those fields reach the shell only through env. Its token can write commit statuses and nothing else.
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no code from the pull request, statuses: write only
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+concurrency:
+  group: release-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Set the release gate
+    if: github.repository == 'tutors-sdk/tutors-mono-repo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write # the "Release gate" status of the head commit; nothing else
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      RELEASE_BRANCH: release-please--branches--main
+      CONTEXT: Release gate
+    steps:
+      - name: Mark the head
+        run: |
+          mark() {
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" --silent -f "state=$1" -f "context=$CONTEXT" \
+              -f "description=$2" -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "$CONTEXT on \`$HEAD_SHA\`: **$1**, $2" >> "$GITHUB_STEP_SUMMARY"
+          }
+          if ! printf '%s' "$HEAD_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::The pull request's head is not a commit."
+            exit 1
+          fi
+          current="$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/status" \
+            --jq "[.statuses[] | select(.context == \"$CONTEXT\")][0].state // empty")"
+          if [ "$HEAD_REF" = "$RELEASE_BRANCH" ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+            if [ -n "$current" ]; then
+              echo "$CONTEXT on \`$HEAD_SHA\` is already $current; left as it is." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            mark pending "No release candidate of this commit has passed the release harness yet"
+          elif [ "$HEAD_REF" = "$RELEASE_BRANCH" ]; then
+            mark failure "A fork's $RELEASE_BRANCH is not the release pull request"
+          elif [ -n "$current" ]; then
+            echo "$CONTEXT on \`$HEAD_SHA\` is already $current; left as it is." >> "$GITHUB_STEP_SUMMARY"
+          else
+            mark success "Not a release pull request"
+          fi
