@@ -107,6 +107,23 @@ jobs:
           # One path while release-please is on (docs/RELEASES.md#hotfixes, Rule 0927): a hand-made release/X.Y.Z
           # would need its version written into .github/release-please/manifest.json separately, and would ship
           # without the release pull request's gate. Turning RELEASE_PLEASE off is the rollback that reopens it.
+          # A release/X.Y.Z branch at the commit vX.Y.Z names is the read-only snapshot release-please.yml keeps for
+          # Netlify (Rule 0930), or a retained branch after its release: not a candidate, and not a failure either.
+          if [[ "$GITHUB_REF_NAME" == release/* ]]; then
+            name="${GITHUB_REF_NAME#release/}"
+            tag="v${name#v}"
+            obj="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.type + " " + .object.sha' 2>/dev/null || true)"
+            case "$obj" in
+              "commit "*) tagged="${obj#commit }" ;;
+              "tag "*) tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${obj#tag }" --jq .object.sha 2>/dev/null || true)" ;;
+              *) tagged="" ;;
+            esac
+            if [ -n "$tagged" ] && [ "$tagged" = "$GITHUB_SHA" ]; then
+              echo "::notice title=Release snapshot::$GITHUB_REF_NAME is at $tag's commit: a snapshot of a shipped release, not a candidate."
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           if [ "$RELEASE_PLEASE" = "true" ] && [[ "$GITHUB_REF_NAME" == release/* ]]; then
             echo "::error title=Release Please is on::No candidate from $GITHUB_REF_NAME: with RELEASE_PLEASE on, every release, hotfixes included, goes through the release pull request. Merge the fix to main as a fix: pull request and cut the candidate from release-please--branches--main. See docs/RELEASES.md#hotfixes."
             echo "ready=false" >> "$GITHUB_OUTPUT"

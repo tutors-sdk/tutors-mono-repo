@@ -15,7 +15,7 @@ import { gateStatus, type GateStatus, type Outcome, type WaitState } from "../..
 
 const feature = await loadFeature("tests/bdd/features/developer/release-please.feature");
 
-type Step = { name?: string; uses?: string; run?: string; if?: string; with?: Record<string, unknown>; env?: Record<string, string> };
+type Step = { name?: string; id?: string; uses?: string; run?: string; if?: string; with?: Record<string, unknown>; env?: Record<string, string> };
 type Job = { if?: string; needs?: string | string[]; steps?: Step[]; permissions?: Record<string, string>; outputs?: Record<string, string> };
 type Workflow = { on: Record<string, { branches?: string[] } | null>; jobs: Record<string, Job> };
 
@@ -107,7 +107,8 @@ function runStep(script: string, env: Record<string, string>, stubs: Record<stri
   }
   for (const name of ["calls.log", "output", "summary"]) writeFileSync(join(dir, name), "");
   // The stand-ins come first on the PATH on purpose: that is how the step meets a fake gh.
-  const result = spawnSync("bash", ["-e", "-c", script], { // NOSONAR
+  const result = spawnSync("bash", ["-e", "-c", script], {
+    // NOSONAR
     cwd: dir,
     encoding: "utf8",
     env: {
@@ -356,9 +357,9 @@ describeFeature(feature, ({ Rule }) => {
           if (name === "release") continue;
           expect(needsRelease(name), name).toBe(true);
           // A job that needs another is skipped when that one is, unless its `if` says always(): then it checks the
-          // switch itself (claims, on the schedule) or that a job behind the switch succeeded (stamp).
+          // switch itself (claims, on the schedule) or that a job behind the switch succeeded (stamp, snapshot).
           if (/always\(\)|!cancelled\(\)|failure\(\)/.test(job.if ?? "")) {
-            expect(job.if, name).toMatch(/(?:vars\.RELEASE_PLEASE == 'true')|(?:needs\.pull-request\.result == 'success'$)/);
+            expect(job.if, name).toMatch(/(?:vars\.RELEASE_PLEASE == 'true')|(?:needs\.pull-request\.result == 'success'$)|(?:needs\.publish\.outputs\.promoted == 'true'$)/);
           }
         }
       });
@@ -461,7 +462,7 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
-    'When a pull request to main is opened or its head moves, tutors shall set the head\'s "Release gate" commit status to pending for this repository\'s release pull request whose head has no gate yet, and to success for any other pull request whose head has no gate.',
+    "When a pull request to main is opened or its head moves, tutors shall set the head's \"Release gate\" commit status to pending for this repository's release pull request whose head has no gate yet, and to success for any other pull request whose head has no gate.",
     ({ RuleScenario }) => {
       RuleScenario("Every pull request gets a gate, and only the release pull request waits", ({ Given, Then, And }) => {
         let source = "";
@@ -587,7 +588,7 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then("its publish job's first step reads the {string} of the merged release pull request's head", (_ctx: unknown, context: string) => {
           expect(check.name).toBe("Check the release gate of the merged release pull request");
-          expect(check.run).toContain('commits/$RELEASE_SHA/pulls');
+          expect(check.run).toContain("commits/$RELEASE_SHA/pulls");
           expect(check.run).toContain(`select(.context == "${context}")`);
           expect(job.steps!.findIndex((s) => s.run?.includes("image-build.yml"))).toBeGreaterThan(0);
         });
@@ -647,4 +648,152 @@ describeFeature(feature, ({ Rule }) => {
       });
     });
   });
+
+  // Rules 0928-0931: the release/X.Y.Z snapshot for Netlify.
+  const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
+  const TAG_OBJECT = "1111111111111111111111111111111111111111";
+  const snapshotGh =
+    'case "$*" in *"git/ref/tags/"*) printf \'%s\\n\' "$TAG_OBJ" ;; *"git/tags/"*) printf \'%s\\n\' "$TAG_COMMIT" ;; *"git/ref/heads/"*) [ -n "$BRANCH_AT" ] || exit 1; printf \'%s\\n\' "$BRANCH_AT" ;; esac';
+  let snapshot: Job = {};
+  let snapshotRun: ReturnType<typeof runStep> | undefined;
+  const theSnapshotJob = () => {
+    snapshot = workflowAt(".github/workflows/release-please.yml").jobs.snapshot!;
+    snapshotRun = undefined;
+  };
+  const runSnapshot = (env: Record<string, string>) => {
+    snapshotRun = runStep(snapshot.steps![0]!.run!, { TAG_OBJ: "", TAG_COMMIT: "", BRANCH_AT: "", ...env }, { gh: snapshotGh });
+  };
+  const created = () => (snapshotRun?.calls ?? "").split("\n").filter((line) => line.includes("-X POST"));
+
+  Rule(
+    "When a final release's images have been promoted after its release gate held, tutors shall create the branch release/X.Y.Z at the commit the vX.Y.Z tag names, leaving a branch already at that commit as it is.",
+    ({ RuleScenario }) => {
+      RuleScenario("The snapshot is made at the tag's commit, not main's head", ({ Given, When, Then }) => {
+        Given("the snapshot job of the release-please workflow", theSnapshotJob);
+        When("{string} names a commit and no {string} branch exists", (_ctx: unknown, tag: string) => {
+          runSnapshot({ TAG: tag, TAG_OBJ: `commit ${SHA}`, GITHUB_SHA: OTHER });
+        });
+        Then("{string} is created at the tag's commit", (_ctx: unknown, branch: string) => {
+          expect(snapshotRun!.status, snapshotRun!.out).toBe(0);
+          expect(created()).toHaveLength(1);
+          expect(created()[0]).toContain(`ref=refs/heads/${branch} -f sha=${SHA}`);
+          expect(snapshot.steps![0]!.run).not.toMatch(/GITHUB_SHA|heads\/main|github\.sha/);
+        });
+      });
+      RuleScenario("An annotated tag is followed to its commit", ({ Given, When, Then }) => {
+        Given("the snapshot job of the release-please workflow", theSnapshotJob);
+        When("{string} is an annotated tag and no {string} branch exists", (_ctx: unknown, tag: string) => {
+          runSnapshot({ TAG: tag, TAG_OBJ: `tag ${TAG_OBJECT}`, TAG_COMMIT: SHA });
+        });
+        Then("{string} is created at the commit the tag object names", (_ctx: unknown, branch: string) => {
+          expect(snapshotRun!.status, snapshotRun!.out).toBe(0);
+          expect(created()[0]).toContain(`ref=refs/heads/${branch} -f sha=${SHA}`);
+        });
+      });
+      RuleScenario("A retry finds the branch already at the tag's commit", ({ Given, When, Then }) => {
+        Given("the snapshot job of the release-please workflow", theSnapshotJob);
+        When("{string} already points at the commit {string} names", (_ctx: unknown, _branch: string, tag: string) => {
+          runSnapshot({ TAG: tag, TAG_OBJ: `commit ${SHA}`, BRANCH_AT: SHA });
+        });
+        Then("the job succeeds and creates nothing", () => {
+          expect(snapshotRun!.status, snapshotRun!.out).toBe(0);
+          expect(created()).toEqual([]);
+        });
+      });
+    }
+  );
+
+  Rule(
+    "If the release/X.Y.Z branch already points at a commit other than the one the vX.Y.Z tag names, then tutors shall fail the snapshot and leave the branch where it is.",
+    ({ RuleScenario }) => {
+      RuleScenario("A branch at another commit is reported, not moved", ({ Given, When, Then }) => {
+        Given("the snapshot job of the release-please workflow", theSnapshotJob);
+        When("{string} points at another commit than {string} names", (_ctx: unknown, _branch: string, tag: string) => {
+          runSnapshot({ TAG: tag, TAG_OBJ: `commit ${SHA}`, BRANCH_AT: OTHER });
+        });
+        Then("the job fails naming both commits and writes no ref", () => {
+          expect(snapshotRun!.status).toBe(1);
+          expect(snapshotRun!.out).toContain(OTHER);
+          expect(snapshotRun!.out).toContain(SHA);
+          expect(snapshotRun!.calls).not.toMatch(/-X (POST|PATCH|DELETE)|--method/);
+        });
+      });
+    }
+  );
+
+  Rule(
+    "If the tag is not a final vX.Y.Z tag, or the release gate or the image promotion did not succeed, then tutors shall create no release/X.Y.Z snapshot.",
+    ({ RuleScenario }) => {
+      RuleScenario("A release candidate's tag gets no snapshot", ({ Given, When, Then }) => {
+        Given("the snapshot job of the release-please workflow", theSnapshotJob);
+        When("it is given the tag {string}", (_ctx: unknown, tag: string) => {
+          runSnapshot({ TAG: tag, TAG_OBJ: `commit ${SHA}` });
+        });
+        Then("the job fails and writes no ref", () => {
+          expect(snapshotRun!.status).toBe(1);
+          expect(created()).toEqual([]);
+        });
+      });
+      RuleScenario("The snapshot waits for the gate and the promotion", ({ Given, Then, And }) => {
+        Given("the snapshot job of the release-please workflow", theSnapshotJob);
+        Then("it runs only when the publish job says the images were promoted", () => {
+          expect(snapshot.needs).toEqual(["release", "publish"]);
+          expect(snapshot.if).toBe("always() && needs.publish.outputs.promoted == 'true'");
+          expect(snapshot.permissions).toEqual({ contents: "write" });
+        });
+        And("the publish job says so only on the promotion step's last line, after the release gate check", () => {
+          const publish = workflowAt(".github/workflows/release-please.yml").jobs.publish!;
+          expect(publish.outputs?.promoted).toBe("${{ steps.promote.outputs.promoted }}");
+          const steps = publish.steps!;
+          const promote = steps.findIndex((s) => s.id === "promote");
+          const gate = steps.findIndex((s) => s.name === "Check the release gate of the merged release pull request");
+          expect(gate).toBeGreaterThanOrEqual(0);
+          expect(gate).toBeLessThan(promote);
+          const lines = steps[promote]!.run!.trim().split("\n");
+          expect(lines.at(-1)!.trim()).toBe('echo "promoted=true" >> "$GITHUB_OUTPUT"');
+          expect(steps[promote]!.run).toContain("--exit-status");
+        });
+      });
+    }
+  );
+
+  Rule(
+    "When a release/X.Y.Z branch is pushed at the commit its vX.Y.Z tag names, tutors shall cut no release candidate from it and finish the run without a failure.",
+    ({ RuleScenario, RuleScenarioOutline }) => {
+      const push = (branch: string, at: string, tagged: string, releasePlease: string) => {
+        const step = workflowAt(".github/workflows/release-dispatch.yml").jobs.candidate!.steps!.find((s) => s.name === "Work out the version")!;
+        return runStep(
+          step.run!,
+          { GITHUB_REF_NAME: branch, GITHUB_EVENT_NAME: "push", GITHUB_SHA: at, RELEASE_PLEASE: releasePlease, AUTO_CANDIDATE: "", TAG_OBJ: `commit ${tagged}` },
+          { gh: 'case "$*" in *"git/ref/tags/"*) printf \'%s\\n\' "$TAG_OBJ" ;; *) exit 1 ;; esac' },
+          { "package.json": JSON.stringify({ version: branch.replace(/^release\/v?/, "") }), "release/claims.yaml": "claims: []\n" }
+        );
+      };
+      let result: ReturnType<typeof runStep> | undefined;
+      const theDispatch = () => expect(text(".github/workflows/release-dispatch.yml")).toContain("Release snapshot");
+      RuleScenarioOutline("A snapshot push is skipped, whatever the switch", ({ Given, When, Then }, variables) => {
+        Given("the release candidate dispatch workflow", theDispatch);
+        When('{string} is pushed at the commit {string} names, with RELEASE_PLEASE "<switch>"', (_ctx: unknown, branch: string) => {
+          result = push(branch, SHA, SHA, variables.switch);
+        });
+        Then("the run succeeds, cuts no candidate and says it is a snapshot", () => {
+          expect(result!.status, result!.out).toBe(0);
+          expect(result!.outputs).toContain("ready=false");
+          expect(result!.outputs).not.toContain("ready=true");
+          expect(result!.out).toContain("a snapshot of a shipped release");
+        });
+      });
+      RuleScenario("Any other push to a release branch is still refused while the switch is on", ({ Given, When, Then }) => {
+        Given("the release candidate dispatch workflow", theDispatch);
+        When("{string} is pushed at another commit than {string} names, with RELEASE_PLEASE {string}", (_ctx: unknown, branch: string, _tag: string, value: string) => {
+          result = push(branch, OTHER, SHA, value);
+        });
+        Then("the run fails, saying hotfixes go through the release pull request", () => {
+          expect(result!.status).toBe(1);
+          expect(result!.out).toContain("goes through the release pull request");
+          expect(result!.outputs).toContain("ready=false");
+        });
+      });
+    }
+  );
 });

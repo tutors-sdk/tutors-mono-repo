@@ -195,3 +195,60 @@ Feature: Releases from the release pull request
     Scenario: With release-please off, a release branch is a candidate, as the rollback
       Given the release candidate dispatch workflow
       Then a push to "release/18.0.1" with RELEASE_PLEASE "false" works out version "18.0.1" from the branch
+
+  @rule-0928 @ears-event-driven
+  Rule: When a final release's images have been promoted after its release gate held, tutors shall create the branch release/X.Y.Z at the commit the vX.Y.Z tag names, leaving a branch already at that commit as it is.
+
+    Scenario: The snapshot is made at the tag's commit, not main's head
+      Given the snapshot job of the release-please workflow
+      When "v18.1.0" names a commit and no "release/18.1.0" branch exists
+      Then "release/18.1.0" is created at the tag's commit
+
+    Scenario: An annotated tag is followed to its commit
+      Given the snapshot job of the release-please workflow
+      When "v18.1.0" is an annotated tag and no "release/18.1.0" branch exists
+      Then "release/18.1.0" is created at the commit the tag object names
+
+    Scenario: A retry finds the branch already at the tag's commit
+      Given the snapshot job of the release-please workflow
+      When "release/18.1.0" already points at the commit "v18.1.0" names
+      Then the job succeeds and creates nothing
+
+  @rule-0929 @ears-unwanted
+  Rule: If the release/X.Y.Z branch already points at a commit other than the one the vX.Y.Z tag names, then tutors shall fail the snapshot and leave the branch where it is.
+
+    Scenario: A branch at another commit is reported, not moved
+      Given the snapshot job of the release-please workflow
+      When "release/18.1.0" points at another commit than "v18.1.0" names
+      Then the job fails naming both commits and writes no ref
+
+  @rule-0931 @ears-unwanted
+  Rule: If the tag is not a final vX.Y.Z tag, or the release gate or the image promotion did not succeed, then tutors shall create no release/X.Y.Z snapshot.
+
+    Scenario: A release candidate's tag gets no snapshot
+      Given the snapshot job of the release-please workflow
+      When it is given the tag "v18.1.0-rc.2"
+      Then the job fails and writes no ref
+
+    Scenario: The snapshot waits for the gate and the promotion
+      Given the snapshot job of the release-please workflow
+      Then it runs only when the publish job says the images were promoted
+      And the publish job says so only on the promotion step's last line, after the release gate check
+
+  @rule-0930 @ears-event-driven
+  Rule: When a release/X.Y.Z branch is pushed at the commit its vX.Y.Z tag names, tutors shall cut no release candidate from it and finish the run without a failure.
+
+    Scenario Outline: A snapshot push is skipped, whatever the switch
+      Given the release candidate dispatch workflow
+      When "release/18.1.0" is pushed at the commit "v18.1.0" names, with RELEASE_PLEASE "<switch>"
+      Then the run succeeds, cuts no candidate and says it is a snapshot
+
+      Examples:
+        | switch |
+        | true   |
+        | false  |
+
+    Scenario: Any other push to a release branch is still refused while the switch is on
+      Given the release candidate dispatch workflow
+      When "release/18.1.0" is pushed at another commit than "v18.1.0" names, with RELEASE_PLEASE "true"
+      Then the run fails, saying hotfixes go through the release pull request
