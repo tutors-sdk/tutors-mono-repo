@@ -72,7 +72,7 @@ function subdirs(dir: string): string[] {
 export function portabilityTies(root: string = REPO_ROOT): string[] {
   const apps = subdirs(join(root, "src/apps"));
   // Every workspace package (npm or Deno manifest), however deep (src/platform/i18n as well as src/course/model).
-  const packages = [...new Set(walk(join(root, "src"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map(dirname))];
+  const packages = [...new Set(walk(join(root, "src"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map((file) => dirname(file)))];
   const files = new Set([...apps, ...packages].flatMap((dir) => walk(join(dir, "src"), (name) => SOURCE.test(name))));
   const ties: string[] = [];
   for (const file of [...files].sort(byCodeUnit)) {
