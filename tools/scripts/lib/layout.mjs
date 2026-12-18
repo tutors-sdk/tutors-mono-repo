@@ -63,7 +63,7 @@ export const SVELTE_ROOTS = SVELTE_PACKAGES.filter((dir) => !SVELTE_PACKAGES.som
 
 /** Whether a repository path (posix, current layout) is in a Svelte package, and not in a Node package nested in one. */
 export function inSveltePackage(path) {
-  const owner = PACKAGES.filter((dir) => path.startsWith(`${dir}/`)).sort((a, b) => b.length - a.length)[0];
+  const owner = PACKAGES.filter((dir) => path.startsWith(`${dir}/`)).sort((a, b) => b.length - a.length).at(0);
   return owner !== undefined && SVELTE_PACKAGES.includes(owner);
 }
 
