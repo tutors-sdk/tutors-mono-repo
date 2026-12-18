@@ -71,3 +71,13 @@ Feature: A Tutors release another project can install
       Given the release assets workflow
       Then its Studio job reads the token from the STUDIO_DISPATCH_TOKEN secret
       And with no token it gives a notice and sends nothing
+
+  @rule-0898 @ears-event-driven
+  Rule: When a Tutors release's parts and tutors-release.json are attached, tutors shall attach tutors-X.Y.Z.sigstore.json, a Sigstore-signed build provenance attestation for every part, every sums file and tutors-release.json, and record it for gh attestation verify.
+
+    Scenario: The release workflow attests every part once the manifest is attached
+      Given the release assets workflow
+      Then its provenance job waits for the manifest and attests the sums files, the parts they list and the manifest
+      And it may sign and record the attestation, and nothing else beyond writing to the release
+      And it verifies the attestation before attaching the bundle as "tutors-${TAG#v}.sigstore.json"
+      And the release candidate dispatch lets it sign and record the attestation
