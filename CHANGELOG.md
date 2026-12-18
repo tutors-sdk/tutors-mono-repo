@@ -570,6 +570,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The `tutors` npm package moves to 5.5.0, so the next release publishes what main has added to the program since 5.4.0 (the V022 and V023 validator warnings and the model, generator and starter fixes). npm already has 5.4.0, and `npm-publish.yml` skips a version npm already has (none)
+
 ### v18.0.0 (2026-12)
 
 #### Features
