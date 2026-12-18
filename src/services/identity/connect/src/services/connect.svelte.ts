@@ -31,7 +31,7 @@ import log from "@tutors/logger";
 let anonMode = false;
 
 /** Global flag to disable analytics in case of database issues*/
-export let analyticsEnabled = true;
+export const analyticsEnabled: boolean = true;
 
 if (env.PUBLIC_ANON_MODE === "TRUE") {
   anonMode = true;
