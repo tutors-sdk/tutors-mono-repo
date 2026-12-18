@@ -9,9 +9,19 @@
 // tutors.json and never answers: a course host that has stalled (Rule 0614).
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize, resolve, sep } from "node:path";
+import { extname, resolve, sep } from "node:path";
 
-const root = resolve(process.argv[2] ?? process.env.COURSE_ROOT ?? "tests/e2e-stack/work/course");
+// This file runs on its own in the stack's course container, so it carries its own copy of
+// tools/scripts/lib/confine.mjs: a path is used only when it is `base` or inside it.
+function inside(path, base) {
+  const full = resolve(base, path);
+  const prefix = base.endsWith(sep) ? base : base + sep;
+  if (full !== base && !full.startsWith(prefix)) throw new Error(`${path} is outside ${base}`);
+  return full;
+}
+
+// The course folder is under the folder the server starts in: the repository, or / in the container.
+const root = inside(process.argv[2] ?? process.env.COURSE_ROOT ?? "tests/e2e-stack/work/course", resolve(process.cwd()));
 const port = Number(process.argv[3] ?? process.env.PORT ?? 8080);
 const fault = process.env.FIXTURE_FAULT ?? "";
 
@@ -37,11 +47,15 @@ createServer((req, res) => {
   if (fault === "500" && pathname === "/tutors.json") return res.writeHead(500, headers).end("fixture fault");
   if (fault === "hang" && pathname === "/tutors.json") return;
 
-  const file = normalize(join(root, pathname));
-  // root + sep, so a sibling folder whose name starts with root's (course-old beside course) is outside it too.
-  if (file !== root && !file.startsWith(root + sep)) return res.writeHead(403, headers).end();
+  let file;
   try {
-    const target = statSync(file).isDirectory() ? join(file, "index.html") : file;
+    // root + sep, so a sibling folder whose name starts with root's (course-old beside course) is outside it too.
+    file = inside(`.${pathname}`, root);
+  } catch {
+    return res.writeHead(403, headers).end();
+  }
+  try {
+    const target = statSync(file).isDirectory() ? inside("index.html", file) : file;
     statSync(target);
     res.writeHead(200, { ...headers, "content-type": TYPES[extname(target)] ?? "application/octet-stream" });
     createReadStream(target).pipe(res);
