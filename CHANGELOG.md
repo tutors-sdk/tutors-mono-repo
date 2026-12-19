@@ -572,6 +572,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- SonarCloud analyses from CI instead of its automatic analysis: a new `sonarcloud.yml` runs `SonarSource/sonarqube-scan-action` (pinned by SHA) on pushes to main, pull requests to main, every Saturday at 04:43 UTC and by hand, after `vitest run --coverage`, so SonarCloud imports `coverage/lcov.info`. `sonar-project.properties` replaces `.sonarcloud.properties` and classifies `tests/`, the Playwright suites and `*.test.*`/`*.spec.*` files as tests. Without `SONAR_TOKEN` (forks, Dependabot, before setup) the run leaves a notice and skips; `CI success` does not need it. Setup in docs/guides/testing/TESTING.md#sonarcloud (Rule 0941) (none) (PR #728)
 - `AGENTS.md` gives coding agents the repository's rules in short form (issue first, protected branches, the area direction, EARS Rule ids, the checks and per-PR gates, test hazards), pointing to the documents that own each; `CLAUDE.md` imports it (none) (PR #726)
 - Release automation reads the changelog and release claims from disk so large files no longer exceed the shell argument limit. (none)
 
