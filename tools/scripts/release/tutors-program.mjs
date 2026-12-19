@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { confinedPath } from "../lib/confine.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TARGETS = JSON.parse(readFileSync(join(ROOT, "src/apps/cli/targets.json"), "utf8"));
@@ -61,7 +62,7 @@ export async function officialNode(target, version = readFileSync(join(ROOT, ".n
   else {
     writeFileSync(join(dir, "node.tar.gz"), bytes);
     const member = `${file.replace(/\.tar\.gz$/, "")}/bin/node`;
-    writeFileSync(node, execFileSync("tar", ["-xzOf", join(dir, "node.tar.gz"), member], { maxBuffer: 512 * 1024 * 1024 }));
+    writeFileSync(node, execFileSync("tar", ["-xzOf", join(dir, "node.tar.gz"), member], { maxBuffer: 512 * 1024 * 1024 })); // NOSONAR javascript:S4036 repo tooling runs the developer's or CI runner's own tar
   }
   chmodSync(node, 0o755);
   return node;
@@ -100,5 +101,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const target = values.target ?? hostTarget();
   const node = values["official-node"] ? await officialNode(target) : values.node;
-  process.stdout.write(`${await buildProgram(positionals[0], { target, node })}\n`);
+  process.stdout.write(`${await buildProgram(confinedPath(positionals[0], [ROOT, tmpdir()]), { target, node })}\n`);
 }

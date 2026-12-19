@@ -36,8 +36,8 @@ for (const [version, ref] of releases) {
   mkdirSync(tree);
   // Every release up to 18.0.0 has its generator under packages/jsr; later ones under src/course.
   const layout = layoutAt(ref, repo);
-  execFileSync("git", ["archive", "--format=tar", "-o", join(work, "tree.tar"), ref, ...generatorFolders(layout)], { cwd: repo });
-  execFileSync("tar", ["-xf", "../tree.tar"], { cwd: tree });
+  execFileSync("git", ["archive", "--format=tar", "-o", join(work, "tree.tar"), ref, ...generatorFolders(layout)], { cwd: repo }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
+  execFileSync("tar", ["-xf", "../tree.tar"], { cwd: tree }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own tar
   const lib = await bundleTutorsAt(tree, pathIn(layout, "src/course/generator/src/tutors.ts"), join(work, "gen.mjs"));
   const gen = await import(pathToFileURL(lib).href);
   // A dot-free folder: older releases took lab step ids from the first "." in the absolute path.

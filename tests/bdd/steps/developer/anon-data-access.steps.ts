@@ -3,6 +3,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, expect, vi } from "vitest";
 import { applyMigrations, legacyDatabase, repoMigrations, type Migration } from "../../../../tools/scripts/checks/data-schema.ts";
 import { readText } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/anon-data-access.feature");
 // PGlite starts a whole Postgres in process: allow a step the time a cold start takes on CI.
@@ -161,7 +162,7 @@ describeFeature(feature, ({ Rule }) => {
           expect(failure).toBeUndefined();
           const rows = (await probes(db)).filter((r) => UNTRUSTED.includes(r.role_name) && r.operation === "select");
           const reads = rows.filter((r) => r.outcome !== "refused").map((r) => r.target);
-          expect([...new Set(reads)].sort()).toEqual([...PUBLIC_TABLES].sort());
+          expect([...new Set(reads)].sort(byCodeUnit)).toEqual([...PUBLIC_TABLES].sort(byCodeUnit));
           for (const table of PUBLIC_TABLES) expect(outcome(rows, "anon", table, "select"), table).toBe("allowed");
         });
         And("anon and authenticated can write nothing and call no student-counter function", async () => {

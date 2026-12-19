@@ -21,6 +21,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import { byCodeUnit } from "./lib/order.mjs";
 
 const ROOT = path.resolve(__dirname, "../..");
 const ETC_DIR = path.join(ROOT, "reports/api");
@@ -620,7 +621,7 @@ function generateReport(pkg: PackageConfig, symbols: ExportedSymbol[]): string {
   lines.push("");
   lines.push(`| Kind | Count |`);
   lines.push(`|------|-------|`);
-  for (const [kind, count] of Object.entries(counts).sort()) {
+  for (const [kind, count] of Object.entries(counts).sort(([a], [b]) => byCodeUnit(a, b))) {
     lines.push(`| ${kind} | ${count} |`);
   }
   lines.push(`| **Total** | **${unique.length}** |`);

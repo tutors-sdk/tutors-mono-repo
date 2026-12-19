@@ -12,7 +12,7 @@ import {
   validate,
   type Finding
 } from "../../../src/course/rules/src/mod.ts";
-import { joinPath, readText } from "../../../src/course/rules/src/ports.ts";
+import { byCodeUnit, joinPath, readText } from "../../../src/course/rules/src/ports.ts";
 import { extensionOf, holdsOnlyImages, isImage, isSkippedFolder } from "../../../src/course/rules/src/tree.ts";
 
 const course = (files: Record<string, string>) => new MemoryFileSystem({ "course.md": "# C\n", ...files });
@@ -73,6 +73,13 @@ describe("MemoryFileSystem", () => {
   it("joins path segments, dropping empty ones", () => {
     expect(joinPath("", "a", "", "b.md")).toBe("a/b.md");
     expect(joinPath("")).toBe("");
+  });
+
+  it("orders paths by UTF-16 code unit, as sort() with no compare function does", () => {
+    expect(byCodeUnit("a.md", "b.md")).toBe(-1);
+    expect(byCodeUnit("b.md", "a.md")).toBe(1);
+    expect(byCodeUnit("a.md", "a.md")).toBe(0);
+    expect(["topic-b", "Topic-z", "topic-a", "topic-é"].sort(byCodeUnit)).toEqual(["Topic-z", "topic-a", "topic-b", "topic-é"]);
   });
 });
 

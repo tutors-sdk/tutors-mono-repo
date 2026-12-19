@@ -10,6 +10,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import { byCodeUnit } from "./lib/order.mjs";
 
 const ROOT = path.resolve(__dirname, "../..");
 const OKF_OUTPUT = path.join(ROOT, "okf");
@@ -716,7 +717,7 @@ function generateComponentConcepts(components: ComponentInfo[], timestamp: strin
   }
 
   const indexLines = ["# UI Components", "", "Svelte 5 components in the Tutors platform.", ""];
-  for (const [pkg, comps] of Array.from(byPackage.entries()).sort()) {
+  for (const [pkg, comps] of Array.from(byPackage.entries()).sort(([a], [b]) => byCodeUnit(a, b))) {
     indexLines.push(`## ${titleCase(pkg)}`, "");
     for (const comp of comps.sort((a, b) => a.name.localeCompare(b.name))) {
       const propCount = comp.props.length;
@@ -770,7 +771,7 @@ function generateRouteConcepts(routes: RouteInfo[], timestamp: string): void {
   }
 
   const indexLines = ["# Routes", "", "SvelteKit routes across all Tutors applications.", ""];
-  for (const [app, appRoutes] of Array.from(byApp.entries()).sort()) {
+  for (const [app, appRoutes] of Array.from(byApp.entries()).sort(([a], [b]) => byCodeUnit(a, b))) {
     indexLines.push(`## ${titleCase(app)} App`, "");
     for (const route of appRoutes.sort((a, b) => a.path.localeCompare(b.path))) {
       const badges: string[] = [];
@@ -917,7 +918,7 @@ function generateServiceConcepts(services: ServiceInfo[], timestamp: string): vo
   }
 
   const indexLines = ["# Services", "", "Application services providing business logic.", ""];
-  for (const [pkg, svcs] of Array.from(byPackage.entries()).sort()) {
+  for (const [pkg, svcs] of Array.from(byPackage.entries()).sort(([a], [b]) => byCodeUnit(a, b))) {
     indexLines.push(`## ${titleCase(pkg)}`, "");
     for (const svc of svcs.sort((a, b) => a.name.localeCompare(b.name))) {
       indexLines.push(`* [${svc.name}](${kebab(svc.name)}.md) — ${svc.methods.length} methods`);

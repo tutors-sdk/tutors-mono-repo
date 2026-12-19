@@ -35,6 +35,7 @@ import { pathToFileURL } from "node:url";
 import { ARTEFACTS } from "./checks/release-claims.ts";
 import { FEATURES_PATH, diffRules, gitIn, rulesAtRef, type GitRunner, type IndexedRule } from "./checks/lib/rules-index.ts";
 import { currentPath } from "./lib/layout.mjs";
+import { byCodeUnit } from "./lib/order.mjs";
 
 export const CHANGELOG_JSON_VERSION = 1;
 
@@ -238,10 +239,10 @@ export function buildChangelog(from: string, to: string, git: GitRunner = gitIn(
 
 /** Code-unit order, as release:rules sorts: an object lists integer-like keys first whatever order they were added in, so sort once here for the Markdown. */
 function sortedById<T>(record: Record<string, T>): Record<string, T> {
-  return Object.fromEntries(Object.keys(record).sort().map((id) => [id, record[id]!]));
+  return Object.fromEntries(Object.keys(record).sort(byCodeUnit).map((id) => [id, record[id]!]));
 }
 
-const ruleIds = (entry: Entry): string[] => [...entry.rules.added, ...entry.rules.changed].map((rule) => rule.id).sort();
+const ruleIds = (entry: Entry): string[] => [...entry.rules.added, ...entry.rules.changed].map((rule) => rule.id).sort(byCodeUnit);
 
 /** "0019, 0020, 0021, 0031" as "0019-0021, 0031": a pull request can add forty Rules. */
 export function ruleRanges(ids: string[]): string {

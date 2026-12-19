@@ -26,6 +26,12 @@ export function compiledIn(specifier) {
   return specifier.startsWith("@tutors/") || specifier.startsWith(".") || isAbsolute(specifier);
 }
 
+/** By UTF-16 code unit, the order sort() gives strings with no compare function: package names in a stable order. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 const npmPackagesStayImports = {
   name: "npm-packages-stay-imports",
   setup(b) {
@@ -68,9 +74,9 @@ export async function bundle(outdir = resolve(here, "dist")) {
   }
   const declared = new Set(Object.keys(pkg.dependencies ?? {}));
   return {
-    imported: [...imported].sort(),
-    missing: [...imported].filter((name) => !declared.has(name)).sort(),
-    unused: [...declared].filter((name) => !imported.has(name)).sort()
+    imported: [...imported].sort(byCodeUnit),
+    missing: [...imported].filter((name) => !declared.has(name)).sort(byCodeUnit),
+    unused: [...declared].filter((name) => !imported.has(name)).sort(byCodeUnit)
   };
 }
 
