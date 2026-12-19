@@ -113,7 +113,7 @@ export async function auditReducedMotion(page: Page, pageKey: string, testInfo: 
   // The callback runs in the browser, where byCodeUnit is not defined: sort what it returns here.
   const listed = await page.evaluate(() => {
     const seconds = (value: string) =>
-      Math.max(...value.split(",").map((part) => (part.trim().endsWith("ms") ? parseFloat(part) / 1000 : parseFloat(part) || 0)));
+      Math.max(...value.split(",").map((part) => (part.trim().endsWith("ms") ? Number.parseFloat(part) / 1000 : Number.parseFloat(part) || 0)));
     const found = new Set<string>();
     for (const element of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
       const style = getComputedStyle(element);

@@ -96,7 +96,7 @@ export interface ReleaseChangelog {
 const MERGE = /^Merge pull request #(\d+) from (\S+)/;
 const SQUASH = /\(#(\d+)\)\s*$/;
 const CONVENTIONAL = /^(\w+)(?:\(([^)]*)\))?(!)?:\s*/;
-const HINTS = /\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
+const HINTS = /(?<!\s)\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
 /** The branch release-please keeps the release pull request on (docs/RELEASES.md). */
 const RELEASE_PLEASE_BRANCH = /(^|\/)release-please--/;
 /** release-please's commits on that branch and the squash of its pull request: `chore(release): 18.1.0`, `chore(release): stamp CHANGELOG.md for v18.1.0`. */

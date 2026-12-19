@@ -340,10 +340,17 @@ function appRows(report: HarnessReport): string[] {
   });
 }
 
+/** A job's name without the parenthesis that ends it (a matrix's values), as `/\s*\(.*$/` removed: the first `(` on its last line and the spaces before it. */
+function withoutParenthesis(name: string): string {
+  const lastLine = Math.max(...["\n", "\r", "\u2028", "\u2029"].map((lineBreak) => name.lastIndexOf(lineBreak))) + 1;
+  const open = name.indexOf("(", lastLine);
+  return open < 0 ? name : name.slice(0, open).trimEnd();
+}
+
 function jobLine(jobs: readonly JobInfo[]): string {
   const parts = jobs
     .filter((job) => /^(release|migration|upgrade)\b/i.test(job.name ?? ""))
-    .map((job) => `${text((job.name ?? "").replace(/\s*\(.*$/, ""), 40)}: ${text(job.conclusion ?? job.status ?? "unknown", 20)}`);
+    .map((job) => `${text(withoutParenthesis(job.name ?? ""), 40)}: ${text(job.conclusion ?? job.status ?? "unknown", 20)}`);
   return parts.join(", ");
 }
 

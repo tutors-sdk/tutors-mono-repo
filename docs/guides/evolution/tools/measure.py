@@ -5,7 +5,6 @@ Usage: python3 measure.py 2026-08-06 2026-09-28 > tests.jsonl
 import subprocess,re,json,sys,os
 R=os.environ.get('MONOREPO', os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../..')))
 def g(*a): return subprocess.run(['git','-C',R,*a],capture_output=True,text=True,shell=False).stdout  # an argument list, never a shell
-T=re.compile(r'(?<![\w.$])(?:it|test)(?:\.(?:each|skip|only|concurrent|todo|fails)\b[^\n]*?)?\s*\(|Deno\.test\s*\(')
 def measure(date):
     c=g('rev-list','-1','--first-parent','--before',date+' 23:59:59','main').strip()
     files=g('ls-tree','-r','--name-only',c).split('\n')

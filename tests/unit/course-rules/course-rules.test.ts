@@ -251,6 +251,23 @@ describe("V001-V006 corners", () => {
     expect(await found({ "lab-1/01.Setup.md": "", "lab-1/01.Again.md": "" })).toEqual([]);
   });
 
+  it("V004 labs: a misnamed step keeps a free number and loses the separators and dots around its title", async () => {
+    const strays = ["1-Setup.md", "02 . Deploy .md", "3__x..md", "notes. .md", "-_ .md", "12-.md", ".. a ..md", "4\tb\t.md", "123 c.md"];
+    const lab = Object.fromEntries([["lab-1/05.Last.md", ""], ...strays.map((file) => [`lab-1/${file}`, ""])]);
+    const offered = (await validate(course(lab))).filter((f) => f.rule === "V004").map((f) => [f.path.slice("lab-1/".length), f.fix?.op === "move" ? f.fix.to.slice("lab-1/".length) : undefined]);
+    expect(Object.fromEntries(offered)).toEqual({
+      "1-Setup.md": "01.Setup.md",
+      "02 . Deploy .md": "02.Deploy.md",
+      "3__x..md": "03.x.md",
+      "4\tb\t.md": "04.b.md",
+      "123 c.md": "07.123 c.md",
+      ".. a ..md": "06.a.md",
+      "notes. .md": "08.notes.md",
+      "-_ .md": undefined,
+      "12-.md": undefined
+    });
+  });
+
   it("V005 accepts a web address and both GitHub forms, reads only the first line, and tolerates CRLF", async () => {
     expect(await found({ "web-1/w.md": "", "web-1/weburl": "https://example.com/x\r\nignored" })).toEqual([]);
     expect(await found({ "web-1/w.md": "", "web-1/weburl": "http://example.com" })).toEqual([]);

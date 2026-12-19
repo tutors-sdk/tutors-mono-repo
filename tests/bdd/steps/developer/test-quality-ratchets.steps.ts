@@ -605,7 +605,7 @@ describeFeature(feature, ({ Rule }) => {
         Then("each of {string}, {string}, {string}, {string}, {string} and {string} shall set retries to 0", (_ctx, ...files: string[]) => {
           // Every config in the repo is named, so a new one is held to the Rule too.
           expect([...configs].sort(byCodeUnit)).toEqual([...files].sort(byCodeUnit));
-          for (const file of files) expect(readText(resolve(REPO_ROOT, file)), file).toMatch(/^\s*retries:\s*0,/m);
+          for (const file of files) expect(readText(resolve(REPO_ROOT, file)), file).toMatch(/^[^\S\n\r\u2028\u2029]*retries:\s*0,/m);
         });
       });
     }

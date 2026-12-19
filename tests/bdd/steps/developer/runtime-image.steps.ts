@@ -22,7 +22,7 @@ function runtimeStage(): string {
 
 /** The runtime stage's HEALTHCHECK: its options and its exec-form command. */
 function healthcheck(stage: string): { options: string; command: string[] } {
-  const line = /^HEALTHCHECK\s+(.*?)\s*CMD\s+(\[.*\])\s*$/m.exec(stage);
+  const line = /^HEALTHCHECK\s+(?!\s)((?:[^\S\n\r\u2028\u2029]*\S)*?)\s*CMD\s+(\[.*\])\s*$/m.exec(stage);
   expect(line, "the runtime stage declares an exec-form HEALTHCHECK ... CMD [...]").not.toBeNull();
   return { options: line![1]!, command: JSON.parse(line![2]!) as string[] };
 }
@@ -79,7 +79,7 @@ const PINNED_IMAGE_FILES = [
 function namedImages(): { file: string; image: string }[] {
   return PINNED_IMAGE_FILES.flatMap((file) => {
     const text = readFileSync(join(REPO_ROOT, file), "utf8");
-    const pattern = file.endsWith("Dockerfile") ? /^FROM\s+(\S+)/gm : /^\s*image:\s*(\S+)/gm;
+    const pattern = file.endsWith("Dockerfile") ? /^FROM\s+(\S+)/gm : /^[^\S\n\r\u2028\u2029]*image:\s*(\S+)/gm;
     return [...text.matchAll(pattern)].map((m) => ({ file, image: m[1]! }));
   });
 }

@@ -114,7 +114,8 @@ const RPC_CALLEES = new Set(["rpc", "callRecordingFunction"]);
 const NOT_TABLES = new Set(["Array", "Buffer", "Uint8Array"]);
 
 /** The tables and functions one source file uses. */
-export function dataAccessIn(file: string, text: string, into: DataAccess = { tables: {}, functions: {} }): DataAccess {
+export function dataAccessIn(file: string, text: string, given?: DataAccess): DataAccess {
+  const into: DataAccess = given ?? { tables: {}, functions: {} };
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {

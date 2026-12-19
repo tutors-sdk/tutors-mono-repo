@@ -243,7 +243,7 @@ async function securityFindings(app: string, base: string): Promise<string[]> {
   const inventory = parseInventory(readText(join(REPO_ROOT, "tests/security/mutating-routes.txt")));
   for (const entry of inventory.filter((e) => e.key.startsWith(`${app} `))) {
     const [, method, route] = entry.key.split(" ");
-    const path = route.replace(/\[[^\]]+\]/g, "runway");
+    const path = route.replace(/\[[^\]]*\]?/g, (part) => (part.length > 2 && part.endsWith("]") ? "runway" : part));
     // SvelteKit refuses cross-site form submissions before any hook or handler runs.
     const response = await fetchWithTimeout(
       `${base}${path}`,

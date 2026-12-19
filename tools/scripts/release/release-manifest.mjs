@@ -21,9 +21,11 @@ export function parseSums(text) {
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => {
-      const match = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
+      const match = /^([0-9a-f]{64})\s+(\S.*|[^\S\n\r\u2028\u2029])$/.exec(line.trim());
       if (!match) throw new Error(`not a sha256sum line: ${line}`);
-      return { sha256: match[1], asset: match[2] };
+      // sha256sum marks a binary-mode file with a `*` before its name; a lone `*` is the name.
+      const asset = match[2].length > 1 && match[2].startsWith("*") ? match[2].slice(1) : match[2];
+      return { sha256: match[1], asset };
     });
 }
 

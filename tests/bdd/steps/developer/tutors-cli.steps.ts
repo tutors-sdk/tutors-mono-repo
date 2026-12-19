@@ -59,7 +59,7 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then("it builds every key of targets.json as a Node single executable, into the official Node for that target", () => {
           const targets = JSON.parse(readFileSync("src/apps/cli/targets.json", "utf8")) as Record<string, string>;
-          const built = [...workflow.matchAll(/^\s+targets: (.+)$/gm)].flatMap((m) => m[1]!.trim().split(/\s+/));
+          const built = [...workflow.matchAll(/^(?:[^\S\n\r\u2028\u2029]+|(?<=^[^\S\n\r\u2028\u2029]*[\n\r\u2028\u2029]))targets: (.+)$/gm)].flatMap((m) => m[1]!.trim().split(/\s+/));
           expect(built.sort(byCodeUnit)).toEqual(Object.keys(targets).sort(byCodeUnit));
           expect(workflow).toMatch(/node tools\/scripts\/release\/tutors-program\.mjs dist --target "\$target" --official-node/);
           expect(readFileSync("tools/scripts/release/tutors-program.mjs", "utf8")).toContain('"--build-sea"');

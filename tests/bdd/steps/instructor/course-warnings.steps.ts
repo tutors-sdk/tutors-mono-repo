@@ -186,7 +186,7 @@ describeFeature(feature, ({ Rule }) => {
       let command = "";
       RuleScenario("The build checks the course before generating it", ({ Given, Then, And }) => {
         Given("the netlify.toml that tutors writes", () => {
-          command = /^\s*command\s*=\s*"(.*)"\s*$/m.exec(netlifyToml)?.[1] ?? "";
+          command = /^[^\S\n\r\u2028\u2029]*command\s*=\s*"(.*)"\s*$/m.exec(netlifyToml)?.[1] ?? "";
         });
         Then("its build command shall run {string} and then {string}", (_ctx, check: string, build: string) => expect(command.split(" && ")).toEqual([check, build]));
         And("the build command shall stop at the first command that fails", () => expect(command).not.toMatch(/;|\|\|/));

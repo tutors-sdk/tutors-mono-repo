@@ -160,8 +160,8 @@ function stepNames(strays: readonly string[], numbers: readonly number[]): [stri
   const later: [string, string][] = [];
   for (const file of [...strays].sort(byCodeUnit)) {
     const base = file.slice(0, -".md".length);
-    const numbered = /^(\d{1,2})[\s._-]+(.*)$/.exec(base);
-    const title = (numbered ? numbered[2] : base).replace(/^[\s._-]+|[\s.]+$/g, "");
+    const numbered = /^(\d{1,2})[\s._-]+([^\s._-].*|)$/.exec(base);
+    const title = (numbered ? numbered[2] : base).replace(/^[\s._-]+|(?<![\s.])[\s.]+$/g, "");
     if (title === "") named.push([file, undefined]);
     else if (numbered && !taken.has(Number(numbered[1]))) {
       taken.add(Number(numbered[1]));
