@@ -43,7 +43,7 @@ function generateAll(course: Course) {
   return allTxt;
 }
 
-function generatePdfs(pdfs: Talk[], folder: string) {
+function generatePdfs(pdfs: Talk[], folder: string): Promise<void> {
   let pdfFiles: string[] = [];
   for (const pdf of pdfs) {
     const relativeRoute = pdf.route.substring(
@@ -51,13 +51,13 @@ function generatePdfs(pdfs: Talk[], folder: string) {
     );
     pdfFiles.push(`./${relativeRoute}/${pdf.pdfFile}`);
   }
-  compressToZip(pdfFiles, folder);
+  return compressToZip(pdfFiles, folder);
 }
 
-function generateLlmsByTopic(course: Course, folder: string) {
+async function generateLlmsByTopic(course: Course, folder: string): Promise<void> {
   const topicLos = filterByType(course.los, "topic");
   const visibleLos = new Set(flattenVisibleLos(course.los));
-  topicLos.forEach((lo: Lo, index) => {
+  for (const [index, lo] of topicLos.entries()) {
     if (lo.type === "topic" && visibleLos.has(lo)) {
       const topic = lo as Topic;
       let allTxt: string[] = [];
@@ -72,12 +72,13 @@ function generateLlmsByTopic(course: Course, folder: string) {
 
       const allLos = flattenVisibleLos(topic.los);
       const talks = allLos.filter((lo) => lo.type === "talk");
-      generatePdfs(talks as Talk[], `${folder}/${title}-pdfs.zip`);
+      await generatePdfs(talks as Talk[], `${folder}/${title}-pdfs.zip`);
     }
-  });
+  }
 }
 
-export function generateLlms(course: Course, folder: string) {
+/** Writes the llms text files and PDF zips; it resolves once every zip is written, and rejects if one cannot be. */
+export async function generateLlms(course: Course, folder: string): Promise<void> {
   const llm = course.properties.llm as unknown as number;
   if (llm === 0 || llm === undefined) return;
 
@@ -89,8 +90,8 @@ export function generateLlms(course: Course, folder: string) {
   const fileName = toSnakeCase(course.title);
 
   const completeTxt = generateAll(course);
-  generatePdfs(pdfs as Talk[], `${llmFolder}/${fileName}-complete-pdfs.zip`);
+  await generatePdfs(pdfs as Talk[], `${llmFolder}/${fileName}-complete-pdfs.zip`);
   writeFile(llmFolder, `${fileName}-complete-llms.txt`, completeTxt.join("\n"));
 
-  generateLlmsByTopic(course, `${llmFolder}/topics`);
+  await generateLlmsByTopic(course, `${llmFolder}/topics`);
 }

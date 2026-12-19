@@ -19,3 +19,5 @@ them, in `<app>/tests/e2e`.
 
 Start with the reader: [docs/COURSE-PAGE-WALKTHROUGH.md](../../docs/COURSE-PAGE-WALKTHROUGH.md) follows
 one course page from URL to screen.
+
+What each app composes, and how data reaches it: [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#the-apps-and-what-they-compose).

@@ -2,6 +2,7 @@ import { join } from "node:path";
 import yaml from "js-yaml";
 import { describe, expect, it } from "vitest";
 import {
+  bodySizeFindings,
   configCompletenessFindings,
   dotenvKeys,
   envVarsRead,
@@ -9,9 +10,13 @@ import {
   k8sEnvKeys,
   manifestPolicyFindings,
   overlayDirs,
+  parseBodySize,
   parseImage,
+  repoBodySizeFindings,
   repoConfigCompletenessFindings,
-  repoFrozenClockFindings
+  repoFrozenClockFindings,
+  routeBodyLimits,
+  runtimeStageEnv
 } from "../../tools/scripts/checks/conformance.ts";
 import { entryPointPolicyFindings, renderKustomization, variantDirs } from "../../tools/scripts/checks/conformance.ts";
 import { REPO_ROOT, readText, toPosix } from "../../tools/scripts/checks/lib/repo.ts";
@@ -288,6 +293,61 @@ describe("platform conformance (runway tier J)", () => {
 
     it("every env var the apps read is in .env.example and in the kustomize manifests", () => {
       expect(repoConfigCompletenessFindings()).toEqual([]);
+    });
+  });
+
+  describe("request body limit (BODY_SIZE_LIMIT)", () => {
+    const http = {
+      file: "src/apps/reader/src/lib/server/api/http.ts",
+      text: "export async function readJson(request: Request, maxBytes = 64 * 1024): Promise<Record<string, unknown>> {}"
+    };
+    const whiteboard = {
+      file: "src/apps/reader/src/routes/api/whiteboard/+server.ts",
+      text: "const MAX_WHITEBOARD_SAVE_BYTES = 4 * 1024 * 1024;\nconst body = await readJson(request, MAX_WHITEBOARD_SAVE_BYTES);"
+    };
+    const profile = { file: "src/apps/reader/src/routes/api/profile/+server.ts", text: "await readJson(request, 512 * 1024);" };
+    const locks = { file: "src/apps/reader/src/routes/api/locks/+server.ts", text: "const body = await readJson(request);" };
+    const reader = routeBodyLimits("reader", [http, whiteboard, profile, locks]);
+
+    it("parses sizes as adapter-node does", () => {
+      expect([parseBodySize("512K"), parseBodySize("4M"), parseBodySize("1g"), parseBodySize("1000")]).toEqual([524_288, 4_194_304, 1_073_741_824, 1000]);
+      expect(parseBodySize("4MB")).toBeNaN();
+      expect(parseBodySize("")).toBe(0);
+    });
+
+    it("reads the runtime stage's ENV, not an earlier stage's", () => {
+      const dockerfile = "FROM node AS build\nENV BODY_SIZE_LIMIT=1K\nFROM node AS runtime\nENV NODE_ENV=production \\\n    BODY_SIZE_LIMIT=4M\nCMD [\"node\"]\n";
+      expect(runtimeStageEnv(dockerfile)).toEqual({ NODE_ENV: "production", BODY_SIZE_LIMIT: "4M" });
+    });
+
+    it("measures each readJson limit: a literal, a const in the file, or the definition's default", () => {
+      expect(reader.map((r) => [r.file.split("/api/")[1], r.bytes])).toEqual([
+        ["whiteboard/+server.ts", 4_194_304],
+        ["profile/+server.ts", 524_288],
+        ["locks/+server.ts", 65_536]
+      ]);
+    });
+
+    it("negative fixture: the image without BODY_SIZE_LIMIT refuses the whiteboard's 4 MiB at adapter-node's 512K", () => {
+      expect(bodySizeFindings(undefined, reader, [])).toEqual([
+        "body-size: reader: src/apps/reader/src/routes/api/whiteboard/+server.ts accepts 4194304 bytes, but the image's BODY_SIZE_LIMIT is unset (adapter-node's default 512K) (524288 bytes), so adapter-node answers 413 to larger bodies first: raise it in the Dockerfile's runtime stage"
+      ]);
+    });
+
+    it("negative fixture: a limit above every route's, an invalid one, an override and an unmeasurable call are reported", () => {
+      expect(bodySizeFindings("8M", reader, [])).toEqual([
+        "body-size: Dockerfile: BODY_SIZE_LIMIT 8M (8388608 bytes) is above the largest route limit, 4194304 bytes in src/apps/reader/src/routes/api/whiteboard/+server.ts: lower it to match"
+      ]);
+      expect(bodySizeFindings("", reader, [])).toEqual(['body-size: Dockerfile: BODY_SIZE_LIMIT "" is not a size adapter-node accepts']);
+      const unmeasured = routeBodyLimits("live", [{ file: "src/apps/live/src/x.ts", text: "readJson(request, LIMIT_FROM_ELSEWHERE)" }]);
+      expect(bodySizeFindings("4M", [...reader, ...unmeasured], ["compose.yaml"])).toEqual([
+        "body-size: src/apps/live/src/x.ts: cannot measure the readJson limit LIMIT_FROM_ELSEWHERE: write it as a byte count (4 * 1024 * 1024) or a const in the same file",
+        "body-size: compose.yaml sets BODY_SIZE_LIMIT, which overrides the image's: set it only in the Dockerfile's runtime stage"
+      ]);
+    });
+
+    it("every app's container accepts the largest body its routes accept, and no more", () => {
+      expect(repoBodySizeFindings()).toEqual([]);
     });
   });
 

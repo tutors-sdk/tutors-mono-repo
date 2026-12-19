@@ -38,6 +38,7 @@ import {
   type ReaderResponse,
   type SetCookie
 } from "../../support/reader-auth.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/shared/sign-in-session.feature");
 
@@ -105,7 +106,7 @@ describe("reader identity", () => {
             expect(new URL(last.location!).searchParams.get("client_id")).toBe(GITHUB_CLIENT_ID);
           });
           And("the request should ask for the scopes {string}", (_ctx, scopes: string) => {
-            expect(new URL(last.location!).searchParams.get("scope")!.split(/[ ,]+/).sort()).toEqual(scopes.split(" ").sort());
+            expect(new URL(last.location!).searchParams.get("scope")!.split(/[ ,]+/).sort(byCodeUnit)).toEqual(scopes.split(" ").sort(byCodeUnit));
           });
           And("GitHub should be asked to send me back to the reader", () => {
             expect(new URL(new URL(last.location!).searchParams.get("redirect_uri")!).origin).toBe(READER_ORIGIN);
