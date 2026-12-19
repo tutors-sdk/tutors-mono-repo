@@ -55,7 +55,7 @@ Feature: The tutors program's version covers what it ships
 
     Scenario: The release pull request is checked from the last release, not from main
       Given the tutors version workflow
-      Then its release job runs only on this repository's "release-please--branches--main"
+      Then its release job runs only on this repository's "release-please--branches--main--components--tutors"
       And it diffs from the tag of the version main's release-please manifest records
       And its pull request job does not run on the release pull request
 

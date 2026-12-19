@@ -3,7 +3,7 @@ name: Release Gate
 # "Release gate" is the commit status the "Protect main" ruleset requires, so that the release harness is the final
 # gate before production (docs/RELEASES.md#the-release-gate, Rule 0924):
 #
-#   - on the release pull request (release-please--branches--main, from this repository) it is set pending here
+#   - on the release pull request (release-please--branches--main--components--tutors, from this repository) it is set pending here
 #     when a head has no gate yet; release-dispatch.yml sets it pending again when it cuts a candidate, and
 #     release-harness-report.yml sets it success only when the harness's verdict for that candidate passed. A status
 #     belongs to one commit, so every push to the release pull request starts with no gate until a candidate of
@@ -41,7 +41,7 @@ jobs:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-      RELEASE_BRANCH: release-please--branches--main
+      RELEASE_BRANCH: release-please--branches--main--components--tutors
       CONTEXT: Release gate
     steps:
       - name: Mark the head

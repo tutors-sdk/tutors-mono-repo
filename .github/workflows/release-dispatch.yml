@@ -33,12 +33,12 @@ name: Release Candidate Dispatch
 #
 #   - release/X.Y.Z, the branch release/SOP.md cuts by hand: every push is a candidate once package.json
 #     carries the branch's version.
-#   - release-please--branches--main, the release pull request release-please.yml keeps: the version is
+#   - release-please--branches--main--components--tutors, the release pull request release-please.yml keeps: the version is
 #     package.json's, and the head is a candidate once CHANGELOG.md is stamped for it. release-please
 #     rewrites this branch on every push to main, so a push becomes a candidate only when the repository
 #     variable RELEASE_PR_AUTO_CANDIDATE is "true"; otherwise a maintainer cuts one when the release is
 #     ready with Run workflow on this branch (gh workflow run release-dispatch.yml --ref
-#     release-please--branches--main). Its head's "Release gate" status goes pending here and is set by
+#     release-please--branches--main--components--tutors). Its head's "Release gate" status goes pending here and is set by
 #     release-harness-report.yml from the verdict; merging the release pull request needs it green.
 #
 # While RELEASE_PLEASE is "true" a release/X.Y.Z branch is refused: hotfixes go through the release pull
@@ -46,7 +46,7 @@ name: Release Candidate Dispatch
 
 on:
   push:
-    branches: ["release/**", "release-please--branches--main"]
+    branches: ["release/**", "release-please--branches--main--components--tutors"]
   workflow_dispatch:
 
 # One candidate at a time per branch, and never cancel between tagging and
@@ -125,12 +125,12 @@ jobs:
             fi
           fi
           if [ "$RELEASE_PLEASE" = "true" ] && [[ "$GITHUB_REF_NAME" == release/* ]]; then
-            echo "::error title=Release Please is on::No candidate from $GITHUB_REF_NAME: with RELEASE_PLEASE on, every release, hotfixes included, goes through the release pull request. Merge the fix to main as a fix: pull request and cut the candidate from release-please--branches--main. See docs/RELEASES.md#hotfixes."
+            echo "::error title=Release Please is on::No candidate from $GITHUB_REF_NAME: with RELEASE_PLEASE on, every release, hotfixes included, goes through the release pull request. Merge the fix to main as a fix: pull request and cut the candidate from release-please--branches--main--components--tutors. See docs/RELEASES.md#hotfixes."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 1
           fi
           case "$GITHUB_REF_NAME" in
-            release-please--branches--main)
+            release-please--branches--main--components--tutors)
               if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$AUTO_CANDIDATE" != "true" ]; then
                 echo "::notice::The release pull request moved. Cut a candidate from it when the release is ready: Run workflow on $GITHUB_REF_NAME (or set RELEASE_PR_AUTO_CANDIDATE to true)."
                 echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -143,7 +143,7 @@ jobs:
               version="${version#v}"
               ;;
             *)
-              echo "::error::$GITHUB_REF_NAME is not a release branch: run this on release/X.Y.Z or on the release pull request's branch, release-please--branches--main."
+              echo "::error::$GITHUB_REF_NAME is not a release branch: run this on release/X.Y.Z or on the release pull request's branch, release-please--branches--main--components--tutors."
               exit 1
               ;;
           esac
@@ -158,7 +158,7 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$GITHUB_REF_NAME" = "release-please--branches--main" ] \
+          if [ "$GITHUB_REF_NAME" = "release-please--branches--main--components--tutors" ] \
             && ! node --no-warnings tools/scripts/release-changelog-stamp.ts --version "$version" --check; then
             echo "::notice::CHANGELOG.md is not stamped for $version yet; release-please.yml stamps it next. Not a candidate until it has."
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -257,7 +257,7 @@ jobs:
           # The release gate (docs/RELEASES.md#the-release-gate, Rule 0925): cutting a candidate is not passing.
           # Pending until release-harness-report.yml reads the harness's verdict for this candidate and sets it.
           # A failure here fails the run: a candidate whose gate could not be reset must not keep an older success.
-          if [ "$GITHUB_REF_NAME" = "release-please--branches--main" ]; then
+          if [ "$GITHUB_REF_NAME" = "release-please--branches--main--components--tutors" ]; then
             gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
               -f state=pending -f context="Release gate" -f "description=v$candidate: waiting for the release harness" \
               -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

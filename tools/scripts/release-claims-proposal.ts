@@ -10,7 +10,7 @@
  *
  * release-please.yml's `claims` job runs this after every rewrite of the release pull request and on its schedule.
  * It reads the newest forecast on the harness's `main-preview` branch and plans one of two things: apply the
- * proposed file to release/claims.yaml on the release pull request's branch (release-please--branches--main), or
+ * proposed file to release/claims.yaml on the release pull request's branch (release-please--branches--main--components--tutors), or
  * skip and say why. The plan is always made against main's release/claims.yaml, never the release branch's, so
  * applying it again changes nothing. Merging the release pull request, behind its "Release gate", is the review:
  * 18.0.0 was cut with `claims: []` and its release run failed on 250 unclaimed differences the forecasts had already

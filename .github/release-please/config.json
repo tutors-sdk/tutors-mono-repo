@@ -4,7 +4,7 @@
   "release-type": "node",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
-  "separate-pull-requests": false,
+  "separate-pull-requests": true,
   "pull-request-title-pattern": "chore(release): ${version}",
   "group-pull-request-title-pattern": "chore(release): ${version}",
   "pull-request-header": "The next Tutors release. Merging this pull request tags the version below on its merge commit and publishes the GitHub release, and the release candidate cut from this head is promoted, never rebuilt: merge only when the head carries a green \"Release candidate\" status (docs/RELEASES.md).",
@@ -13,73 +13,63 @@
   "changelog-sections": [
     {
       "type": "feat",
-      "section": "Features"
+      "section": "Added"
     },
     {
       "type": "fix",
-      "section": "Fixes"
-    },
-    {
-      "type": "perf",
-      "section": "Fixes"
-    },
-    {
-      "type": "revert",
-      "section": "Reverts"
+      "section": "Fixed"
     },
     {
       "type": "security",
       "section": "Security"
     },
     {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "perf",
+      "section": "Changed"
+    },
+    {
       "type": "refactor",
-      "section": "Chores",
-      "hidden": true
-    },
-    {
-      "type": "docs",
-      "section": "Chores",
-      "hidden": true
-    },
-    {
-      "type": "test",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
     },
     {
       "type": "build",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
     },
     {
       "type": "ci",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
     },
     {
       "type": "chore",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
     },
     {
       "type": "style",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
     },
     {
       "type": "deps",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
     },
     {
       "type": "release",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
     },
     {
       "type": "deploy",
-      "section": "Chores",
-      "hidden": true
+      "section": "Changed"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation"
+    },
+    {
+      "type": "test",
+      "section": "Testing"
     }
   ],
   "packages": {

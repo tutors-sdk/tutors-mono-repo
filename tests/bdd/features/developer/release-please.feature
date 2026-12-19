@@ -6,7 +6,7 @@ Feature: Releases from the release pull request
 
   The design is docs/RELEASES.md. release-please reads the Conventional Commit subjects that squash-merged pull
   requests leave on main (tools/scripts/checks/pr-title.ts holds the titles to that form), keeps the pull request on
-  release-please--branches--main, and release-please.yml stamps its CHANGELOG.md (tools/scripts/release-changelog-stamp.ts).
+  release-please--branches--main--components--tutors, and release-please.yml stamps its CHANGELOG.md (tools/scripts/release-changelog-stamp.ts).
   release-dispatch.yml cuts release candidates from that branch; release-please.yml tags a merged one and starts the
   image promotion, the release assets and the npm publish.
 
@@ -63,14 +63,14 @@ Feature: Releases from the release pull request
     Scenario: The release workflow stamps the release pull request through the contents API
       Given the release-please workflow
       Then its stamp job runs the stamp script on the release pull request's CHANGELOG.md
-      And it writes the stamped file to "release-please--branches--main" with the contents API, never with git credentials
+      And it writes the stamped file to "release-please--branches--main--components--tutors" with the contents API, never with git credentials
 
   @rule-0908 @ears-event-driven
   Rule: When the release pull request's branch is pushed or dispatched, tutors shall tag its head as the next release candidate only once CHANGELOG.md is stamped for the version in package.json, and on a push only while the repository variable RELEASE_PR_AUTO_CANDIDATE is true.
 
     Scenario: The candidate dispatch reads the release pull request's version and waits for the stamp
       Given the release candidate dispatch workflow
-      Then it runs on pushes to "release/**" and "release-please--branches--main" and by hand
+      Then it runs on pushes to "release/**" and "release-please--branches--main--components--tutors" and by hand
       And on the release pull request's branch the version is package.json's
       And the head is not a candidate until the stamp check passes
       And a push is not a candidate unless RELEASE_PR_AUTO_CANDIDATE is "true"
@@ -107,7 +107,7 @@ Feature: Releases from the release pull request
 
     Scenario: The release pull request is bookkeeping, a feature is not
       Given the release changelog's reading of first-parent commits
-      Then the merge of "tutors-sdk/release-please--branches--main" as pull request 710 is bookkeeping
+      Then the merge of "tutors-sdk/release-please--branches--main--components--tutors" as pull request 710 is bookkeeping
       And the squash "chore(release): 18.1.0 (#710)" is bookkeeping
       And the commit "chore(release): stamp CHANGELOG.md for v18.1.0" is bookkeeping
       And the squash "feat(reader): quiz wall (dom) (#711)" is pull request 711 and not bookkeeping
@@ -132,7 +132,7 @@ Feature: Releases from the release pull request
 
     Scenario: The workflow exempts the bot and release branches by head branch, never by title
       Given the CHANGELOG entry workflow
-      Then its job is skipped for this repository's "release-please--branches--main", "release/", "dependabot/" and "deploy/pin-" branches
+      Then its job is skipped for this repository's "release-please--branches--main--components--tutors", "release/", "dependabot/" and "deploy/pin-" branches
       And nothing in it reads the pull request's title
       And it runs the check with Node, read-only and without credentials
 
@@ -170,7 +170,7 @@ Feature: Releases from the release pull request
 
     Scenario: The cut sets the gate pending and the report sets it from the verdict
       Given the release candidate dispatch workflow
-      Then cutting a candidate on "release-please--branches--main" sets its "Release gate" pending
+      Then cutting a candidate on "release-please--branches--main--components--tutors" sets its "Release gate" pending
       And the report workflow sets the "Release gate" of the candidate's commit from the verdict, whatever happened before it
       And the report workflow opens the gate only when the rc tag names that commit
 
@@ -252,3 +252,17 @@ Feature: Releases from the release pull request
       Given the release candidate dispatch workflow
       When "release/18.1.0" is pushed at another commit than "v18.1.0" names, with RELEASE_PLEASE "true"
       Then the run fails, saying hotfixes go through the release pull request
+
+  @rule-0951 @ears-ubiquitous
+  Rule: Tutors shall keep the release pull request in release-please's single-package form, its notes shown open under Added, Fixed, Security, Reverts, Changed, Documentation and Testing with no commit type hidden, on the branch release-please--branches--main--components--tutors that every release workflow names.
+
+    Scenario: The notes are grouped like a changelog, with nothing hidden
+      Given the release-please configuration
+      Then it keeps a pull request of its own for the one package
+      And its changelog sections are "Added, Fixed, Security, Reverts, Changed, Documentation, Testing" in that order
+      And no changelog section is hidden
+
+    Scenario: Every release workflow names the release pull request's branch
+      Given the release-please configuration
+      Then its release pull request's branch, from its component and main, is "release-please--branches--main--components--tutors"
+      And every release-please branch the workflows and release scripts name is that branch

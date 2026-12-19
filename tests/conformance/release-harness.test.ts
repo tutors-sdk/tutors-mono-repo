@@ -414,7 +414,7 @@ describe("release-harness: parity with release-dispatch.yml", () => {
     expect(workflow).toContain("release/claims.yaml");
     const doc = yaml.load(workflow) as { on: { push: { branches: string[] } } };
     // The release pull request's branch is a candidate too (docs/RELEASES.md); its version is package.json's.
-    expect(doc.on.push.branches).toEqual(["release/**", "release-please--branches--main"]);
+    expect(doc.on.push.branches).toEqual(["release/**", "release-please--branches--main--components--tutors"]);
   });
 
   it("publishes rules.json for the pushed commit at a credential-free URL named for the rc tag", () => {

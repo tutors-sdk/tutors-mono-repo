@@ -12,7 +12,7 @@ name: Release Please
 #                    then release-assets.yml (static reader, tutors binaries, tutors-release.json, Studio) and
 #                    npm-publish.yml (the tutors package, when npm lacks its version). Nothing is published
 #                    when the images could not be promoted.
-#   3. pull-request  release-please keeps one pull request, release-please--branches--main, with the next
+#   3. pull-request  release-please keeps one pull request, release-please--branches--main--components--tutors, with the next
 #                    version (package.json and the apps') from the Conventional Commits merged since the last
 #                    release, and the release notes. Opened with the release app's token so its CI and
 #                    release-dispatch.yml start by themselves.
@@ -52,7 +52,7 @@ concurrency:
 env:
   CONFIG_FILE: .github/release-please/config.json
   MANIFEST_FILE: .github/release-please/manifest.json
-  RELEASE_BRANCH: release-please--branches--main
+  RELEASE_BRANCH: release-please--branches--main--components--tutors
 
 jobs:
   release:

@@ -552,7 +552,7 @@ repo, so `pnpm test:e2e` chains the per-app configs instead.
 
 ## Release testing
 
-Run `release-testing.yml` by hand on the release pull request's branch (`gh workflow run release-testing.yml --ref release-please--branches--main`) and it compares the candidate against what is published:
+Run `release-testing.yml` by hand on the release pull request's branch (`gh workflow run release-testing.yml --ref release-please--branches--main--components--tutors`) and it compares the candidate against what is published:
 the CLI's output for the reference course, a reader build comparison, benchmarks and smoke tests
 against a deployed preview. The scripts run under Node with tsx and live in `tests/release/scripts/`.
 
