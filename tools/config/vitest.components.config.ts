@@ -21,7 +21,7 @@ export default defineConfig({
     clearMocks: false,
     include: ["tests/**/*.component.steps.ts", "tests/**/*.component.test.ts"],
     exclude: ["**/node_modules/**"],
-    setupFiles: ["tests/support/no-network.ts"],
+    setupFiles: ["tests/support/no-network.ts", "tests/support/keep-repository.ts"],
     environment: "happy-dom",
     // These libraries ship .svelte sources, which Node cannot load: bundle them so the plugin compiles them.
     server: { deps: { inline: [/@skeletonlabs\/skeleton-svelte/, /@zag-js\/svelte/, /@iconify\/svelte/] } }

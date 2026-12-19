@@ -66,13 +66,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
     return this;
   }
 
-  range(from: number) {
-    this.from = from;
-    return this;
-  }
-
-  private from = 0;
-
   eq(column: string, value: unknown) {
     this.call.filters.push({ column, value, op: "eq" });
     return this;
@@ -157,7 +150,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
       rows.splice(0, rows.length, ...kept);
       return { data: null, error: null };
     }
-    if (this.from > 0) return { data: [], error: null };
 
     const found = rows.filter((r) => this.matches(r));
     this.call.returned = found.length;

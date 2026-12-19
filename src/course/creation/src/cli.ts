@@ -21,8 +21,8 @@ function promptRequired(message: string): string {
 function promptNumber(message: string, min: number, max: number, fallback: number): number {
   const value = prompt(`${message} (${min}-${max}, default: ${fallback})`);
   if (!value) return fallback;
-  const n = parseInt(value, 10);
-  if (isNaN(n) || n < min || n > max) {
+  const n = Number.parseInt(value, 10);
+  if (Number.isNaN(n) || n < min || n > max) {
     process.stderr.write(`Please enter a number between ${min} and ${max}.\n`);
     return promptNumber(message, min, max, fallback);
   }

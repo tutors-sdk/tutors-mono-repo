@@ -31,6 +31,7 @@ import {
 } from "../../../contract/messages/contracts.ts";
 import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/message-contracts.feature");
 
@@ -59,7 +60,7 @@ function holdsToContract(name: string, payload: unknown) {
   }
   const recorded = readIfThere(recordedPath(name, version));
   expect(recorded, `no recording for ${name} v${version}; run with UPDATE_MESSAGE_CONTRACTS=1`).toBeDefined();
-  expect(fieldPaths(payload).sort(), `${name}: the producer's fields differ from recorded/${name}.v${version}.json`).toEqual(fieldPaths(recorded).sort());
+  expect(fieldPaths(payload).sort(byCodeUnit), `${name}: the producer's fields differ from recorded/${name}.v${version}.json`).toEqual(fieldPaths(recorded).sort(byCodeUnit));
 }
 
 const accepted = (name: string) => contract(name).accepts.map((version) => readJson(recordedPath(name, version)) as Record<string, unknown>);
@@ -220,7 +221,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
             .filter((file) => file.endsWith(".json"))
             .map((file) => ({ file, name: file.split(".")[0], payload: readJson(resolve(negativeDir, file)) }));
           // Every contract has at least one payload it must refuse.
-          expect([...new Set(fixtures.map((f) => f.name))].sort()).toEqual(MESSAGE_CONTRACTS.map((c) => c.name).sort());
+          expect([...new Set(fixtures.map((f) => f.name))].sort(byCodeUnit)).toEqual(MESSAGE_CONTRACTS.map((c) => c.name).sort(byCodeUnit));
         });
         Then("each is refused by its contract", () => {
           for (const { file, name, payload } of fixtures) expect(contract(name).schema.safeParse(payload).success, file).toBe(false);

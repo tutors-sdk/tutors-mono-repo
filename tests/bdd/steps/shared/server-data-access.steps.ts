@@ -21,6 +21,7 @@ import { anonPolicies, anyAnonPolicy, builtSchema, type Schema } from "../../sup
 import { apiRequests, readerRequest, serveCourseJson, setReaderSession, takeCourseHostDown } from "../../support/reader-api.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
 import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/shared/server-data-access.feature");
 
@@ -35,6 +36,10 @@ function today(): string {
 
 function personalRoom(course: Course, lo: Lo, login: string): string {
   return `wb-personal:${encodeURIComponent(course.courseId)}:${encodeURIComponent(lo.route)}:${encodeURIComponent(login)}`;
+}
+
+function sharedRoom(courseId: string, route: string): string {
+  return `wb-shared:${encodeURIComponent(courseId)}:${encodeURIComponent(route)}`;
 }
 
 type TimeData = { role: string; calendar: Record<string, unknown>[]; learningRecords: Record<string, unknown>[]; users: Record<string, unknown>[] };
@@ -94,6 +99,22 @@ describeFeature(feature, ({ Background, Rule }) => {
   const saveDrawing = async (who: string | null, courseId: string) => {
     expectCourse(courseId);
     await answer(await readerRequest("PUT", "/api/whiteboard", { courseId, route: firstLab().route, shared: false, elements: [{ id: `${who ?? "anonymous"}-rect`, type: "rectangle" }] }));
+  };
+
+  /** The whiteboard route's body limit in bytes (MAX_WHITEBOARD_SAVE_BYTES in routes/api/whiteboard/+server.ts). */
+  const WHITEBOARD_LIMIT_BYTES = 4 * 1024 * 1024;
+  const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+  /** A whiteboard save body of exactly `bytes` UTF-8 bytes, its text drawn in `char`, topped up with ASCII. */
+  function whiteboardBodyOf(who: string, bytes: number, char: string): string {
+    const envelope = (text: string) => JSON.stringify({ courseId: course.courseId, route: firstLab().route, shared: false, elements: [{ id: `${who}-text`, type: "text", text }] });
+    const room = bytes - utf8Bytes(envelope(""));
+    const width = utf8Bytes(char);
+    const sent = envelope(char.repeat(Math.floor(room / width)) + "a".repeat(room % width));
+    expect(utf8Bytes(sent)).toBe(bytes);
+    return sent;
+  }
+  const putWhiteboard = async (sent: string, headers: Record<string, string> = {}) => {
+    await answer(await globalThis.fetch("/api/whiteboard", { method: "PUT", headers: { "content-type": "application/json", ...headers }, body: sent }));
   };
 
   const askToLock = async (_ctx: unknown, courseId: string) => {
@@ -304,7 +325,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         When("the browser asks the reader for the time data of {string}", askTimeData);
         Then("the reader answers {number}", readerAnswers);
         And("the time data holds the rows of {string}, {string} and {string} with their names and avatars", (_ctx, a: string, b: string, c: string) => {
-          expect([...idsIn(timeData())].sort()).toEqual([a, b, c]);
+          expect([...idsIn(timeData())].sort(byCodeUnit)).toEqual([a, b, c]);
           for (const login of [a, b, c]) {
             expect(timeData().users.find((u) => u.github_id === login)).toMatchObject({ full_name: capitalised(login), avatar_url: `https://avatars.example/${login}.png` });
           }
@@ -330,7 +351,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         for (const data of answers) {
           const inCalendar = new Set(data.calendar.map((r) => r.studentid).filter((id) => id !== tutorsId.value?.login));
           const inRecords = new Set(data.learningRecords.map((r) => r.student_id).filter((id) => id !== tutorsId.value?.login));
-          expect([...inCalendar].sort()).toEqual([...inRecords].sort());
+          expect([...inCalendar].sort(byCodeUnit)).toEqual([...inRecords].sort(byCodeUnit));
           expect(inCalendar.size).toBe(2);
         }
       });
@@ -412,6 +433,156 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     }
   );
+
+  Rule("If a request body sent to the reader's server is larger in bytes than the route's limit, then the reader shall answer 413 and write no row.", ({ RuleScenario }) => {
+    const noScene = () => {
+      expect(recorder.rows("whiteboard_scenes")).toEqual([]);
+    };
+
+    RuleScenario("A whiteboard save of three-byte characters one byte over the limit is refused", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When(
+        "{string} saves a whiteboard drawing on the first lab of {string} whose body is {number} byte over the limit in three-byte characters",
+        async (_ctx, name: string, courseId: string, over: number) => {
+          expectCourse(courseId);
+          await putWhiteboard(whiteboardBodyOf(name, WHITEBOARD_LIMIT_BYTES + over, "\u20ac"));
+        }
+      );
+      Then("the reader answers {number}", readerAnswers);
+      And("no whiteboard scene is stored", noScene);
+    });
+
+    RuleScenario("A whiteboard save that declares a length over the limit is refused", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When(
+        "{string} saves a small whiteboard drawing on the first lab of {string} whose declared length is {number} byte over the limit",
+        async (_ctx, name: string, courseId: string, over: number) => {
+          expectCourse(courseId);
+          await putWhiteboard(whiteboardBodyOf(name, 200, "a"), { "content-length": String(WHITEBOARD_LIMIT_BYTES + over) });
+        }
+      );
+      Then("the reader answers {number}", readerAnswers);
+      And("no whiteboard scene is stored", noScene);
+    });
+
+    RuleScenario("A whiteboard save of ASCII characters exactly at the limit is accepted", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When("{string} saves a whiteboard drawing on the first lab of {string} whose body is exactly the limit in ASCII characters", async (_ctx, name: string, courseId: string) => {
+        expectCourse(courseId);
+        await putWhiteboard(whiteboardBodyOf(name, WHITEBOARD_LIMIT_BYTES, "a"));
+      });
+      Then("the reader answers {number}", readerAnswers);
+      And("the whiteboard of the first lab holds the drawing of {string} for {string}", (_ctx, name: string, login: string) => {
+        const scenes = recorder.rows("whiteboard_scenes");
+        expect(scenes).toHaveLength(1);
+        expect(scenes[0]).toMatchObject({ room_id: personalRoom(course, firstLab(), login), elements: [{ id: `${name}-text`, type: "text" }] });
+      });
+    });
+  });
+
+  /** A shared drawing on `route` of `courseId`, saved by whoever is signed in; its one element names the course and route. */
+  const saveShared = async (courseId: string, route: string) => {
+    await answer(await readerRequest("PUT", "/api/whiteboard", { courseId, route, shared: true, elements: [{ id: `${tutorsId.value?.name}|${courseId}|${route}`, type: "rectangle" }] }));
+  };
+  const askShared = async (courseId: string, route: string) => {
+    const query = new URLSearchParams({ courseId, route, shared: "true" });
+    await answer(await readerRequest("GET", `/api/whiteboard?${query}`));
+  };
+  const savesSharedOnFirstLab = (_ctx: unknown, courseId: string) => saveShared(courseId, firstLab().route);
+  const noScene = () => expect(recorder.rows("whiteboard_scenes")).toEqual([]);
+  const closedCourse = (_ctx: unknown, courseId: string, educator: string, whitelisted: string) => {
+    course = publishedCourse(courseId, 1, { auth: 1 }, { educators: [educator], whitelist: [whitelisted], students: [] });
+  };
+  const asksForShared = async (visitor: string, courseId: string) => {
+    if (visitor === "a signed-out visitor") nobodySignedIn();
+    else await signIn(githubUser(visitor));
+    await askShared(courseId, firstLab().route);
+  };
+  const sharedDrawingOf = (name: string, courseId: string) => ({ scene: { elements: [{ id: `${name}|${courseId}|${firstLab().route}` }] } });
+
+  Rule(
+    "If a request to save a shared whiteboard names a course that is not published, or one whose whitelist does not admit the signed-in user, then the reader shall answer 404 or 403 and store no scene.",
+    ({ RuleScenario }) => {
+      RuleScenario("A shared board of a course that is not published is not saved", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        When("the browser saves a shared drawing on the whiteboard of the first lab of {string}", savesSharedOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("no whiteboard scene is stored", noScene);
+      });
+
+      RuleScenario("A student the whitelist leaves out cannot save the course's shared board", ({ Given, When, Then, And }) => {
+        Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+        And("{string} is signed in to the reader", signedIn);
+        When("the browser saves a shared drawing on the whiteboard of the first lab of {string}", savesSharedOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("no whiteboard scene is stored", noScene);
+      });
+
+      RuleScenario("A whitelisted student saves the course's shared board", ({ Given, When, Then, And }) => {
+        Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+        And("{string} is signed in to the reader", signedIn);
+        When("the browser saves a shared drawing on the whiteboard of the first lab of {string}", savesSharedOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("the shared whiteboard of the first lab of {string} holds the drawing of {string}", (_ctx, courseId: string, name: string) => {
+          const scene = recorder.rows("whiteboard_scenes").find((row) => row.room_id === sharedRoom(courseId, firstLab().route));
+          expect(scene?.elements).toEqual([{ id: `${name}|${courseId}|${firstLab().route}`, type: "rectangle" }]);
+        });
+      });
+    }
+  );
+
+  Rule(
+    "If a visitor whom a course's whitelist does not admit asks for one of its shared whiteboards, then the reader shall answer 401 or 403 and return no scene.",
+    ({ RuleScenario, RuleScenarioOutline }) => {
+      RuleScenarioOutline("A visitor the whitelist leaves out cannot read the shared board", ({ Given, When, Then, And }, variables) => {
+        Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+        And("{string} is signed in to the reader", signedIn);
+        And("the browser saves a shared drawing on the whiteboard of the first lab of {string}", async (_ctx, courseId: string) => {
+          await savesSharedOnFirstLab(_ctx, courseId);
+          expect(response.status).toBe(204);
+        });
+        When("{string} asks for the shared whiteboard of the first lab of {string}", (_ctx, _visitor: string, courseId: string) => asksForShared(String(variables.visitor), courseId));
+        Then("the reader answers with status <status>", () => expect(response.status).toBe(Number(variables.status)));
+        And("the answer holds no scene", () => expect(JSON.stringify(body)).not.toContain("|closed-course|"));
+      });
+
+      RuleScenario("Anyone can read the shared board of a course open to everyone", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        And("the browser saves a shared drawing on the whiteboard of the first lab of {string}", async (_ctx, courseId: string) => {
+          await savesSharedOnFirstLab(_ctx, courseId);
+          expect(response.status).toBe(204);
+        });
+        When("{string} asks for the shared whiteboard of the first lab of {string}", (_ctx, visitor: string, courseId: string) => asksForShared(visitor, courseId));
+        Then("the reader answers {number}", readerAnswers);
+        And("the answer holds the drawing of {string}", (_ctx, name: string) => expect(body).toMatchObject(sharedDrawingOf(name, course.courseId)));
+      });
+    }
+  );
+
+  Rule("The reader shall store the shared whiteboard of each course and learning object in a room that no other course or learning object shares.", ({ RuleScenarioOutline }) => {
+    RuleScenarioOutline("Shared boards of different courses or learning objects are stored apart", ({ Given, When, Then, And }, variables) => {
+      const boards = () => [
+        { courseId: String(variables["first course"]), route: String(variables["first route"]) },
+        { courseId: String(variables["second course"]), route: String(variables["second route"]) }
+      ];
+      Given("the course {string} is published with {string} as its educator", (_ctx, _course: string, educator: string) => publishWithEducator(_ctx, boards()[0].courseId, educator));
+      And("the course {string} is published with {string} as its educator", (_ctx, _course: string, educator: string) => publishWithEducator(_ctx, boards()[1].courseId, educator));
+      And("{string} is signed in to the reader", signedIn);
+      When("the browser saves shared drawings on {string} of {string} and on {string} of {string}", async () => {
+        for (const board of boards()) {
+          await saveShared(board.courseId, board.route);
+          expect(response.status, `${board.courseId} ${board.route}`).toBe(204);
+        }
+      });
+      Then("{number} shared whiteboard scenes are stored", (_ctx, count: number) => expect(recorder.rows("whiteboard_scenes")).toHaveLength(count));
+      And("the reader gives back each drawing for its own course and route", async () => {
+        for (const board of boards()) {
+          await askShared(board.courseId, board.route);
+          expect(body).toEqual({ scene: expect.objectContaining({ elements: [{ id: `Bob|${board.courseId}|${board.route}`, type: "rectangle" }] }) });
+        }
+      });
+    });
+  });
 
   Rule("Tutors shall give the anon key no read access to the rows of app_errors.", ({ RuleScenario }) => {
     RuleScenario("A browser can report an error but cannot read the error log", ({ When, Then, And }) => {

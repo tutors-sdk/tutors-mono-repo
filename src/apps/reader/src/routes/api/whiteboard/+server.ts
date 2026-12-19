@@ -3,9 +3,21 @@ import type { WhiteboardScene } from "@tutors/data-api";
 import { noContent, readJson, requireDb, requireUser, sessionUser, valid } from "../../../lib/server/api/http.ts";
 import { getWhiteboardScene, saveWhiteboardScene, whiteboardRoomId } from "../../../lib/server/api/store.ts";
 import * as check from "../../../lib/server/api/validate.ts";
+import { admitted } from "../../../lib/server/api/access.ts";
+import type { SessionUser } from "../../../lib/server/api/http.ts";
 
 /** The largest whiteboard save accepted, matching the editor's 4 MiB scene limit (#538). Excalidraw caps one image at 2 MiB. */
 const MAX_WHITEBOARD_SAVE_BYTES = 4 * 1024 * 1024;
+
+/**
+ * A shared board belongs to a published course and is open to whoever that course lets in: anyone for an
+ * open course, its educators and whitelisted students for one that needs sign-in (admits, Rules 0893, 0894).
+ */
+async function requireSharedBoard(courseId: string, user: SessionUser | null): Promise<void> {
+  const allowed = await admitted(user, courseId);
+  if (allowed === null) error(404, "No published course has this id");
+  if (!allowed) error(user ? 403 : 401, "This course's shared whiteboards are open to its enrolled students");
+}
 
 export const GET: RequestHandler = async ({ url, locals }) => {
   const courseId = valid(check.courseId(url.searchParams.get("courseId")), "courseId is required");
@@ -16,6 +28,8 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     const user = await sessionUser(locals);
     if (!user) error(401, "Sign in to open your personal whiteboard");
     owner = user.login;
+  } else {
+    await requireSharedBoard(courseId, await sessionUser(locals));
   }
   const scene: WhiteboardScene | null = await getWhiteboardScene(requireDb(), whiteboardRoomId(courseId, route, owner));
   return json({ scene });
@@ -25,6 +39,7 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
   const user = await requireUser(locals);
   const body = await readJson(request, MAX_WHITEBOARD_SAVE_BYTES);
   const courseId = valid(check.courseId(body.courseId), "courseId is required");
+  if (body.shared === true) await requireSharedBoard(courseId, user);
   const route = valid(check.loRoute(body.route), "route is required");
   if (!Array.isArray(body.elements)) error(400, "elements is a list");
   const owner = body.shared === true ? null : user.login;
