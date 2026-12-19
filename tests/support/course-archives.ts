@@ -121,7 +121,7 @@ export function moodleBackup(sections: { title: string; things: MoodleThing[] }[
       if ("files" in thing) {
         const refs: string[] = [];
         for (const file of thing.files) {
-          const hash = createHash("sha1").update(file.content).digest("hex");
+          const hash = createHash("sha1").update(file.content).digest("hex"); // NOSONAR typescript:S4790 Moodle backups name each file by its SHA-1 contenthash
           files[`files/${hash.slice(0, 2)}/${hash}`] = file.content;
           const fid = fileId++;
           fileRows.push(

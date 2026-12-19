@@ -59,6 +59,13 @@ describe("release-please configuration", () => {
     expect(config["group-pull-request-title-pattern"]).toBe(config["pull-request-title-pattern"]);
   });
 
+  it("keeps the changelog and claims out of command arguments even when their base64 exceeds 128 KiB", () => {
+    const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/release-please.yml"), "utf8");
+    expect(workflow).toContain("--rawfile content CHANGELOG.release.md");
+    expect(workflow).toContain("--rawfile content .proposal/claims.yaml");
+    expect(workflow.match(/content: \(\$content \| @base64\)/g)).toHaveLength(2);
+  });
+
   it("applies the forecast's claims to the release pull request twice a day, after the forecast, and after every rewrite", () => {
     const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/release-please.yml"), "utf8");
     expect(workflow).toContain('- cron: "23 6 * * *"');

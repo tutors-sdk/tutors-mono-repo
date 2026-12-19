@@ -186,7 +186,7 @@ function ghPages<T>(path: string): T[] {
   const all: T[] = [];
   for (let page = 1; ; page++) {
     const sep = path.includes("?") ? "&" : "?";
-    const out = execFileSync("gh", ["api", `${path}${sep}per_page=100&page=${page}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const out = execFileSync("gh", ["api", `${path}${sep}per_page=100&page=${page}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own gh
     const items = JSON.parse(out) as T[];
     all.push(...items);
     if (items.length < 100) return all;

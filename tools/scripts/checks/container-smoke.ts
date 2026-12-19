@@ -41,6 +41,7 @@ import { buildIdentityFindings } from "./build-identity.ts";
 import { REPO_ROOT, readBaseline, readText } from "./lib/repo.ts";
 import { describeRatchet, ratchet } from "./lib/ratchet.ts";
 import { cookieFindings, headerFindings, loadHeaderContract, parseInventory } from "./security.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 interface Options {
   image: string;
@@ -69,7 +70,7 @@ function parseArgs(argv: string[]): Options {
   return options;
 }
 
-const docker = (args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const docker = (args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function fetchWithTimeout(url: string, init: Parameters<typeof fetch>[1] = {}, timeoutMs = 3000): Promise<Response> {
@@ -157,7 +158,7 @@ async function run(options: Options): Promise<string[]> {
 
     // Give the logger a moment to flush the completion line.
     await sleep(500);
-    const logs = spawnSync("docker", ["logs", name], { encoding: "utf8" });
+    const logs = spawnSync("docker", ["logs", name], { encoding: "utf8" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     const { lines, findings: parseFindings } = parseLogStream(`${logs.stdout}\n${logs.stderr}`);
     findings.push(...parseFindings.map((f) => `logs: ${f}`));
     findings.push(...logSchemaFindings(lines).map((f) => `logs: ${f}`));
@@ -173,9 +174,9 @@ async function run(options: Options): Promise<string[]> {
   } finally {
     if (findings.length > 0 || options.keep) {
       process.stdout.write("--- container logs ---\n");
-      process.stdout.write(spawnSync("docker", ["logs", "--tail", "50", name], { encoding: "utf8" }).stdout + "\n");
+      process.stdout.write(spawnSync("docker", ["logs", "--tail", "50", name], { encoding: "utf8" }).stdout + "\n"); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     }
-    if (!options.keep) spawnSync("docker", ["rm", "--force", name], { stdio: "ignore" });
+    if (!options.keep) spawnSync("docker", ["rm", "--force", name], { stdio: "ignore" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
   }
 }
 
@@ -194,7 +195,7 @@ async function determinismFindings(base: string): Promise<string[]> {
     const [first, second] = [await fetchWithTimeout(`${base}${path}`, {}, 15_000), await fetchWithTimeout(`${base}${path}`, {}, 15_000)];
     await Promise.all([first.arrayBuffer(), second.arrayBuffer()]);
     const names = new Set([...first.headers.keys(), ...second.headers.keys()]);
-    for (const name of [...names].filter((n) => !VOLATILE_HEADERS.has(n)).sort()) {
+    for (const name of [...names].filter((n) => !VOLATILE_HEADERS.has(n)).sort(byCodeUnit)) {
       if (first.headers.get(name) !== second.headers.get(name)) {
         findings.push(`determinism: GET ${path}: header ${name} differs between two identical requests (${first.headers.get(name)} / ${second.headers.get(name)})`);
       }
@@ -206,7 +207,7 @@ async function determinismFindings(base: string): Promise<string[]> {
     findings.push(`version: GET /version returned ${version.status}`);
   } else {
     const body = (await version.json()) as Record<string, unknown>;
-    const keys = Object.keys(body).sort();
+    const keys = Object.keys(body).sort(byCodeUnit);
     if (keys.join() !== VERSION_KEYS.join()) findings.push(`version: GET /version keys are [${keys}], expected [${VERSION_KEYS}]`);
     if (Object.values(body).some((value) => typeof value !== "string" || value === "")) findings.push("version: GET /version has a non-string or empty field");
     if (body.clock !== "system") findings.push(`version: clock is "${body.clock}"; an image started without HARNESS_NOW must run on the system clock`);

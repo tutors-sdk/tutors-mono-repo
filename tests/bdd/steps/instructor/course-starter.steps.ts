@@ -6,6 +6,7 @@ import { fetchStarterZip } from "../../../../src/apps/reader/src/routes/(create)
 import { MemoryFileSystem, validate } from "../../../../src/course/rules/src/mod.ts";
 import { newItem, starterCourseFiles, type StarterAnswers } from "../../../../src/course/creation/src/starter.ts";
 import type { GeneratedFile } from "../../../../src/course/creation/src/generate.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-starter.feature");
 
@@ -112,7 +113,7 @@ describeFeature(feature, ({ Rule }) => {
         And("tutors validate shall find exactly {string} in it", async (_ctx, expected: string) => {
           const inside = Object.fromEntries(Object.entries(entries).map(([path, bytes]) => [path.slice(path.indexOf("/") + 1), bytes]));
           const findings = await validate(new MemoryFileSystem(inside));
-          expect(findings.map((f) => `${f.rule} ${f.severity} ${f.path}`).sort()).toEqual(expected.split("; ").sort());
+          expect(findings.map((f) => `${f.rule} ${f.severity} ${f.path}`).sort(byCodeUnit)).toEqual(expected.split("; ").sort(byCodeUnit));
         });
       });
     }

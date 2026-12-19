@@ -25,6 +25,7 @@ import {
 } from "../../../../tools/scripts/checks/mutation-floors.ts";
 import { changedModules, pullRequestFailures, pullRequestFindings } from "../../../../tools/scripts/checks/mutation-pr.ts";
 import { REPO_ROOT, readText, toPosix, walk } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/test-quality-ratchets.feature");
 
@@ -301,8 +302,8 @@ describeFeature(feature, ({ Rule }) => {
           expect(strykerConfig().testRunner).toBe("vitest");
         });
         Then("every module it mutates shall have a recorded mutation floor", () => {
-          const floored = Object.keys(recordedMutationFloors().files).sort();
-          expect(floored).toEqual([...strykerConfig().mutate].sort());
+          const floored = Object.keys(recordedMutationFloors().files).sort(byCodeUnit);
+          expect(floored).toEqual([...strykerConfig().mutate].sort(byCodeUnit));
         });
       });
     }
@@ -603,8 +604,109 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then("each of {string}, {string}, {string}, {string}, {string} and {string} shall set retries to 0", (_ctx, ...files: string[]) => {
           // Every config in the repo is named, so a new one is held to the Rule too.
-          expect([...configs].sort()).toEqual([...files].sort());
+          expect([...configs].sort(byCodeUnit)).toEqual([...files].sort(byCodeUnit));
           for (const file of files) expect(readText(resolve(REPO_ROOT, file)), file).toMatch(/^[^\S\n\r\u2028\u2029]*retries:\s*0,/m);
+        });
+      });
+    }
+  );
+
+  // Rule 0941: SonarCloud analysis from CI (.github/workflows/sonarcloud.yml and sonar-project.properties).
+  Rule(
+    "Where the SONAR_TOKEN secret is set, tutors shall analyse main with SonarCloud every Saturday, with the unit tests' LCOV coverage and with test code classified as tests.",
+    ({ RuleScenario }) => {
+      interface SonarStep {
+        name?: string;
+        id?: string;
+        uses?: string;
+        run?: string;
+        if?: string;
+        env?: Record<string, string>;
+      }
+      interface SonarJob {
+        needs?: string | string[];
+        if?: string;
+        steps?: SonarStep[];
+      }
+      interface SonarWorkflow {
+        on: { push?: { branches: string[] }; pull_request?: { branches: string[] }; schedule?: { cron: string }[]; workflow_dispatch?: unknown };
+        jobs: Record<string, SonarJob>;
+      }
+      let sonar: SonarWorkflow;
+      const theSonarWorkflow = () => {
+        sonar = yaml.load(readText(resolve(REPO_ROOT, ".github/workflows/sonarcloud.yml"))) as SonarWorkflow;
+        expect(Object.keys(sonar.jobs)).toEqual(["token", "analyse"]);
+      };
+      const sonarSettings = (): Record<string, string> =>
+        Object.fromEntries(
+          readText(resolve(REPO_ROOT, "sonar-project.properties"))
+            .split(/\r?\n/)
+            .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+            .map((line) => [line.slice(0, line.indexOf("=")).trim(), line.slice(line.indexOf("=") + 1).trim()])
+        );
+      const globs = (value: string | undefined) => (value ?? "").split(",").map((g) => g.trim()).filter(Boolean);
+
+      RuleScenario("With the secret, SonarCloud analyses main every Saturday with coverage", ({ Given, Then, And }) => {
+        Given("the SonarCloud workflow", theSonarWorkflow);
+        Then("it runs on a push to main, a pull request to main, {string} and by hand", (_ctx: unknown, cron: string) => {
+          expect(sonar.on.push?.branches).toEqual(["main"]);
+          expect(sonar.on.pull_request?.branches).toEqual(["main"]);
+          expect(sonar.on.schedule).toEqual([{ cron }]);
+          expect(cron.split(" ")[4]).toBe("6"); // Saturday
+          expect("workflow_dispatch" in sonar.on).toBe(true);
+          expect(Object.keys(sonar.on)).not.toContain("pull_request_target");
+        });
+        And("its analysis job runs {string} before the SonarCloud scan, pinned by commit SHA", (_ctx: unknown, command: string) => {
+          const job = sonar.jobs.analyse!;
+          expect(job.if).toBe("needs.token.outputs.present == 'true'");
+          const steps = job.steps!;
+          const tests = steps.findIndex((step) => step.run?.trim() === command);
+          const scan = steps.findIndex((step) => step.uses?.startsWith("SonarSource/sonarqube-scan-action@"));
+          expect(tests, `no step runs ${command}`).toBeGreaterThanOrEqual(0);
+          expect(scan).toBeGreaterThan(tests);
+          expect(steps[scan]!.uses).toMatch(/^SonarSource\/sonarqube-scan-action@[0-9a-f]{40}$/);
+          expect(steps[scan]!.env?.SONAR_TOKEN).toBe("${{ secrets.SONAR_TOKEN }}");
+        });
+        And("the SonarCloud settings read the coverage from {string}, which the coverage run writes", (_ctx: unknown, lcov: string) => {
+          const settings = sonarSettings();
+          expect(settings["sonar.projectKey"]).toBe("tutors-sdk_tutors-mono-repo");
+          expect(settings["sonar.organization"]).toBe("tutors-sdk");
+          expect(settings["sonar.javascript.lcov.reportPaths"]).toBe(lcov);
+          const coverage = vitestConfig.test!.coverage as Coverage & { reporter: string[]; reportsDirectory: string };
+          expect(coverage.reporter).toContain("lcov");
+          expect(`${coverage.reportsDirectory.replace(/^\.\//, "")}/lcov.info`).toBe(lcov);
+        });
+        And("the SonarCloud settings classify {string} and {string} as tests, not sources", (_ctx: unknown, ...files: string[]) => {
+          const settings = sonarSettings();
+          const tests = globs(settings["sonar.test.inclusions"]);
+          const excluded = globs(settings["sonar.exclusions"]);
+          for (const file of files) {
+            expect(tests.some((g) => matchesGlob(file, g)), file).toBe(true);
+            expect(excluded.some((g) => matchesGlob(file, g)), file).toBe(true);
+          }
+          // Product code stays a source.
+          const source = "src/course/model/src/utils/lo-utils.ts";
+          expect(tests.some((g) => matchesGlob(source, g)), source).toBe(false);
+          expect(excluded.some((g) => matchesGlob(source, g)), source).toBe(false);
+        });
+      });
+
+      RuleScenario("Without the secret, the run gives a notice and fails nothing", ({ Given, Then, And }) => {
+        Given("the SonarCloud workflow", theSonarWorkflow);
+        Then("its token job reads the token from the SONAR_TOKEN secret", () => {
+          const check = sonar.jobs.token!.steps!.find((step) => step.id === "check");
+          expect(check?.env?.SONAR_TOKEN).toBe("${{ secrets.SONAR_TOKEN }}");
+        });
+        And("with no token it gives a notice that names Automatic Analysis and skips the analysis job", () => {
+          const run = sonar.jobs.token!.steps!.find((step) => step.id === "check")!.run!;
+          expect(run).toContain("::notice title=SonarCloud analysis skipped::");
+          expect(run).toContain("Automatic Analysis");
+          expect(run).not.toMatch(/exit 1/);
+          expect(sonar.jobs.analyse!.needs).toBe("token");
+        });
+        And("CI success does not need the SonarCloud analysis", () => {
+          expect(Object.keys(ciJobs())).not.toContain("analyse");
+          expect(ciJobs()["ci-success"]!.needs).not.toContain("analyse");
         });
       });
     }

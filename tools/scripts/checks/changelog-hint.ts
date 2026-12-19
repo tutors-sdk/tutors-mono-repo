@@ -24,6 +24,7 @@ import { pathToFileURL } from "node:url";
 import { currentPath } from "../lib/layout.mjs";
 import { ARTEFACTS } from "./release-claims.ts";
 import { REPO_ROOT } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export interface FileChange {
   /** Repo-relative, forward slashes. */
@@ -62,7 +63,7 @@ function dependencies(text: string | null): string {
     const deps = (JSON.parse(text) as { dependencies?: Record<string, string> }).dependencies ?? {};
     return JSON.stringify(
       Object.keys(deps)
-        .sort()
+        .sort(byCodeUnit)
         .map((name) => [name, deps[name]])
     );
   } catch {
@@ -183,7 +184,7 @@ export function messageFor(action: Action, title: string, required: Requirement[
 }
 
 function git(...args: string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 const at = (ref: string, path: string): string | null => {
