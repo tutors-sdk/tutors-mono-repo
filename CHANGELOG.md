@@ -33,6 +33,7 @@
 
 #### Security
 
+- Tutors Live: the reader's server accepts at most 60 learning events a minute from one signed-in student and answers 429 with `Retry-After` beyond that, publishing none of the excess. The count is kept per reader process (Rule 0899) (network) (PR #706)
 - Whiteboard editor: the pinned Excalidraw stylesheet it loads from esm.sh is checked with subresource integrity (sha384, `crossorigin="anonymous"`) (network) (PR #727)
 
 - Tutors Live: `POST /api/live/activity` accepts a learning event only from a signed-in session (401 otherwise) and publishes it under the session's login, name and avatar, whatever the body names (Rules 0890, 0891) (network, realtime)
