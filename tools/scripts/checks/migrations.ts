@@ -396,7 +396,7 @@ export function evaluate(added: { file: string; sql: string }[], claims: Claim[]
 // ---- git and CLI -----------------------------------------------------------------------------
 
 function git(args: string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 function resolveBase(explicit?: string): string | undefined {
