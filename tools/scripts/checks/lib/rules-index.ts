@@ -28,7 +28,7 @@ export function indexRules(files: { path: string; text: string }[]): Map<string,
     for (const rule of parseGherkin(text).rules) {
       const id = ruleId(rule);
       if (!id) continue;
-      const digest = createHash("sha1").update(ruleBlock(text, rule).join("\n")).digest("hex");
+      const digest = createHash("sha1").update(ruleBlock(text, rule).join("\n")).digest("hex"); // NOSONAR typescript:S4790 a change marker published in rules.json and compared across releases, not a security control
       index.set(id, { id, title: rule.title, file: path, line: rule.line, digest });
     }
   }
@@ -45,7 +45,7 @@ export function rulesInWorkingTree(root: string = REPO_ROOT): Map<string, Indexe
 export type GitRunner = (args: string[]) => string;
 
 export function gitIn(cwd: string = REPO_ROOT): GitRunner {
-  return (args) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return (args) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 export function rulesAtRef(ref: string, git: GitRunner = gitIn()): Map<string, IndexedRule> {

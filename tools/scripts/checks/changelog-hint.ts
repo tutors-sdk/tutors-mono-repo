@@ -184,7 +184,7 @@ export function messageFor(action: Action, title: string, required: Requirement[
 }
 
 function git(...args: string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 const at = (ref: string, path: string): string | null => {

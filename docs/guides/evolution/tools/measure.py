@@ -4,7 +4,7 @@ Usage: python3 measure.py 2026-08-06 2026-09-28 > tests.jsonl
 """
 import subprocess,re,json,sys,os
 R=os.environ.get('MONOREPO', os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../..')))
-def g(*a): return subprocess.run(['git','-C',R,*a],capture_output=True,text=True).stdout
+def g(*a): return subprocess.run(['git','-C',R,*a],capture_output=True,text=True,shell=False).stdout  # an argument list, never a shell
 T=re.compile(r'(?<![\w.$])(?:it|test)(?:\.(?:each|skip|only|concurrent|todo|fails)\b[^\n]*?)?\s*\(|Deno\.test\s*\(')
 def measure(date):
     c=g('rev-list','-1','--first-parent','--before',date+' 23:59:59','main').strip()
@@ -26,4 +26,8 @@ def measure(date):
     base=[f for f in files if f.startswith('tests/') and re.search(r'(known-[^/]*|ears-audit-baseline)\.txt$',f)]
     areas=sorted({f.split('/')[1] for f in files if f.startswith('tests/') and f.count('/')>=2 and f.split('/')[1] not in('support','mocks','helpers','fixtures')})
     return dict(date=date,commit=c[:7],tests=n,files=len(tf),features=len(feats),scenarios=sc,rules=rules,workflows=len(wf),jobs=jobs,guards=len(guards),baselines=len(base),areas=len(areas))
-for d in sys.argv[1:]: print(json.dumps(measure(d)))
+DATE=re.compile(r'\d{4}-\d{2}-\d{2}')
+for d in sys.argv[1:]:
+    # Only a calendar date reaches git, as the value of --before.
+    if not DATE.fullmatch(d): sys.exit(f'not a date (YYYY-MM-DD): {d!r}')
+    print(json.dumps(measure(d)))

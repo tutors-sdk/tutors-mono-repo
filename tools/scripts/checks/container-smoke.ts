@@ -70,7 +70,7 @@ function parseArgs(argv: string[]): Options {
   return options;
 }
 
-const docker = (args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const docker = (args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function fetchWithTimeout(url: string, init: Parameters<typeof fetch>[1] = {}, timeoutMs = 3000): Promise<Response> {
@@ -158,7 +158,7 @@ async function run(options: Options): Promise<string[]> {
 
     // Give the logger a moment to flush the completion line.
     await sleep(500);
-    const logs = spawnSync("docker", ["logs", name], { encoding: "utf8" });
+    const logs = spawnSync("docker", ["logs", name], { encoding: "utf8" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     const { lines, findings: parseFindings } = parseLogStream(`${logs.stdout}\n${logs.stderr}`);
     findings.push(...parseFindings.map((f) => `logs: ${f}`));
     findings.push(...logSchemaFindings(lines).map((f) => `logs: ${f}`));
@@ -174,9 +174,9 @@ async function run(options: Options): Promise<string[]> {
   } finally {
     if (findings.length > 0 || options.keep) {
       process.stdout.write("--- container logs ---\n");
-      process.stdout.write(spawnSync("docker", ["logs", "--tail", "50", name], { encoding: "utf8" }).stdout + "\n");
+      process.stdout.write(spawnSync("docker", ["logs", "--tail", "50", name], { encoding: "utf8" }).stdout + "\n"); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     }
-    if (!options.keep) spawnSync("docker", ["rm", "--force", name], { stdio: "ignore" });
+    if (!options.keep) spawnSync("docker", ["rm", "--force", name], { stdio: "ignore" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
   }
 }
 

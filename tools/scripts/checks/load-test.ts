@@ -185,17 +185,17 @@ function parseArgs(argv: string[]): Options {
   return options;
 }
 
-const docker = (args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const docker = (args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function waitHealthy(network: string, app: string, budgetMs = 60_000) {
   const started = Date.now();
   while (Date.now() - started < budgetMs) {
     // Probe from inside the network so no host port is needed.
-    const probe = spawnSync("docker", ["run", "--rm", "--network", network, "--entrypoint", "wget", K6_IMAGE, "-q", "-O", "-", `http://${app}:3000/healthz/live`], { encoding: "utf8" });
+    const probe = spawnSync("docker", ["run", "--rm", "--network", network, "--entrypoint", "wget", K6_IMAGE, "-q", "-O", "-", `http://${app}:3000/healthz/live`], { encoding: "utf8" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     if (probe.status === 0) return;
     const running = docker(["inspect", "--format", "{{.State.Running}}", app]);
-    if (running !== "true") throw new Error(`${app} exited during startup:\n${spawnSync("docker", ["logs", app], { encoding: "utf8" }).stdout}`);
+    if (running !== "true") throw new Error(`${app} exited during startup:\n${spawnSync("docker", ["logs", app], { encoding: "utf8" }).stdout}`); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     await sleep(1000);
   }
   throw new Error(`${app} was not healthy within ${budgetMs} ms`);
@@ -216,10 +216,10 @@ async function runK6(options: Options, network: string, app: string, outDir: str
     ...options.env.flatMap((pair) => ["--env", pair]),
     K6_IMAGE, "run", "--quiet", "--summary-export", `/out/${summaryName}`, `/scripts/${options.script}`
   ];
-  const k6 = spawn("docker", args, { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, MSYS_NO_PATHCONV: "1" } });
+  const k6 = spawn("docker", args, { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, MSYS_NO_PATHCONV: "1" } }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
   const memory: number[] = [];
   const sampler = setInterval(() => {
-    const stats = spawnSync("docker", ["stats", "--no-stream", "--format", "{{.MemUsage}}", app], { encoding: "utf8" });
+    const stats = spawnSync("docker", ["stats", "--no-stream", "--format", "{{.MemUsage}}", app], { encoding: "utf8" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     const bytes = parseDockerMemory(stats.stdout);
     if (bytes !== undefined) memory.push(bytes);
   }, 5000);
@@ -280,8 +280,8 @@ async function main() {
       findings.push(...compared.findings);
     }
   } finally {
-    spawnSync("docker", ["rm", "--force", app], { stdio: "ignore" });
-    spawnSync("docker", ["network", "rm", network], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "--force", app], { stdio: "ignore" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
+    spawnSync("docker", ["network", "rm", network], { stdio: "ignore" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
   }
 
   findings.forEach((finding) => process.stdout.write(`finding: ${finding}\n`));

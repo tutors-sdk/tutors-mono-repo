@@ -8,8 +8,10 @@
  * Ceilings live in tests/suite-health/time-budgets.json: a default for every
  * file plus named exceptions. Raising one is a reviewed diff, not a retry.
  */
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { confinedPath } from "../lib/confine.mjs";
 import { REPO_ROOT, readText, toPosix } from "./lib/repo.ts";
 import { byCodeUnit } from "../lib/order.mjs";
 
@@ -54,7 +56,7 @@ function main() {
     process.stderr.write("usage: test-time-budget.ts <vitest-json-report>\n");
     process.exit(2);
   }
-  const report: VitestJsonReport = JSON.parse(readText(resolve(reportPath)));
+  const report: VitestJsonReport = JSON.parse(readText(confinedPath(reportPath, [REPO_ROOT, tmpdir()])));
   const budgets: TimeBudgets = JSON.parse(readText(resolve(REPO_ROOT, "tests/suite-health/time-budgets.json")));
   const durations = fileDurations(report);
   const findings = timeBudgetFindings(durations, budgets);

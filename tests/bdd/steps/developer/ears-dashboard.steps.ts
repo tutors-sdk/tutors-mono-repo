@@ -49,7 +49,7 @@ describeFeature(feature, ({ Rule }) => {
     mkdirSync(dirname(join(root!, path)), { recursive: true });
     writeFileSync(join(root!, path), text);
   };
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
   const searchRules = new Map<string, string>([
     ["0001", RULES["0001"]],
     ["0002", RULES["0002"]]

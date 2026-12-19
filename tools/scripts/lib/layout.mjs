@@ -18,7 +18,7 @@ export function layoutOfTree(tree) {
 
 /** The layout of the repository at `ref`. */
 export function layoutAt(ref, cwd) {
-  const listed = execFileSync("git", ["ls-tree", "--name-only", ref, "--", "src/course"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const listed = execFileSync("git", ["ls-tree", "--name-only", ref, "--", "src/course"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); // NOSONAR javascript:S4036 repo tooling runs the developer's or CI runner's own git
   return listed.trim() ? "src" : "packages";
 }
 
