@@ -6,6 +6,7 @@ vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => import("../../b
 import { courseTimeHref, describeDateRange, rangeOf, readDateRange, withDateRange } from "../../../src/apps/time/src/lib/dateRange.ts";
 import { load as courseRedirect } from "../../../src/apps/time/src/routes/[courseid]/+page.ts";
 import { load as calendarRedirect } from "../../../src/apps/time/src/routes/[courseid]/(calendar-lab)/calendar/+page.ts";
+import { load as legacyAssignmentsRedirect } from "../../../src/apps/time/src/routes/[courseid]/(calendar-lab)/assignments/+page.ts";
 import { load as labRedirect } from "../../../src/apps/time/src/routes/[courseid]/(calendar-lab)/lab/+page.ts";
 
 // Issue #526: the reporting period lives in the address, so every route and link in Tutors Time
@@ -84,6 +85,7 @@ describe("Time addresses carry the reporting period", () => {
   it("keeps the period through the course, calendar and lab redirects", () => {
     const url = new URL("https://time.example.org/web-1?start=2025-01-06&end=2025-01-12");
     const params = { courseid: "web-1" };
+    expect(redirectedTo(() => legacyAssignmentsRedirect({ params, url } as never))).toBe("/web-1/medians?start=2025-01-06&end=2025-01-12");
     expect(redirectedTo(() => courseRedirect({ params, url } as never))).toBe("/web-1/medians?start=2025-01-06&end=2025-01-12");
     expect(redirectedTo(() => calendarRedirect({ params, url } as never))).toBe("/web-1/calendar/byweek?start=2025-01-06&end=2025-01-12");
     expect(redirectedTo(() => labRedirect({ params, url } as never))).toBe("/web-1/lab/bylab?start=2025-01-06&end=2025-01-12");

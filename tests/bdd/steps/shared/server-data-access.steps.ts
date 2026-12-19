@@ -324,6 +324,8 @@ describeFeature(feature, ({ Background, Rule }) => {
         When("the browser asks the reader for the time data of {string}", askTimeData);
         Then("the reader answers {number}", readerAnswers);
         And("the time data holds the rows of {string}, {string} and {string} with their names and avatars", (_ctx, a: string, b: string, c: string) => {
+          // Older Time clients still expect an empty list during rollout.
+          expect(timeData()).toMatchObject({ assignments: [] });
           expect([...idsIn(timeData())].sort()).toEqual([a, b, c]);
           for (const login of [a, b, c]) {
             expect(timeData().users.find((u) => u.github_id === login)).toMatchObject({ full_name: capitalised(login), avatar_url: `https://avatars.example/${login}.png` });

@@ -22,9 +22,6 @@
 //   POST   /_harness/fault         -> {"mode": "down" | "hang" | "off"}: until the next reset, every /rest/v1 and /auth/v1
 //                                     call answers 503 (down) or is never answered (hang). Added in the monorepo's copy
 //                                     (tests/e2e-stack) for its resilience journeys, Rules 0615 and 0616.
-//   POST   /moodle/webservice/rest/server.php -> a Moodle web service with one course (1234) holding assignment 11
-//                                     "Lab report" and one submission from Moodle user 42. Added in the monorepo's copy
-//                                     for the Moodle sync journey, Rule 0640; not recorded (the writes it causes are).
 //
 // Since 1.45.0 the stub keeps the rows written to the tables in KEPT until the next reset, and answers reads of
 // them with those rows (filtered by `col=eq.value`, upserted by `on_conflict`): a lecturer's content lock is read
@@ -121,19 +118,6 @@ const server = createServer(async (req, res) => {
   if (fault !== "off" && /^\/(rest|auth)\/v1\//.test(url.pathname)) {
     if (fault === "hang") return;
     return send(503, { message: "the data API is down (fault injected)" });
-  }
-
-  if (url.pathname === "/moodle/webservice/rest/server.php" && req.method === "POST") {
-    const form = new URLSearchParams(await readBody(req));
-    switch (form.get("wsfunction")) {
-      case "core_course_get_contents":
-        if (form.get("courseid") !== "1234") return send(200, { exception: "dml_missing_record_exception", errorcode: "invalidrecord", message: "No such course" });
-        return send(200, [{ id: 1, modules: [{ id: 7, instance: 11, name: "Lab report", modname: "assign" }] }]);
-      case "mod_assign_get_submissions":
-        return send(200, { assignments: [{ assignmentid: 11, submissions: [{ id: 901, userid: 42, status: "submitted" }] }], warnings: [] });
-      default:
-        return send(200, { exception: "webservice_access_exception", errorcode: "accessexception", message: "Access control exception" });
-    }
   }
 
   const rest = /^\/rest\/v1\/(rpc\/)?([^/?]+)/.exec(url.pathname);

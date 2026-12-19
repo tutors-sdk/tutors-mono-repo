@@ -23,5 +23,4 @@ reader POST /api/auth/get-session | hook | who: session holder; Better Auth veri
 reader POST /api/auth/update-user | hook | who: session holder; Better Auth verifies origin, adapter rejects githubId/login changes including null
 reader PUT /api/courses/[courseid]/locks | who: signed-in educators of the published course (requireEducator; Rules 0630-0632); locked_by comes from the session
 reader POST /api/live/activity | who: a signed-in student (verified identity (locals.actor), else 401; Rule 0890); published under the session's login, name and avatar (Rule 0891); the body is validated (4 KB, LoRecord shape) and published only to watched topics within the day's Live budget
-reader POST /api/courses/[courseid]/moodle-sync | who: signed-in educators of the published course (requireEducator, checked before Moodle is contacted)
 reader POST /create/course.zip | who: anyone; words only (64 KB of JSON answers), checked and size-limited, nothing stored; answers a starter course .zip (Rules 0813, 0814)
