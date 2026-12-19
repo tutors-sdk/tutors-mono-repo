@@ -67,3 +67,27 @@ claims:
   - artefact: migration
     scope: "tutors-connect-courses:anon_delete"
     reason: "CHANGELOG Unreleased: the anon access to student data, assignment rows, content-lock writes and the student-counter functions is revoked (migration); contracts for v18.0.0, whose code no longer uses it (#321)"
+  # Proposed by the release harness from Main to RC sha-1605b2d (2026-12-19): traced to #654, 20 differences.
+  - artefact: "network"
+    scope: "GET /_app/immutable/chunks/\\{\\{hash\\}\\}.js"
+    reason: "PR #654 (feat(reader): richer code blocks - line numbers, marked lines, titles, light/dark code style (dom, sbom)) made it, traced by the code: network: GET {{asset}} requested #× on a, #× on b"
+  # Proposed by the release harness from Main to RC sha-1605b2d (2026-12-19): traced to #652, #681, 13 differences.
+  - artefact: "sbom"
+    scope: "*/{login,node,passwd,source-map-js}"
+    reason: "PR #652 (build(deps): bump Node to 26.14.0 and patch cross-spawn, ws and minimatch advisories (sbom, image-manifest)) and PR #681 (chore(repo): group the code by area under src/, the rung 10 layout (image-manifest)) made them, traced by the code: sbom: package bumped"
+  # Proposed by the release harness from Main to RC sha-1605b2d (2026-12-19): traced to #646, 7 differences.
+  - artefact: "axe"
+    scope: "reader-auth:{course,rule-0582-course,rule-0583-profile-menu,rule-0588-lecturer-locked,rule-0588-student-locked-card}"
+    reason: "PR #646 (Make /create the starter wizard: topics, a server-built zip, and a V023 warning for a missing PDF) made it, traced by the code: axe: new axe violation on b"
+  # Proposed by the release harness from Main to RC sha-1605b2d (2026-12-19): declared by #654, 3 differences.
+  - artefact: "dom"
+    scope: "{reader-auth:rule-0585-preferences-after-reload,reader:search,reader:search-results}"
+    reason: "PR #654 (feat(reader): richer code blocks - line numbers, marked lines, titles, light/dark code style (dom, sbom)) made it, declared in the CHANGELOG line: dom: semantic DOM differs (+# −# lines at line #)"
+  # Proposed by the release harness from Main to RC sha-1605b2d (2026-12-19): declared by #697, 1 difference.
+  - artefact: "network"
+    scope: "POST /api/analytics"
+    reason: "CHANGELOG: fix(connect): keep presence sharing off until the student's setting has loaded (#697)"
+  # Proposed by the release harness from Main to RC sha-1605b2d (2026-12-19): declared by #697, 1 difference.
+  - artefact: "persistence"
+    scope: "rule-0583-presence/record_page_view"
+    reason: "CHANGELOG: fix(connect): keep presence sharing off until the student's setting has loaded (#697)"
