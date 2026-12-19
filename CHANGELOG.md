@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+### v18.1.0 (2026-12)
+
 #### Database
 
 - **Contract step: the anon access to student data is revoked by a migration.** `supabase/migrations/20261216000000_revoke_anon_student_data.sql`, written for PR #320 as `supabase/contracts/revoke_anon_student_data.sql`, removes what the anon key could still do in the database although no browser of v17.1.0 or later uses it: read or write `tutors-connect-users`, `tutors-connect-profiles`, `learning_records`, `calendar`, `assignments`, `assignments_submissions` and `whiteboard_scenes`; write `tutors-connect-latest`, `tutors-connect-courses` and `tutors_content_locks`; and call `get_count_learning_records`, `increment_calendar`, `record_page_view` and `record_heartbeat`. It drops every policy that lets anon, authenticated or PUBLIC in, whatever its name, revokes the table and function grants from all three, keeps the public reads of the catalogue, shared presence and content locks, and refuses to finish, changing nothing, if a privilege it removes is still there afterwards. It contracts for v18.0.0. **Apply it after this release's reader pods are serving**, not before the deploy like the other migrations: v18.0.0's enrollment export still read with the anon key on the server. Browser tabs opened before v17.1.0 stop saving until reloaded. Until it has run on a database, that database still allows the old access; the rehearsal and post-run checks are in guides/SERVER-WRITES.md, "Rehearsal and rollout" (migration) (#321, PR #688)
@@ -483,6 +485,8 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+### v18.1.0 (2026-12)
+
 - Nothing is pulled from Docker Hub: the Node, Caddy and Grafana images come from `mirror.gcr.io` (Google's mirror of Docker Hub, the same digests), Prometheus from `quay.io/prometheus`, and CI's BuildKit, QEMU binfmt and k6 images from `mirror.gcr.io` pinned by digest; the Dockerfiles drop the `# syntax=docker/dockerfile:1` line. Docker Hub's anonymous limits and token errors failed "Build and scan" and "Container smoke" at random. `tests/conformance/no-docker-hub.test.ts` refuses a new explicit or implicit Docker Hub reference in a Dockerfile, compose file or workflow. Images are still published only to `quay.io/tutors-sdk`; the image layers are unchanged (image-manifest)
 
 ### v18.0.0 (2026-12)
@@ -573,6 +577,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+### v18.1.0 (2026-12)
 
 - SonarCloud's maintainability findings are cleared: regular expressions that could backtrack in super-linear time are rewritten to match exactly the same strings (each fuzzed against the old one, with tests added where a module holds a mutation floor), `Number.parseInt`, `Number.parseFloat`, `Number.isNaN` and `Number.NaN` replace the globals, two object-literal default parameters and two exported `let` bindings go, and the dev container scripts test with `[[` (none) (PR #732)
 - SonarCloud analyses from CI instead of its automatic analysis: a new `sonarcloud.yml` runs `SonarSource/sonarqube-scan-action` (pinned by SHA) on pushes to main, pull requests to main, every Saturday at 04:43 UTC and by hand, after `vitest run --coverage`, so SonarCloud imports `coverage/lcov.info`. `sonar-project.properties` replaces `.sonarcloud.properties` and classifies `tests/`, the Playwright suites and `*.test.*`/`*.spec.*` files as tests. Without `SONAR_TOKEN` (forks, Dependabot, before setup) the run leaves a notice and skips; `CI success` does not need it. Setup in docs/guides/testing/TESTING.md#sonarcloud (Rule 0941) (none) (PR #728)
