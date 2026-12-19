@@ -33,6 +33,22 @@ in [`operate/supabase/contracts/`](../../operate/supabase/contracts/README.md), 
 server-side data routes, is now `20261216000000_revoke_anon_student_data.sql`; its rehearsal and rollout
 are in [SERVER-WRITES.md](SERVER-WRITES.md#rehearsal-and-rollout).
 
+Narrowing what the same migration has just created is not a contract step: no released version can
+depend on an object that did not exist. `CREATE TABLE t ...; REVOKE ALL ON t FROM anon;`,
+`CREATE FUNCTION f(text) ...; REVOKE EXECUTE ON FUNCTION f(text) FROM PUBLIC;`, a `DROP POLICY` or
+`ALTER TABLE ... DROP COLUMN` on a table the file created, and the same revokes and drops inside a
+`DO` block (`EXECUTE format('REVOKE ALL ON public.t FROM %I', role_name)`) need no `contract-for`
+header. The check exempts a statement only when it can prove it: every object it narrows is a table,
+view, sequence, index, function (matched on its argument types) or type created by an earlier
+statement in the same file, in the same schema (an unqualified name is `public` unless the file sets
+`search_path`), quoted names compared exactly. A `CREATE ... IF NOT EXISTS` or `CREATE OR REPLACE`
+proves nothing when the name also appears in an earlier migration or in another SQL file in the
+repository (the hand-run scripts, `tests/data/schema/supabase-legacy-tables.sql`): that object may
+already exist, so narrowing it is still a contract step. A plain `CREATE` fails if the object exists,
+so it always proves the object is new. A `REVOKE` on `ALL TABLES IN SCHEMA`, a name built at run time
+(`%I` in the object's place), an object created in another migration, or anything the check cannot
+read stays a contract step.
+
 | Release | Code | Migration |
 | --- | --- | --- |
 | N | writes and reads the new column, still tolerates the old | **expand**: add the new column (nullable, or with a default), new table, new index |
@@ -76,13 +92,13 @@ pnpm check:migrations --all        # treat every file as new
 It runs in CI on `release/**` pushes and release PRs (`release-claims.yml`), and its rules are unit-tested in `tests/conformance/migrations.test.ts`, which also holds the harness's `b-good` and `b-bad` fixtures. It fails on:
 
 - a destructive statement in an added migration: `DROP TABLE`, `DROP COLUMN`, `RENAME` of a table or column, `ALTER COLUMN ... TYPE`, `SET NOT NULL`, `ADD COLUMN ... NOT NULL` with no `DEFAULT`, `DROP INDEX`, `DROP POLICY`, `DROP FUNCTION`, `DROP SCHEMA`, `TRUNCATE`;
-- a contract step (anything above, a `DO` block that drops or revokes, or a `REVOKE` from `anon` or `authenticated`) without a `-- contract-for: vX.Y.Z` header naming a version CHANGELOG.md records as released: a contract step cannot land in the same release as its expand;
+- a contract step (anything above, a `DO` block that drops or revokes, or a `REVOKE` from `anon` or `authenticated`, unless every object it narrows was created earlier in the same file; see [Expand and contract](#expand-and-contract)) without a `-- contract-for: vX.Y.Z` header naming a version CHANGELOG.md records as released: a contract step cannot land in the same release as its expand;
 - a file name that is not `<version>_<snake_case>.sql`, a duplicate version prefix, or a new file that sorts before one already merged;
 - an existing migration edited or deleted.
 
 `DROP VIEW`, `TYPE`, `TRIGGER`, `EXTENSION` and `SEQUENCE` are reported as warnings: the harness does not compare them, but the same reasoning applies.
 
-The scan reads the SQL text (comments, strings and `$$` bodies are ignored); it is not a parser and does not see a `DO` block. The harness, which runs the SQL, is the authority. The check exists so that you hear about the problem on the PR, minutes after the push, rather than from the harness run.
+The scan reads the SQL text (comments, strings and `$$` bodies are ignored); it is not a parser. Inside a `DO` block it reads only the object each drop, revoke or truncate names, to tell whether the block narrows only what the file created. The harness, which runs the SQL, is the authority. The check exists so that you hear about the problem on the PR, minutes after the push, rather than from the harness run.
 
 ## Shipping a contract migration
 
