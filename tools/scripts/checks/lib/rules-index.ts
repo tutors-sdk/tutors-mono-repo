@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { parseGherkin, ruleBlock, ruleId } from "./gherkin-rules.ts";
 import { REPO_ROOT, readText, toPosix, walk } from "./repo.ts";
+import { byCodeUnit } from "../../lib/order.mjs";
 
 export const FEATURES_PATH = "tests/bdd/features";
 
@@ -36,7 +37,7 @@ export function indexRules(files: { path: string; text: string }[]): Map<string,
 
 export function rulesInWorkingTree(root: string = REPO_ROOT): Map<string, IndexedRule> {
   const files = walk(join(root, FEATURES_PATH), (name) => name.endsWith(".feature"))
-    .sort()
+    .sort(byCodeUnit)
     .map((path) => ({ path: toPosix(path, root), text: readText(path) }));
   return indexRules(files);
 }

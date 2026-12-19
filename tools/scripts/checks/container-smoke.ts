@@ -41,6 +41,7 @@ import { buildIdentityFindings } from "./build-identity.ts";
 import { REPO_ROOT, readBaseline, readText } from "./lib/repo.ts";
 import { describeRatchet, ratchet } from "./lib/ratchet.ts";
 import { cookieFindings, headerFindings, loadHeaderContract, parseInventory } from "./security.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 interface Options {
   image: string;
@@ -194,7 +195,7 @@ async function determinismFindings(base: string): Promise<string[]> {
     const [first, second] = [await fetchWithTimeout(`${base}${path}`, {}, 15_000), await fetchWithTimeout(`${base}${path}`, {}, 15_000)];
     await Promise.all([first.arrayBuffer(), second.arrayBuffer()]);
     const names = new Set([...first.headers.keys(), ...second.headers.keys()]);
-    for (const name of [...names].filter((n) => !VOLATILE_HEADERS.has(n)).sort()) {
+    for (const name of [...names].filter((n) => !VOLATILE_HEADERS.has(n)).sort(byCodeUnit)) {
       if (first.headers.get(name) !== second.headers.get(name)) {
         findings.push(`determinism: GET ${path}: header ${name} differs between two identical requests (${first.headers.get(name)} / ${second.headers.get(name)})`);
       }
@@ -206,7 +207,7 @@ async function determinismFindings(base: string): Promise<string[]> {
     findings.push(`version: GET /version returned ${version.status}`);
   } else {
     const body = (await version.json()) as Record<string, unknown>;
-    const keys = Object.keys(body).sort();
+    const keys = Object.keys(body).sort(byCodeUnit);
     if (keys.join() !== VERSION_KEYS.join()) findings.push(`version: GET /version keys are [${keys}], expected [${VERSION_KEYS}]`);
     if (Object.values(body).some((value) => typeof value !== "string" || value === "")) findings.push("version: GET /version has a non-string or empty field");
     if (body.clock !== "system") findings.push(`version: clock is "${body.clock}"; an image started without HARNESS_NOW must run on the system clock`);

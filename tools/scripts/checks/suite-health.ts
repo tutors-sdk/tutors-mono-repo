@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { join, posix } from "node:path";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Suite-health lints (runway tier O): the checks that stop a test suite from
@@ -29,7 +30,7 @@ export function findTestFiles(root: string = REPO_ROOT): string[] {
   return roots
     .flatMap((dir) => walk(dir, (name) => TEST_FILE.test(name)))
     .filter((path) => !toPosix(path, root).includes("/fixtures/"))
-    .sort();
+    .sort(byCodeUnit);
 }
 
 const TEST_FNS = new Set(["it", "test"]);
@@ -291,7 +292,7 @@ export function discoverRunners(root: string = REPO_ROOT): TestRunner[] {
   return walk(root, (name) => RUNNER_CONFIG.test(name))
     .map((path) => toPosix(path, root))
     .filter((file) => !file.includes("/fixtures/"))
-    .sort()
+    .sort(byCodeUnit)
     .map((file) => readRunner(file, readText(join(root, file))));
 }
 

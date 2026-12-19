@@ -13,6 +13,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { confinedPath } from "../lib/confine.mjs";
 import { REPO_ROOT, readText, toPosix } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export interface TimeBudgets {
   defaultMs: number;
@@ -46,7 +47,7 @@ export function timeBudgetFindings(durations: FileDuration[], budgets: TimeBudge
   for (const file of Object.keys(budgets.files)) {
     if (!seen.has(file)) findings.push(`stale-budget: ${file} did not run; remove its entry`);
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 function main() {

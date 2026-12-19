@@ -25,6 +25,7 @@ import {
 } from "../../../../tools/scripts/checks/mutation-floors.ts";
 import { changedModules, pullRequestFailures, pullRequestFindings } from "../../../../tools/scripts/checks/mutation-pr.ts";
 import { REPO_ROOT, readText, toPosix, walk } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/test-quality-ratchets.feature");
 
@@ -301,8 +302,8 @@ describeFeature(feature, ({ Rule }) => {
           expect(strykerConfig().testRunner).toBe("vitest");
         });
         Then("every module it mutates shall have a recorded mutation floor", () => {
-          const floored = Object.keys(recordedMutationFloors().files).sort();
-          expect(floored).toEqual([...strykerConfig().mutate].sort());
+          const floored = Object.keys(recordedMutationFloors().files).sort(byCodeUnit);
+          expect(floored).toEqual([...strykerConfig().mutate].sort(byCodeUnit));
         });
       });
     }
@@ -603,7 +604,7 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then("each of {string}, {string}, {string}, {string}, {string} and {string} shall set retries to 0", (_ctx, ...files: string[]) => {
           // Every config in the repo is named, so a new one is held to the Rule too.
-          expect([...configs].sort()).toEqual([...files].sort());
+          expect([...configs].sort(byCodeUnit)).toEqual([...files].sort(byCodeUnit));
           for (const file of files) expect(readText(resolve(REPO_ROOT, file)), file).toMatch(/^\s*retries:\s*0,/m);
         });
       });

@@ -22,6 +22,7 @@ import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import ts from "typescript";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { MIGRATIONS_DIR } from "./migrations.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const SCHEMA_FIXTURES_DIR = "tests/data/schema";
 export const SCHEMA_GAPS_PATH = `${SCHEMA_FIXTURES_DIR}/known-gaps.txt`;
@@ -204,7 +205,7 @@ export function accessFindings(access: DataAccess, catalog: Catalog, gaps: Retur
     if (!used) findings.push(`stale gap: ${g.kind} ${g.name} is no longer used; remove it from ${SCHEMA_GAPS_PATH}`);
     else if (present) findings.push(`stale gap: a migration now creates ${g.kind} ${g.name}; remove it from ${SCHEMA_GAPS_PATH}`);
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 /** Each table's rows, on the columns it had before, in a stable order: what a migration must leave as it found it. */

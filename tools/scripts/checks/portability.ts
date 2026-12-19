@@ -19,6 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describeRatchet, ratchet } from "./lib/ratchet.ts";
 import { REPO_ROOT, readBaseline, readText, toPosix, walk } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const PORTABILITY_BASELINE = "tests/architecture/known-portability.txt";
 
@@ -71,10 +72,10 @@ function subdirs(dir: string): string[] {
 export function portabilityTies(root: string = REPO_ROOT): string[] {
   const apps = subdirs(join(root, "src/apps"));
   // Every workspace package (npm or Deno manifest), however deep (src/platform/i18n as well as src/course/model).
-  const packages = [...new Set(walk(join(root, "src"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map(dirname))];
+  const packages = [...new Set(walk(join(root, "src"), (name) => name === "package.json" || name === "deno.json" || name === "jsr.json").map((file) => dirname(file)))];
   const files = new Set([...apps, ...packages].flatMap((dir) => walk(join(dir, "src"), (name) => SOURCE.test(name))));
   const ties: string[] = [];
-  for (const file of [...files].sort()) {
+  for (const file of [...files].sort(byCodeUnit)) {
     const path = toPosix(file, root);
     if (isProductSource(path)) ties.push(...lineTies(path, readText(file)));
   }
@@ -89,7 +90,7 @@ export function portabilityTies(root: string = REPO_ROOT): string[] {
       }
     }
   }
-  return ties.sort();
+  return ties.sort(byCodeUnit);
 }
 
 /** Ties per kind, for the summary and the issue's table. */

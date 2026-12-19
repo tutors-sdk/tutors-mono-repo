@@ -23,6 +23,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { compareSamples } from "./lib/stats.ts";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 // From mirror.gcr.io, not Docker Hub; pinned in .github/ci-images/Dockerfile, which Dependabot watches.
 export const K6_IMAGE = "mirror.gcr.io/grafana/k6:1.3.0@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d";
@@ -69,7 +70,7 @@ export function readK6Summary(summary: K6Summary): RunResult {
     p95ByPage,
     errorRate: summary.metrics.http_req_failed?.value ?? 0,
     requests: summary.metrics.http_reqs?.count ?? 0,
-    crossedThresholds: crossedThresholds.sort()
+    crossedThresholds: crossedThresholds.sort(byCodeUnit)
   };
 }
 

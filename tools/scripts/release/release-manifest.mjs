@@ -8,6 +8,7 @@
 //       and writes the manifest to <out file>; exit 1, naming each part, when a sum and the release disagree
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const SUMS_SUFFIX = ".SHA256SUMS";
 
@@ -39,7 +40,7 @@ export function releaseManifest({ tag, commit, repository, program, node, sums, 
   const problems = [];
   const seen = new Map();
   const parts = [];
-  for (const sumsFile of Object.keys(sums).sort()) {
+  for (const sumsFile of Object.keys(sums).sort(byCodeUnit)) {
     if (!assets.includes(sumsFile)) problems.push(`${sumsFile}: not attached to ${tag}`);
     for (const { sha256, asset } of parseSums(sums[sumsFile])) {
       if (seen.has(asset)) {

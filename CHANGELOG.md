@@ -579,6 +579,8 @@ Rules can be traced to the work that introduced them.
 
 - The `tutors` npm package moves to 5.5.0, so the next release publishes what main has added to the program since 5.4.0 (the V022 and V023 validator warnings and the model, generator and starter fixes). npm already has 5.4.0, and `npm-publish.yml` skips a version npm already has (none)
 
+- SonarCloud's reliability findings: every flagged `sort()` names a compare function, `byCodeUnit` (the order it already gave, so no golden, baseline or generated file moves), the BDD steps hold no object with a `then` property, each app's `app.html` has a fallback `<title>` after `%sveltekit.head%`, and two small rewrites in the checks. The 47 `css:S8778` findings in the apps' `app.css` are Tailwind v4 placing `@import` where it inlines it, not a defect, and are left to a SonarCloud exclusion (none) (PR #731)
+
 ### v18.0.0 (2026-12)
 
 #### Features

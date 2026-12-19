@@ -4,6 +4,7 @@ import { join } from "node:path";
 import yaml from "js-yaml";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { SVELTE_ROOTS, inSveltePackage, isWebApp } from "../lib/layout.mjs";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Container and platform conformance (runway tier J): configuration the code
@@ -85,7 +86,7 @@ export function configCompletenessFindings(
   }
   const findings: string[] = [];
   for (const [name, files] of [...readers].sort(([a], [b]) => a.localeCompare(b))) {
-    const where = [...files].sort()[0];
+    const where = [...files].sort(byCodeUnit)[0];
     if (!documented.envExample.has(name)) findings.push(`undocumented-env: .env.example: ${name} (read in ${where})`);
     if (!documented.k8s.has(name)) findings.push(`undocumented-env: operate/deploy/k8s: ${name} (read in ${where})`);
   }
@@ -357,7 +358,7 @@ export function manifestPolicyFindings(docs: Obj[], options: PolicyOptions = {})
       if (seccomp !== "RuntimeDefault" && seccomp !== "Localhost") findings.push(`missing-seccomp-profile: ${where}`);
     }
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 /* ---------------- entry point policy ---------------- */
@@ -432,7 +433,7 @@ export function entryPointPolicyFindings(docs: Obj[]): string[] {
       }
     }
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 /* ---------------- rendering ---------------- */
