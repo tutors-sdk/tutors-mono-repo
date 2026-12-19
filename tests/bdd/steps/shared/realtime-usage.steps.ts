@@ -17,6 +17,7 @@ import { liveService } from "../../../../src/services/community/src/services/liv
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
 import { tutorsConnectService } from "../../../../src/services/identity/connect/src/services/connect.svelte.ts";
 import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/shared/realtime-usage.feature");
 
@@ -76,8 +77,8 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         })
     );
   };
-  const onlineNames = () => presenceService.studentsOnline.value.map((lo) => lo.user?.fullName).sort();
-  const onlineListIs = (_ctx: unknown, list: string) => expect(onlineNames()).toEqual(list.split(", ").sort());
+  const onlineNames = () => presenceService.studentsOnline.value.map((lo) => lo.user?.fullName).sort(byCodeUnit);
+  const onlineListIs = (_ctx: unknown, list: string) => expect(onlineNames()).toEqual(list.split(", ").sort(byCodeUnit));
   const wasActive = (_ctx: unknown, name: string, minutesAgo: number) => storedActivity(name, course, labsOf(course)[0], minutesAgo);
   const secondsPass = async (_ctx: unknown, seconds: number) => {
     await vi.advanceTimersByTimeAsync(seconds * 1000);

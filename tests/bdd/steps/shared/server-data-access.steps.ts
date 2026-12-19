@@ -21,6 +21,7 @@ import { anonPolicies, anyAnonPolicy, builtSchema, type Schema } from "../../sup
 import { apiRequests, readerRequest, serveCourseJson, setReaderSession, takeCourseHostDown } from "../../support/reader-api.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
 import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/shared/server-data-access.feature");
 
@@ -324,7 +325,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         When("the browser asks the reader for the time data of {string}", askTimeData);
         Then("the reader answers {number}", readerAnswers);
         And("the time data holds the rows of {string}, {string} and {string} with their names and avatars", (_ctx, a: string, b: string, c: string) => {
-          expect([...idsIn(timeData())].sort()).toEqual([a, b, c]);
+          expect([...idsIn(timeData())].sort(byCodeUnit)).toEqual([a, b, c]);
           for (const login of [a, b, c]) {
             expect(timeData().users.find((u) => u.github_id === login)).toMatchObject({ full_name: capitalised(login), avatar_url: `https://avatars.example/${login}.png` });
           }
@@ -350,7 +351,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         for (const data of answers) {
           const inCalendar = new Set(data.calendar.map((r) => r.studentid).filter((id) => id !== tutorsId.value?.login));
           const inRecords = new Set(data.learningRecords.map((r) => r.student_id).filter((id) => id !== tutorsId.value?.login));
-          expect([...inCalendar].sort()).toEqual([...inRecords].sort());
+          expect([...inCalendar].sort(byCodeUnit)).toEqual([...inRecords].sort(byCodeUnit));
           expect(inCalendar.size).toBe(2);
         }
       });

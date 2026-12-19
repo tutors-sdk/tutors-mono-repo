@@ -146,6 +146,7 @@ Docs live in five places. This is the index.
 |---|---|
 | [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) | Understand how one course page gets from URL to pixels. **Start here.** |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Set up, find an issue, and know what a PR needs |
+| [AGENTS.md](AGENTS.md) | Give a coding agent the repository's rules in short form (`CLAUDE.md` imports it) |
 | [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) | Find the right root `pnpm` script: what each one does, when to run it, and whether CI does |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Look something up: every package, service and data flow, in depth |
 | [docs/guides/testing/TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md) | See the test tiers on one page; [docs/guides/testing/TESTING.md](docs/guides/testing/TESTING.md) is the long form and [tests/TESTING.md](tests/TESTING.md) the per-directory reference |
