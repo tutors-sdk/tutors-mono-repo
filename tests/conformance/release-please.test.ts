@@ -52,8 +52,9 @@ describe("release-please configuration", () => {
     expect(bumped).not.toContain("src/apps/cli/package.json");
   });
 
-  it("keeps one release pull request on a fixed branch, titled like a Conventional Commit, and leaves CHANGELOG.md to the stamp", () => {
-    expect(config["separate-pull-requests"]).toBe(false);
+  it("keeps one release pull request on its component's branch, titled like a Conventional Commit, and leaves CHANGELOG.md to the stamp", () => {
+    // True, as release-please defaults for one package: false wraps the notes in <details> and leaves the merged pull request untagged (#734).
+    expect(config["separate-pull-requests"]).toBe(true);
     expect(config["skip-changelog"]).toBe(true);
     expect(config["pull-request-title-pattern"]).toBe("chore(release): ${version}");
     expect(config["group-pull-request-title-pattern"]).toBe(config["pull-request-title-pattern"]);

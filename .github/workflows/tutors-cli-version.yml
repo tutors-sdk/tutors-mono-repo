@@ -33,7 +33,7 @@ concurrency:
 jobs:
   pr:
     name: The tutors program's version covers its changes
-    if: ${{ !(github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !(github.head_ref == 'release-please--branches--main--components--tutors' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -68,7 +68,7 @@ jobs:
 
   release:
     name: The release's tutors version is not already on npm
-    if: github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.head_ref == 'release-please--branches--main--components--tutors' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

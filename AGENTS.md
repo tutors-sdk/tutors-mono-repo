@@ -9,7 +9,7 @@ the authority, and this file should change with it.
 - **Issue first, then a pull request.** Open or link an issue that says what will change and why, then open a
   pull request from a `<type>/<short-description>` branch off `main` that says `Closes #<issue>`
   ([CONTRIBUTING.md](CONTRIBUTING.md#making-changes)).
-- **Never push to `main`, a `release/**` branch or `release-please--branches--main`.** A push to either release
+- **Never push to `main`, a `release/**` branch or `release-please--branches--main--components--tutors`.** A push to either release
   branch starts `release-dispatch.yml` and can cut a release candidate ([docs/RELEASES.md](docs/RELEASES.md)).
   Do not create tags either.
 - **One logical change per pull request.** Do not reformat, rename or upgrade things the task did not ask for.

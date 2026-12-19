@@ -385,7 +385,7 @@ It takes each value from where the workflow does, so run it on the release branc
 
 #### `rc/**` and `release/**`
 
-Releases since 16.0.0 have been cut as `release/X.Y.Z` branches and only one `rc/` branch (`rc/16.2.0`) was ever pushed, so nothing triggers on `rc/**` any more: `rc-validation.yml` is gone (`ci.yml` covers it) and `release-testing.yml` runs by hand. `release-dispatch.yml` also cuts candidates from release-please's release pull request, `release-please--branches--main` ([docs/RELEASES.md](../RELEASES.md)).
+Releases since 16.0.0 have been cut as `release/X.Y.Z` branches and only one `rc/` branch (`rc/16.2.0`) was ever pushed, so nothing triggers on `rc/**` any more: `rc-validation.yml` is gone (`ci.yml` covers it) and `release-testing.yml` runs by hand. `release-dispatch.yml` also cuts candidates from release-please's release pull request, `release-please--branches--main--components--tutors` ([docs/RELEASES.md](../RELEASES.md)).
 
 ## Migration from Current Workflow
 

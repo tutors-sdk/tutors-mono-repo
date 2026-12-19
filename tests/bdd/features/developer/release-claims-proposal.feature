@@ -8,7 +8,7 @@ Feature: The next release's claims, applied to the release pull request from the
   had already traced to the PRs that made them. Since harness 1.68.0 each kept Main to RC forecast carries the claims it
   proposes (claims-proposed.yaml and claims-proposed.json on the harness's main-preview branch). release-please.yml's
   claims job reads the newest one (tools/scripts/release-claims-proposal.ts) and writes it to the release pull request's
-  branch, release-please--branches--main. Merging the release pull request, behind its "Release gate", is the review.
+  branch, release-please--branches--main--components--tutors. Merging the release pull request, behind its "Release gate", is the review.
   Causes no PR explains still need a claim written by hand, in a pull request to main.
 
   @rule-0841 @ears-event-driven

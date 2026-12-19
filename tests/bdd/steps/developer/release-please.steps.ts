@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
@@ -21,7 +21,7 @@ type Workflow = { on: Record<string, { branches?: string[] } | null>; jobs: Reco
 
 const text = (path: string) => readFileSync(resolve(REPO_ROOT, path), "utf8");
 const workflowAt = (path: string) => yaml.load(text(path)) as Workflow;
-const RELEASE_BRANCH = "release-please--branches--main";
+const RELEASE_BRANCH = "release-please--branches--main--components--tutors";
 
 /** A small CHANGELOG.md in the repository's shape: product sections, each with `### Unreleased` and a released version. */
 const CHANGELOG = [
@@ -792,6 +792,52 @@ describeFeature(feature, ({ Rule }) => {
           expect(result!.status).toBe(1);
           expect(result!.out).toContain("goes through the release pull request");
           expect(result!.outputs).toContain("ready=false");
+        });
+      });
+    }
+  );
+  Rule(
+    "Tutors shall keep the release pull request in release-please's single-package form, its notes shown open under Added, Fixed, Security, Reverts, Changed, Documentation and Testing with no commit type hidden, on the branch release-please--branches--main--components--tutors that every release workflow names.",
+    ({ RuleScenario }) => {
+      type Section = { type: string; section: string; hidden?: boolean };
+      type ReleaseConfig = { "separate-pull-requests": boolean; "changelog-sections": Section[]; packages: Record<string, { component?: string }> };
+      let config: ReleaseConfig;
+      const theConfig = () => {
+        config = JSON.parse(text(".github/release-please/config.json")) as ReleaseConfig;
+      };
+
+      RuleScenario("The notes are grouped like a changelog, with nothing hidden", ({ Given, Then, And }) => {
+        Given("the release-please configuration", theConfig);
+        Then("it keeps a pull request of its own for the one package", () => {
+          expect(Object.keys(config.packages)).toEqual(["."]);
+          expect(config["separate-pull-requests"]).toBe(true);
+        });
+        And("its changelog sections are {string} in that order", (_ctx: unknown, list: string) => {
+          expect([...new Set(config["changelog-sections"].map((s) => s.section))]).toEqual(list.split(", "));
+        });
+        And("no changelog section is hidden", () => {
+          expect(config["changelog-sections"].filter((s) => s.hidden)).toEqual([]);
+        });
+      });
+
+      RuleScenario("Every release workflow names the release pull request's branch", ({ Given, Then, And }) => {
+        Given("the release-please configuration", theConfig);
+        Then("its release pull request's branch, from its component and main, is {string}", (_ctx: unknown, branch: string) => {
+          expect(`release-please--branches--main--components--${config.packages["."]!.component}`).toBe(branch);
+          expect(RELEASE_BRANCH).toBe(branch);
+        });
+        And("every release-please branch the workflows and release scripts name is that branch", () => {
+          const files = [
+            ...readdirSync(resolve(REPO_ROOT, ".github/workflows"))
+              .filter((name) => name.endsWith(".yml"))
+              .map((name) => `.github/workflows/${name}`),
+            ...readdirSync(resolve(REPO_ROOT, "tools/scripts"))
+              .filter((name) => name.startsWith("release") && name.endsWith(".ts"))
+              .map((name) => `tools/scripts/${name}`)
+          ];
+          const named = files.flatMap((file) => [...text(file).matchAll(/release-please--branches--[\w-]+(?:\.[\w-]+)*/g)].map((m) => `${file}: ${m[0]}`));
+          expect(named.length).toBeGreaterThan(0);
+          expect(named.filter((entry) => !entry.endsWith(`: ${RELEASE_BRANCH}`))).toEqual([]);
         });
       });
     }

@@ -137,7 +137,9 @@ describeFeature(feature, ({ Rule }) => {
           expect(run).toContain('--mode release --base "$last"');
         });
         And("its pull request job does not run on the release pull request", () => {
-          expect(wf!.jobs.pr!.if).toBe("${{ !(github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository) }}");
+          expect(wf!.jobs.pr!.if).toBe(
+            "${{ !(github.head_ref == 'release-please--branches--main--components--tutors' && github.event.pull_request.head.repo.full_name == github.repository) }}"
+          );
           expect(wf!.jobs.pr!.steps!.at(-1)!.run).toContain("--mode pr");
         });
       });
