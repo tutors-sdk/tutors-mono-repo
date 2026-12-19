@@ -33,6 +33,7 @@
 
 #### Security
 
+- Whiteboards: a personal whiteboard is saved only for a published course that admits the student, as a shared one is, and a student holds at most 50 personal whiteboards. A new one past that is answered 409 and not saved; boards already held keep saving (Rules 0917, 0918) (network, persistence) (PR #711)
 - Tutors Live: the reader's server accepts at most 60 learning events a minute from one signed-in student and answers 429 with `Retry-After` beyond that, publishing none of the excess. The count is kept per reader process (Rule 0899) (network) (PR #706)
 - Whiteboard editor: the pinned Excalidraw stylesheet it loads from esm.sh is checked with subresource integrity (sha384, `crossorigin="anonymous"`) (network) (PR #727)
 
