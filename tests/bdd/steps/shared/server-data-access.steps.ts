@@ -620,4 +620,67 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     });
   });
+  const savesPersonalOnFirstLab = async (_ctx: unknown, courseId: string) => {
+    await answer(await readerRequest("PUT", "/api/whiteboard", { courseId, route: firstLab().route, shared: false, elements: [{ id: "personal-rect", type: "rectangle" }] }));
+  };
+  const personalBoardsOf = (login: string) => recorder.rows("whiteboard_scenes").filter((row) => String(row.room_id).startsWith("wb-personal:") && String(row.room_id).endsWith(`:${login}`));
+  /** `count` personal boards of `login`, on other courses' learning objects, and with `onFirstLab` one of them on the first lab of the course. */
+  const holdsBoards = (login: string, count: number, onFirstLab: boolean) => {
+    const rooms = Array.from({ length: count }, (_, n) => `wb-personal:other-course-${n}:${encodeURIComponent(`/whiteboard/other-course-${n}/board`)}:${login}`);
+    if (onFirstLab) rooms[0] = personalRoom(course, firstLab(), login);
+    recorder.seed("whiteboard_scenes", rooms.map((room_id) => ({ room_id, elements: [], app_state: {}, files: {} })));
+  };
+  const holdsCount = (_ctx: unknown, login: string, count: number) => expect(personalBoardsOf(login)).toHaveLength(count);
+
+  Rule(
+    "If a request to save a personal whiteboard names a course that is not published, or one whose whitelist does not admit the signed-in user, then the reader shall answer 404 or 403 and store no scene.",
+    ({ RuleScenario }) => {
+      RuleScenario("A personal board of a course that is not published is not saved", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        When("the browser saves a personal drawing on the whiteboard of the first lab of {string}", savesPersonalOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("no whiteboard scene is stored", noScene);
+      });
+
+      RuleScenario("A student the whitelist leaves out cannot save a personal board of the course", ({ Given, When, Then, And }) => {
+        Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+        And("{string} is signed in to the reader", signedIn);
+        When("the browser saves a personal drawing on the whiteboard of the first lab of {string}", savesPersonalOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("no whiteboard scene is stored", noScene);
+      });
+    }
+  );
+
+  Rule(
+    "If a signed-in student who holds 50 personal whiteboards saves a personal whiteboard they do not yet hold, then the reader shall answer 409 and store no scene.",
+    ({ RuleScenario }) => {
+      RuleScenario("A 51st personal board is not saved", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        And("{string} holds {number} personal whiteboards", (_ctx, login: string, count: number) => holdsBoards(login, count, false));
+        When("the browser saves a personal drawing on the whiteboard of the first lab of {string}", savesPersonalOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("{string} has {number} personal whiteboards stored", holdsCount);
+      });
+
+      RuleScenario("A board already held is still saved at the limit", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        And("{string} holds {number} personal whiteboards, one of them on the first lab of {string}", (_ctx, login: string, count: number, courseId: string) => {
+          expectCourse(courseId);
+          holdsBoards(login, count, true);
+        });
+        When("the browser saves a personal drawing on the whiteboard of the first lab of {string}", savesPersonalOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("{string} has {number} personal whiteboards stored", holdsCount);
+      });
+
+      RuleScenario("Another student's boards do not count", ({ Given, When, Then, And }) => {
+        Given("{string} is signed in to the reader", signedIn);
+        And("{string} holds {number} personal whiteboards", (_ctx, login: string, count: number) => holdsBoards(login, count, false));
+        When("the browser saves a personal drawing on the whiteboard of the first lab of {string}", savesPersonalOnFirstLab);
+        Then("the reader answers {number}", readerAnswers);
+        And("{string} has {number} personal whiteboards stored", holdsCount);
+      });
+    }
+  );
 });
