@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "commit": "d09394425941090189e4f5159127ef60c1630fd2",
+  "commit": "fcd789beeac05738fe75f4a06f8a6c6c25d9b12c",
   "base": "0d83a7c25e592cbb37b24791f271304d3e18cb88",
-  "generatedAt": "2026-12-19T10:20:45Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/50468273185",
+  "generatedAt": "2026-12-20T10:23:15Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/50606093243",
   "packages": [
     {
       "name": "@tutors/a11y",
@@ -31,7 +31,7 @@
     },
     {
       "name": "@tutors/course-rules",
-      "mutationScore": 98.19,
+      "mutationScore": 98.24,
       "changed": true,
       "path": "src/course/rules"
     },
@@ -85,8 +85,8 @@
     },
     {
       "name": "@tutors/realtime",
-      "mutationScore": 85.03,
-      "changed": false,
+      "mutationScore": 85.12,
+      "changed": true,
       "path": "src/services/community/realtime"
     },
     {
@@ -127,7 +127,7 @@
     },
     {
       "name": "@tutors/tutors-create",
-      "mutationScore": 94.42,
+      "mutationScore": 94.56,
       "changed": true,
       "path": "src/course/creation"
     },
@@ -145,7 +145,7 @@
     },
     {
       "name": "@tutors/tutors-model-lib",
-      "mutationScore": 91.04,
+      "mutationScore": 90.94,
       "changed": true,
       "path": "src/course/model"
     },
@@ -169,7 +169,7 @@
     },
     {
       "name": "@tutors/ui-navigators",
-      "mutationScore": 56.09,
+      "mutationScore": 57.08,
       "changed": true,
       "path": "src/ui/navigation"
     },
