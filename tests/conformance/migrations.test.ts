@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
-import { claimCovers, contractFor, evaluate, layoutFindings, MIGRATIONS_DIR, readClaims, releasedVersions, scanMigration, splitStatements } from "../../tools/scripts/checks/migrations.ts";
+import { claimCovers, contractFor, evaluate, layoutFindings, MIGRATIONS_DIR, readClaims, releasedVersions, scanMigration, splitStatements, sqlBefore } from "../../tools/scripts/checks/migrations.ts";
 
 // The two fixtures mirror tests/fixtures/migrations/{b-bad,b-good} in the release harness.
 const BAD = `
@@ -39,7 +39,7 @@ describe("migration check: the committed directory", () => {
     const found: string[] = [];
     for (const file of files) {
       const sql = readFileSync(join(REPO_ROOT, MIGRATIONS_DIR, file), "utf8");
-      const findings = scanMigration(file, sql);
+      const findings = scanMigration(file, sql, sqlBefore(file, files));
       const errors = findings.filter((f) => f.severity === "error");
       // A contract step written as one DO block is recorded by its `do-block` scope: the scan cannot see inside it.
       found.push(...findings.filter((f) => f.severity !== "warn").map((f) => `${file} ${f.scope}`));
@@ -196,6 +196,105 @@ describe("migration check: a contract step never lands in the release of its exp
       // Promoted means moved, not copied: the same step must not also be a migration.
       expect(readdirSync(join(REPO_ROOT, MIGRATIONS_DIR)).some((m) => m.endsWith(`_${file}`)), file).toBe(false);
     }
+  });
+});
+
+describe("migration check: a migration may narrow what it creates", () => {
+  const released = new Set(["16.2.2"]);
+  const fixtures = join(REPO_ROOT, "tests/conformance/fixtures/migrations");
+  const errorsOf = (sql: string, elsewhere: string[] = []) => evaluate([{ file: "m.sql", sql }], [], released, () => elsewhere).errors;
+  const kinds = (sql: string, elsewhere: string[] = []) => scanMigration("m.sql", sql, elsewhere).map((f) => f.kind);
+
+  // PRs #495, #497 and #499, without the contract-for headers they had to carry to pass.
+  for (const file of ["pr495_assistance_requests.sql", "pr497_feedback_annotations.sql", "pr499_insights_views.sql"]) {
+    const sql = readFileSync(join(fixtures, file), "utf8");
+
+    it(`passes ${file}, whose revokes narrow only what it creates`, () => {
+      expect(contractFor(sql)).toBeNull();
+      expect(scanMigration(file, sql, sqlBefore("99999999_last.sql"))).toEqual([]);
+      expect(evaluate([{ file, sql }], [], released, sqlBefore).errors).toEqual([]);
+    });
+
+    it(`fails ${file} when what it revokes is a different object`, () => {
+      const mutated = sql.replace(/(REVOKE (?:EXECUTE|ALL) ON (?:FUNCTION )?public\.)(\w+)/g, "$1other_$2");
+      expect(mutated).not.toBe(sql);
+      expect(errorsOf(mutated)[0]).toContain("contract-for");
+    });
+  }
+
+  it("fails a revoke on a table the file does not create", () => {
+    expect(errorsOf("REVOKE ALL ON public.app_errors FROM anon;")[0]).toContain("contract-for");
+    expect(errorsOf("DO $$ BEGIN EXECUTE format('REVOKE ALL ON public.app_errors FROM %I', 'anon'); END $$;")[0]).toContain("contract-for");
+  });
+
+  it("fails a table created in one file and revoked in another", () => {
+    const [create, revoke] = ["CREATE TABLE public.t (id int);", "REVOKE ALL ON public.t FROM anon;"];
+    expect(evaluate([{ file: "a.sql", sql: create }, { file: "b.sql", sql: revoke }], [], released).errors).toHaveLength(1);
+    expect(evaluate([{ file: "a.sql", sql: create }, { file: "b.sql", sql: revoke }], [], released).errors[0]).toMatch(/^b\.sql/);
+  });
+
+  it("fails a revoke on a different table, schema or function signature than the one created", () => {
+    for (const sql of [
+      "CREATE TABLE t (id int); REVOKE ALL ON u FROM anon;",
+      "CREATE TABLE t (id int); REVOKE ALL ON t, u FROM anon;",
+      "CREATE TABLE private.t (id int); REVOKE ALL ON public.t FROM anon;",
+      'CREATE TABLE "T" (id int); REVOKE ALL ON t FROM anon;',
+      "CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(int) FROM anon;",
+      "CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(text, text) FROM anon;",
+      "CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION g(text) FROM anon;",
+      "CREATE TYPE t AS (a int); REVOKE ALL ON t FROM anon;",
+    ]) expect(kinds(sql), sql).toEqual(["revoke"]);
+  });
+
+  it("fails a revoke that comes before the create", () => {
+    const cases: [string, string[]][] = [
+      ["REVOKE ALL ON t FROM anon; CREATE TABLE t (id int);", ["revoke"]],
+      ["DO $$ BEGIN EXECUTE 'REVOKE ALL ON t FROM anon'; END $$; CREATE TABLE t (id int);", ["opaque-contract"]],
+    ];
+    for (const [sql, expected] of cases) expect(kinds(sql), sql).toEqual(expected);
+  });
+
+  it("fails what it cannot place: a schema-wide revoke, a name built at run time, a DO block that also narrows something else", () => {
+    const cases: [string, string[]][] = [
+      ["CREATE TABLE t (id int); REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;", ["revoke"]],
+      ["CREATE TABLE t (id int); DO $$ BEGIN EXECUTE format('REVOKE ALL ON %I FROM anon', 't'); END $$;", ["opaque-contract"]],
+      ["CREATE TABLE t (id int); DO $$ BEGIN EXECUTE 'REVOKE ALL ON t FROM anon'; DROP POLICY p ON u; END $$;", ["opaque-contract"]],
+    ];
+    for (const [sql, expected] of cases) expect(kinds(sql), sql).toEqual(expected);
+  });
+
+  it("fails IF NOT EXISTS or OR REPLACE of an object that may already exist: an earlier migration or script names it", () => {
+    const earlier = ["CREATE TABLE IF NOT EXISTS \"tutors-connect-users\" (id text);", "CREATE FUNCTION public.f(p text) RETURNS int AS $$ $$ LANGUAGE sql;"];
+    expect(kinds('CREATE TABLE IF NOT EXISTS "tutors-connect-users" (id text); REVOKE ALL ON "tutors-connect-users" FROM anon;', earlier)).toEqual(["revoke"]);
+    expect(kinds("CREATE OR REPLACE FUNCTION public.f(p text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION public.f(text) FROM anon;", earlier)).toEqual(["revoke"]);
+    // A plain CREATE fails if the object exists, so it proves the object is new whatever else names it.
+    expect(kinds('CREATE TABLE "tutors-connect-users" (id text); REVOKE ALL ON "tutors-connect-users" FROM anon;', earlier)).toEqual([]);
+    // The legacy tables production had before this directory count as created elsewhere.
+    expect(kinds("CREATE TABLE IF NOT EXISTS public.calendar (id text); REVOKE ALL ON public.calendar FROM anon;", sqlBefore("99999999_last.sql"))).toEqual(["revoke"]);
+  });
+
+  it("fails an unqualified name once the file changes search_path", () => {
+    expect(kinds("SET search_path = private; CREATE TABLE t (id int); REVOKE ALL ON public.t FROM anon;")).toEqual(["revoke"]);
+    expect(kinds("SET search_path = private; CREATE TABLE t (id int); REVOKE ALL ON t FROM anon;")).toEqual([]);
+  });
+
+  it("passes narrowing of tables, views, functions, sequences, types and policies the file created, in their common spellings", () => {
+    const own = [
+      'CREATE TABLE IF NOT EXISTS public."Feedback" (id int); REVOKE ALL ON TABLE "Feedback" FROM anon, authenticated;',
+      "CREATE TABLE t (id int); REVOKE SELECT (id), UPDATE ON public.t FROM authenticated;",
+      "CREATE OR REPLACE VIEW public.v AS SELECT 1; REVOKE ALL ON public.v FROM anon;",
+      "CREATE MATERIALIZED VIEW IF NOT EXISTS mv AS SELECT 1; REVOKE ALL ON mv FROM anon;",
+      "CREATE SEQUENCE IF NOT EXISTS s; REVOKE USAGE ON SEQUENCE public.s FROM anon;",
+      "CREATE FUNCTION public.f(p_id integer, OUT n int, p_at timestamptz DEFAULT now()) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(int, timestamp with time zone) FROM anon;",
+      "CREATE FUNCTION f(double precision) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(float8) FROM anon;",
+      "CREATE FUNCTION f() RETURNS int AS $$ $$ LANGUAGE sql; REVOKE ALL ON FUNCTION f FROM anon;",
+      "CREATE TYPE public.mood AS ENUM ('a'); REVOKE USAGE ON TYPE mood FROM anon;",
+      "CREATE TABLE t (id int); CREATE POLICY p ON t FOR SELECT TO anon USING (true); DROP POLICY p ON public.t;",
+      "CREATE TABLE t (id int, c text); ALTER TABLE t DROP COLUMN c; ALTER TABLE t ALTER COLUMN id SET NOT NULL;",
+      "CREATE TABLE t (id int); CREATE INDEX t_id ON public.t (id); DROP INDEX public.t_id;",
+      "CREATE TABLE t (id int); DO $$ BEGIN IF true THEN EXECUTE format('REVOKE ALL ON public.t FROM %I', 'anon'); END IF; DROP POLICY IF EXISTS p ON t; END $$;"
+    ];
+    for (const sql of own) expect(kinds(sql), sql).toEqual([]);
   });
 });
 
