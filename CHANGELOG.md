@@ -483,6 +483,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- Grafana 13.3.2 to 13.4.0 in both observability stacks (`/observability` and `/observability/grafana`), from `mirror.gcr.io`, and Dependabot groups the compose images into one pull request a week instead of one per folder (none) (PR #676)
 - Nothing is pulled from Docker Hub: the Node, Caddy and Grafana images come from `mirror.gcr.io` (Google's mirror of Docker Hub, the same digests), Prometheus from `quay.io/prometheus`, and CI's BuildKit, QEMU binfmt and k6 images from `mirror.gcr.io` pinned by digest; the Dockerfiles drop the `# syntax=docker/dockerfile:1` line. Docker Hub's anonymous limits and token errors failed "Build and scan" and "Container smoke" at random. `tests/conformance/no-docker-hub.test.ts` refuses a new explicit or implicit Docker Hub reference in a Dockerfile, compose file or workflow. Images are still published only to `quay.io/tutors-sdk`; the image layers are unchanged (image-manifest)
 
 ### v18.0.0 (2026-12)
