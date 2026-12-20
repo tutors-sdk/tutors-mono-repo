@@ -9,9 +9,9 @@ import {
   lintTestSuite,
   lintUncollectedTests,
   readRunner
-} from "../../scripts/checks/suite-health.ts";
-import { describeRatchet, ratchet } from "../../scripts/checks/lib/ratchet.ts";
-import { REPO_ROOT, readBaseline, readText } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/suite-health.ts";
+import { describeRatchet, ratchet } from "../../tools/scripts/checks/lib/ratchet.ts";
+import { REPO_ROOT, readBaseline, readText } from "../../tools/scripts/checks/lib/repo.ts";
 
 const BASELINE = "tests/suite-health/known-findings.txt";
 const TODAY = new Date("2026-09-16T12:00:00Z");
@@ -105,9 +105,9 @@ describe("suite health (runway tier O)", () => {
 
     it("flags test files no runner collects: outside include, excluded, unmatched by testMatch", () => {
       expect(lintUncollectedTests(resolve(__dirname, "fixtures/runners-root"))).toEqual([
-        "uncollected: apps/web/e2e/unmatched.spec.ts",
-        "uncollected: packages/cli/bench/orphan.test.js",
-        "uncollected: packages/lib/src/__tests__/orphan.spec.ts",
+        "uncollected: src/apps/web/e2e/unmatched.spec.ts",
+        "uncollected: src/packages/cli/bench/orphan.test.js",
+        "uncollected: src/packages/lib/src/__tests__/orphan.spec.ts",
         "uncollected: tests/e2e/excluded.spec.ts"
       ]);
     });
@@ -115,6 +115,14 @@ describe("suite health (runway tier O)", () => {
     it("refuses a runner config whose include it cannot read statically", () => {
       const config = "tests/suite-health/fixtures/runner-unreadable/vitest.config.ts";
       expect(() => readRunner(config, readText(join(REPO_ROOT, config)))).toThrow("include is not a string literal");
+    });
+
+    it("reads a config kept outside the root from the folder it names: Vitest's root, Playwright's testDir", () => {
+      const vitest = readRunner("tools/config/vitest.x.config.ts", 'export default { test: { root: resolve(__dirname, "../.."), include: ["tests/fuzz/**/*.fuzz.test.ts"] } };');
+      expect(vitest.include.some((p) => p.test("tests/fuzz/a.fuzz.test.ts"))).toBe(true);
+      expect(vitest.include.some((p) => p.test("tools/config/tests/fuzz/a.fuzz.test.ts"))).toBe(false);
+      const playwright = readRunner("tools/config/playwright.x.config.ts", 'export default defineConfig({ testDir: "../../tests/e2e-stack/journeys", testMatch: "*.journey.spec.ts" });');
+      expect(playwright.include.some((p) => p.test("tests/e2e-stack/journeys/student.journey.spec.ts"))).toBe(true);
     });
 
     it("matches cucumber path globs", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Lo } from '@tutors/tutors-model-lib';
-import { findResources, highlightParts, searchTerms, withHighlight } from '../../../packages/svelte/ui-navigators/src/search/resource-search';
+import { findResources, highlightParts, searchTerms, withHighlight } from '../../../src/ui/navigation/src/search/resource-search';
 
 const lo = (type: string, route: string, title: string, extra = {}): Lo => ({ type, route, title, ...extra } as Lo);
 describe('resource discovery', () => {
@@ -55,6 +55,8 @@ describe('resource discovery', () => {
     const phrase = [lo('note', '/note/apart', 'A', { contentMd: 'node here\nand database there' }), lo('note', '/note/together', 'B', { contentMd: 'the node database line' })];
     expect(findResources(phrase, 'node database', '', () => true).map(r => r.href)).toEqual(['/note/together', '/note/apart']);
     expect(findResources(phrase, 'node database', '', () => true)[0].excerpt).toBe('the node database line');
+    const tags = [lo('note', '/note/stray', 'S', { summary: 'a < b node', contentMd: '' }), lo('note', '/note/tag', 'T', { summary: '<node>x</node> y', contentMd: '' })];
+    expect(findResources(tags, 'node', '', () => true).map(r => r.href)).toEqual(['/note/stray']);
   });
 
   it('marks each word, splits a query into distinct lower-case words, and carries it on local links only', () => {

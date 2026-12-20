@@ -1,5 +1,5 @@
 import { beforeAll, describe, it, expect } from "vitest";
-import { loadMath, markdownIt } from "../../../packages/jsr/model/src/utils/markdown-utils";
+import { loadMath, markdownIt } from "../../../src/course/model/src/utils/markdown-utils";
 
 /**
  * Tests for KaTeX math rendering via @mdit/plugin-katex.

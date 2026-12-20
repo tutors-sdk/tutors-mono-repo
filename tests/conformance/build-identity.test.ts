@@ -3,8 +3,8 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { variables } from "../../packages/svelte/app-config/src/env.js";
-import { createSvelteKitOptions } from "../../packages/svelte/app-config/src/svelte.js";
+import { variables } from "../../src/platform/app-config/src/env.js";
+import { createSvelteKitOptions } from "../../src/platform/app-config/src/svelte.js";
 import {
   APPS,
   buildIdentityFindings,
@@ -13,8 +13,9 @@ import {
   versionFindings,
   type BuildIdentity,
   type Sample
-} from "../../scripts/checks/build-identity.ts";
-import { REPO_ROOT, readText, toPosix, walk } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/build-identity.ts";
+import { REPO_ROOT, readText, toPosix, walk } from "../../tools/scripts/checks/lib/repo.ts";
+import { isWebApp } from "../../tools/scripts/lib/layout.mjs";
 
 /**
  * Build identity (commit, build date) is answered by GET /version and nowhere
@@ -33,14 +34,16 @@ const sample = (overrides: Partial<Sample> & Pick<Sample, "path">): Sample => ({
 
 describe("GET /version on every app", () => {
   it.each(APPS)("%s serves /version through the shared runtime seam", (app) => {
-    const source = readText(join(REPO_ROOT, "apps", app, "src", "routes", "version", "+server.ts"));
+    const source = readText(join(REPO_ROOT, "src/apps", app, "src", "routes", "version", "+server.ts"));
     expect(source).toMatch(/export const GET\b/);
     expect(source).toContain(`versionEndpoint({ app: "tutors-${app}"`);
     expect(source).toContain('from "@tutors/runtime"');
   });
 
   it("the apps this check covers are the apps in the repo", () => {
-    const apps = walk(join(REPO_ROOT, "apps"), (name) => name === "package.json").map((file) => toPosix(join(file, ".."), join(REPO_ROOT, "apps")));
+    const apps = walk(join(REPO_ROOT, "src/apps"), (name) => name === "package.json")
+      .map((file) => toPosix(join(file, ".."), join(REPO_ROOT, "src/apps")))
+      .filter((app) => isWebApp(app.split("/")[0]));
     expect([...apps].sort()).toEqual([...APPS].sort());
   });
 
@@ -51,13 +54,13 @@ describe("GET /version on every app", () => {
     // of the version that the running app speaks for itself.
     const version = (manifest: string) => JSON.parse(readText(join(REPO_ROOT, manifest))).version as string;
     const release = version("package.json");
-    expect(Object.fromEntries(APPS.map((app) => [app, version(join("apps", app, "package.json"))]))).toEqual(
+    expect(Object.fromEntries(APPS.map((app) => [app, version(join("src/apps", app, "package.json"))]))).toEqual(
       Object.fromEntries(APPS.map((app) => [app, release]))
     );
   });
 });
 
-const SHARED_SVELTE_CONFIG = "packages/svelte/app-config/src/svelte.js";
+const SHARED_SVELTE_CONFIG = "src/platform/app-config/src/svelte.js";
 
 describe("shared SvelteKit options", () => {
   it("declares environment variables as dynamic, with only PUBLIC_ values exposed", () => {
@@ -68,7 +71,7 @@ describe("shared SvelteKit options", () => {
     }
     expect(variables.PRIVATE_AUTH_SECRET).toBeDefined();
     for (const app of APPS) {
-      expect(readText(join(REPO_ROOT, "apps", app, "src/env.js"))).toContain("@tutors/app-config/env");
+      expect(readText(join(REPO_ROOT, "src/apps", app, "src/env.js"))).toContain("@tutors/app-config/env");
     }
   });
   it("preserves the Node/auto choice, repo environment and warning handler", () => {
@@ -79,7 +82,7 @@ describe("shared SvelteKit options", () => {
       process.env.SVELTEKIT_ADAPTER = "node";
       const options = createSvelteKitOptions();
       expect(options.adapter?.name).toBe("@sveltejs/adapter-node");
-      expect(options.env).toEqual({ dir: "../.." });
+      expect(options.env).toEqual({ dir: "../../.." });
       const warn = vi.fn();
       options.onwarn?.({ code: "state_referenced_locally" }, warn);
       expect(warn).not.toHaveBeenCalled();
@@ -96,19 +99,19 @@ describe("shared SvelteKit options", () => {
 
 describe("the sources that read build identity", () => {
   const isSource = (name: string) => /\.(ts|svelte|js)$/.test(name);
-  const sources = [...walk(join(REPO_ROOT, "apps"), isSource), ...walk(join(REPO_ROOT, "packages"), isSource)]
+  const sources = walk(join(REPO_ROOT, "src"), isSource)
     .map((file) => toPosix(file))
     .filter((file) => !file.includes("/static/") && !file.includes("/__tests__/") && !/\.(test|spec)\./.test(file));
 
   it("are the runtime package, the /version routes and the shared build config, and nothing else", () => {
     const readers = sources
-      .filter((file) => !file.startsWith("packages/svelte/utils/runtime/"))
+      .filter((file) => !file.startsWith("src/platform/runtime/"))
       .filter((file) => /\b(GIT_SHA|BUILD_DATE)\b|\bversionInfo\b|\bversionEndpoint\b/.test(readText(join(REPO_ROOT, file))));
-    expect(readers.sort()).toEqual([...APPS.map((app) => `apps/${app}/src/routes/version/+server.ts`), SHARED_SVELTE_CONFIG].sort());
+    expect(readers.sort()).toEqual([...APPS.map((app) => `src/apps/${app}/src/routes/version/+server.ts`), SHARED_SVELTE_CONFIG].sort());
   });
 
   it.each(APPS)("%s takes its SvelteKit config from the shared helper", (app) => {
-    const config = readText(join(REPO_ROOT, "apps", app, "vite.config.ts"));
+    const config = readText(join(REPO_ROOT, "src/apps", app, "vite.config.ts"));
     expect(config).toMatch(/from ["']@tutors\/app-config\/vite["']/);
     expect(config).not.toMatch(/\bkit\s*:/);
   });

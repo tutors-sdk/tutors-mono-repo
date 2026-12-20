@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, githubAccount, githubCallback, githubResponse } from "../../bdd/support/reader-oauth.mjs";
 
-const preload = new URL("../../../apps/reader/tests/e2e/oauth-preload.mjs", import.meta.url);
+const preload = new URL("../../../src/apps/reader/tests/e2e/oauth-preload.mjs", import.meta.url);
 const env = { ...process.env, NODE_OPTIONS: "", NODE_ENV: "test", PRIVATE_AUTH_SECRET: AUTH_SECRET,
   PRIVATE_AUTH_GITHUB_ID: GITHUB_CLIENT_ID, PRIVATE_AUTH_GITHUB_SECRET: GITHUB_CLIENT_SECRET };
 
@@ -23,7 +23,8 @@ describe("shared reader OAuth fixture", () => {
   });
 
   it("isolates accounts per token/code and rejects unknown codes and incorrect credentials", () => {
-    execFileSync(process.execPath, ["--import", preload.href, "--input-type=module", "-e", `
+    // The child process asserts with node:assert, so it exits non-zero (and execFileSync throws) on any failure.
+    expect(() => execFileSync(process.execPath, ["--import", preload.href, "--input-type=module", "-e", `
       import assert from "node:assert/strict";
       const course = await fetch("https://reference-course.netlify.app/tutors.json");
       assert.deepEqual(await course.json(), { enrollment: { educators: ["lecturer"] } });
@@ -49,7 +50,7 @@ describe("shared reader OAuth fixture", () => {
         assert.equal((await user.json()).login, login);
       }
       await assert.rejects(fetch("https://api.github.com/user", { headers: { authorization: "Bearer forged" } }));
-    `], { env, stdio: "pipe" });
+    `], { env, stdio: "pipe" })).not.toThrow();
   });
 
   it.each([ { NODE_ENV: "production" }, { PRIVATE_AUTH_SECRET: "another-secret" }, { PRIVATE_AUTH_GITHUB_ID: "another-client" }, { PRIVATE_AUTH_GITHUB_SECRET: "another-secret" } ])("refuses a preload outside its explicit test configuration: %j", overrides => {

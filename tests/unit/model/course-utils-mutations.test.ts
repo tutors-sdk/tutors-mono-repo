@@ -6,8 +6,8 @@ import {
   initCalendar,
   loadPropertyFlags,
   pluraliseLoType,
-} from "../../../packages/jsr/model/src/utils/course-utils";
-import type { Course } from "../../../packages/jsr/model/src/types/index";
+} from "../../../src/course/model/src/utils/course-utils";
+import type { Course } from "../../../src/course/model/src/types/index";
 
 // ---------------------------------------------------------------------------
 // Helpers

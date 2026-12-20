@@ -4,7 +4,7 @@ vi.mock("$app/env/private", async () => (await import("../../support/supabase-re
 
 // The seams: Supabase (by the path product code resolves, and by name for a hoisted install), the public env
 // and SvelteKit. Everything between them is product code, the reader's server route included.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
@@ -27,18 +27,18 @@ import {
   storedActivity
 } from "../../support/connect.ts";
 import { publicEnv, recorder, settle } from "../../support/supabase-recorder.ts";
-import type { Course } from "../../../../packages/jsr/model/src/tutors.ts";
-import { liveService } from "../../../../packages/svelte/community/src/services/live.svelte.ts";
-import { presenceService } from "../../../../packages/svelte/community/src/services/presence.svelte.ts";
-import { realtime } from "../../../../packages/svelte/community/src/services/realtime.ts";
-import type { LoRecord } from "../../../../packages/svelte/community/src/types.svelte.ts";
-import { tutorsConnectService } from "../../../../packages/svelte/connect/src/services/connect.svelte.ts";
+import type { Course } from "../../../../src/course/model/src/tutors.ts";
+import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
+import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
+import { realtime } from "../../../../src/services/community/src/services/realtime.ts";
+import type { LoRecord } from "../../../../src/services/community/src/types.svelte.ts";
+import { tutorsConnectService } from "../../../../src/services/identity/connect/src/services/connect.svelte.ts";
 
 const feature = await loadFeature("tests/bdd/features/shared/live-activity-budget.feature");
 
 describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   let course: Course;
-  let answer: { status: number; answer: unknown } | undefined;
+  let answer: { status: number; answer: unknown; retryAfter?: string | null } | undefined;
   /** Which page of Tutors Live the scenario has open: the platform feed (home) or a course page. */
   let shown: "platform" | "course" = "platform";
   let watchers = 0;
@@ -94,7 +94,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   const readTimes = (_ctx: unknown, count: number) => expect(onlineListLoads()).toBe(count);
   const answers = (_ctx: unknown, status: number) => expect(answer?.status).toBe(status);
   const sendsFor = async (_ctx: unknown, name: string) => {
-    answer = await postToReaderServer(JSON.stringify(learningEvent(name)));
+    answer = await postToReaderServer(JSON.stringify(learningEvent(name)), githubUser(name));
   };
 
   AfterEachScenario(() => {
@@ -275,7 +275,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
             "a 5000 byte body": () => JSON.stringify({ ...event, img: "x".repeat(5000 - JSON.stringify(event).length) }),
             "a body that is not JSON": () => "{ not json"
           };
-          answer = await postToReaderServer(faults[fault]());
+          answer = await postToReaderServer(faults[fault](), githubUser("Alice"));
         });
         Then("the reader's server answers with status {number}", answers);
         And("the course feed has {number} broadcasts for {string}", courseFeedHas);
@@ -315,4 +315,77 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       And("the course feed has {number} broadcasts for {string}", courseFeedHas);
     });
   });
+  Rule("If a learning event reaches the reader's server without a signed-in session, then the reader shall reject it with status 401 and publish nothing.", ({ RuleScenario }) => {
+    RuleScenario("A client with no session cannot post activity", ({ Given, When, Then, And }) => {
+      Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+      When("a client with no session sends the reader's server a learning event for {string}", async (_ctx, name: string) => {
+        answer = await postToReaderServer(JSON.stringify(learningEvent(name)), null);
+      });
+      Then("the reader's server answers with status {number}", answers);
+      And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      And("the day's Live spend is {number} messages", spendIs);
+    });
+  });
+
+  Rule(
+    "When the reader's server publishes a learning event, the reader shall name the student by the login, name and avatar of the session that sent it, whatever the event names.",
+    ({ RuleScenario }) => {
+      RuleScenario("An event naming another student is published under the sender", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server a learning event for {string}", async (_ctx, sender: string, named: string) => {
+          answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+        });
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+        And("the course feed has {number} broadcasts for {string} with the login, name and avatar of {string}", (_ctx, count: number, name: string, sender: string) => {
+          const user = githubUser(sender);
+          const sent = broadcastsFor(course.courseId, name);
+          expect(sent).toHaveLength(count);
+          expect((sent[0].payload as LoRecord).user).toEqual({ id: user.login, fullName: user.name, avatar: user.image, sentiment: "neutral" });
+        });
+      });
+    }
+  );
+  Rule(
+    "If a signed-in student sends the reader's server more than 60 learning events within a minute, then the reader shall reject the rest of that minute's events with status 429 and publish none of them.",
+    ({ RuleScenario }) => {
+      const sendsMany = async (_ctx: unknown, name: string, count: number) => {
+        for (let i = 0; i < count; i++) answer = await postToReaderServer(JSON.stringify(learningEvent(name)), githubUser(name));
+      };
+      const sendsOne = async (_ctx: unknown, sender: string, named: string) => {
+        answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+      };
+
+      RuleScenario("The 61st event within a minute is refused", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        Then("the reader's server answers with status {number} and asks to retry after at most {number} seconds", (_ctx, status: number, seconds: number) => {
+          expect(answer?.status).toBe(status);
+          const retry = Number(answer?.retryAfter);
+          expect(retry).toBeGreaterThan(0);
+          expect(retry).toBeLessThanOrEqual(seconds);
+        });
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+
+      RuleScenario("Another student is not held back by the first", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        And("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        When("{string} sends the reader's server a learning event for {string}", sendsOne);
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+
+      RuleScenario("Events are accepted again once the minute has passed", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        And("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        When("{number} seconds pass", async (_ctx, seconds: number) => {
+          await vi.advanceTimersByTimeAsync(seconds * 1000);
+        });
+        And("{string} sends the reader's server a learning event for {string}", sendsOne);
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+    }
+  );
 });

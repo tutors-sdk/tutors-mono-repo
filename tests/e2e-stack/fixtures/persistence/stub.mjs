@@ -46,9 +46,9 @@ const BROADCAST = /^\/realtime\/v1\/api\/broadcast(\/[^/]+\/events\/[^/]+)?$/;
 let writes = [];
 let seq = 0;
 /**
- * The tables whose rows are kept and read back: the reader's content locks (packages/svelte/utils/rbac/src/lock-store.ts)
+ * The tables whose rows are kept and read back: the reader's content locks (src/platform/rbac/src/lock-store.ts)
  * and, since 1.46.0, each student's latest learning object, Tutors Live's stored activity
- * (packages/svelte/community/src/utils/supabase-client.ts).
+ * (src/services/community/src/utils/supabase-client.ts).
  */
 const KEPT = new Set(["tutors_content_locks", "tutors-connect-latest"]);
 let kept = new Map();
@@ -286,7 +286,7 @@ server.on("upgrade", (req, socket) => {
     socket.end("HTTP/1.1 404 Not Found\r\nconnection: close\r\n\r\n");
     return;
   }
-  const accept = createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+  const accept = createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64"); // NOSONAR javascript:S4790 the WebSocket handshake (RFC 6455) defines this SHA-1
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-accept: ${accept}\r\n\r\n`);
   const topics = new Set();
   sockets.set(socket, topics);

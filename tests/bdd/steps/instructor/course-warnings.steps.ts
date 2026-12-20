@@ -1,7 +1,8 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { exitCodeFor, fixCourse, MemoryFileSystem, netlifyToml, validate, type Finding, type FixOutcome } from "../../../../packages/jsr/course-rules/src/mod.ts";
+import { exitCodeFor, fixCourse, MemoryFileSystem, netlifyToml, validate, type Finding, type FixOutcome } from "../../../../src/course/rules/src/mod.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-warnings.feature");
 
@@ -25,7 +26,7 @@ describeFeature(feature, ({ Rule }) => {
     findings = result.findings;
   };
   const label = (f: Finding) => `${f.rule} ${f.severity} ${f.path === "" ? "<root>" : f.path}`;
-  const exactly = (_ctx: unknown, expected: string) => expect(findings.map(label).sort()).toEqual(expected.split("; ").sort());
+  const exactly = (_ctx: unknown, expected: string) => expect(findings.map(label).sort(byCodeUnit)).toEqual(expected.split("; ").sort(byCodeUnit));
   const none = () => expect(findings).toEqual([]);
   const findingFor = (path: string) => findings.find((f) => f.path === path)!;
   const says = (_ctx: unknown, path: string, text: string) =>
@@ -38,7 +39,7 @@ describeFeature(feature, ({ Rule }) => {
   const suggests = (_ctx: unknown, path: string, name: string) => expect(findingFor(path).suggestedName).toBe(name);
   const equalsFixture = async (_ctx: unknown, form: string, rule: string) => {
     const expected = validateFixture(rule, form as FixtureForm);
-    expect(course.paths()).toEqual(Object.keys(expected).sort());
+    expect(course.paths()).toEqual(Object.keys(expected).sort(byCodeUnit));
     for (const [path, content] of Object.entries(expected)) expect(new TextDecoder().decode(await course.read(path))).toBe(content);
   };
 
@@ -72,6 +73,23 @@ describeFeature(feature, ({ Rule }) => {
       Then("there shall be no findings", none);
     });
   });
+
+  Rule(
+    "If the .md file a topic, unit, side unit, talk, panel talk, web link, GitHub link or archive takes its card from holds writing after the line under its title, then tutors shall report rule V022 as a warning against that file, since the reader shows only the card's title and that line.",
+    ({ RuleScenario }) => {
+      RuleScenario("A week's overview and a talk's speaker notes written into their cards", ({ Given, When, Then, And }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("the findings shall be exactly {string}", exactly);
+        And("the finding for {string} shall say {string}", says);
+      });
+      RuleScenario("The overview moved into a note, the cards kept to a title and a line", ({ Given, When, Then }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("there shall be no findings", none);
+      });
+    }
+  );
 
   Rule(
     "If a page shows an image that does not exist beside it or is 2 MB or larger, then tutors shall report rule V009 as a warning against the page, once per image.",
@@ -168,7 +186,7 @@ describeFeature(feature, ({ Rule }) => {
       let command = "";
       RuleScenario("The build checks the course before generating it", ({ Given, Then, And }) => {
         Given("the netlify.toml that tutors writes", () => {
-          command = /^\s*command\s*=\s*"(.*)"\s*$/m.exec(netlifyToml)?.[1] ?? "";
+          command = /^[^\S\n\r\u2028\u2029]*command\s*=\s*"(.*)"\s*$/m.exec(netlifyToml)?.[1] ?? "";
         });
         Then("its build command shall run {string} and then {string}", (_ctx, check: string, build: string) => expect(command.split(" && ")).toEqual([check, build]));
         And("the build command shall stop at the first command that fails", () => expect(command).not.toMatch(/;|\|\|/));

@@ -1,13 +1,11 @@
 name: Container Image Build
 
 # Builds the four Tutors app images from the root Dockerfile
-# (--build-arg APP_NAME=<app>, see deploy/README.md) and publishes them to
+# (--build-arg APP_NAME=<app>, see operate/deploy/README.md) and publishes them to
 # quay.io/tutors-sdk/tutors-<app>.
 #
 #   pull_request            linux/amd64 build and Trivy scan only, nothing is pushed
 #   push to main            push  sha-<short>  and  main
-#   push to rc/**           push  sha-<short>  and the branch name with "/" as "-"
-#                           (rc/16.2.0 becomes rc-16.2.0)
 #   push tag vX.Y.Z         PROMOTE the release candidate's image: retag the digest of
 #                           X.Y.Z-rc.N (highest N) as X.Y.Z, X.Y, latest and
 #                           sha-<short>, nothing rebuilt, when that image was built
@@ -37,10 +35,10 @@ name: Container Image Build
 # an SPDX SBOM attestation and a SLSA v1 build provenance attestation, and
 # only then are the tags above pointed at it, so no tag is ever visible
 # unsigned. The release harness verifies all three, see "Verifying an image"
-# in deploy/README.md.
+# in operate/deploy/README.md.
 #
 # Promotion. The release harness judges the X.Y.Z-rc.N images, so the final
-# tag must ship those images, not a rebuild with a new digest. scripts/
+# tag must ship those images, not a rebuild with a new digest. tools/scripts/
 # promote-image.ts decides per app: it promotes only when the registry has
 # X.Y.Z-rc.N, the git tree of v<X.Y.Z-rc.N> equals the tree of the final tag's
 # commit, the image's revision label is the rc commit and its cosign signature
@@ -55,7 +53,7 @@ name: Container Image Build
 
 on:
   push:
-    branches: [main, "rc/**"]
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -78,8 +76,7 @@ on:
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
-      - apps/**
-      - packages/**
+      - src/**
       - .github/workflows/image-build.yml
 
 permissions:
@@ -120,6 +117,9 @@ jobs:
       # need the buildx container driver.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit from mirror.gcr.io, not Docker Hub (.github/ci-images/Dockerfile).
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       # The cache scope is per app: the four builds share the deps stage but
       # would otherwise overwrite one another's cache entry.
@@ -135,20 +135,20 @@ jobs:
             VERSION=pr-${{ github.event.pull_request.number }}
           push: false
           load: true
-          tags: tutors-${{ matrix.app }}:scan
+          tags: ${{ env.REGISTRY_IMAGE_PREFIX }}${{ matrix.app }}:scan
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
       - name: Run Trivy vulnerability scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: tutors-${{ matrix.app }}:scan
+          image-ref: ${{ env.REGISTRY_IMAGE_PREFIX }}${{ matrix.app }}:scan
           format: table
           exit-code: "1"
           severity: CRITICAL,HIGH
           ignore-unfixed: true
 
-  # Pushes to main, rc/** and v* tags, and dispatches on a v* tag: scan, publish multi-arch, sign, attest.
+  # Pushes to main and v* tags, and dispatches on a v* tag: scan, publish multi-arch, sign, attest.
   publish:
     name: Publish ${{ matrix.app }}
     if: >-
@@ -252,7 +252,7 @@ jobs:
         run: |
           require=""
           if [ "$REQUIRE_PROMOTION" = "true" ]; then require="--require-promotion"; fi
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/promote-image.ts plan --app "$APP" --ref "$REF" --sha "$SHA" $require
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scripts/promote-image.ts plan --app "$APP" --ref "$REF" --sha "$SHA" $require
 
       # The gate is not weaker for a promoted image: the same scan runs against
       # the exact digest that is about to be released, before any tag moves. A
@@ -288,14 +288,16 @@ jobs:
           SHA: ${{ github.sha }}
           RC: ${{ steps.plan.outputs.rc }}
           DIGEST: ${{ steps.plan.outputs.digest }}
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/promote-image.ts apply --app "$APP" --ref "$REF" --sha "$SHA" --rc "$RC" --digest "$DIGEST"
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scripts/promote-image.ts apply --app "$APP" --ref "$REF" --sha "$SHA" --rc "$RC" --digest "$DIGEST"
 
       # Everything from here to the end builds from source. A promoted app
       # skips all of it (see the `if` on each step).
       - name: Set up QEMU (arm64 emulation)
         if: steps.plan.outputs.promoted != 'true'
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        # binfmt from mirror.gcr.io, not Docker Hub (.github/ci-images/Dockerfile).
         with:
+          image: mirror.gcr.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
           platforms: arm64
 
       # The Dockerfile uses BuildKit cache mounts for the pnpm store, which
@@ -303,6 +305,9 @@ jobs:
       - name: Set up Docker Buildx
         if: steps.plan.outputs.promoted != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit from mirror.gcr.io, not Docker Hub (.github/ci-images/Dockerfile).
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       # latest is handled by the explicit raw rule below (release tags only,
       # never a backfill), so the action's automatic latest is switched off.
@@ -328,7 +333,6 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ steps.what.outputs.backfill != 'true' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
             type=sha,prefix=sha-,format=short,priority=650
-            type=ref,event=branch,enable=${{ startsWith(github.ref, 'refs/heads/rc/') }}
             type=raw,value=main,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.title=tutors-${{ matrix.app }}
@@ -377,7 +381,7 @@ jobs:
             SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.value }}
           push: false
           load: true
-          tags: tutors-${{ matrix.app }}:scan
+          tags: ${{ env.REGISTRY_IMAGE_PREFIX }}${{ matrix.app }}:scan
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.app }}
 
@@ -385,7 +389,7 @@ jobs:
         if: steps.plan.outputs.promoted != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: tutors-${{ matrix.app }}:scan
+          image-ref: ${{ env.REGISTRY_IMAGE_PREFIX }}${{ matrix.app }}:scan
           format: table
           exit-code: ${{ steps.what.outputs.backfill == 'true' && '0' || '1' }}
           severity: CRITICAL,HIGH

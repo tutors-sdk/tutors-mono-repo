@@ -3,11 +3,11 @@ import { afterAll, expect } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Course } from "../../../../packages/jsr/model/src/tutors.ts";
+import type { Course } from "../../../../src/course/model/src/tutors.ts";
 import { materialiseCourse, type LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { loadCourse, shape } from "../../support/course.ts";
-import { generateLlms as buildDocsPage } from "../../../../apps/reader/src/routes/(course-reader)/llm/[courseid]/llms.ts";
-import { generateLlms as writeDownloads } from "../../../../packages/jsr/gen/src/utils/llms.ts";
+import { generateLlms as buildDocsPage } from "../../../../src/apps/reader/src/routes/(course-reader)/llm/[courseid]/llms.ts";
+import { generateLlms as writeDownloads } from "../../../../src/course/generator/src/utils/llms.ts";
 
 const feature = await loadFeature("tests/bdd/features/course/llm-exports.feature");
 
@@ -37,21 +37,18 @@ describeFeature(feature, ({ Background, Rule }) => {
     page = buildDocsPage(course, undefined, servedFrom ? "http://" : "https://");
   };
 
-  const writeFiles = () => {
+  const writeFiles = async () => {
     downloads = fs.mkdtempSync(path.join(os.tmpdir(), "llm-exports-"));
     tempDirs.push(downloads);
     const course = materialiseCourse({ title, summary: `${title} summary`, contentMd: `# ${title}`, children: topics });
     course.properties.llm = 1;
-    writeDownloads(course as unknown as Course, downloads);
+    await writeDownloads(course as unknown as Course, downloads);
   };
 
   const topicFiles = () => fs.readdirSync(path.join(downloads, "llms", "topics"));
   const completeText = () => fs.readFileSync(path.join(downloads, "llms", "web-development-101-complete-llms.txt"), "utf8");
 
-  // compressToZip is async and not awaited by the generator, so its file handles can still be
-  // open when the last scenario ends; the unit tests wait the same way before removing the tree.
-  afterAll(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
+  afterAll(() => {
     tempDirs.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true }));
   });
 

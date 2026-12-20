@@ -2,7 +2,7 @@
 
 This guide walks through building the four Tutors apps (reader, catalogue, live, time) as container images and running them on your own machine with Docker Compose. It takes about ten minutes the first time; later builds reuse cached layers and take a minute or two.
 
-For the image contract, environment variables and the Kubernetes/OpenShift manifests, see [`deploy/README.md`](../deploy/README.md).
+For the image contract, environment variables and the Kubernetes/OpenShift manifests, see [`operate/deploy/README.md`](../operate/deploy/README.md).
 
 ## Prerequisites
 
@@ -61,7 +61,7 @@ docker compose ps          # shows (healthy) per service
 docker compose logs -f reader
 ```
 
-Every line is one JSON object: one per request, with the request id, route, status and duration, plus startup, errors and anything a dependency prints. The field contract is in [deploy/README.md](../deploy/README.md#logs).
+Every line is one JSON object: one per request, with the request id, route, status and duration, plus startup, errors and anything a dependency prints. The field contract is in [operate/deploy/README.md](../operate/deploy/README.md#logs).
 
 ## Metrics, Prometheus and Grafana
 
@@ -72,7 +72,7 @@ cd observability
 docker compose up -d
 ```
 
-Prometheus is at http://localhost:9090 and Grafana at http://localhost:3004 (admin / admin). The Prometheus data source and the alert rules are provisioned automatically. If you changed the app ports, edit `observability/prometheus/prometheus.yml` to match.
+Prometheus is at http://localhost:9090 and Grafana at http://localhost:3004 (admin / admin). The Prometheus data source and the alert rules are provisioned automatically. If you changed the app ports, edit `operate/observability/prometheus/prometheus.yml` to match.
 
 ## Running with a real Supabase project and GitHub login
 
@@ -96,7 +96,7 @@ The GitHub OAuth app's callback URL must match the port you are using, for examp
 The single `Dockerfile` builds any app; pick it with a build argument:
 
 ```bash
-docker build --build-arg APP_NAME=reader -t tutors/reader:local .
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
 docker compose up --no-build reader proxy
 ```
 
@@ -106,7 +106,7 @@ Useful extra arguments: `GIT_SHA` / `BUILD_DATE` for the OCI labels, and `NODE_I
 
 ## How the build works
 
-1. **base**: `node:26.13.0-bookworm-slim`, pinned by digest (Dependabot moves it), with the pnpm version pinned in `package.json`, installed directly with npm.
+1. **base**: `node:26.14.0-bookworm-slim` from `mirror.gcr.io/library/node` (Google's mirror of Docker Hub; nothing is pulled from Docker Hub, see [Base images](../operate/deploy/README.md#base-images)), pinned by digest (Dependabot moves it), with the pnpm version pinned in `package.json`, installed directly with npm.
 2. **deps**: `pnpm fetch` downloads every package in the lockfile into a BuildKit cache mount. This layer only changes when the lockfile changes.
 3. **build**: the workspace is linked offline, the app and its workspace dependencies are built with `SVELTEKIT_ADAPTER=node`, and `pnpm deploy --prod` produces a pruned tree containing only the packages the server needs at runtime.
 4. **runtime**: a fresh slim image receives just `build/`, `package.json` and that pruned `node_modules`. It runs as UID 1001 with GID 0, writes nothing to its filesystem, and listens on 3000.

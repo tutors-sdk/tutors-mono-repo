@@ -7,16 +7,21 @@ import type { Course } from "@tutors/tutors-model-lib";
  * never becomes true and every card, wall and TOC entry stays hidden.
  */
 
-vi.mock("$app/env/public", () => ({
+const publicEnv = vi.hoisted(() => ({
   PUBLIC_SUPABASE_URL: "https://mock.supabase.co",
   PUBLIC_SUPABASE_ANON_KEY: "mock-anon-key",
   PUBLIC_ANON_MODE: "TRUE"
+}));
+vi.mock("$app/env/public", () => publicEnv);
+
+vi.mock("../../../src/platform/logger/src/index.ts", () => ({
+  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn(), trace: vi.fn(), setDefaultLevel: vi.fn() }
 }));
 
 vi.mock("$app/env", () => ({ browser: false }));
 vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
 
-vi.mock("../../../packages/svelte/community/src/index.ts", () => ({
+vi.mock("../../../src/services/community/src/index.ts", () => ({
   analyticsService: { learningEvent: vi.fn(), reportPageLoad: vi.fn(), updatePageCount: vi.fn(), updateLogin: vi.fn() },
   presenceService: { startPresenceListener: vi.fn(), startCourseRoster: vi.fn(), stopPresenceListener: vi.fn(), sendLoEvent: vi.fn() }
 }));
@@ -30,19 +35,19 @@ vi.mock("@tutors/community/utils/supabase-client", () => ({
   updateTutorsConnectUserSentiment: vi.fn()
 }));
 
-vi.mock("../../../packages/svelte/connect/src/services/localStorageProfile.ts", () => ({
+vi.mock("../../../src/services/identity/connect/src/services/localStorageProfile.ts", () => ({
   localStorageProfile: { logCourseVisit: vi.fn(), reloadProfile: vi.fn() }
 }));
 
-vi.mock("../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts", () => ({
+vi.mock("../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts", () => ({
   supabaseProfile: { logCourseVisit: vi.fn(), reloadProfile: vi.fn() }
 }));
 
-vi.mock("../../../packages/svelte/connect/src/utils/allCourseAccess.ts", () => ({
-  updateCourseList: vi.fn()
+vi.mock("../../../src/services/identity/connect/src/utils/allCourseAccess.ts", () => ({
+  updateCourseList: vi.fn(async () => undefined)
 }));
 
-vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => {
   const rune = <T>(initial: T) => ({ value: initial });
   return {
     rune,
@@ -53,7 +58,7 @@ vi.mock("../../../packages/svelte/runes/src/index.svelte.ts", () => {
   };
 });
 
-vi.mock("../../../packages/svelte/utils/rbac/src/index.ts", () => ({
+vi.mock("../../../src/platform/rbac/src/index.ts", () => ({
   rbacService: {
     loadContentLocks: vi.fn(() => Promise.resolve()),
     clear: vi.fn(),
@@ -62,8 +67,8 @@ vi.mock("../../../packages/svelte/utils/rbac/src/index.ts", () => ({
   }
 }));
 
-import { tutorsConnectService } from "../../../packages/svelte/connect/src/services/connect.svelte.ts";
-import { rbacService } from "../../../packages/svelte/utils/rbac/src/index.ts";
+import { tutorsConnectService } from "../../../src/services/identity/connect/src/services/connect.svelte.ts";
+import { rbacService } from "../../../src/platform/rbac/src/index.ts";
 
 const enrolledCourse = { courseId: "cs101", hasEnrollment: true, authLevel: 0 } as unknown as Course;
 const openCourse = { courseId: "cs102", hasEnrollment: false, authLevel: 0 } as unknown as Course;
@@ -113,5 +118,24 @@ describe("injected identity client", () => {
     tutorsConnectService.identityClient = null;
     await expect(tutorsConnectService.connect("/")).rejects.toThrow("Identity client is not configured");
     await expect(tutorsConnectService.disconnect("/")).rejects.toThrow("Identity client is not configured");
+  });
+});
+
+describe("courseVisit when the visit cannot be recorded", () => {
+  // Recording a visit in Recently accessed is a write the reader does not wait for, so its failure must be
+  // handled by the promise itself: a try/catch around the call would never see it.
+  it("logs the failure instead of leaving the rejection unhandled", async () => {
+    publicEnv.PUBLIC_ANON_MODE = "FALSE";
+    vi.resetModules();
+    try {
+      const { updateCourseList } = await import("../../../src/services/identity/connect/src/utils/allCourseAccess.ts");
+      vi.mocked(updateCourseList).mockRejectedValueOnce(new Error("offline"));
+      const { tutorsConnectService: signedIn } = await import("../../../src/services/identity/connect/src/services/connect.svelte.ts");
+      const { default: log } = await import("../../../src/platform/logger/src/index.ts");
+      signedIn.courseVisit(openCourse);
+      await vi.waitFor(() => expect(log.error).toHaveBeenCalledWith("Could not record course visit:", expect.objectContaining({ message: "offline" })));
+    } finally {
+      publicEnv.PUBLIC_ANON_MODE = "TRUE";
+    }
   });
 });

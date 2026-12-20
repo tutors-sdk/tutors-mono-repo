@@ -2,29 +2,29 @@
 
 A map from each directory to its tier, runner and command. Why each tier exists, how it proves
 it can fail and when CI runs it are in the long form,
-[../guides/testing/TESTING.md](../guides/testing/TESTING.md); the one-page summary is
-[../guides/testing/TESTING-OVERVIEW.md](../guides/testing/TESTING-OVERVIEW.md).
+[../docs/guides/testing/TESTING.md](../docs/guides/testing/TESTING.md); the one-page summary is
+[../docs/guides/testing/TESTING-OVERVIEW.md](../docs/guides/testing/TESTING-OVERVIEW.md).
 
 ## The map
 
 | Directory | Tier | Runner / config | Command |
 |---|---|---|---|
 | `unit/` | B | Vitest, `vitest.config.ts` | `pnpm exec vitest run tests/unit` |
-| `fuzz/` | B | Vitest, `vitest.config.fuzz.ts` (threads pool) | `pnpm test:fuzz` |
+| `fuzz/` | B | Vitest, `tools/config/vitest.config.fuzz.ts` (threads pool) | `pnpm test:fuzz` |
 | `generator/` | C | Vitest + the generator under Node | `pnpm exec vitest run tests/generator`, `pnpm check:generator-diff` |
 | `bdd/` | D | Vitest collects `steps/**/*.steps.ts`, each of which loads its `features/**` file through `vitest-cucumber`; `features/ui/` is proved by Playwright instead | `pnpm test:bdd` |
 | `contract/` | Contract, H | Vitest, with `__snapshots__/`; `contract/messages/` holds the versioned realtime message contracts, proved by `bdd/steps/developer/message-contracts.steps.ts` | `pnpm test:contract` |
 | `data/` | I | Fixtures only (`schema/`): the Supabase baseline, legacy tables, seed rows and known gaps that `bdd/steps/developer/data-migrations.steps.ts` applies to PGlite | `pnpm exec vitest run tests/bdd/steps/developer/data-migrations.steps.ts` |
-| `e2e-stack/` | G, F | Playwright, `playwright.e2e-stack.config.ts`; the `signed-in` project runs the signed-in, resilience and authorisation journeys | `pnpm test:e2e:stack` |
-| `../apps/reader/tests/e2e/` | UI contract | Playwright, `apps/reader/playwright.config.ts`; one test per scenario of `bdd/features/ui/` | `pnpm test:e2e:reader` |
+| `e2e-stack/` | G, F | Playwright, `tools/config/playwright.e2e-stack.config.ts`; the `signed-in` project runs the signed-in, resilience and authorisation journeys | `pnpm test:e2e:stack` |
+| `../src/apps/reader/tests/e2e/` | UI contract | Playwright, `src/apps/reader/playwright.config.ts`; one test per scenario of `bdd/features/ui/` | `pnpm test:e2e:reader` |
 | `conformance/` | J | Vitest + `pnpm check:k8s`, `pnpm check:container`, `pnpm check:server` | `pnpm exec vitest run tests/conformance` |
-| `observability/` | K | Vitest | `pnpm exec vitest run tests/observability` |
+| `operate/observability/` | K | Vitest | `pnpm exec vitest run tests/observability` |
 | `performance/` | L | Vitest + `check:bundle`, `check:load`, `check:lighthouse` | `pnpm exec vitest run tests/performance` |
 | `security/` | M | Vitest + `pnpm check:audit`, `check:container --app` | `pnpm exec vitest run tests/security` |
 | `completeness/` | N | Vitest | `pnpm exec vitest run tests/completeness` |
 | `architecture/` | A | Vitest + `pnpm check:knip` | `pnpm exec vitest run tests/architecture` |
 | `suite-health/` | O | Vitest + `pnpm check:test-time` | `pnpm exec vitest run tests/suite-health` |
-| `mutation/` | Mutation / schema | Stryker: targeted (`stryker.config.json`, `vitest.config.mutation.ts`), comprehensive (`stryker.nightly.config.json`, `vitest.config.mutation-nightly.ts`) and the changed modules of a pull request (`scripts/checks/mutation-pr.ts`); `schema-snapshot.test.ts` runs under Vitest | `pnpm test:mutation`, `pnpm test:mutation:nightly`, `pnpm test:mutation:pr` |
+| `mutation/` | Mutation / schema | Stryker: targeted (`tools/config/stryker.config.json`, `tools/config/vitest.config.mutation.ts`), comprehensive (`tools/config/stryker.nightly.config.json`, `tools/config/vitest.config.mutation-nightly.ts`) and the changed modules of a pull request (`tools/scripts/checks/mutation-pr.ts`); `schema-snapshot.test.ts` runs under Vitest | `pnpm test:mutation`, `pnpm test:mutation:nightly`, `pnpm test:mutation:pr` |
 | `release/` | Release | Node scripts | `pnpm exec tsx tests/release/scripts/run-release-tests.ts --mode=all --ref=<release tag>` |
 | `support/` | — | Shared setup, stubs and arbitraries; not a suite | — |
 
@@ -39,8 +39,8 @@ seven repo-level directories: `architecture`, `suite-health`, `completeness`, `o
 ### `unit/` (tier B)
 
 62 files grouped by the package under test — `model`, `time`, `gen`, `connect`, `community`,
-`rbac`, `themes`, `utils`, `reader`, `apps`. Pure functions, no DOM, no network. The JSR
-packages hold the computation that matters: calendar pivoting, medians, search indexing,
+`rbac`, `themes`, `utils`, `reader`, `apps`. Pure functions, no DOM, no network. The `src/course`
+and time libraries hold the computation that matters: calendar pivoting, medians, search indexing,
 learning-object tree traversal.
 
 ### `fuzz/` (tier B)
@@ -91,21 +91,21 @@ course as the generator would and loads it through the real `decorateCourseTree`
 
 `features/ui/` holds the reader's browser behaviour as `@ui` Rules: layout, navigation, cards,
 themes, dialogs and accessibility. No steps file loads them. Each scenario is proved by the
-Playwright test with the same title, tagged with the Rule id, in `apps/reader/tests/e2e/`, and
+Playwright test with the same title, tagged with the Rule id, in `src/apps/reader/tests/e2e/`, and
 `pnpm test:ears:audit` fails when a scenario has no test or a test has no scenario. The long
-form is [../guides/testing/EARS-METHODOLOGY.md](../guides/testing/EARS-METHODOLOGY.md#browser-proved-rules).
+form is [../docs/guides/testing/EARS-METHODOLOGY.md](../docs/guides/testing/EARS-METHODOLOGY.md#browser-proved-rules).
 
 Existing behaviour that only a browser can check and no test drives yet is prose in
-[../guides/specifications/](../guides/specifications/README.md), each with the tier that covers it
+[../docs/guides/specifications/](../docs/guides/specifications/README.md), each with the tier that covers it
 in part. Every executable scenario sits under a `Rule:` block, and `pnpm test:ears:audit` holds no
 baselined violations. How to write and
-bind a scenario: [../guides/testing/EARS-METHODOLOGY.md](../guides/testing/EARS-METHODOLOGY.md).
+bind a scenario: [../docs/guides/testing/EARS-METHODOLOGY.md](../docs/guides/testing/EARS-METHODOLOGY.md).
 
 ### `contract/`
 
 Two mechanisms:
 
-- `model-lib-api.test.ts`, `gen-lib-api.test.ts`, `time-lib-api.test.ts` snapshot the export names of the three JSR packages into `__snapshots__/`. These are **separate** from the human-readable reports in `etc/*.api.md` generated by `pnpm api-report`. Changing a package's exports means regenerating both, in the same commit.
+- `model-lib-api.test.ts`, `gen-lib-api.test.ts`, `time-lib-api.test.ts` snapshot the export names of the model, generator and time libraries into `__snapshots__/`. These are **separate** from the human-readable reports in `reports/api/*.api.md` generated by `pnpm api-report`. Changing a package's exports means regenerating both, in the same commit.
 - Zod schemas in `support/schemas.ts` describe the external shapes — six Supabase tables, two RPCs, the realtime `LoRecord` and whiteboard protocols — and the suites assert that conforming data is accepted and malformed data rejected. The generated course JSON is the exception: `course/course-json.contract.test.ts` holds real generator output to `TUTORS_JSON_SCHEMA` in `@tutors/tutors-types`. `support/schema-generators.ts` turns those schemas into fast-check arbitraries for the fuzz suites.
 
 ### `e2e-stack/` (tier G)
@@ -125,7 +125,7 @@ pnpm e2e:stack:down
 No retries: a journey that needs one is a finding. `journeys/negative.journey.spec.ts` holds
 `test.fail()` journeys that prove a journey can fail and pin known product bugs.
 
-### The UI contract (`apps/reader/tests/e2e/`)
+### The UI contract (`src/apps/reader/tests/e2e/`)
 
 One Playwright spec per feature in `bdd/features/ui/`, one test per scenario, titled with the
 scenario and tagged with its Rule id (`test("Hovering a card enlarges it", { tag: "@rule-0032" },
@@ -133,19 +133,19 @@ scenario and tagged with its Rule id (`test("Hovering a card enlarges it", { tag
 on every pull request in Chromium (`ui-contract` in `ci.yml`) and on release candidates in
 Chromium, Firefox and WebKit. `pnpm test:e2e:reader --project=chromium -g @rule-0032` runs one
 Rule's tests. The catalogue and live apps keep their own smoke specs in
-`apps/<app>/tests/e2e/smoke.spec.ts` (`pnpm test:e2e:catalogue`, `:live`).
+`src/apps/<app>/tests/e2e/smoke.spec.ts` (`pnpm test:e2e:catalogue`, `:live`).
 
 ### The repo-level suites (tiers A, J, K, M, N, O and L)
 
 Checks over the repository itself rather than over one module. The logic lives in
-`scripts/checks/` as pure functions; each suite runs it against **negative fixtures** that prove
+`tools/scripts/checks/` as pure functions; each suite runs it against **negative fixtures** that prove
 it can fail, then against the real repo.
 
 | Tier | Directory | What fails the build |
 |---|---|---|
-| A | `architecture/` | An import that goes up a layer, an app importing another app, a relative import into another workspace, a cycle across packages (`.dependency-cruiser.cjs`); `deno.json` and `package.json` disagreeing on name, version, exports or dependency majors; new unused files, exports or dependencies (`pnpm check:knip`, config in `knip.json`) |
+| A | `architecture/` | An import that goes up a layer or into an area to its right, an app importing another app, a relative import into another workspace, a cycle across packages, or any other rule in `tools/config/.dependency-cruiser.cjs`; a Realtime channel opened outside the adapter; browser code using the anon client for more than public reads; new unused files, exports or dependencies (`pnpm check:knip`, config in `tools/config/knip.json`); a package, path or rule in `docs/ARCHITECTURE.md` that does not exist, or a package or rule missing from it. [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#where-the-boundaries-are-enforced) explains each rule |
 | J | `conformance/` | An env var the code reads that is missing from `.env.example` or the kustomize manifests; a workload that breaks the restricted-SCC policies; an overlay image tag that is not the `package.json` version |
-| K | `observability/` | A log line outside the schema; a failed request whose lines lack its request id, or with other than one error line carrying a stack; an app whose hooks do not put the request logger first; a Grafana alert querying a series `/metrics` does not export |
+| K | `operate/observability/` | A log line outside the schema; a failed request whose lines lack its request id, or with other than one error line carrying a stack; an app whose hooks do not put the request logger first; a Grafana alert querying a series `/metrics` does not export |
 | L | `performance/` | A client bundle over its ceiling (`bundle-budgets.json`), a Lighthouse median below its floor (`lighthouse.json`), a k6 threshold crossed, memory growing after warm-up, a soak whose late p95 doubled. See [performance/README.md](./performance/README.md) |
 | M | `security/` | A Vite/SvelteKit configuration that turns off SvelteKit's cross-site form check; a `POST`/`PUT`/`PATCH`/`DELETE` endpoint or form action missing from `mutating-routes.txt`, or listed without who may call it; a malformed audit allowance. Against the image: a response missing a header from `header-contract.json` or answering 5xx on a probed path, a cookie without `HttpOnly`/`SameSite`/`Secure`, a mutating route that accepts a cross-site form post |
 | N | `completeness/` | A missing, orphan or blank translation, or an unknown `t("key")`; a theme missing a base token, or offered but not loaded; an icon library missing an icon; a dead relative link or anchor in tracked Markdown; an app README out of step with its `@tutors/*` dependencies |
@@ -155,12 +155,12 @@ it can fail, then against the real repo.
 
 `schema-snapshot.test.ts` is a Vitest suite: it snapshots the contract Zod schemas as JSON
 Schema, so a renamed Supabase column fails here rather than in production. Stryker itself is
-configured at the repo root (`stryker.config.json`, `vitest.config.mutation.ts`) over twelve
+configured at the repo root (`tools/config/stryker.config.json`, `tools/config/vitest.config.mutation.ts`) over twelve
 modules, thresholds high 85 / low 75 / break 90, with a floor per module in `mutation-floors.json`. The nightly `mutation` job runs it; locally,
-`pnpm test:mutation`. The comprehensive run (`stryker.nightly.config.json`,
-`vitest.config.mutation-nightly.ts`) mutates every library module, with its floors in
+`pnpm test:mutation`. The comprehensive run (`tools/config/stryker.nightly.config.json`,
+`tools/config/vitest.config.mutation-nightly.ts`) mutates every library module, with its floors in
 `nightly-mutation-floors.json`; the nightly `mutation-nightly` job runs it; locally,
-`pnpm test:mutation:nightly`. See [../guides/testing/MUTATION-TESTING.md](../guides/testing/MUTATION-TESTING.md).
+`pnpm test:mutation:nightly`. See [../docs/guides/testing/MUTATION-TESTING.md](../docs/guides/testing/MUTATION-TESTING.md).
 
 ### `release/`
 
@@ -200,17 +200,17 @@ These run as their own CI jobs rather than under Vitest:
 ```bash
 pnpm check:k8s                                     # render every overlay and apply the manifest policies
 pnpm check:k8s --out rendered                      # also write the output for kubeconform
-docker build --build-arg APP_NAME=reader -t tutors/reader:local .
-pnpm check:container --image tutors/reader:local   # random UID, read-only root, .env.example only: healthz, metrics, log contract, identical headers on repeat requests (except Date and x-request-id), /version shape
-pnpm check:container --image tutors/reader:local --app reader   # plus tier M: headers, cookies, CSRF
-pnpm check:container --image tutors/reader:local --app reader --env PUBLIC_ANON_MODE=FALSE   # the same with authentication enabled (CI runs both for the reader)
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local   # random UID, read-only root, .env.example only: healthz, metrics, log contract, identical headers on repeat requests (except Date and x-request-id), /version shape
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader   # plus tier M: headers, cookies, CSRF
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader --env PUBLIC_ANON_MODE=FALSE   # the same with authentication enabled (CI runs both for the reader)
 pnpm check:build-identity                          # after building the apps with SVELTEKIT_ADAPTER=node and GIT_SHA: only GET /version answers the commit and build date
 pnpm check:audit                                   # pnpm audit against security/audit-allowlist.json
 pnpm check:audit --base-dir base                   # PR mode: only advisories absent from base/pnpm-lock.yaml fail
 pnpm check:server                                  # after building the apps with SVELTEKIT_ADAPTER=node: no __dirname/__filename in build/server, no 5xx from node build/index.js with authentication enabled, no Docker
 pnpm check:bundle                                  # after building the apps with SVELTEKIT_ADAPTER=node
-pnpm check:load --image tutors/reader:ci --rate 50 --duration 3m --runs 3
-pnpm check:lighthouse --image tutors/reader:ci
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --rate 50 --duration 3m --runs 3
+pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:ci
 pnpm architecture-report                           # every dependency-cruiser violation, known ones included
 ```
 
@@ -226,8 +226,8 @@ The container check proves it can fail against `conformance/fixtures/faulty-imag
 | `*.steps.ts` | Vitest (root config) | `bdd/steps/student/course-discovery.steps.ts` |
 | `*.contract.test.ts` | Vitest, under `contract/` | `contract/supabase/calendar.contract.test.ts` |
 | `*.fuzz.test.ts` | Vitest (fuzz config only) | `fuzz/course-model.fuzz.test.ts` |
-| `*.journey.spec.ts` | Playwright (`playwright.e2e-stack.config.ts`) | `e2e-stack/journeys/student.journey.spec.ts` |
-| `*.spec.ts` | Playwright only, never Vitest | `apps/reader/tests/e2e/resource-cards.spec.ts` |
+| `*.journey.spec.ts` | Playwright (`tools/config/playwright.e2e-stack.config.ts`) | `e2e-stack/journeys/student.journey.spec.ts` |
+| `*.spec.ts` | Playwright only, never Vitest | `src/apps/reader/tests/e2e/resource-cards.spec.ts` |
 | `*.feature` | Vitest, through the steps file that loads it (tier D) | `bdd/features/student/lab-interaction.feature` |
 
 A new test file that no config collects fails tier O, so add the file to a directory an existing

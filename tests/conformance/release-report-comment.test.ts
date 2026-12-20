@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import yaml from "js-yaml";
 import { afterAll, describe, expect, it } from "vitest";
-import { REPO_ROOT, readText } from "../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT, readText } from "../../tools/scripts/checks/lib/repo.ts";
 import {
   COMMENT_AUTHOR,
   MARKER,
@@ -23,7 +23,7 @@ import {
   titleNames,
   type HarnessReport,
   type WorkflowRun
-} from "../../scripts/release-report-comment.ts";
+} from "../../tools/scripts/release-report-comment.ts";
 
 const ZW = String.fromCharCode(0x200b); // zero-width space, the guard after every @
 const roots: string[] = [];
@@ -380,9 +380,12 @@ describe("release-report-comment: workflow structure", () => {
     expect(doc.concurrency["cancel-in-progress"]).toBe(true);
   });
 
-  it("holds least privilege: pull-requests write and contents read on this one job, nothing else", () => {
-    expect(job.permissions).toEqual({ contents: "read", "pull-requests": "write" });
-    expect(source).not.toMatch(/^\s+(actions|checks|statuses|deployments|issues|packages|id-token|contents):\s*write/m);
+  it("holds least privilege: pull-requests write, statuses write (the release gate) and contents read on this one job, nothing else", () => {
+    expect(job.permissions).toEqual({ contents: "read", "pull-requests": "write", statuses: "write" });
+    expect(source).not.toMatch(/^\s+(actions|checks|deployments|issues|packages|id-token|contents):\s*write/m);
+    // The status is written by the gate step only, never by a step that holds the harness token.
+    const writers = steps.filter((s) => s.run?.includes("/statuses/")).map((s) => s.name);
+    expect(writers).toEqual(["Set the release gate"]);
   });
 
   it("never puts an expression inside a run: block", () => {
@@ -419,7 +422,8 @@ describe("release-report-comment: workflow structure", () => {
     const post = steps.find((s) => s.name === "Post or update the comment")?.run ?? "";
     expect(post).toContain("headRepositoryOwner");
     expect(post).toContain("nothing was posted");
-    expect(post.indexOf("pr list")).toBeLessThan(post.indexOf("release:report-comment render"));
+    // Rendered first, so the release gate has the verdict even when there is no pull request to post it on.
+    expect(post.indexOf("release:report-comment render")).toBeLessThan(post.indexOf("pr list"));
     expect(post).toContain("--method PATCH");
     expect(post).toContain("--method POST");
     expect(post).toContain("pick-comment");
@@ -428,12 +432,12 @@ describe("release-report-comment: workflow structure", () => {
   it("names the artifact and the marker the script and the harness contract use", () => {
     expect(source).toContain("release-report");
     expect(MARKER).toBe("<!-- tutors-release-harness-report -->");
-    expect(readText(join(REPO_ROOT, "scripts/release-report-comment.ts"))).toContain('export const REPORT_ARTIFACT = "release-report"');
+    expect(readText(join(REPO_ROOT, "tools/scripts/release-report-comment.ts"))).toContain('export const REPORT_ARTIFACT = "release-report"');
   });
 
   it("has a package.json entry for the script", () => {
     const pkg = JSON.parse(readText(join(REPO_ROOT, "package.json"))) as { scripts: Record<string, string> };
-    expect(pkg.scripts["release:report-comment"]).toBe("tsx scripts/release-report-comment.ts");
+    expect(pkg.scripts["release:report-comment"]).toBe("tsx tools/scripts/release-report-comment.ts");
     expect(source).toContain("pnpm --silent release:report-comment find-run");
   });
 });

@@ -9,8 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, githubCallback, isSessionCookie, signInRequest } from "../../bdd/support/reader-oauth.mjs";
+import { byCodeUnit } from "../../../tools/scripts/lib/order.mjs";
 
-const reader = fileURLToPath(new URL("../../../apps/reader/", import.meta.url));
+const reader = fileURLToPath(new URL("../../../src/apps/reader/", import.meta.url));
 const ORIGIN = "https://tutors.test";
 const DAY = 86400000;
 const initialTime = Date.now();
@@ -55,7 +56,7 @@ async function start(overrides = {}) {
     LOG_LEVEL: "warn",
     ...overrides
   };
-  const preload = env.PRIVATE_AUTH_SECRET === AUTH_SECRET ? ["--import", new URL("../../../apps/reader/tests/e2e/oauth-preload.mjs", import.meta.url).href] : [];
+  const preload = env.PRIVATE_AUTH_SECRET === AUTH_SECRET ? ["--import", new URL("../../../src/apps/reader/tests/e2e/oauth-preload.mjs", import.meta.url).href] : [];
   server = spawn(process.execPath, [...preload, "build/index.js"], { cwd: reader, env, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (chunk) => {
     logs += chunk;
@@ -171,7 +172,7 @@ try {
     const url = new URL((await started.json()).url);
     assert.equal(url.origin + url.pathname, "https://github.com/login/oauth/authorize");
     assert.equal(url.searchParams.get("client_id"), GITHUB_CLIENT_ID);
-    assert.deepEqual(url.searchParams.get("scope").split(/[ ,]+/).sort(), ["read:user", "user:email"]);
+    assert.deepEqual(url.searchParams.get("scope").split(/[ ,]+/).sort(byCodeUnit), ["read:user", "user:email"]);
     assert.equal(url.searchParams.get("redirect_uri"), `${ORIGIN}/api/auth/callback/github`);
     const callback = githubCallback(url.href, "student");
     signedIn = await browser.send(callback.pathname + callback.search);

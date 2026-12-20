@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Course, Lo } from "@tutors/tutors-model-lib";
-import { generateLlms } from "../../../apps/reader/src/routes/(course-reader)/llm/[courseid]/llms";
+import { generateLlms } from "../../../src/apps/reader/src/routes/(course-reader)/llm/[courseid]/llms";
 
 function buildCourse(): Course {
   return {

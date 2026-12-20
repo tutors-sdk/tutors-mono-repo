@@ -1,8 +1,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { extractQuizBlock } from "../../../packages/jsr/course-rules/src/quiz/content";
-import { parseQuizMarkdown } from "../../../packages/jsr/course-rules/src/quiz/parser";
-import { QuizDraftError, writeQuizBlock, writeQuizPage, type QuizDraft } from "../../../packages/jsr/course-rules/src/quiz/writer";
+import { extractQuizBlock } from "../../../src/course/rules/src/quiz/content";
+import { parseQuizMarkdown } from "../../../src/course/rules/src/quiz/parser";
+import { QuizDraftError, writeQuizBlock, writeQuizPage, type QuizDraft } from "../../../src/course/rules/src/quiz/writer";
 
 /** What the reader shows of typed text: \n line breaks, the ends trimmed. */
 const normal = (text: string) => text.replace(/\r\n?/g, "\n").trim();
@@ -139,21 +139,24 @@ describe("writeQuizBlock", () => {
           fc.record({ type: fc.constant("multiple-choice" as const), text: line, options: fc.constant(options), correctIndex: fc.integer({ min: 0, max: options.length - 1 }) })
         )
     );
-    fc.assert(
-      fc.property(fc.array(question, { minLength: 1, maxLength: 4 }), (questions) => {
-        const quiz = readBack(writeQuizBlock({ questions }))!;
-        return (
-          quiz.questions.length === questions.length &&
-          quiz.questions.every(
-            (read, at) =>
-              read.text === normal(questions[at].text) &&
-              read.correctIndex === questions[at].correctIndex &&
-              (questions[at].type === "true-false" || read.options.join("\u0000") === questions[at].options.map(normal).join("\u0000"))
-          )
-        );
-      }),
-      { numRuns: 1000 }
-    );
+    // fc.assert throws the shrunk counterexample, so the test's assertion is that it does not throw.
+    expect(() =>
+      fc.assert(
+        fc.property(fc.array(question, { minLength: 1, maxLength: 4 }), (questions) => {
+          const quiz = readBack(writeQuizBlock({ questions }))!;
+          return (
+            quiz.questions.length === questions.length &&
+            quiz.questions.every(
+              (read, at) =>
+                read.text === normal(questions[at].text) &&
+                read.correctIndex === questions[at].correctIndex &&
+                (questions[at].type === "true-false" || read.options.join("\u0000") === questions[at].options.map(normal).join("\u0000"))
+            )
+          );
+        }),
+        { numRuns: 1000 }
+      )
+    ).not.toThrow();
   });
 });
 

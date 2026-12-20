@@ -3,12 +3,12 @@ import { expect, vi } from "vitest";
 
 // The seams: Supabase (by the path product code resolves, and by name for a hoisted install), the public env,
 // SvelteKit and the identity adapter. Everything between them is product code.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 // The time library builds its own client; locally it resolves a different copy of supabase-js, so its seam is `getSupabase`.
-vi.mock("../../../../packages/jsr/time/src/services/supabase.ts", async () => ({ getSupabase: (await import("../../support/supabase-recorder.ts")).createClient }));
+vi.mock("../../../../src/services/time/src/services/supabase.ts", async () => ({ getSupabase: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("$app/env/public", async () => (await import("../../support/supabase-recorder.ts")).publicEnv);
 // `$app/env` and `$app/navigation` are aliased to one stub file, so one mock serves both.
 vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
@@ -16,15 +16,15 @@ vi.mock("$app/env/private", async () => (await import("../../support/supabase-re
 
 import { freshBrowser, liveActivityStored, githubUser, labsOf, openLo, publishedCourse, signIn } from "../../support/connect.ts";
 import { recorder, settle } from "../../support/supabase-recorder.ts";
-import type { Course } from "../../../../packages/jsr/model/src/tutors.ts";
-import { BaseCalendarModel } from "../../../../packages/jsr/time/src/services/base-calendar-model.ts";
-import { CourseTime } from "../../../../packages/jsr/time/src/services/course-time.ts";
-import { formatTimeNearestMinute } from "../../../../packages/jsr/time/src/utils/calendar-utils.ts";
-import { formatDate } from "../../../../packages/svelte/community/src/utils/supabase-client.ts";
-import { tutorsConnectService } from "../../../../packages/svelte/connect/src/services/connect.svelte.ts";
-import { currentLo } from "../../../../packages/svelte/runes/src/index.svelte.ts";
-import { supabaseProfile } from "../../../../packages/svelte/connect/src/services/supabaseProfile.svelte.ts";
-import type { CourseVisit } from "../../../../packages/svelte/connect/src/types.ts";
+import type { Course } from "../../../../src/course/model/src/tutors.ts";
+import { BaseCalendarModel } from "../../../../src/services/time/src/services/base-calendar-model.ts";
+import { CourseTime } from "../../../../src/services/time/src/services/course-time.ts";
+import { formatTimeNearestMinute } from "../../../../src/services/time/src/utils/calendar-utils.ts";
+import { formatDate } from "../../../../src/services/community/src/utils/supabase-client.ts";
+import { tutorsConnectService } from "../../../../src/services/identity/connect/src/services/connect.svelte.ts";
+import { currentLo } from "../../../../src/platform/runes/src/index.svelte.ts";
+import { supabaseProfile } from "../../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts";
+import type { CourseVisit } from "../../../../src/services/identity/connect/src/types.ts";
 
 const feature = await loadFeature("tests/bdd/features/student/learning-progress.feature");
 
@@ -215,6 +215,22 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       And("the last reported event shall carry the sentiment {string}", (_ctx, sentiment: string) => {
         expect(reported("Alice").at(-1)?.user?.sentiment).toBe(sentiment);
       });
+      And("the system shall increment the page load count for the lab to {number}", countedViews);
+    });
+
+    RuleScenario("Turning sharing off and on again updates presence without another page load", ({ When, And, Then }) => {
+      When("the student views lab {number} of the course {number} times", viewLab);
+      And("the student turns sharing off and on again", async () => {
+        tutorsConnectService.toggleShare();
+        tutorsConnectService.learningEvent({});
+        await settle();
+        expect(reported("Alice")).toHaveLength(1);
+        tutorsConnectService.toggleShare();
+        tutorsConnectService.learningEvent({});
+        await settle();
+      });
+      Then("the reader shall have reported {number} learning events for {string}", reportedCount);
+      And("the system shall increment the page load count for the lab to {number}", countedViews);
     });
   });
 

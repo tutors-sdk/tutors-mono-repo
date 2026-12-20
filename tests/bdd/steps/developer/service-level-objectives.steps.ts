@@ -2,8 +2,9 @@ import { resolve } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import yaml from "js-yaml";
 import { expect, vi } from "vitest";
-import { REPO_ROOT, readText } from "../../../../scripts/checks/lib/repo.ts";
-import { ALERTS_FILE, BURN_RATES, SLO_APPS, SLO_FILE, parseSlo, sloAlertFindings, validateSloText, type SloFile } from "../../../../scripts/checks/slo.ts";
+import { REPO_ROOT, readText } from "../../../../tools/scripts/checks/lib/repo.ts";
+import { ALERTS_FILE, BURN_RATES, SLO_APPS, SLO_FILE, parseSlo, sloAlertFindings, validateSloText, type SloFile } from "../../../../tools/scripts/checks/slo.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/service-level-objectives.feature");
 
@@ -22,10 +23,10 @@ interface WorkflowJob {
 }
 
 /** The shared metrics package, loaded afresh: a module graph with no request seen, as at an app's start. */
-type MetricsModule = typeof import("../../../../packages/svelte/utils/metrics/src/index.ts");
+type MetricsModule = typeof import("../../../../src/platform/metrics/src/index.ts");
 async function freshMetrics(): Promise<MetricsModule> {
   vi.resetModules();
-  return import("../../../../packages/svelte/utils/metrics/src/index.ts");
+  return import("../../../../src/platform/metrics/src/index.ts");
 }
 
 /** Sum the samples of one series name in a Prometheus exposition, as the release harness reads it; `le` narrows to one bucket. */
@@ -134,7 +135,7 @@ describeFeature(feature, ({ Rule, BeforeEachScenario }) => {
         expect(BURN_RATES.map((b) => b.name)).toEqual(["page-fast", "page-slow", "ticket"]);
         for (const o of slo.objectives) {
           const mine = rules().filter((r) => r.labels?.slo === o.id);
-          expect(mine.map((r) => r.uid).sort(), o.id).toEqual(BURN_RATES.map((b) => `slo-${o.id}-${b.name}`).sort());
+          expect(mine.map((r) => r.uid).sort(byCodeUnit), o.id).toEqual(BURN_RATES.map((b) => `slo-${o.id}-${b.name}`).sort(byCodeUnit));
           expect(mine.every((r) => r.labels?.app === o.app)).toBe(true);
         }
       });
@@ -242,14 +243,14 @@ describeFeature(feature, ({ Rule, BeforeEachScenario }) => {
       });
       Then("each app's /metrics route shall serve the shared metrics registry", () => {
         for (const app of apps) {
-          const route = readText(resolve(REPO_ROOT, `apps/${app}/src/routes/metrics/+server.ts`));
+          const route = readText(resolve(REPO_ROOT, `src/apps/${app}/src/routes/metrics/+server.ts`));
           expect(route, app).toMatch(/import \{ metricsEndpoint \} from "@tutors\/metrics"/);
           expect(route, app).toMatch(/export const GET\b[^\n]*metricsEndpoint\(/);
         }
       });
       And("each app's request hooks shall count every request with the shared metrics middleware", () => {
         for (const app of apps) {
-          const hooks = readText(resolve(REPO_ROOT, `apps/${app}/src/hooks.server.ts`));
+          const hooks = readText(resolve(REPO_ROOT, `src/apps/${app}/src/hooks.server.ts`));
           expect(hooks, app).toMatch(/import \{ metricsHandle \} from "@tutors\/metrics"/);
           expect(hooks, app).toMatch(/export const handle = sequence\(.*\bmetricsHandle\b/);
         }

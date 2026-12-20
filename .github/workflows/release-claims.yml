@@ -1,13 +1,15 @@
 name: Release Claims
 
-# A release branch carries release/claims.yaml, the list of differences the
-# release intends, which release-dispatch.yml hands to the release harness.
-# This fails the push or the release PR when the file is missing or is not a
-# claims file the harness would accept (scripts/checks/release-claims.ts), and
+# release/claims.yaml is the list of differences the next release intends, which
+# release-dispatch.yml hands to the release harness. It is written on main, in the
+# pull request that makes the difference (or the claims pull request), because the
+# release pull request is rewritten from main by release-please (docs/RELEASES.md).
+# This fails a pull request to main, or a push to a release/** branch, when the file is missing or is not a
+# claims file the harness would accept (tools/scripts/checks/release-claims.ts), and
 # when release/openvex.json is not an OpenVEX file it would accept
-# (scripts/checks/openvex.ts).
+# (tools/scripts/checks/openvex.ts).
 # The second job fails it when a migration the release adds is destructive and
-# unclaimed (scripts/checks/migrations.ts, guides/MIGRATIONS.md).
+# unclaimed (tools/scripts/checks/migrations.ts, docs/guides/MIGRATIONS.md).
 
 on:
   push:
@@ -25,9 +27,6 @@ concurrency:
 jobs:
   claims:
     name: release/claims.yaml is valid
-    # Release PRs only; on any other PR the committed file is covered by
-    # tests/conformance/release-claims.test.ts in CI.
-    if: github.event_name == 'push' || startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,8 +38,8 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
-      # No dependency cache: this runs on release branches, and a cache written
-      # there should not be trusted by anything that publishes.
+      # No dependency cache: this also runs on release branches, and a cache
+      # written there should not be trusted by anything that publishes.
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -55,18 +54,19 @@ jobs:
         run: pnpm check:release-claims
 
       # The OpenVEX file beside the claims (Rule 0229): the release harness hands it to its scanner with --vex and
-      # refuses one it cannot use, so it fails here first (scripts/checks/openvex.ts).
+      # refuses one it cannot use, so it fails here first (tools/scripts/checks/openvex.ts).
       - name: Check release/openvex.json
         run: pnpm check:openvex
 
       # The SLOs beside the claims (Rule 0299): the release harness judges each candidate against them and refuses a
-      # file it cannot use; the alerts generated from them must not have drifted (scripts/checks/slo.ts).
+      # file it cannot use; the alerts generated from them must not have drifted (tools/scripts/checks/slo.ts).
       - name: Check release/slo.yaml
         run: pnpm check:slo
 
   migrations:
-    name: supabase/migrations follow expand/contract
-    if: github.event_name == 'push' || startsWith(github.head_ref, 'release/')
+    name: operate/supabase/migrations follow expand/contract
+    # Every pull request to main: a migration lands on main in its own pull request, and the release pull
+    # request, rewritten from main, adds none of its own to compare.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -89,5 +89,5 @@ jobs:
       - name: Install root dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts --filter .
 
-      - name: Check supabase/migrations
+      - name: Check operate/supabase/migrations
         run: pnpm check:migrations --base origin/main

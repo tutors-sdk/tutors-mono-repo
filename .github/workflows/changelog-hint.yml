@@ -2,7 +2,7 @@ name: CHANGELOG Hint
 
 # The release harness reads a pull request's artefact hint, `fix(reader): x (persistence, sbom)`, to count the
 # differences it makes as declared rather than owed (CONTRIBUTING.md#changelog-entries). The hint is written from
-# memory; this checks it against the diff (scripts/checks/changelog-hint.ts, Rules 0664-0666):
+# memory; this checks it against the diff (tools/scripts/checks/changelog-hint.ts, Rules 0664-0666):
 #
 #   1. check  reads the diff with no write access and names the artefacts it is certain to move that the hint leaves
 #             out (sbom, image-manifest, logs), and the title to use.
@@ -27,8 +27,9 @@ concurrency:
 jobs:
   check:
     name: The CHANGELOG hint names what the diff moves
-    # A release branch merges main back: every PR it carries was checked on its own way in.
-    if: ${{ !startsWith(github.head_ref, 'release/') }}
+    # A release branch merges main back, and the release pull request only bumps the version and stamps the
+    # CHANGELOG: every PR either carries was checked on its own way in.
+    if: ${{ !startsWith(github.head_ref, 'release/') && github.head_ref != 'release-please--branches--main--components--tutors' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

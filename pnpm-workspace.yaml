@@ -1,9 +1,13 @@
 packages:
-  - "packages/jsr/*"
-  - "packages/npm/*"
-  - "packages/svelte/*"
-  - "packages/svelte/utils/*"
-  - "apps/*"
+  - "src/apps/*"
+  - "src/apps/cli/npm/*"
+  - "src/course/*"
+  - "src/course/generator/*"
+  - "src/ui/*"
+  - "src/services/*"
+  - "src/services/community/*"
+  - "src/services/identity/*"
+  - "src/platform/*"
 allowBuilds:
   esbuild: true
   msw: true
@@ -22,7 +26,7 @@ peerDependencyRules:
 overrides:
   cookie@<0.7.0: ">=0.7.0 <1.0.0"
   # Security advisory remediation. Ranges are bounded to the same major so
-  # consumers pinned to a major (e.g. packages/jsr/gen -> npm:js-yaml@^4.1.1)
+  # consumers pinned to a major (e.g. src/course/generator -> npm:js-yaml@^4.1.1)
   # keep resolving.
   js-yaml@>=3.0.0 <3.15.1: ">=3.15.1 <4"
   js-yaml@>=4.0.0 <4.3.1: ">=4.3.1 <5"
@@ -45,10 +49,13 @@ overrides:
   dompurify@<3.5.0: ">=3.5.0 <4"
   # GHSA-gfr2-rv44-r23c, GHSA-vfgh-jcmw-g37q, CVE-2026-111758, CVE-2026-111759 (marp, katex plugin > markdown-it).
   "@marp-team/marpit>markdown-it": ">=14.3.3 <15"
+  # GHSA-rfgr-cjwv-66j6 (ReDoS in range parsing; babel, stryker, eslint and others take semver 7).
+  semver@>=7.0.0 <7.8.6: ">=7.8.6 <8"
   markdown-it@>=14.0.0 <14.3.3: ">=14.3.3 <15"
   markdown-it@>=15.0.0 <15.0.3: ">=15.0.3 <16"
-  # GHSA-587h-7wmj-h5pm and four more, CVE-2026-112942 (vitest > vite, vite > launch-editor).
-  vite@>=8.0.0 <8.3.3: ">=8.3.3 <9"
+  # GHSA-587h-7wmj-h5pm and four more, CVE-2026-112942 (vitest > vite, vite > launch-editor);
+  # GHSA-p4f5-76q4-ffq7 (the dev server exposed on the network, fixed in 8.3.7).
+  vite@>=8.0.0 <8.3.7: ">=8.3.7 <9"
   # GHSA-xjj6-f33q-929c, CVE-2026-109869 (Node fetch in the apps > undici).
   undici@>=8.0.0 <8.12.2: ">=8.12.2 <9"
   # GHSA-mrhx-c7xc-m3w5 (better-auth and others > zod).
@@ -60,10 +67,15 @@ overrides:
   # GHSA-238p-pmpm-9mq7 (@marp-team/marp-core > katex). marp-core 5.0.2 still asks for ^0.17.0;
   # 0.18 keeps renderToString, the one call marp makes.
   katex@>=0.11.0 <0.18.2: ">=0.18.2 <0.19"
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (eslint, stryker > execa > cross-spawn; dev only).
+  cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1 <8"
+  # GHSA-37g9-w4hg-h9qr (test runner > happy-dom > ws; dev only).
+  ws@>=8.0.0 <8.23.0: ">=8.23.0 <9"
   # GHSA-rj75-hqrm-r3gf (eslint-plugin-svelte, @marp-team/marpit > postcss-selector-parser).
   postcss-selector-parser@<7.1.6: ">=7.1.6 <8"
   # GHSA-g3hv-75wg-m249 (eslint, stryker, ts-morph, archiver > minimatch; dev only). The fix is
   # in the next major; 11 keeps the minimatch(), Minimatch and braceExpand surface these use.
-  minimatch@>=7.0.0 <11.0.1: ">=11.0.1 <12"
+  # GHSA-3924-r96c-gp9w (proto key bypasses the shared matcher cache) is fixed in 11.0.10.
+  minimatch@>=7.0.0 <11.0.10: ">=11.0.10 <12"
 patchedDependencies:
-  '@stryker-mutator/vitest-runner@10.0.0': patches/@stryker-mutator__vitest-runner@10.0.0.patch
+  '@stryker-mutator/vitest-runner@10.0.0': tools/patches/@stryker-mutator__vitest-runner@10.0.0.patch

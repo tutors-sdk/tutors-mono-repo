@@ -16,10 +16,10 @@ import {
   type FileOp,
   type FileSystemPort,
   type Finding
-} from "../../../packages/jsr/course-rules/src/mod.ts";
-import { bodyOf, imageSources, resolveSource } from "../../../packages/jsr/course-rules/src/warnings.ts";
-import { netlifyToml as createNetlifyToml } from "../../../packages/jsr/create/src/templates.ts";
-import { fixSummary, runValidate } from "../../../packages/jsr/create/src/validate-cli.ts";
+} from "../../../src/course/rules/src/mod.ts";
+import { bodyOf, imageSources, resolveSource } from "../../../src/course/rules/src/warnings.ts";
+import { netlifyToml as createNetlifyToml } from "../../../src/course/creation/src/templates.ts";
+import { fixSummary, runValidate } from "../../../src/course/creation/src/validate-cli.ts";
 
 const NETLIFY = '[build]\n  publish = "json"\n';
 const course = (files: Record<string, string | Uint8Array>) => new MemoryFileSystem({ "course.md": "# C\n", "netlify.toml": NETLIFY, ...files });
@@ -137,6 +137,17 @@ describe("V009 images", () => {
     for (const web of ["https://x.org/a.png", "HTTP://x/a.png", "data:image/png;base64,AA", "/abs.png", "#frag", "mailto:a@b"]) expect(resolveSource("t", web)).toBeNull();
   });
 
+  it("cuts the query or fragment from the first ? or # on the source's last line only", () => {
+    expect(resolveSource("t", "?v=1")).toBe("t");
+    expect(resolveSource("t", "img/a.png#top?x")).toBe("t/img/a.png");
+    expect(resolveSource("t", "a?b\nc.png")).toBe("t/a?b\nc.png");
+    expect(resolveSource("t", "a\nb.png?x")).toBe("t/a\nb.png");
+    expect(resolveSource("t", "a?\nb.png")).toBe("t/a?\nb.png");
+    expect(resolveSource("t", "a.png\r#x")).toBe("t/a.png\r");
+    expect(resolveSource("t", "a\u2028b?c")).toBe("t/a\u2028b");
+    expect(resolveSource("t", "x#y\u2029z")).toBe("t/x#y\u2029z");
+  });
+
   it("names a missing image and one at or over the limit, with its size", async () => {
     const big = new Uint8Array(IMAGE_LIMIT_BYTES);
     const files = { "note-1/n.md": "# N\n![a](a.png) ![b](b.png) ![c](c.png) ![w](https://x/w.png)", "note-1/a.png": big, "note-1/b.png": new Uint8Array(IMAGE_LIMIT_BYTES - 1) };
@@ -201,6 +212,9 @@ describe("V011 netlify.toml", () => {
     expect(await check('[build]\n  publish = "public"\n[context.deploy-preview]\n  publish = "json"\n')).toEqual([messages.netlifyPublish()]);
     expect(await check('[build]\n  command = "x"\n  publish = "json" # generator output\n[context.deploy-preview]\n  publish = "public"\n')).toEqual([]);
     expect(await check('[ build ]\npublish = "json"\n')).toEqual([]);
+    expect(await check('[build]\n[]\npublish = "json"\n')).toEqual([]);
+    expect(await check('[build]\n[ ]\npublish = "json"\n')).toEqual([messages.netlifyPublish()]);
+    expect(await check('[\tbuild ]\npublish = "json"\n')).toEqual([]);
     expect(await check('  [build]\n  command = "echo [x]"\n  publish= "json"\n')).toEqual([]);
     for (const toml of ['[build]\n  # publish = "json"\n', '[build]\n  publish = "json" then\n']) expect(await check(toml), toml).toEqual([messages.netlifyPublish()]);
   });
@@ -329,5 +343,12 @@ describe("tutors validate --fix", () => {
     const fs = new MemoryFileSystem({ "course.md": "# Course\n", "sheet.pdf": "%PDF", "handout.pdf": "%PDF", "topic-01/topic.md": "# Week\n", "topic-01/note-01/note.md": page });
     const v021 = (await validate(fs)).filter((f) => f.rule === "V021");
     expect(v021.map((f) => f.message.match(/"([^"]+)"/)?.[1]).sort()).toEqual(["../../handout.pdf", "../../sheet.pdf"]);
+  });
+
+  it("V021 reads an inline link after stray brackets, and not an image's", async () => {
+    const page = "# Reading\n\n[a [b](../../one.pdf) [[c](../../two.pdf) ![d[e](../../three.pdf) ![pic](../../pic.png) [no link] [f]\n(../../not.pdf) [g](<../../four five.pdf> \"t\") [h](  ../../six.pdf  ) [open\n";
+    const files = { "course.md": "# Course\n", "topic-01/topic.md": "# Week\n", "topic-01/note-01/note.md": page };
+    const v021 = (await validate(new MemoryFileSystem(files))).filter((f) => f.rule === "V021");
+    expect(v021.map((f) => f.message.match(/"([^"]+)"/)?.[1]).sort()).toEqual(["../../four five.pdf", "../../one.pdf", "../../pic.png", "../../six.pdf", "../../three.pdf", "../../two.pdf"]);
   });
 });

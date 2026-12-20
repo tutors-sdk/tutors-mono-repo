@@ -14,8 +14,8 @@ import {
   promqlMetricNames,
   unstableLogMessageFindings,
   type LogLine
-} from "../../scripts/checks/observability.ts";
-import { REPO_ROOT, readText, toPosix, walk } from "../../scripts/checks/lib/repo.ts";
+} from "../../tools/scripts/checks/observability.ts";
+import { REPO_ROOT, readText, toPosix, walk } from "../../tools/scripts/checks/lib/repo.ts";
 import {
   clearGlobalContext,
   createLogger,
@@ -24,11 +24,12 @@ import {
   logServiceStart,
   setAppName,
   type LogEntry
-} from "../../packages/svelte/utils/logger/src/index.ts";
-import { metricsHandle, metricsRegistry } from "../../packages/svelte/utils/metrics/src/index.ts";
+} from "../../src/platform/logger/src/index.ts";
+import { metricsHandle, metricsRegistry } from "../../src/platform/metrics/src/index.ts";
+import { SVELTE_ROOTS, inSveltePackage } from "../../tools/scripts/lib/layout.mjs";
 
 const APPS = ["reader", "catalogue", "live", "time"];
-const ALERTS = readText(join(REPO_ROOT, "observability/grafana/provisioning/alerting/alerts.yml"));
+const ALERTS = readText(join(REPO_ROOT, "operate/observability/grafana/provisioning/alerting/alerts.yml"));
 
 function makeEvent(path: string, headers: Record<string, string> = {}) {
   const url = new URL(`http://localhost${path}`);
@@ -270,7 +271,7 @@ describe("observability contracts (runway tier K)", () => {
     });
 
     it.each(APPS)("%s wires the request logger first, metrics, handleError and its app name", (app) => {
-      expect(hookWiringFindings(app, readText(join(REPO_ROOT, "apps", app, "src/hooks.server.ts")))).toEqual([]);
+      expect(hookWiringFindings(app, readText(join(REPO_ROOT, "src/apps", app, "src/hooks.server.ts")))).toEqual([]);
     });
 
     it("negative fixtures: flags a logger that is not first, missing metrics, a bare handleError and a wrong app name", () => {
@@ -295,13 +296,14 @@ describe("observability contracts (runway tier K)", () => {
 
   describe("log message stability", () => {
     /** Product source that runs on the server: apps and workspace packages, minus the logger itself and tests. */
-    const SOURCES = [join(REPO_ROOT, "apps"), join(REPO_ROOT, "packages/svelte")]
+    const SOURCES = [join(REPO_ROOT, "src/apps"), ...SVELTE_ROOTS.map((dir) => join(REPO_ROOT, dir))]
       .flatMap((root) => walk(root, (name) => name.endsWith(".ts") && !name.endsWith(".d.ts") && !name.endsWith(".test.ts")))
-      .filter((file) => !toPosix(file).startsWith("packages/svelte/utils/logger/"));
+      .filter((file) => /^src\/apps\/(?!cli\/)/.test(toPosix(file)) || inSveltePackage(toPosix(file)))
+      .filter((file) => !toPosix(file).startsWith("src/platform/logger/"));
 
     /** Known variable messages, each with the reason it is not a finding. Keep this empty if you can. */
     const ALLOWED: Record<string, string> = {
-      "packages/svelte/utils/runtime/src/clock.ts": "the only substitution is the constant env var name HARNESS_NOW, so the message never varies"
+      "src/platform/runtime/src/clock.ts": "the only substitution is the constant env var name HARNESS_NOW, so the message never varies"
     };
 
     it("every log call in product code has a fixed, literal message", () => {

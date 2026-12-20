@@ -4,8 +4,8 @@ Feature: The tutors program on npm
   I want the one tutors program from npm, as `npx tutors`
   So that a course builds and validates with the tools that come with Node, as JSR and Deno are retired
 
-  Issue #640, the single-runtime move proposed in #574 (section 7 of its REPO_STRUCTURE_PLAN.md). packages/npm/tutors
-  bundles packages/jsr/tutors-cli, the program Rule 0777 describes, with the Tutors libraries it is made of; every
+  Issue #640, the single-runtime move proposed in #574 (section 7 of its REPO_STRUCTURE_PLAN.md). src/apps/cli/npm/tutors
+  bundles src/apps/cli, the program Rule 0777 describes, with the Tutors libraries it is made of; every
   other package it imports is an npm dependency. The release's single executables (Rule 0778) are the same program,
   and the JSR names forward to it (Rule 0807).
 
@@ -67,10 +67,10 @@ Feature: The tutors program on npm
 
     Scenario: No Deno configuration is left
       Given the repository's tracked files
-      Then none is a deno.json, deno.lock or .dvmrc outside packages/jsr-forward
+      Then none is a deno.json, deno.lock or .dvmrc outside tools/jsr-forward
 
     Scenario: The course tools import packages by their npm names
-      Given the sources of the packages in packages/jsr
+      Given the sources of the Node packages
       Then none imports an "npm:" or "jsr:" specifier
 
     Scenario: Only the JSR forwarding job sets up Deno

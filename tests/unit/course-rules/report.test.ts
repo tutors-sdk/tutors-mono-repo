@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { exitCodeFor, jsonReport, MemoryFileSystem, report, rulesVersion, sarifReport, textReport, validate, type Finding } from "../../../packages/jsr/course-rules/src/mod.ts";
-import { generateCourseFiles } from "../../../packages/jsr/create/src/generate.ts";
-import { defaultSpec, type CourseSpec } from "../../../packages/jsr/create/src/types.ts";
-import { parseValidateArgs, runValidate, validateUsage } from "../../../packages/jsr/create/src/validate-cli.ts";
+import { exitCodeFor, jsonReport, MemoryFileSystem, report, rulesVersion, sarifReport, textReport, validate, type Finding } from "../../../src/course/rules/src/mod.ts";
+import { generateCourseFiles } from "../../../src/course/creation/src/generate.ts";
+import { defaultSpec, type CourseSpec } from "../../../src/course/creation/src/types.ts";
+import { parseValidateArgs, runValidate, validateUsage } from "../../../src/course/creation/src/validate-cli.ts";
 
 const f = (rule: Finding["rule"], severity: Finding["severity"], path: string, message = "m"): Finding => ({ rule, severity, path, message });
 
@@ -27,7 +27,7 @@ describe("reports", () => {
     const run = log.runs[0];
     expect(log.$schema).toContain("sarif-2.1.0");
     expect(run.tool.driver).toMatchObject({ name: "tutors validate", version: "9.9.9" });
-    expect(run.tool.driver.rules.map((r: { id: string }) => r.id)).toEqual(Array.from({ length: 21 }, (_, i) => `V${String(i + 1).padStart(3, "0")}`));
+    expect(run.tool.driver.rules.map((r: { id: string }) => r.id)).toEqual(Array.from({ length: 23 }, (_, i) => `V${String(i + 1).padStart(3, "0")}`));
     expect(run.tool.driver.rules[0].defaultConfiguration.level).toBe("error");
     expect(run.results.map((r: { level: string }) => r.level)).toEqual(["error", "warning", "note"]);
     expect(run.results.map((r: { locations: { physicalLocation: { artifactLocation: { uri: string } } }[] }) => r.locations[0].physicalLocation.artifactLocation.uri)).toEqual([
@@ -50,7 +50,7 @@ describe("reports", () => {
   });
 
   it("rulesVersion matches package.json", () => {
-    expect(rulesVersion).toBe(JSON.parse(readFileSync("packages/jsr/course-rules/package.json", "utf-8")).version);
+    expect(rulesVersion).toBe(JSON.parse(readFileSync("src/course/rules/package.json", "utf-8")).version);
   });
 });
 

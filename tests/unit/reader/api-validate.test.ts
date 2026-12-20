@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import * as check from "../../../apps/reader/src/lib/server/api/validate.ts";
-import { AuthorizationUnavailableError, courseFactsFrom, courseJsonUrl, createAuthorization, listFromEnv } from "../../../apps/reader/src/lib/server/api/authorization.ts";
-import { whiteboardRoomId } from "../../../apps/reader/src/lib/server/api/store.ts";
+import * as check from "../../../src/apps/reader/src/lib/server/api/validate.ts";
+import { AuthorizationUnavailableError, courseFactsFrom, courseJsonUrl, createAuthorization, listFromEnv } from "../../../src/apps/reader/src/lib/server/api/authorization.ts";
+import { whiteboardRoomId } from "../../../src/apps/reader/src/lib/server/api/store.ts";
 
 describe("reader /api input checks", () => {
   it("keeps personal whiteboard rooms outside the public shared namespace", () => {
@@ -72,9 +72,48 @@ describe("reader authorization", () => {
       title: "C",
       educators: ["eve", "bob"],
       isPrivate: true,
-      credits: "Staff"
+      credits: "Staff",
+      whitelist: null
     });
-    expect(courseFactsFrom("c", null)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null });
+    expect(courseFactsFrom("c", null)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, whitelist: null });
+  });
+
+  it("reads a whitelist only from a course that needs sign-in", () => {
+    const enrollment = { educators: ["eve"], whitelist: ["bob", 7] };
+    expect(courseFactsFrom("c", { properties: { auth: 1 }, enrollment }).whitelist).toEqual(["bob"]);
+    expect(courseFactsFrom("c", { properties: {}, enrollment }).whitelist).toBeNull();
+    expect(courseFactsFrom("c", { properties: { auth: 1 }, enrollment: { whitelist: [] } }).whitelist).toBeNull();
+  });
+
+  it("admits everyone to an open course, and only educators, admins and whitelisted logins to one with a whitelist", async () => {
+    const courses: Record<string, unknown> = {
+      open: { enrollment: { educators: ["eve"] } },
+      closed: { properties: { auth: 1 }, enrollment: { educators: ["eve"], whitelist: ["bob"] } }
+    };
+    const access = createAuthorization({
+      fetch: (async (url: string) => {
+        const id = new URL(url).hostname.split(".")[0];
+        return id in courses ? new Response(JSON.stringify(courses[id])) : new Response("", { status: 404 });
+      }) as unknown as typeof fetch,
+      admins: ["ops"]
+    });
+    expect(await access.admits(null, "open")).toBe(true);
+    expect(await access.admits({ login: "alice" }, "open")).toBe(true);
+    for (const login of ["eve", "bob", "ops"]) expect(await access.admits({ login }, "closed"), login).toBe(true);
+    expect(await access.admits({ login: "alice" }, "closed")).toBe(false);
+    expect(await access.admits(null, "closed")).toBe(false);
+    expect(await access.admits({ login: "eve" }, "missing")).toBeNull();
+  });
+
+  it("never stores two different shared whiteboards in one room", () => {
+    const rooms = [
+      ["web-dev", "/whiteboard/web-dev/t/a.b"],
+      ["web-dev", "/whiteboard/web-dev/t/a-b"],
+      ["web-dev", "/whiteboard/web-dev/t/a/b"],
+      ["web-dev", "101//whiteboard/x"],
+      ["web-dev-101", "/whiteboard/x"]
+    ].map(([courseId, route]) => whiteboardRoomId(courseId, route, null));
+    expect(new Set(rooms).size).toBe(rooms.length);
   });
 
   it("makes a login an educator from enrollment.yaml or the admin list, caching the course", async () => {
@@ -140,7 +179,7 @@ describe("reader authorization", () => {
 
 describe("reader authorization: redirects", () => {
   it("follows a course site's redirect only to a public https host", async () => {
-    const { redirectTarget } = await import("../../../apps/reader/src/lib/server/api/authorization.ts");
+    const { redirectTarget } = await import("../../../src/apps/reader/src/lib/server/api/authorization.ts");
     const from = "https://web-dev-101.netlify.app/tutors.json";
     expect(redirectTarget(from, "https://courses.example.org/tutors.json")).toBe("https://courses.example.org/tutors.json");
     expect(redirectTarget(from, "/elsewhere/tutors.json")).toBe("https://web-dev-101.netlify.app/elsewhere/tutors.json");

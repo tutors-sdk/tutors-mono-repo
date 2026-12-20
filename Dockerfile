@@ -1,9 +1,7 @@
-# syntax=docker/dockerfile:1
-
 # Builds any of the four SvelteKit apps in this monorepo into a self-contained
 # Node.js image. Select the app with --build-arg APP_NAME=<reader|catalogue|live|time|validator>.
 #
-#   docker build --build-arg APP_NAME=reader -t tutors/reader .
+#   docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
 #   docker compose up --no-build reader proxy # local HTTP origin headers
 #
 # Published images live at quay.io/tutors-sdk/tutors-<app> (Quay repositories
@@ -26,10 +24,15 @@ ARG NODE_IMAGE=node-pinned
 # changes Node and Debian under the same commit whenever Docker Hub moves it:
 # on 2026-10-22 node 22.23.3 -> 22.23.4 reached all four images with no PR.
 # Dependabot's docker ecosystem bumps the digest in its own pull request.
-# Fully qualified so the file builds the same under Docker, Podman/Buildah and
-# Quay's builders, which do not assume docker.io for short names.
+# Pulled from mirror.gcr.io, Google's mirror of Docker Hub, never from Docker
+# Hub itself: Docker Hub's anonymous pull limits and token outages failed CI.
+# The mirror serves the Docker Official Image byte for byte, so the digest is
+# the one Docker Hub publishes. Fully qualified so the file builds the same
+# under Docker, Podman/Buildah and Quay's builders. No `# syntax=` line: the
+# frontend built into BuildKit is used, so no docker/dockerfile image is pulled.
+# tests/conformance/no-docker-hub.test.ts refuses a Docker Hub reference.
 # ---------------------------------------------------------------------------
-FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS node-pinned
+FROM mirror.gcr.io/library/node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node-pinned
 
 # ---------------------------------------------------------------------------
 # base: Node plus the exact pnpm version pinned in package.json (via npm)
@@ -51,7 +54,7 @@ RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm-workspace.yaml's patchedDependencies (dev tooling only) must resolve for the lockfile to install.
-COPY patches ./patches
+COPY tools/patches ./tools/patches
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm fetch
 
@@ -101,10 +104,16 @@ LABEL org.opencontainers.image.title="tutors-${APP_NAME}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="MIT"
 
+# BODY_SIZE_LIMIT: adapter-node answers 413 to a request body over it before any
+# route reads it, and its default (512K) is below the reader's 4 MiB whiteboard
+# save. Set here, the one place every container, compose service and pod gets
+# it from, to the largest limit an app's route passes to readJson; each route's
+# own limit stays the real guard. The conformance test keeps the two equal.
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
-    NODE_OPTIONS=--enable-source-maps
+    NODE_OPTIONS=--enable-source-maps \
+    BODY_SIZE_LIMIT=4M
 
 # Pick up Debian security fixes published after the base image was cut, then
 # drop npm, npx, corepack and yarn: the runtime only ever runs

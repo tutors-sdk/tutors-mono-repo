@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { afterAll, beforeAll, expect, vi } from "vitest";
-import { readText, REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
+import { readText, REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
 import {
   codeFindings,
   codeReads,
@@ -13,8 +13,8 @@ import {
   readsIn,
   serviceKeyVerdict,
   type EnvRead
-} from "../../../../scripts/checks/env-contract.ts";
-import { requiredVariables } from "../../../../packages/svelte/app-config/src/env-contract.js";
+} from "../../../../tools/scripts/checks/env-contract.ts";
+import { requiredVariables } from "../../../../src/platform/app-config/src/env-contract.js";
 
 type App = "reader" | "catalogue" | "live" | "time";
 
@@ -26,13 +26,13 @@ const store = vi.hoisted(() => {
 });
 vi.mock("$app/env", () => ({ building: true }));
 vi.mock("$app/env/public", async () => {
-  const { ENV_CONTRACT } = await import("../../../../packages/svelte/app-config/src/env-contract.js");
+  const { ENV_CONTRACT } = await import("../../../../src/platform/app-config/src/env-contract.js");
   const module = {};
   for (const [name, v] of Object.entries(ENV_CONTRACT)) if (v.public) Object.defineProperty(module, name, { get: () => store.values[name], enumerable: true });
   return module;
 });
 vi.mock("$app/env/private", async () => {
-  const { ENV_CONTRACT } = await import("../../../../packages/svelte/app-config/src/env-contract.js");
+  const { ENV_CONTRACT } = await import("../../../../src/platform/app-config/src/env-contract.js");
   const module = {};
   for (const [name, v] of Object.entries(ENV_CONTRACT)) if (!v.public) Object.defineProperty(module, name, { get: () => store.values[name], enumerable: true });
   return module;
@@ -42,14 +42,14 @@ vi.mock("@tutors/logger", async (importOriginal) => {
   const log = { error: (message: string, fields?: { missing?: string[] }) => store.errors.push({ message, fields }), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
   return { ...actual, default: log, setAppName: vi.fn(), installProcessLogging: vi.fn(), logServiceStart: vi.fn() };
 });
-vi.mock("../../../../packages/svelte/community/src/utils/health-check.ts", () => ({
+vi.mock("../../../../src/services/community/src/utils/health-check.ts", () => ({
   HEALTH_CHECK_TIMEOUT_MS: 2_000,
   checkSupabase: async () => ({ status: "skipped", latencyMs: 0 }),
   getRecentErrorCounts: async () => ({})
 }));
-vi.mock("../../../../packages/svelte/course/src/course/index.ts", () => ({ setCourseNotFoundHandler: vi.fn(), setCourseUnreachableHandler: vi.fn(), setCourseTimedOutHandler: vi.fn() }));
-vi.mock("../../../../packages/svelte/utils/i18n/src/index.ts", () => ({ initLocaleFromCookie: vi.fn() }));
-vi.mock("../../../../apps/reader/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({ sequence: vi.fn() }));
+vi.mock("../../../../src/services/course/src/course/index.ts", () => ({ setCourseNotFoundHandler: vi.fn(), setCourseUnreachableHandler: vi.fn(), setCourseTimedOutHandler: vi.fn() }));
+vi.mock("../../../../src/platform/i18n/src/index.ts", () => ({ initLocaleFromCookie: vi.fn() }));
+vi.mock("../../../../src/apps/reader/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({ sequence: vi.fn() }));
 
 const feature = await loadFeature("tests/bdd/features/developer/environment-contract.feature");
 
@@ -93,12 +93,12 @@ describeFeature(feature, ({ Rule }) => {
 
   async function startServer() {
     store.errors = [];
-    const { init } = await import(`../../../../apps/${app}/src/hooks.server.ts`);
+    const { init } = await import(`../../../../src/apps/${app}/src/hooks.server.ts`);
     await init();
   }
 
   async function askReadiness() {
-    const { GET } = await import(`../../../../apps/${app}/src/routes/healthz/+server.ts`);
+    const { GET } = await import(`../../../../src/apps/${app}/src/routes/healthz/+server.ts`);
     response = (await GET({} as never)) as Response;
     body = await response.json();
   }
@@ -193,7 +193,7 @@ describeFeature(feature, ({ Rule }) => {
     RuleScenario("Every app's Netlify build checks its environment before it compiles", ({ Given, Then }) => {
       const commands: Partial<Record<App, string>> = {};
       Given("each app's netlify.toml", () => {
-        for (const a of Object.values(APP_NAMES)) commands[a] = /^\s*command\s*=\s*"(.*)"\s*$/m.exec(readText(join(REPO_ROOT, "apps", a, "netlify.toml")))?.[1];
+        for (const a of Object.values(APP_NAMES)) commands[a] = /^[^\S\n\r\u2028\u2029]*command\s*=\s*"(.*)"\s*$/m.exec(readText(join(REPO_ROOT, "src/apps", a, "netlify.toml")))?.[1];
       });
       Then("its build command runs {string} after installing and before building", (_ctx, template: string) => {
         for (const [a, command] of Object.entries(commands)) {
@@ -246,7 +246,7 @@ describeFeature(feature, ({ Rule }) => {
   Rule("If code reads an environment variable the environment contract does not declare for the app reading it, then tutors shall fail the environment check naming the file and the variable.", ({ RuleScenario }) => {
     let reads: EnvRead[];
     function fileReading(_ctx: unknown, file: string, name: string) {
-      const apps = file.startsWith("apps/") ? [file.split("/")[1] as App] : [...packageConsumers()].find(([dir]) => file.startsWith(`${dir}/`))![1];
+      const apps = file.startsWith("src/apps/") ? [file.split("/")[1] as App] : [...packageConsumers()].find(([dir]) => file.startsWith(`${dir}/`))![1];
       reads = [...codeReads(), ...readsIn(file, `import * as env from "$app/env/private";\nexport const key = env.${name};\n`, apps)];
     }
 
@@ -282,8 +282,8 @@ describeFeature(feature, ({ Rule }) => {
     });
   });
 
-  Rule("If a variable in the environment contract has no line in .env.example or deploy/staging/.env.example, then tutors shall fail the environment check naming the file and the variable.", ({ RuleScenario }) => {
-    const repositoryFiles = () => Object.fromEntries([".env.example", "deploy/staging/.env.example"].map((p) => [p, readText(join(REPO_ROOT, p))]));
+  Rule("If a variable in the environment contract has no line in .env.example or operate/deploy/staging/.env.example, then tutors shall fail the environment check naming the file and the variable.", ({ RuleScenario }) => {
+    const repositoryFiles = () => Object.fromEntries([".env.example", "operate/deploy/staging/.env.example"].map((p) => [p, readText(join(REPO_ROOT, p))]));
     let files: Record<string, string>;
 
     RuleScenario("The repository's example files list every variable", ({ When, Then }) => {

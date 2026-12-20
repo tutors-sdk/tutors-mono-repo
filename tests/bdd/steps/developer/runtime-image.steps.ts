@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { load } from "js-yaml";
 import { expect } from "vitest";
-import { REPO_ROOT } from "../../../../scripts/checks/lib/repo.ts";
+import { REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/runtime-image.feature");
 
@@ -22,7 +22,7 @@ function runtimeStage(): string {
 
 /** The runtime stage's HEALTHCHECK: its options and its exec-form command. */
 function healthcheck(stage: string): { options: string; command: string[] } {
-  const line = /^HEALTHCHECK\s+(.*?)\s*CMD\s+(\[.*\])\s*$/m.exec(stage);
+  const line = /^HEALTHCHECK\s+(?!\s)((?:[^\S\n\r\u2028\u2029]*\S)*?)\s*CMD\s+(\[.*\])\s*$/m.exec(stage);
   expect(line, "the runtime stage declares an exec-form HEALTHCHECK ... CMD [...]").not.toBeNull();
   return { options: line![1]!, command: JSON.parse(line![2]!) as string[] };
 }
@@ -68,10 +68,10 @@ function fromLines(): { image: string; stage?: string }[] {
 /** Compose files and the devcontainer that name images (Production hardening 1.3, Rule 0668). */
 const PINNED_IMAGE_FILES = [
   "compose.yaml",
-  "observability/compose.yaml",
-  "observability/grafana/docker-compose.yml",
+  "operate/observability/compose.yaml",
+  "operate/observability/grafana/docker-compose.yml",
   "tests/e2e-stack/compose.yaml",
-  "deploy/staging/compose.yaml",
+  "operate/deploy/staging/compose.yaml",
   ".devcontainer/Dockerfile"
 ];
 
@@ -79,13 +79,13 @@ const PINNED_IMAGE_FILES = [
 function namedImages(): { file: string; image: string }[] {
   return PINNED_IMAGE_FILES.flatMap((file) => {
     const text = readFileSync(join(REPO_ROOT, file), "utf8");
-    const pattern = file.endsWith("Dockerfile") ? /^FROM\s+(\S+)/gm : /^\s*image:\s*(\S+)/gm;
+    const pattern = file.endsWith("Dockerfile") ? /^FROM\s+(\S+)/gm : /^[^\S\n\r\u2028\u2029]*image:\s*(\S+)/gm;
     return [...text.matchAll(pattern)].map((m) => ({ file, image: m[1]! }));
   });
 }
 
 /** Images Tutors builds itself: tagged by the build, never by a registry digest. */
-const OWN_IMAGE = /^(?:\$\{TUTORS_IMAGE_PREFIX:-tutors\/\}|tutors\/|quay\.io\/tutors-sdk\/)/;
+const OWN_IMAGE = /^(?:\$\{TUTORS_IMAGE_PREFIX:-quay\.io\/tutors-sdk\/tutors-\}|quay\.io\/tutors-sdk\/)/;
 
 describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   let stage = "";

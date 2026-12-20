@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseQuizMarkdown } from "../../../packages/jsr/course-rules/src/quiz/parser";
+import { parseQuizMarkdown } from "../../../src/course/rules/src/quiz/parser";
 
 const MULTIPLE_CHOICE = `question: Which keyword is block-scoped?
 type: multiple-choice

@@ -3,8 +3,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { toSnakeCase, generateLlms } from "../../../packages/jsr/gen/src/utils/llms.ts";
-import * as fileUtils from "../../../packages/jsr/gen/src/utils/file-utils.ts";
+import { toSnakeCase, generateLlms } from "../../../src/course/generator/src/utils/llms.ts";
+import * as fileUtils from "../../../src/course/generator/src/utils/file-utils.ts";
 
 describe("llms: toSnakeCase", () => {
   it("converts spaces to hyphens", () => {
@@ -67,29 +67,26 @@ describe("llms: generateLlms", () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
-    // compressToZip is async and not awaited by generateLlms, so its
-    // createWriteStream file-open may still be in flight when the test ends.
-    await new Promise((resolve) => setTimeout(resolve, 50));
     if (testDir && fs.existsSync(testDir)) {
       fs.rmSync(testDir, { recursive: true, force: true });
     }
   });
 
-  it("does not create llms directory when llm is 0", () => {
+  it("does not create llms directory when llm is 0", async () => {
     testDir = fs.mkdtempSync(path.join(os.tmpdir(), "llms-test-"));
     const course = makeCourse({ properties: { credits: "Author", llm: 0 } });
-    generateLlms(course, testDir);
+    await generateLlms(course, testDir);
     expect(fs.existsSync(path.join(testDir, "llms"))).toBe(false);
   });
 
-  it("does not create llms directory when llm is undefined", () => {
+  it("does not create llms directory when llm is undefined", async () => {
     testDir = fs.mkdtempSync(path.join(os.tmpdir(), "llms-test-"));
     const course = makeCourse({ properties: { credits: "Author" } });
-    generateLlms(course, testDir);
+    await generateLlms(course, testDir);
     expect(fs.existsSync(path.join(testDir, "llms"))).toBe(false);
   });
 
-  it("excludes hidden content and descendants from markdown and PDF exports while preserving topic filenames", () => {
+  it("excludes hidden content and descendants from markdown and PDF exports while preserving topic filenames", async () => {
     testDir = fs.mkdtempSync(path.join(os.tmpdir(), "llms-test-"));
     const compressToZip = vi.spyOn(fileUtils, "compressToZip").mockResolvedValue(undefined);
     const talk = {
@@ -137,7 +134,7 @@ describe("llms: generateLlms", () => {
       ]
     });
 
-    generateLlms(course, testDir);
+    await generateLlms(course, testDir);
 
     const llmFolder = path.join(testDir, "llms");
     const topicsFolder = path.join(llmFolder, "topics");
@@ -153,6 +150,24 @@ describe("llms: generateLlms", () => {
       [[".//public-talk/slides.pdf"], path.join(topicsFolder, "02-public-topic-pdfs.zip")]
     ]);
     expect(course.los[0].los[0].hide).toBeUndefined();
+  });
+
+  it("settles only when its PDF zips do, so a zip that cannot be written fails the build", async () => {
+    testDir = fs.mkdtempSync(path.join(os.tmpdir(), "llms-test-"));
+    vi.spyOn(fileUtils, "compressToZip").mockRejectedValue(new Error("disk full"));
+    const course = makeCourse({
+      properties: { credits: "Author", llm: 1 },
+      los: [
+        {
+          type: "topic",
+          title: "Topic",
+          contentMd: "# Topic",
+          los: [{ type: "talk", title: "Talk", contentMd: "# Talk", route: "/talk/{{COURSEURL}}/talk", pdfFile: "slides.pdf" }]
+        }
+      ]
+    });
+
+    await expect(generateLlms(course, testDir)).rejects.toThrow("disk full");
   });
 
   it("creates llms output with expected content when llm is 1", async () => {
@@ -179,10 +194,7 @@ describe("llms: generateLlms", () => {
       properties: { credits: "Test Author", llm: 1 }
     });
 
-    generateLlms(course, testDir);
-
-    // compressToZip opens write streams asynchronously — wait for them to settle
-    await new Promise((r) => setTimeout(r, 100));
+    await generateLlms(course, testDir);
 
     const llmFolder = path.join(testDir, "llms");
     expect(fs.existsSync(llmFolder)).toBe(true);

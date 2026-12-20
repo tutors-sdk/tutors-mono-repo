@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gzipSync } from "node:zlib";
-import { ArchiveError, child, children, descendants, entryPath, parseXml, textOf, untar, unzip } from "../../../packages/jsr/create/src/archive.ts";
+import { ArchiveError, child, children, descendants, entryPath, parseXml, textOf, untar, unzip } from "../../../src/course/creation/src/archive.ts";
 import { tar, zip } from "../../support/course-archives.ts";
 
 const read = (files: Map<string, Uint8Array>) => Object.fromEntries([...files].map(([path, bytes]) => [path, new TextDecoder().decode(bytes)]));
@@ -110,5 +110,19 @@ describe("parseXml", () => {
 
   it("survives a stray closing tag", () => {
     expect(child(parseXml("</a><b>x</b>"), "b")?.text).toBe("x");
+  });
+
+  it("reads a malformed tag as it always has: a < inside a name is part of it, and a tag that never closes is text", () => {
+    const names = (xml: string) => parseXml(xml).children.map((node) => node.name);
+    expect(names("<a<b>")).toEqual(["a<b"]);
+    expect(names("<<a/>")).toEqual(["<a"]);
+    expect(parseXml("<a<b c").text).toBe("ab c");
+    const root = parseXml("<r>a<b</r><s/>");
+    expect(names("<r>a<b</r><s/>")).toEqual(["r", "s"]);
+    expect(child(root, "r")?.text).toBe("ab");
+    expect(names("<><b/>")).toEqual(["b"]);
+    expect(names("< <b/>")).toEqual(["b"]);
+    expect(parseXml('<a x="1"y="2">').text).toBe('a x="1"y="2">');
+    expect(child(parseXml("<a  x = \"1\" \n y='2' />"), "a")?.attributes).toEqual({ x: "1", y: "2" });
   });
 });

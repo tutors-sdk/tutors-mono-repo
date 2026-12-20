@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
-// Same core keys, in the same order, as @tutors/logger writes (deploy/README.md, "Log contract").
+// Same core keys, in the same order, as @tutors/logger writes (operate/deploy/README.md, "Log contract").
 const log = (level, event, message, { requestId = null, ...fields } = {}) =>
   process.stdout.write(
     JSON.stringify({

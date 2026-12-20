@@ -16,8 +16,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { writeCourseToFilesystem } from "../../../packages/jsr/create/src/scaffolder.ts";
-import { copyAssets, generateDynamicCourse, parseCourse } from "../../../packages/jsr/gen/src/tutors.ts";
+import { confinedPath } from "../../../tools/scripts/lib/confine.mjs";
+import { writeCourseToFilesystem } from "../../../src/course/creation/src/scaffolder.ts";
+import { copyAssets, generateDynamicCourse, parseCourse } from "../../../src/course/generator/src/tutors.ts";
 
 export const FIXTURE_SPEC = {
   courseName: "Runway Fixture Course",
@@ -35,7 +36,8 @@ export const FIXTURE_SPEC = {
   readmeDescription: ""
 };
 
-const outDir = process.argv[2] ?? fileURLToPath(new URL("../work/course", import.meta.url));
+// The output folder is emptied first, so it must be in the repository or the temporary folder.
+const outDir = confinedPath(process.argv[2] ?? fileURLToPath(new URL("../work/course", import.meta.url)), [fileURLToPath(new URL("../../..", import.meta.url)), tmpdir()]);
 // Scaffold into a temp dir, outside the repo. (Generators before the dotted-path
 // fix also corrupted every lab step id under a dotted directory such as .claude.)
 const srcDir = mkdtempSync(join(tmpdir(), "tutors_fixture_"));
@@ -58,6 +60,6 @@ await writeFile(
 // The generator resolves course files relative to the working directory, as the tutors CLI does.
 process.chdir(courseDir);
 const [course, lr] = parseCourse(courseDir);
-generateDynamicCourse(course, outDir);
+await generateDynamicCourse(course, outDir);
 copyAssets(lr, outDir);
 process.stdout.write(`fixture course written to ${outDir}\n`);

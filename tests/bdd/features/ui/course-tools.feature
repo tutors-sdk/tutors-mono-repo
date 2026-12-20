@@ -5,7 +5,7 @@ Feature: Course tools
   So that I can find my way around a course and build new ones
 
   Each scenario is proved by the Playwright test with the same title, tagged with the Rule id,
-  in apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
+  in src/apps/reader/tests/e2e. `pnpm test:ears:audit` fails if a scenario has no such test.
 
   @rule-0375 @ears-event-driven
   Rule: When an educator activates Export enrollment.yaml in the Enrollment tab, the reader shall download the enrollment draft.
@@ -52,6 +52,13 @@ Feature: Course tools
       When a student opens the course calendar and shows assessments
       Then 3 of the 16 weeks are listed
 
+  @rule-0863 @ears-ubiquitous
+  Rule: The reader shall draw the course calendar's Show filter with one arrow.
+
+    Scenario: Calendar filter draws one arrow
+      When a student opens the course calendar
+      Then the Show filter draws either its native arrow or the theme's, not both
+
   @rule-0043 @ears-event-driven
   Rule: When a student selects "This week" in the course calendar, the reader shall list every week and move focus to the current week.
 
@@ -71,8 +78,8 @@ Feature: Course tools
   Rule: When an author completes the course creator, the reader shall download the course as a zip named after the course.
 
     Scenario: Course creator downloads the new course
-      When an author names a course "UI test course", sets its units and generates it
-      Then the preview shows course.md with the name and the download is "ui-test-course.zip"
+      When an author names a course "UI test course", keeps its three starter topics and downloads it
+      Then the download is "ui-test-course.zip" and the page says it downloaded
 
   @rule-0046 @ears-event-driven
   Rule: When a signed-in student opens the online list from course tools, the reader shall show the online students in a dialog.

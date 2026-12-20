@@ -8,7 +8,7 @@ vi.mock("$app/env/private", async () => (await import("../../support/supabase-re
 
 // The seams: Supabase (by the path product code resolves, and by name for a hoisted install), the public env
 // and SvelteKit. Everything between them is product code, the reader's server route included.
-vi.mock("../../../../packages/svelte/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
+vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({
   createClient: (await import("../../support/supabase-recorder.ts")).createClient
 }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
@@ -29,8 +29,9 @@ import {
   versionPath,
   type MessageContract
 } from "../../../contract/messages/contracts.ts";
-import { liveService } from "../../../../packages/svelte/community/src/services/live.svelte.ts";
-import { presenceService } from "../../../../packages/svelte/community/src/services/presence.svelte.ts";
+import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
+import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/message-contracts.feature");
 
@@ -59,7 +60,7 @@ function holdsToContract(name: string, payload: unknown) {
   }
   const recorded = readIfThere(recordedPath(name, version));
   expect(recorded, `no recording for ${name} v${version}; run with UPDATE_MESSAGE_CONTRACTS=1`).toBeDefined();
-  expect(fieldPaths(payload).sort(), `${name}: the producer's fields differ from recorded/${name}.v${version}.json`).toEqual(fieldPaths(recorded).sort());
+  expect(fieldPaths(payload).sort(byCodeUnit), `${name}: the producer's fields differ from recorded/${name}.v${version}.json`).toEqual(fieldPaths(recorded).sort(byCodeUnit));
 }
 
 const accepted = (name: string) => contract(name).accepts.map((version) => readJson(recordedPath(name, version)) as Record<string, unknown>);
@@ -176,7 +177,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         });
         When("each accepted lo-event recording arrives at the reader's server and over Realtime", async () => {
           for (const payload of accepted("lo-event")) {
-            answers.push((await postToReaderServer(JSON.stringify(payload))).status);
+            answers.push((await postToReaderServer(JSON.stringify(payload), githubUser("Alice"))).status);
             recorder.relay(ALL_COURSES_CHANNEL, { type: "broadcast", event: "lo-event", payload });
           }
           await settle();
@@ -220,14 +221,14 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
             .filter((file) => file.endsWith(".json"))
             .map((file) => ({ file, name: file.split(".")[0], payload: readJson(resolve(negativeDir, file)) }));
           // Every contract has at least one payload it must refuse.
-          expect([...new Set(fixtures.map((f) => f.name))].sort()).toEqual(MESSAGE_CONTRACTS.map((c) => c.name).sort());
+          expect([...new Set(fixtures.map((f) => f.name))].sort(byCodeUnit)).toEqual(MESSAGE_CONTRACTS.map((c) => c.name).sort(byCodeUnit));
         });
         Then("each is refused by its contract", () => {
           for (const { file, name, payload } of fixtures) expect(contract(name).schema.safeParse(payload).success, file).toBe(false);
         });
         And("the reader's server answers 400 to each negative lo-event", async () => {
           for (const { file, payload } of fixtures.filter((f) => f.name === "lo-event")) {
-            expect((await postToReaderServer(JSON.stringify(payload))).status, file).toBe(400);
+            expect((await postToReaderServer(JSON.stringify(payload), githubUser("Alice"))).status, file).toBe(400);
           }
         });
       });

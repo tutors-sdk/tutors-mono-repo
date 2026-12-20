@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  MemoryFileSystem,
-  mermaidBlocks,
-  mermaidDiagrams,
-  messages,
-  ruleCatalogue,
-  validate,
-  type DiagramCheck,
-  type DiagramPort
-} from "../../../packages/jsr/course-rules/src/mod.ts";
-import { frontMatterOf, withoutCode } from "../../../packages/jsr/course-rules/src/rich.ts";
+import { MemoryFileSystem, mermaidBlocks, mermaidDiagrams, messages, ruleCatalogue, validate, type DiagramCheck, type DiagramPort } from "../../../src/course/rules/src/mod.ts";
+import { frontMatterOf, withoutCode } from "../../../src/course/rules/src/rich.ts";
 
 const NETLIFY = '[build]\n  publish = "json"\n';
 const course = (files: Record<string, string>) => new MemoryFileSystem({ "course.md": "# C\n", "netlify.toml": NETLIFY, "topic-01/topic.md": "# T\n", ...files });
@@ -17,7 +8,7 @@ const findings = async (files: Record<string, string>, rule: string, diagrams?: 
   (await validate(course(files), "", { diagrams })).filter((f) => f.rule === rule).map((f) => `${f.path} :: ${f.message}`);
 
 describe("the catalogue", () => {
-  it("lists V013-V021 with their severities", () => {
+  it("lists V013-V022 and V023 with their severities", () => {
     expect(ruleCatalogue.slice(12).map((info) => `${info.id} ${info.severity}`)).toEqual([
       "V013 error",
       "V014 warn",
@@ -27,7 +18,9 @@ describe("the catalogue", () => {
       "V018 warn",
       "V019 warn",
       "V020 error",
-      "V021 warn"
+      "V021 warn",
+      "V022 warn",
+      "V023 warn"
     ]);
   });
 });
@@ -121,6 +114,21 @@ describe("V015 and V016 Marp decks", () => {
     const deck =
       "---\nmarp: true\n---\nJavaScript: behaviour.\n\n---\n\n[x](javascript:alert(1))\n\n---\n\n[y](< javascript:void(0)>)\n\n---\n\n<a href=\"javascript:x\">a</a>\n\n---\n\n<a href= ' JavaScript:x'>b</a>\n\n---\n\nsee (javascript: later)\n\n---\n\nFrontend = JavaScript: behaviour. <b>Back</b> = 'javascript: never'\n\n---\n\n<a href=javascript:x>c</a>\n";
     expect(await findings(talk(deck), "V016")).toEqual([2, 3, 4, 5, 8].map((slide) => `topic-01/talk-01/talk.marp :: ${messages.marpScript("talk.marp", slide)}`));
+  });
+
+  it("finds a handler or javascript: value after a run of < or in a tag that never closes, and none after a >", async () => {
+    const slides = [
+      "<<img onerror=y",
+      "a < b\nonclick\t= c",
+      "<p>x</p> onclick=y",
+      '<a<b href=\n"\njavascript:x',
+      "<x =javascript:y",
+      "<i>a</i> = 'javascript: never'",
+      "<x = '\tjavascript:y'>",
+      "<x>= javascript:y"
+    ];
+    const deck = `---\nmarp: true\n---\n${slides.join("\n\n---\n\n")}\n`;
+    expect(await findings(talk(deck), "V016")).toEqual([1, 2, 4, 5, 7].map((slide) => `topic-01/talk-01/talk.marp :: ${messages.marpScript("talk.marp", slide)}`));
   });
 
   it("takes out inline code spans, matching a run of backticks only with a run of the same length", () => {

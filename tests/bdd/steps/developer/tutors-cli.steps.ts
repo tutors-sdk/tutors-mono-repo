@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { commandFor, usage, type Command } from "../../../../packages/jsr/tutors-cli/src/commands.ts";
+import { commandFor, usage, type Command } from "../../../../src/apps/cli/src/commands.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/tutors-cli.feature");
 
@@ -41,11 +42,11 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
-    "When a Tutors release is published, tutors shall attach the tutors program as a Node single executable for each target in packages/jsr/tutors-cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.",
+    "When a Tutors release is published, tutors shall attach the tutors program as a Node single executable for each target in src/apps/cli/targets.json, with tutors-<version>.SHA256SUMS, a sums file of every file it attaches.",
     ({ RuleScenario }) => {
       RuleScenario("Windows x64 is a target, with an .exe name", ({ Given, Then, And }) => {
         Given("the targets the tutors program is compiled for", () => {
-          targets = JSON.parse(readFileSync("packages/jsr/tutors-cli/targets.json", "utf8")) as Record<string, string>;
+          targets = JSON.parse(readFileSync("src/apps/cli/targets.json", "utf8")) as Record<string, string>;
         });
         Then("{string} is a target named {string}", (_ctx, target: string, name: string) => expect(targets[target]).toBe(name));
         And("every target's file name starts with {string} and names its target", (_ctx, prefix: string) => {
@@ -57,11 +58,11 @@ describeFeature(feature, ({ Rule }) => {
           workflow = readFileSync(".github/workflows/tutors-cli-release.yml", "utf8");
         });
         Then("it builds every key of targets.json as a Node single executable, into the official Node for that target", () => {
-          const targets = JSON.parse(readFileSync("packages/jsr/tutors-cli/targets.json", "utf8")) as Record<string, string>;
-          const built = [...workflow.matchAll(/^\s+targets: (.+)$/gm)].flatMap((m) => m[1]!.trim().split(/\s+/));
-          expect(built.sort()).toEqual(Object.keys(targets).sort());
-          expect(workflow).toMatch(/node scripts\/release\/tutors-program\.mjs dist --target "\$target" --official-node/);
-          expect(readFileSync("scripts/release/tutors-program.mjs", "utf8")).toContain('"--build-sea"');
+          const targets = JSON.parse(readFileSync("src/apps/cli/targets.json", "utf8")) as Record<string, string>;
+          const built = [...workflow.matchAll(/^(?:[^\S\n\r\u2028\u2029]+|(?<=^[^\S\n\r\u2028\u2029]*[\n\r\u2028\u2029]))targets: (.+)$/gm)].flatMap((m) => m[1]!.trim().split(/\s+/));
+          expect(built.sort(byCodeUnit)).toEqual(Object.keys(targets).sort(byCodeUnit));
+          expect(workflow).toMatch(/node tools\/scripts\/release\/tutors-program\.mjs dist --target "\$target" --official-node/);
+          expect(readFileSync("tools/scripts/release/tutors-program.mjs", "utf8")).toContain('"--build-sea"');
         });
         And("it signs each macOS executable", () => {
           expect(workflow).toMatch(/codesign --sign - --force "\$file"/);

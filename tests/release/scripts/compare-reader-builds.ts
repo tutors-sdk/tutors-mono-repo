@@ -35,7 +35,8 @@ function buildReader(outputDir: string, label: string): void {
   if (result.status !== 0) fail(`[reader-${label}] Build failed: ${result.stderr}`);
 
   // Copy build output to work dir
-  const buildOutputDir = resolve("./apps/reader/.svelte-kit/output");
+  // The baseline is main, which may be from before the move to src/ (apps/reader).
+  const buildOutputDir = resolve(existsSync("./src/apps/reader") ? "./src/apps/reader/.svelte-kit/output" : "./apps/reader/.svelte-kit/output");
   if (!existsSync(buildOutputDir)) fail(`[reader-${label}] Build output not found at ${buildOutputDir}`);
   rmSync(outputDir, { recursive: true, force: true });
   cpSync(buildOutputDir, outputDir, { recursive: true });

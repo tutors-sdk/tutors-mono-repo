@@ -161,11 +161,95 @@ Feature: Student data goes through the reader's server
       Then the reader answers 401
       And no whiteboard scene is stored
 
+  @rule-0903 @ears-unwanted
+  Rule: If a request body sent to the reader's server is larger in bytes than the route's limit, then the reader shall answer 413 and write no row.
+
+    Scenario: A whiteboard save of three-byte characters one byte over the limit is refused
+      Given "Alice" is signed in to the reader
+      When "Alice" saves a whiteboard drawing on the first lab of "web-dev-101" whose body is 1 byte over the limit in three-byte characters
+      Then the reader answers 413
+      And no whiteboard scene is stored
+
+    Scenario: A whiteboard save that declares a length over the limit is refused
+      Given "Alice" is signed in to the reader
+      When "Alice" saves a small whiteboard drawing on the first lab of "web-dev-101" whose declared length is 1 byte over the limit
+      Then the reader answers 413
+      And no whiteboard scene is stored
+
+    Scenario: A whiteboard save of ASCII characters exactly at the limit is accepted
+      Given "Alice" is signed in to the reader
+      When "Alice" saves a whiteboard drawing on the first lab of "web-dev-101" whose body is exactly the limit in ASCII characters
+      Then the reader answers 204
+      And the whiteboard of the first lab holds the drawing of "Alice" for "alice"
+
+  @rule-0893 @ears-unwanted
+  Rule: If a request to save a shared whiteboard names a course that is not published, or one whose whitelist does not admit the signed-in user, then the reader shall answer 404 or 403 and store no scene.
+
+    Scenario: A shared board of a course that is not published is not saved
+      Given "Alice" is signed in to the reader
+      When the browser saves a shared drawing on the whiteboard of the first lab of "not-a-published-course"
+      Then the reader answers 404
+      And no whiteboard scene is stored
+
+    Scenario: A student the whitelist leaves out cannot save the course's shared board
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "Alice" is signed in to the reader
+      When the browser saves a shared drawing on the whiteboard of the first lab of "closed-course"
+      Then the reader answers 403
+      And no whiteboard scene is stored
+
+    Scenario: A whitelisted student saves the course's shared board
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "Bob" is signed in to the reader
+      When the browser saves a shared drawing on the whiteboard of the first lab of "closed-course"
+      Then the reader answers 204
+      And the shared whiteboard of the first lab of "closed-course" holds the drawing of "Bob"
+
+  @rule-0894 @ears-unwanted
+  Rule: If a visitor whom a course's whitelist does not admit asks for one of its shared whiteboards, then the reader shall answer 401 or 403 and return no scene.
+
+    Scenario Outline: A visitor the whitelist leaves out cannot read the shared board
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "Bob" is signed in to the reader
+      And the browser saves a shared drawing on the whiteboard of the first lab of "closed-course"
+      When "<visitor>" asks for the shared whiteboard of the first lab of "closed-course"
+      Then the reader answers with status <status>
+      And the answer holds no scene
+
+      Examples:
+        | visitor              | status |
+        | a signed-out visitor | 401    |
+        | Alice                | 403    |
+
+    Scenario: Anyone can read the shared board of a course open to everyone
+      Given "Bob" is signed in to the reader
+      And the browser saves a shared drawing on the whiteboard of the first lab of "web-dev-101"
+      When "a signed-out visitor" asks for the shared whiteboard of the first lab of "web-dev-101"
+      Then the reader answers 200
+      And the answer holds the drawing of "Bob"
+
+  @rule-0895 @ears-ubiquitous
+  Rule: The reader shall store the shared whiteboard of each course and learning object in a room that no other course or learning object shares.
+
+    Scenario Outline: Shared boards of different courses or learning objects are stored apart
+      Given the course "<first course>" is published with "eve" as its educator
+      And the course "<second course>" is published with "eve" as its educator
+      And "Bob" is signed in to the reader
+      When the browser saves shared drawings on "<first route>" of "<first course>" and on "<second route>" of "<second course>"
+      Then 2 shared whiteboard scenes are stored
+      And the reader gives back each drawing for its own course and route
+
+      Examples:
+        | first course | first route            | second course | second route              |
+        | web-dev      | /whiteboard/web-dev/t/a.b | web-dev    | /whiteboard/web-dev/t/a-b |
+        | web-dev      | /whiteboard/web-dev/t/a/b | web-dev    | /whiteboard/web-dev/t/a-b |
+        | web-dev      | 101//whiteboard/x         | web-dev-101 | /whiteboard/x             |
+
   @rule-0069 @ears-ubiquitous
   Rule: Tutors shall give the anon key no read access to the rows of app_errors.
 
     Scenario: A browser can report an error but cannot read the error log
-      When the database is built from supabase/migrations in order
+      When the database is built from operate/supabase/migrations in order
       Then a policy lets the anon key insert into app_errors
       And no policy lets the anon key read app_errors
       And the error counts the health checks read run as the function's owner and return only app, level and count
@@ -178,3 +262,43 @@ Feature: Student data goes through the reader's server
       When a visitor opens the catalogue
       Then the catalogue shows 3 students
       And no student's profile was read
+
+  @rule-0917 @ears-unwanted
+  Rule: If a request to save a personal whiteboard names a course that is not published, or one whose whitelist does not admit the signed-in user, then the reader shall answer 404 or 403 and store no scene.
+
+    Scenario: A personal board of a course that is not published is not saved
+      Given "Alice" is signed in to the reader
+      When the browser saves a personal drawing on the whiteboard of the first lab of "not-a-published-course"
+      Then the reader answers 404
+      And no whiteboard scene is stored
+
+    Scenario: A student the whitelist leaves out cannot save a personal board of the course
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "Alice" is signed in to the reader
+      When the browser saves a personal drawing on the whiteboard of the first lab of "closed-course"
+      Then the reader answers 403
+      And no whiteboard scene is stored
+
+  @rule-0918 @ears-unwanted
+  Rule: If a signed-in student who holds 50 personal whiteboards saves a personal whiteboard they do not yet hold, then the reader shall answer 409 and store no scene.
+
+    Scenario: A 51st personal board is not saved
+      Given "Alice" is signed in to the reader
+      And "alice" holds 50 personal whiteboards
+      When the browser saves a personal drawing on the whiteboard of the first lab of "web-dev-101"
+      Then the reader answers 409
+      And "alice" has 50 personal whiteboards stored
+
+    Scenario: A board already held is still saved at the limit
+      Given "Alice" is signed in to the reader
+      And "alice" holds 50 personal whiteboards, one of them on the first lab of "web-dev-101"
+      When the browser saves a personal drawing on the whiteboard of the first lab of "web-dev-101"
+      Then the reader answers 204
+      And "alice" has 50 personal whiteboards stored
+
+    Scenario: Another student's boards do not count
+      Given "Bob" is signed in to the reader
+      And "alice" holds 50 personal whiteboards
+      When the browser saves a personal drawing on the whiteboard of the first lab of "web-dev-101"
+      Then the reader answers 204
+      And "bob" has 1 personal whiteboards stored
