@@ -234,25 +234,33 @@ describe("migration check: a migration may narrow what it creates", () => {
   });
 
   it("fails a revoke on a different table, schema or function signature than the one created", () => {
-    expect(kinds("CREATE TABLE t (id int); REVOKE ALL ON u FROM anon;")).toEqual(["revoke"]);
-    expect(kinds("CREATE TABLE t (id int); REVOKE ALL ON t, u FROM anon;")).toEqual(["revoke"]);
-    expect(kinds("CREATE TABLE private.t (id int); REVOKE ALL ON public.t FROM anon;")).toEqual(["revoke"]);
-    expect(kinds('CREATE TABLE "T" (id int); REVOKE ALL ON t FROM anon;')).toEqual(["revoke"]);
-    expect(kinds("CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(int) FROM anon;")).toEqual(["revoke"]);
-    expect(kinds("CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(text, text) FROM anon;")).toEqual(["revoke"]);
-    expect(kinds("CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION g(text) FROM anon;")).toEqual(["revoke"]);
-    expect(kinds("CREATE TYPE t AS (a int); REVOKE ALL ON t FROM anon;")).toEqual(["revoke"]);
+    for (const sql of [
+      "CREATE TABLE t (id int); REVOKE ALL ON u FROM anon;",
+      "CREATE TABLE t (id int); REVOKE ALL ON t, u FROM anon;",
+      "CREATE TABLE private.t (id int); REVOKE ALL ON public.t FROM anon;",
+      'CREATE TABLE "T" (id int); REVOKE ALL ON t FROM anon;',
+      "CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(int) FROM anon;",
+      "CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION f(text, text) FROM anon;",
+      "CREATE FUNCTION f(a text) RETURNS int AS $$ $$ LANGUAGE sql; REVOKE EXECUTE ON FUNCTION g(text) FROM anon;",
+      "CREATE TYPE t AS (a int); REVOKE ALL ON t FROM anon;",
+    ]) expect(kinds(sql), sql).toEqual(["revoke"]);
   });
 
   it("fails a revoke that comes before the create", () => {
-    expect(kinds("REVOKE ALL ON t FROM anon; CREATE TABLE t (id int);")).toEqual(["revoke"]);
-    expect(kinds("DO $$ BEGIN EXECUTE 'REVOKE ALL ON t FROM anon'; END $$; CREATE TABLE t (id int);")).toEqual(["opaque-contract"]);
+    const cases: [string, string[]][] = [
+      ["REVOKE ALL ON t FROM anon; CREATE TABLE t (id int);", ["revoke"]],
+      ["DO $$ BEGIN EXECUTE 'REVOKE ALL ON t FROM anon'; END $$; CREATE TABLE t (id int);", ["opaque-contract"]],
+    ];
+    for (const [sql, expected] of cases) expect(kinds(sql), sql).toEqual(expected);
   });
 
   it("fails what it cannot place: a schema-wide revoke, a name built at run time, a DO block that also narrows something else", () => {
-    expect(kinds("CREATE TABLE t (id int); REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;")).toEqual(["revoke"]);
-    expect(kinds("CREATE TABLE t (id int); DO $$ BEGIN EXECUTE format('REVOKE ALL ON %I FROM anon', 't'); END $$;")).toEqual(["opaque-contract"]);
-    expect(kinds("CREATE TABLE t (id int); DO $$ BEGIN EXECUTE 'REVOKE ALL ON t FROM anon'; DROP POLICY p ON u; END $$;")).toEqual(["opaque-contract"]);
+    const cases: [string, string[]][] = [
+      ["CREATE TABLE t (id int); REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;", ["revoke"]],
+      ["CREATE TABLE t (id int); DO $$ BEGIN EXECUTE format('REVOKE ALL ON %I FROM anon', 't'); END $$;", ["opaque-contract"]],
+      ["CREATE TABLE t (id int); DO $$ BEGIN EXECUTE 'REVOKE ALL ON t FROM anon'; DROP POLICY p ON u; END $$;", ["opaque-contract"]],
+    ];
+    for (const [sql, expected] of cases) expect(kinds(sql), sql).toEqual(expected);
   });
 
   it("fails IF NOT EXISTS or OR REPLACE of an object that may already exist: an earlier migration or script names it", () => {

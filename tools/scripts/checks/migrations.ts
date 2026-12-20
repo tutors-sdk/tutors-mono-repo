@@ -242,8 +242,21 @@ const TYPE_ALIASES: Record<string, string> = {
   timetz: "time with time zone"
 };
 
+/** `int [ ][]  ` as `int[]`: trailing array brackets, with blanks inside or before them, become one `[]`. */
+function collapseArraySuffix(type: string): string {
+  let rest = type.trimEnd();
+  let brackets = 0;
+  while (rest.endsWith("]")) {
+    const open = rest.lastIndexOf("[");
+    if (open < 0 || rest.slice(open + 1, -1).trim() !== "") break;
+    rest = rest.slice(0, open);
+    brackets++;
+  }
+  return brackets ? `${rest.trimEnd()}[]` : type;
+}
+
 function normaliseType(type: string): string {
-  const t = type.replace(/\([^)]*\)/g, "").replace(/\s*(\[\s*\])+\s*$/, "[]").replace(/^pg_catalog\./, "").trim();
+  const t = collapseArraySuffix(type.replace(/\([^)]*\)/g, "")).replace(/^pg_catalog\./, "").trim();
   const array = t.endsWith("[]") ? "[]" : "";
   const base = array ? t.slice(0, -2).trim() : t;
   return (TYPE_ALIASES[base] ?? base) + array;
@@ -261,7 +274,8 @@ function signature(list: string): string[][] {
     const mode = /^(in|out|inout|variadic) /.exec(arg);
     if (mode?.[1] === "out") continue;
     if (mode) arg = arg.slice(mode[0].length);
-    arg = arg.replace(/\s*(?:\bdefault\b|=).*$/, "").trim();
+    const defaultAt = /\bdefault\b|=/.exec(arg)?.index;
+    if (defaultAt !== undefined) arg = arg.slice(0, defaultAt).trim();
     const spellings = [arg];
     const space = arg.indexOf(" ");
     if (space > 0) spellings.push(arg.slice(space + 1));
