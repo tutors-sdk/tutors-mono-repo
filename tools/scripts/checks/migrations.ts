@@ -45,6 +45,7 @@ import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
 import { REPO_ROOT } from "./lib/repo.ts";
 import { pathIn } from "../lib/layout.mjs";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const MIGRATIONS_DIR = "operate/supabase/migrations";
 
@@ -483,7 +484,7 @@ export function scanMigration(file: string, sql: string, elsewhere: string[] = [
   const owned = ownedBy(created, elsewhere, searchPathSet);
   const findings = statements.flatMap((s) => {
     const drafts = readStatement(s.text).filter((d) => !owned([d.target], s.offset));
-    const revoke = /^revoke\b.*\bfrom\s+(.*)$/i.exec(s.text);
+    const revoke = /^revoke\b.*\bfrom\s+(\S.*|)$/i.exec(s.text);
     if (revoke && /\b(anon|authenticated)\b/i.test(revoke[1]) && !owned(revokeTargets(s.text), s.offset)) {
       drafts.push({ kind: "revoke", scope: "grant", severity: "contract", message: "revokes a privilege from anon or authenticated" });
     }
@@ -553,7 +554,7 @@ export function layoutFindings(all: string[], existing: string[] = [], changes: 
     if (other) errors.push(`${file}: shares its version prefix ${version} with ${other}; two migrations from one day need distinct timestamps`);
     else seen.set(version, file);
   }
-  const newest = [...existing].filter((f) => f.endsWith(".sql")).sort().pop();
+  const newest = [...existing].filter((f) => f.endsWith(".sql")).sort(byCodeUnit).pop();
   for (const change of changes) {
     const file = change.file;
     if (change.status === "M") errors.push(`${file}: a merged migration is never edited. The harness applies only files the deployed version lacks, so the edit would not be rehearsed. Add a new migration instead`);
@@ -630,7 +631,7 @@ export function evaluate(
 // ---- git and CLI -----------------------------------------------------------------------------
 
 function git(args: string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 function resolveBase(explicit?: string): string | undefined {

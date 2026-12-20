@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { confinedPath } from "../../../tools/scripts/lib/confine.mjs";
 import { writeCourseToFilesystem } from "../../../src/course/creation/src/scaffolder.ts";
 import { copyAssets, generateDynamicCourse, parseCourse } from "../../../src/course/generator/src/tutors.ts";
 
@@ -35,7 +36,8 @@ export const SIGNED_IN_SPEC = {
   readmeDescription: ""
 };
 
-const outDir = process.argv[2] ?? fileURLToPath(new URL("../work/signed-in-course", import.meta.url));
+// The output folder is emptied first, so it must be in the repository or the temporary folder.
+const outDir = confinedPath(process.argv[2] ?? fileURLToPath(new URL("../work/signed-in-course", import.meta.url)), [fileURLToPath(new URL("../../..", import.meta.url)), tmpdir()]);
 const srcDir = mkdtempSync(join(tmpdir(), "tutors_signed_in_"));
 rmSync(outDir, { recursive: true, force: true });
 writeCourseToFilesystem(SIGNED_IN_SPEC, srcDir);
@@ -133,6 +135,6 @@ await writeFile(
 
 process.chdir(courseDir);
 const [course, lr] = parseCourse(courseDir);
-generateDynamicCourse(course, outDir);
+await generateDynamicCourse(course, outDir);
 copyAssets(lr, outDir);
 process.stdout.write(`signed-in fixture course written to ${outDir}\n`);
