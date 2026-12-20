@@ -1,7 +1,7 @@
 /**
  * The tutors program's version covers its changes (Rules 0932-0935; docs/RELEASES.md#the-tutors-program).
  *
- * The `tutors` npm package keeps its own version line (5.x: courses run `npx tutors@5`), and npm-publish.yml skips a
+ * The `tutors` npm package keeps its own version line (5.x), and npm-publish.yml skips a
  * version npm already has. So a change to what the package ships, with no version bump, would never reach npm. This
  * check decides whether a pull request changes the shipped program and, when it does, that its version will publish.
  *

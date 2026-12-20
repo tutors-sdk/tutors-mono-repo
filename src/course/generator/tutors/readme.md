@@ -36,7 +36,7 @@ The generator creates:
 
 2. Automated:
    - Configure GitHub integration with Netlify
-   - Set build command: `npx --yes tutors@5 build`
+   - Set build command: `npx --yes tutors build`
    - Set publish directory: `json`
 
 For more details on course structure and requirements, see the [Tutors Reference Manual](https://tutors.dev/course/tutors-reference-manual).

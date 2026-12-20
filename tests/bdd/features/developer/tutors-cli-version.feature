@@ -4,7 +4,7 @@ Feature: The tutors program's version covers what it ships
   I want a change to the tutors npm program to come with a version npm does not have yet
   So that npm-publish.yml, which skips a version npm already has, never leaves a change unpublished
 
-  The tutors npm package keeps its own version line (5.x; courses run npx tutors@5). What it ships is esbuild's
+  The tutors npm package keeps its own version line (5.x). What it ships is esbuild's
   input graph for the npm bundle (bundleInputs in src/apps/cli/npm/tutors/build.mjs), which takes in src/apps/cli and
   the Tutors libraries under src/course. tools/scripts/checks/tutors-cli-version.ts intersects that graph with the
   diff; tutors-cli-version.yml runs it on every pull request to main and on the release pull request.
