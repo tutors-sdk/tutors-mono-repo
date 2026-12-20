@@ -682,6 +682,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
+
 ### v18.0.0 (2026-12)
 
 - **Breaking change.** The course tools move from JSR and Deno to npm and Node. One `tutors` program is published to npm, so a course builds with `npx --yes tutors@5 build` using the Node a lecturer already has; `deno.json` and `deno.lock` are gone from the repository. **Nothing on JSR changes in this release**: the versions already published stay exactly as they are, so a course pinned to `jsr:@tutors/tutors@5.3.0`, or one naming no version, goes on building with the Deno code it runs today. Forwarding packages that would make the JSR names run the npm package are written and held back behind `PUBLISH_JSR_FORWARDERS` until `npx tutors` has settled, since a version on JSR can be yanked but never withdrawn. Educators are asked to move to `npx tutors`; those who do not are unaffected, and those who do get what is new (Rules 0130, 0723, 0744, 0762, 0775, 0778, 0790, 0804-0807) (sbom) (PR #641)
