@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+### v18.1.0 (2026-12)
+
 - Code blocks: a fenced block can number its lines, highlight the lines listed in braces, mark lines as highlighted, focused, added or removed, and show a title as its caption; copying a diff copies the code after the change. The code style menu offers every bundled style, grouped light and dark, after Match light/dark, which a student who never chose a style now gets: GitHub Light on a light page and Ayu Dark on a dark one, so a notebook's code cells are light on a light page (Rules 0824-0831) (dom, screenshot, sbom) (PR #654)
 #### Database
 
@@ -484,6 +486,8 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+### v18.1.0 (2026-12)
+
 - Grafana 13.3.2 to 13.4.0 in both observability stacks (`/observability` and `/observability/grafana`), from `mirror.gcr.io`, and Dependabot groups the compose images into one pull request a week instead of one per folder (none) (PR #676)
 - Nothing is pulled from Docker Hub: the Node, Caddy and Grafana images come from `mirror.gcr.io` (Google's mirror of Docker Hub, the same digests), Prometheus from `quay.io/prometheus`, and CI's BuildKit, QEMU binfmt and k6 images from `mirror.gcr.io` pinned by digest; the Dockerfiles drop the `# syntax=docker/dockerfile:1` line. Docker Hub's anonymous limits and token errors failed "Build and scan" and "Container smoke" at random. `tests/conformance/no-docker-hub.test.ts` refuses a new explicit or implicit Docker Hub reference in a Dockerfile, compose file or workflow. Images are still published only to `quay.io/tutors-sdk`; the image layers are unchanged (image-manifest)
 
@@ -575,6 +579,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+### v18.1.0 (2026-12)
 
 - `release/claims.yaml` carries the 18.1.0 claims on main: the six the Main to RC forecast `sha-1a72ad5` traced to #654, #652, #681, #646 and #697, the release cut's version bump (each image's package and the footer's version strip, which the forecast cannot see), and hand-traced claims for the notebook code cell, the Code Style menu and the calendar's filter arrow under Rules 0829, 0830 and 0863, so the release pull request no longer depends on the claims job re-applying them (none) (PR #741)
 - The release pull request shows its notes open, grouped Added, Fixed, Security, Reverts, Changed, Documentation and Testing with no commit type hidden, from `release-please--branches--main--components--tutors`; with the old `separate-pull-requests: false` release-please would not have tagged the merged release pull request (Rule 0951) (none) (PR #736)
