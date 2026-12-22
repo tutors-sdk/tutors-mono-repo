@@ -10,6 +10,7 @@ What a course is, and the tools that make one. Nothing here knows about the brow
 | `generator`             | `@tutors/tutors-gen-lib`   | Turns a course folder into a course                                                                         |
 | `generator/tutors`      | `@tutors/tutors`           | The generator that writes `tutors.json`                                                                     |
 | `generator/tutors-lite` | `@tutors/tutors-lite`      | The static HTML generator                                                                                   |
+| `generator/tutors-scorm` | `@tutors/tutors-scorm` | Builds a course into SCORM 1.2 and 2004 packages |
 | `creation`              | `@tutors/tutors-create`    | The course scaffolder                                                                                       |
 | `quiz`                  | `@tutors/quiz`             | Reads quizzes written in course markdown, and scores answers                                                |
 

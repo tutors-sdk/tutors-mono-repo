@@ -235,6 +235,7 @@
                 "notebook",
                 "whiteboard",
                 "quiz",
+                "scorm",
                 "unit",
                 "side",
                 "topic"
@@ -414,6 +415,41 @@
               },
               "excalidrawFile": {
                 "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "scorm"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scorm",
+              "scormFile",
+              "scormVersion"
+            ],
+            "properties": {
+              "scorm": {
+                "type": "string"
+              },
+              "scormFile": {
+                "type": "string"
+              },
+              "scormVersion": {
+                "enum": [
+                  "1.2",
+                  "2004"
+                ]
+              },
+              "masteryScore": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
               }
             }
           }

@@ -78,6 +78,10 @@ export type TutorsJsonLo = TutorsJsonLoBase & {
   kernelName?: string;
   excalidraw?: string;
   excalidrawFile?: string;
+  scorm?: string;
+  scormFile?: string;
+  scormVersion?: "1.2" | "2004";
+  masteryScore?: number;
 };
 
 /** The root of tutors.json. */
@@ -201,6 +205,13 @@ export const TUTORS_JSON_SCHEMA = {
         {
           if: { properties: { type: { const: "whiteboard" } } },
           then: { properties: stringFields("excalidraw", "excalidrawFile") }
+        },
+        {
+          if: { properties: { type: { const: "scorm" } } },
+          then: {
+            required: ["scorm", "scormFile", "scormVersion"],
+            properties: { ...stringFields("scorm", "scormFile"), scormVersion: { enum: ["1.2", "2004"] }, masteryScore: { type: "number", minimum: 0, maximum: 100 } }
+          }
         }
       ],
       unevaluatedProperties: false

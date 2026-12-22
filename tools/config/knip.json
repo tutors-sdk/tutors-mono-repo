@@ -57,7 +57,7 @@
         "src/**/*.{ts,svelte}"
       ]
     },
-    "src/{course/{types,model,rules,creation,generator},course/generator/{tutors,tutors-lite},apps/cli,services/time,services/community/realtime,platform/identity}": {
+    "src/{course/{types,model,rules,creation,generator},course/generator/{tutors,tutors-lite,tutors-scorm},apps/cli,services/time,services/community/realtime,platform/identity}": {
       "entry": [
         "main.ts",
         "src/tutors.ts",
