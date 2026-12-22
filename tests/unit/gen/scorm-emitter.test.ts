@@ -110,6 +110,86 @@ describe("generateScormCourse", () => {
   });
 });
 
+describe("generateScormCourse: page order, names and pages it leaves alone", () => {
+  let scratch = "";
+  let site = "";
+
+  async function build(details: Partial<Course>, folder = scratch): Promise<{ zip: string; entries: Record<string, string> }> {
+    const zip = await generateScormCourse(details as Course, site, folder, { version: "2004" });
+    const decoder = new TextDecoder();
+    return { zip, entries: Object.fromEntries(Object.entries(unzip(new Uint8Array(fs.readFileSync(zip)))).map(([name, data]) => [name, decoder.decode(data)])) };
+  }
+
+  beforeAll(() => {
+    scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tutors-scorm-emit-order-"));
+    site = path.join(scratch, "html");
+    write(path.join(site, "index.html"), page("Home"));
+    write(path.join(site, "talk", "index.html"), page("Talk"));
+    write(path.join(site, "talk-02", "index.html"), page("Talk Two"));
+    write(path.join(site, "Zoo", "index.html"), page("Zoo"));
+    write(path.join(site, "talk", "notes.txt"), "<body>not a page</body>");
+    write(path.join(site, "talk", "fragment.html"), "<p>no closing body tag</p>");
+  });
+
+  afterAll(() => {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  });
+
+  it("numbers pages in plain string order of their whole path, not the order the folders are read", async () => {
+    const { entries } = await build(course);
+    const indexOf = (name: string) => /data-scorm-index="(\d+)"/.exec(entries[`${CONTENT_FOLDER}/${name}`] ?? "")?.[1];
+    // "-" sorts before "/", so talk-02/ comes ahead of talk/, although the folder "talk" is read first.
+    expect(["Zoo/index.html", "index.html", "talk-02/index.html", "talk/index.html"].map(indexOf)).toEqual(["0", "1", "2", "4"]);
+  });
+
+  it("adds the script once and keeps the rest of the page as it was", async () => {
+    const { entries } = await build(course);
+    const home = entries[`${CONTENT_FOLDER}/index.html`] ?? "";
+    expect(home.replace(/ {4}<script[^>]*><\/script>\n/, "")).toBe(page("Home"));
+  });
+
+  it("leaves a page with no closing body tag, and a file that is not a page, unchanged", async () => {
+    const { entries } = await build(course);
+    expect(entries[`${CONTENT_FOLDER}/talk/fragment.html`]).toBe("<p>no closing body tag</p>");
+    expect(entries[`${CONTENT_FOLDER}/talk/notes.txt`]).toBe("<body>not a page</body>");
+    expect(entries[RUNTIME_FILE]).toContain("var TOTAL_PAGES = 5;");
+  });
+
+  it("lists only files that are in the package", async () => {
+    const { entries } = await build(course);
+    const listed = [...(entries["imsmanifest.xml"] ?? "").matchAll(/<file href="([^"]+)"/g)].map((match) => match[1]);
+    expect(listed.sort((a, b) => (a < b ? -1 : 1))).toEqual(
+      Object.keys(entries)
+        .filter((name) => name !== "imsmanifest.xml")
+        .sort((a, b) => (a < b ? -1 : 1))
+    );
+  });
+
+  it.each([
+    { details: { title: "T", courseId: "by-course-id", id: "by-id" }, name: "by-course-id-scorm2004.zip" },
+    { details: { title: "T", id: "by-id" }, name: "by-id-scorm2004.zip" },
+    { details: { title: "T" }, name: "course-scorm2004.zip" }
+  ])("names a SCORM 2004 zip $name", async ({ details, name }) => {
+    const { zip } = await build(details as Partial<Course>);
+    expect(path.basename(zip)).toBe(name);
+  });
+
+  it.each([
+    { title: "  Web Development  ", shown: "<title>Web Development</title>" },
+    { title: "   ", shown: "<title>Tutors Course</title>" },
+    { title: undefined, shown: "<title>Tutors Course</title>" }
+  ])("titles the wrapper $shown", async ({ title, shown }) => {
+    const { entries } = await build({ courseId: "titled", title } as Partial<Course>);
+    expect(entries[WRAPPER_FILE]).toContain(shown);
+  });
+
+  it("clears what an interrupted build left in the staging folder", async () => {
+    write(path.join(scratch, ".scorm2004-staging", "left-over", "old.html"), page("Old"));
+    const { entries } = await build(course);
+    expect(Object.keys(entries).some((name) => name.includes("left-over"))).toBe(false);
+  });
+});
+
 describe("generateScormCourse: unusable input", () => {
   let scratch = "";
 

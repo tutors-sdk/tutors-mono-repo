@@ -165,7 +165,7 @@
     "src/services/course/src/validation/check.ts": 82,
     "src/apps/cli/src/run.ts": 0,
     "src/course/generator/tutors-scorm/src/version.ts": 100,
-    "src/course/generator/src/scorm/emitter.ts": 80,
+    "src/course/generator/src/scorm/emitter.ts": 90,
     "src/course/generator/src/scorm/lms-runtime.ts": 100,
     "src/course/generator/src/scorm/manifest-parser.ts": 87,
     "src/course/generator/src/scorm/manifest.ts": 95,
