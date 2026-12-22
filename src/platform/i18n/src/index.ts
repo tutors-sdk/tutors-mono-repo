@@ -5,12 +5,13 @@ import de from "./messages/de.ts";
 import it from "./messages/it.ts";
 import es from "./messages/es.ts";
 import ga from "./messages/ga.ts";
+import hi from "./messages/hi.ts";
 
-export const SUPPORTED_LOCALES = ["en", "fr", "de", "it", "es", "ga"] as const;
+export const SUPPORTED_LOCALES = ["en", "fr", "de", "it", "es", "ga", "hi"] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export type { MessageKey };
 
-const messages: Record<SupportedLocale, Record<string, string>> = { en, fr, de, it, es, ga };
+const messages: Record<SupportedLocale, Record<string, string>> = { en, fr, de, it, es, ga, hi };
 
 export const locale = rune<SupportedLocale>("en");
 

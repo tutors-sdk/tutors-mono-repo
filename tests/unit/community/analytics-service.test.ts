@@ -67,7 +67,9 @@ function makeStudent(overrides: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  mockRecordLearningPageLoad.mockResolvedValue(undefined);
+  mockRecordLearningTick.mockResolvedValue(undefined);
   analyticsService.loRoute = "";
 });
 
@@ -156,12 +158,11 @@ describe("analyticsService.reportPageLoad", () => {
     expect(mockRecordLearningPageLoad.mock.calls[1][1]).toBe("second/route");
   });
 
-  it("logs error when recording throws", () => {
-    mockRecordLearningPageLoad.mockImplementation(() => {
-      throw new Error("DB failure");
-    });
+  it("logs error when recording fails", async () => {
+    mockRecordLearningPageLoad.mockRejectedValue(new Error("DB failure"));
 
     analyticsService.reportPageLoad(makeCourse(), makeLo(), makeStudent());
+    await Promise.resolve();
 
     expect(log.error).toHaveBeenCalledWith("TutorStore Error:", expect.objectContaining({ message: "DB failure" }));
   });
@@ -194,12 +195,11 @@ describe("analyticsService.updatePageCount", () => {
     expect(mockRecordLearningTick).toHaveBeenCalledWith("c1", null);
   });
 
-  it("logs error when recording throws", () => {
-    mockRecordLearningTick.mockImplementation(() => {
-      throw new Error("duration fail");
-    });
+  it("logs error when recording fails", async () => {
+    mockRecordLearningTick.mockRejectedValue(new Error("duration fail"));
 
     analyticsService.updatePageCount(makeCourse(), makeLo({ route: "course/c1/topic" }), makeStudent());
+    await Promise.resolve();
 
     expect(log.error).toHaveBeenCalledWith("TutorStore Error:", expect.objectContaining({ message: "duration fail" }));
   });

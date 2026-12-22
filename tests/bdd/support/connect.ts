@@ -9,10 +9,11 @@ import { tutorsConnectService } from "../../../src/services/identity/connect/src
 import { localStorageProfile } from "../../../src/services/identity/connect/src/services/localStorageProfile.ts";
 import { supabaseProfile } from "../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts";
 import { recordingFunctions } from "../../../src/apps/reader/src/lib/server/api/store.ts";
+import { liveActivityLimit } from "../../../src/apps/reader/src/lib/server/api/rate-limit.ts";
 import { currentCourse, currentLo, tutorsId } from "../../../src/platform/runes/src/index.svelte.ts";
 import { materialiseCourse } from "../../support/arbitraries/course-tree.ts";
 import { labShape, shape } from "./course.ts";
-import { installReaderFetch, resetReaderApi, serveCourseJson, setReaderSession } from "./reader-api.ts";
+import { installReaderFetch, readerLocals, resetReaderApi, serveCourseJson, setReaderSession } from "./reader-api.ts";
 import { browserStorage, recorder, settle } from "./supabase-recorder.ts";
 import { POST as postLiveActivity } from "../../../src/apps/reader/src/routes/api/live/activity/+server.ts";
 
@@ -38,19 +39,24 @@ async function readerFetch(input: Parameters<typeof fetch>[0], init?: Parameters
   const url = String(input);
   if (url !== "/api/live/activity" || init?.method !== "POST") return new Response(null, { status: 404 });
   const request = new Request(`https://reader.invalid${url}`, { method: "POST", headers: init.headers, body: init.body });
-  const response = await postLiveActivity({ request } as Parameters<typeof postLiveActivity>[0]);
+  // The reader's own pages post with the student's session cookie.
+  const response = await postLiveActivity({ request, locals: readerLocals() } as Parameters<typeof postLiveActivity>[0]);
   const text = await response.clone().text();
   readerServer.posts.push({ body: JSON.parse(String(init.body)), status: response.status, answer: text ? JSON.parse(text) : null });
   return response;
 }
 
-/** Sends a body to the reader's server as any client could, not only the reader's own pages. */
-export async function postToReaderServer(body: string): Promise<{ status: number; answer: unknown }> {
+/**
+ * Sends a body to the reader's server as any client could, not only the reader's own pages: with the
+ * session cookie of `as`, or with none.
+ */
+export async function postToReaderServer(body: string, as: TutorsId | null): Promise<{ status: number; answer: unknown; retryAfter: string | null }> {
   const response = await postLiveActivity({
-    request: new Request("https://reader.invalid/api/live/activity", { method: "POST", headers: { "content-type": "application/json" }, body })
+    request: new Request("https://reader.invalid/api/live/activity", { method: "POST", headers: { "content-type": "application/json" }, body }),
+    locals: readerLocals(as)
   } as Parameters<typeof postLiveActivity>[0]);
   const text = await response.text();
-  return { status: response.status, answer: text ? JSON.parse(text) : null };
+  return { status: response.status, answer: text ? JSON.parse(text) : null, retryAfter: response.headers.get("retry-after") };
 }
 
 /** A Tutors Live tab, in another browser, reported itself as a watcher of `topic` `secondsAgo` before now. */
@@ -67,6 +73,7 @@ export function freshBrowser(): void {
   recorder.reset();
   resetReaderApi();
   recordingFunctions.missing = false;
+  liveActivityLimit.reset();
   const storage = browserStorage();
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("window", { localStorage: storage });
@@ -80,7 +87,7 @@ export function freshBrowser(): void {
   currentLo.value = null;
   tutorsConnectService.profile = localStorageProfile;
   tutorsConnectService.identityClient = { signIn: vi.fn(), signOut: vi.fn() };
-  Object.assign(tutorsConnectService, { lastLearningEvent: "", pendingNavigation: true, navigationInFlight: true, navigationAttempt: 0 });
+  Object.assign(tutorsConnectService, { lastPageView: "", lastLearningEvent: "", pendingNavigation: true, navigationInFlight: true, navigationAttempt: 0 });
   localStorageProfile.courseVisits = [];
   supabaseProfile.courseVisits = [];
 

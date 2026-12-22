@@ -1,0 +1,445 @@
+name: Release Please
+
+# The release pull request, and what merging it starts (docs/RELEASES.md):
+#
+#   1. release       when a release pull request has just been merged, tag vX.Y.Z on its merge commit and
+#                    publish the GitHub release with its notes. GITHUB_TOKEN on purpose: the tag and the
+#                    release start no workflow by themselves, so step 2 starts each one, once, in order.
+#   2. publish       checks that the merged release pull request's head passed its "Release gate" (the
+#                    harness verdict of a candidate of that very commit); then image-build.yml on the tag
+#                    with require_promotion, which promotes the release candidate the harness judged (never
+#                    a rebuild) and opens the deploy pin pull request;
+#                    then release-assets.yml (static reader, tutors binaries, tutors-release.json, Studio) and
+#                    npm-publish.yml (the tutors package, when npm lacks its version). Nothing is published
+#                    when the images could not be promoted.
+#   3. pull-request  release-please keeps one pull request, release-please--branches--main--components--tutors, with the next
+#                    version (package.json and the apps') from the Conventional Commits merged since the last
+#                    release, and the release notes. Opened with the release app's token so its CI and
+#                    release-dispatch.yml start by themselves.
+#   4. claims        applies the release harness's newest Main to RC forecast's proposed claims to
+#                    release/claims.yaml on that branch, planned against main's file
+#                    (tools/scripts/release-claims-proposal.ts, Rules 0841-0844), and keeps one comment on the
+#                    release pull request saying what was added, taken out and still needs a person. Also at
+#                    06:23 and 17:23 UTC and by hand, when it is the only job that runs.
+#   5. stamp         gives the CHANGELOG.md lines under each section's `### Unreleased` their
+#                    `### vX.Y.Z (YYYY-MM)` heading on that branch (tools/scripts/release-changelog-stamp.ts),
+#                    so the release tag carries the stamped file that check:migrations and the harness read.
+#                    Last, so the claims commit is not a candidate of its own: release-dispatch.yml waits for
+#                    the stamp.
+#
+# Off until the repository variable RELEASE_PLEASE is "true": until then nothing here runs, and releases
+# follow release/SOP.md with release/X.Y.Z branches as before. Setup: docs/RELEASES.md#what-to-set-up.
+
+on:
+  push:
+    branches: [main]
+  # After the harness's nightly Main to RC forecast (its nightly A/A starts 02:17 UTC, the forecast follows it), and
+  # in the afternoon for a forecast dispatched by hand: the claims job only. A quiet day changes nothing.
+  schedule:
+    - cron: "23 6 * * *"
+    - cron: "23 17 * * *"
+  # By hand: the claims job only.
+  workflow_dispatch:
+
+permissions: {}
+
+# Runs that tag, rewrite or claim the release pull request take turns. Queued, never cancelled: every push to
+# main must reach the release pull request, and a merged one must be tagged.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+env:
+  CONFIG_FILE: .github/release-please/config.json
+  MANIFEST_FILE: .github/release-please/manifest.json
+  RELEASE_BRANCH: release-please--branches--main--components--tutors
+
+jobs:
+  release:
+    name: Tag a merged release pull request
+    if: github.repository == 'tutors-sdk/tutors-mono-repo' && vars.RELEASE_PLEASE == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the vX.Y.Z tag and the GitHub release
+      pull-requests: write # mark the merged release pull request autorelease: tagged
+      issues: write # the autorelease labels
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Tag and publish the release
+        id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ github.token }}
+          config-file: ${{ env.CONFIG_FILE }}
+          manifest-file: ${{ env.MANIFEST_FILE }}
+          skip-github-pull-request: true
+
+  publish:
+    name: Promote, attach and publish the release
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: write # start image-build.yml, release-assets.yml and npm-publish.yml, and watch the image build
+      pull-requests: read # find the release pull request the tagged commit merged
+      statuses: read # read the release gate of its head
+    outputs:
+      promoted: ${{ steps.promote.outputs.promoted }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+      RELEASE_SHA: ${{ needs.release.outputs.sha }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      # Defence in depth behind the ruleset (docs/RELEASES.md#the-release-gate, Rule 0926): the merged release pull
+      # request's head must carry a "Release gate" success that GitHub Actions set, which release-harness-report.yml
+      # does only for a candidate of that head whose harness verdict passed. A merge that bypassed the required check
+      # is tagged by the step above, but nothing is promoted, attached or published from it.
+      - name: Check the release gate of the merged release pull request
+        run: |
+          if ! [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=Release gate::release-please named no commit for $TAG ('$RELEASE_SHA')"
+            exit 1
+          fi
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA/pulls" \
+            --jq "[.[] | select(.merged_at != null and .head.ref == \"$RELEASE_BRANCH\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\")][0].head.sha // empty")"
+          if [ -z "$head" ]; then
+            echo "::error title=Release gate::No merged release pull request from $RELEASE_BRANCH has $RELEASE_SHA, so $TAG has no release gate. Nothing is promoted or published: docs/RELEASES.md#when-the-images-are-not-promoted"
+            exit 1
+          fi
+          # The newest "Release gate" status wins. Only release-harness-report.yml's success says "passed the release
+          # harness"; release-gate.yml's success on other pull requests says "Not a release pull request".
+          gate="$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/statuses?per_page=100" \
+            --jq '[.[] | select(.context == "Release gate")][0] | if . == null then "none" else "\(.state) \(.creator.login) \(.description)" end')"
+          if ! [[ "$gate" =~ ^success\ github-actions\[bot\]\ v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+\ passed\ the\ release\ harness ]]; then
+            echo "::error title=Release gate::The release pull request's head $head has release gate '$gate', not a success from the harness verdict. Nothing is promoted or published: docs/RELEASES.md#when-the-images-are-not-promoted"
+            exit 1
+          fi
+          echo "Release gate: $head passed the release harness." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # require_promotion: the four images must be the last vX.Y.Z-rc.N's, whose git tree is this tag's
+      # (Release-Strategy.md#final-tag-the-candidate-ships); an image the harness never judged fails here,
+      # before anything is pushed. image-build.yml calls deploy-pin-pr.yml when the images are out.
+      - name: Promote the judged candidate's images
+        id: promote
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Release::release-please made '$TAG', not a final vX.Y.Z tag"
+            exit 1
+          fi
+          started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run image-build.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f require_promotion=true
+          run=""
+          for _ in $(seq 1 30); do
+            sleep 10
+            run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow image-build.yml --event workflow_dispatch \
+              --limit 20 --json databaseId,headBranch,createdAt \
+              --jq "[.[] | select(.headBranch == \"$TAG\" and .createdAt >= \"$started\")][0].databaseId // empty")"
+            [ -n "$run" ] && break
+          done
+          if [ -z "$run" ]; then
+            echo "::error title=Release::Started image-build.yml on $TAG but no run appeared within five minutes"
+            exit 1
+          fi
+          echo "Images: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! gh run watch "$run" --repo "$GITHUB_REPOSITORY" --interval 30 --exit-status > /dev/null; then
+            echo "::error title=Release::The images for $TAG were not promoted, so nothing else is published. If no release candidate has this tag's git tree, see docs/RELEASES.md#when-the-images-are-not-promoted"
+            exit 1
+          fi
+          echo "promoted=true" >> "$GITHUB_OUTPUT"
+
+      # Both check out the tag, whatever branch they run from, and are safe to run again.
+      - name: Attach the release assets and publish the tutors program
+        run: |
+          gh workflow run release-assets.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f "tag=$TAG"
+          gh workflow run npm-publish.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f "tag=$TAG"
+          {
+            echo "Started [release-assets.yml]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release-assets.yml) and [npm-publish.yml]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/npm-publish.yml) for \`$TAG\`."
+            echo "Next: approve npm-publish.yml if the npm environment asks, then merge the deploy pin pull request (deploy-pin-pr.yml)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Rules 0928 and 0929 (docs/RELEASES.md#netlify-snapshot-branches): a read-only release/X.Y.Z branch at the commit
+  # the final vX.Y.Z tag names, for Netlify's branch selector. Only once the release gate held and the images were
+  # promoted (publish's `promoted` output, set by the promotion step's last line); a later failure in publish, starting
+  # the assets or npm, does not take the snapshot away. Created with GITHUB_TOKEN, so the push starts no workflow; if
+  # it ever does, release-dispatch.yml skips a release/X.Y.Z push at its tag's commit (Rule 0930). Never moved: a
+  # branch already at another commit is reported and left alone. A ruleset on refs/heads/release/* blocks updates and
+  # deletion and allows creation (docs/RELEASES.md#what-to-set-up).
+  snapshot:
+    name: Keep the release/X.Y.Z snapshot for Netlify
+    needs: [release, publish]
+    if: always() && needs.publish.outputs.promoted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the release/X.Y.Z branch ref; nothing else
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - name: Create release/X.Y.Z at the tag's commit
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Snapshot::'$TAG' is not a final vX.Y.Z tag; no snapshot branch."
+            exit 1
+          fi
+          # The commit the tag names (a lightweight tag points at it; an annotated one through its tag object), never
+          # main's head: main may have moved since the merge.
+          obj="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha')"
+          case "$obj" in
+            "commit "*) commit="${obj#commit }" ;;
+            "tag "*) commit="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${obj#tag }" --jq .object.sha)" ;;
+            *) commit="" ;;
+          esac
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=Snapshot::Could not read the commit $TAG names ('$obj')."
+            exit 1
+          fi
+          branch="release/${TAG#v}"
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2>/dev/null || true)"
+          if [ -z "$existing" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/heads/$branch" -f "sha=$commit" --silent
+            echo "Created \`$branch\` at \`$commit\`, the commit $TAG names." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ "$existing" = "$commit" ]; then
+            echo "\`$branch\` is already at \`$commit\`, the commit $TAG names: nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error title=Snapshot::$branch is at $existing, but $TAG names $commit. The branch was not moved: find out who moved it, and fix it by hand (docs/RELEASES.md#netlify-snapshot-branches)."
+            exit 1
+          fi
+
+  pull-request:
+    name: Keep the release pull request
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the release pull request's branch
+      pull-requests: write # open and update the release pull request
+      issues: write # the autorelease labels
+    env:
+      HAS_APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+    steps:
+      # Events raised with GITHUB_TOKEN start no workflow, so a release pull request pushed with it gets no CI
+      # and no release candidate until someone re-runs them. The release app's token has no such limit.
+      - name: Mint the release app token
+        id: app-token
+        if: vars.RELEASE_APP_CLIENT_ID != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Warn when the release pull request's CI will not start by itself
+        if: steps.app-token.outcome != 'success'
+        run: echo "::warning title=Release Please::Using GITHUB_TOKEN, so the release pull request's CI and release candidate do not start by themselves. Set up the release app (docs/RELEASES.md#what-to-set-up)."
+
+      - name: Open or update the release pull request
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
+          config-file: ${{ env.CONFIG_FILE }}
+          manifest-file: ${{ env.MANIFEST_FILE }}
+          skip-github-release: true
+
+  # Rules 0841-0844. After every rewrite (release-please has just reset the branch from main, dropping the claims
+  # applied before), on the schedule and by hand. Planned against main's release/claims.yaml, never the branch's,
+  # so applying it again changes nothing; when the branch already holds the proposed file there is no commit.
+  claims:
+    name: Apply the forecast's claims to the release pull request
+    needs: [release, pull-request]
+    if: >-
+      always() && github.repository == 'tutors-sdk/tutors-mono-repo' && vars.RELEASE_PLEASE == 'true' &&
+      (github.event_name != 'push' || needs.pull-request.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # release/claims.yaml on the release pull request's branch, through the contents API
+      pull-requests: write # the one claims comment on the release pull request
+    env:
+      HAS_APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Find the release pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$RELEASE_BRANCH" --state open --json number,headRepositoryOwner \
+            | jq -r --arg owner "$OWNER" '[.[] | select(.headRepositoryOwner.login == $owner)][0].number // empty')"
+          if [ -z "$pr" ]; then
+            echo "No open release pull request: no claims to apply." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+
+      # Main, whatever started the run: the plan is made against main's release/claims.yaml.
+      - name: Checkout main
+        if: steps.pr.outputs.number != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        if: steps.pr.outputs.number != ''
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        if: steps.pr.outputs.number != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install root dependencies
+        if: steps.pr.outputs.number != ''
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+
+      # Reads the harness's public main-preview branch; no token. Writes .proposal/plan.json, the proposed
+      # claims.yaml when it applies, and comment.md when the forecast carries a proposal.
+      - name: Plan from the newest forecast
+        id: plan
+        if: steps.pr.outputs.number != ''
+        run: |
+          pnpm --silent release:claims:proposal --out .proposal | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "kind=$(jq -r .kind .proposal/plan.json)" >> "$GITHUB_OUTPUT"
+          if [ -f .proposal/comment.md ]; then echo "comment=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Mint the release app token
+        id: app-token
+        if: (steps.plan.outputs.kind == 'apply' || steps.plan.outputs.comment == 'true') && vars.RELEASE_APP_CLIENT_ID != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # Through the contents API, as the stamp: one commit, no git credentials on disk. The stamp job runs after this
+      # one, so on a rewrite the claims commit is not a candidate of its own. On the schedule the claims commit is the
+      # new head: with the app token it starts CI and, under RELEASE_PR_AUTO_CANDIDATE, a candidate; with GITHUB_TOKEN
+      # it starts neither, and the candidate has to be cut again by hand.
+      - name: Write the claims to the release pull request
+        if: steps.plan.outputs.kind == 'apply'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          APP_TOKEN: ${{ steps.app-token.outcome == 'success' }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          message="$(jq -r .message .proposal/plan.json)"
+          gh api "repos/$GITHUB_REPOSITORY/contents/release/claims.yaml?ref=$RELEASE_BRANCH" > branch-claims.json
+          jq -r .content branch-claims.json | base64 -d > claims.branch.yaml
+          if cmp -s claims.branch.yaml .proposal/claims.yaml; then
+            echo "release/claims.yaml on #$PR already holds the proposed claims: no commit." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -n --arg message "$message" \
+            --rawfile content .proposal/claims.yaml \
+            --arg sha "$(jq -r .sha branch-claims.json)" \
+            --arg branch "$RELEASE_BRANCH" \
+            '{message: $message, content: ($content | @base64), sha: $sha, branch: $branch}' > claims-put.json
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/release/claims.yaml" --input claims-put.json --silent
+          echo "Applied the forecast's claims to release/claims.yaml on #$PR." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$APP_TOKEN" != "true" ]; then
+            echo "::warning title=Release claims::Written with GITHUB_TOKEN, so the release pull request's CI and release candidate do not start by themselves: re-run CI and cut the candidate again (docs/RELEASES.md#what-to-set-up)."
+          fi
+
+      # One comment, found by its marker among the comments a bot wrote, created or rewritten.
+      - name: Post or update the claims comment
+        if: steps.plan.outputs.comment == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          MARKER: "<!-- tutors-release-claims-proposal -->"
+        run: |
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq '.[] | select(.user.type == "Bot") | {id, body}' \
+            | jq -rs --arg marker "$MARKER" '[.[] | select(.body | startswith($marker))][0].id // empty')"
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@.proposal/comment.md --silent
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@.proposal/comment.md --silent
+          fi
+          echo "Claims comment on #$PR $([ -n "$existing" ] && echo updated || echo created)." >> "$GITHUB_STEP_SUMMARY"
+
+  stamp:
+    name: Stamp CHANGELOG.md on the release pull request
+    needs: [pull-request, claims]
+    if: always() && needs.pull-request.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the CHANGELOG.md stamp on the release pull request's branch
+      pull-requests: read # find the release pull request
+    env:
+      HAS_APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+    steps:
+      # The stamp is the head release-dispatch.yml cuts a candidate from, so it is pushed with the app's token too.
+      - name: Mint the release app token
+        id: app-token
+        if: vars.RELEASE_APP_CLIENT_ID != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
+
+      - name: Checkout the stamp script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            tools/scripts/release-changelog-stamp.ts
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # Through the contents API: one commit on top of release-please's, made by the token that pushed the
+      # branch, with no git credentials on disk. release-please rewrites the branch from main on its next
+      # update, and this step stamps it again; when the file is already stamped it changes nothing.
+      - name: Stamp CHANGELOG.md on the release pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+        run: |
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$RELEASE_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr" ]; then
+            echo "No open release pull request: nothing to stamp." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          version="$(gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$RELEASE_BRANCH" | jq -r .version)"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Release Please::package.json on $RELEASE_BRANCH says '$version', not X.Y.Z"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$RELEASE_BRANCH" > changelog.json
+          jq -r .content changelog.json | base64 -d > CHANGELOG.branch.md
+          cp CHANGELOG.branch.md CHANGELOG.release.md
+          node --no-warnings tools/scripts/release-changelog-stamp.ts --version "$version" --file CHANGELOG.release.md
+          if cmp -s CHANGELOG.branch.md CHANGELOG.release.md; then
+            echo "CHANGELOG.md on #$pr needs no stamp for v$version." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -n --arg message "chore(release): stamp CHANGELOG.md for v$version" \
+            --rawfile content CHANGELOG.release.md \
+            --arg sha "$(jq -r .sha changelog.json)" \
+            --arg branch "$RELEASE_BRANCH" \
+            '{message: $message, content: ($content | @base64), sha: $sha, branch: $branch}' > stamp.json
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md" --input stamp.json --silent
+          echo "Stamped CHANGELOG.md for v$version on #$pr." | tee -a "$GITHUB_STEP_SUMMARY"

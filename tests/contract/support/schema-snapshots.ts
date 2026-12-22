@@ -21,6 +21,7 @@ import {
   WhiteboardPresenceSchema,
   WhiteboardInitEditorSchema,
 } from "./schemas";
+import { byCodeUnit } from "../../../tools/scripts/lib/order.mjs";
 
 // ---------------------------------------------------------------------------
 // Zod-to-JSON-Schema converter (lightweight, no external dependency)
@@ -118,7 +119,7 @@ function objectToJsonSchema(schema: z.ZodObject<any>): JsonSchema {
   return {
     type: "object",
     properties,
-    ...(required.length > 0 ? { required: required.sort() } : {}),
+    ...(required.length > 0 ? { required: required.sort(byCodeUnit) } : {}),
   };
 }
 

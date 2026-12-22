@@ -40,11 +40,11 @@ Three tiers predate the runway letters and still carry weight:
 |---|---|---|
 | Contract / API surface | Public exports of the three JSR packages, Supabase row and RPC shapes, realtime message shapes, generated course JSON | PR: `pnpm api-report:check` in `build-and-test`. Nightly: `contract-snapshots`. RC: Gate 2b |
 | Mutation | Whether the tests actually detect a change: the twelve targeted model, time and gen modules at 90%, and every library module at its own floor | Nightly `mutation` job, then `pnpm check:mutation-floors` per module (Rules 0113, 0114); nightly `mutation-nightly` over every library module against its own floors (Rules 0116 to 0119); locally `pnpm test:mutation` and `pnpm test:mutation:nightly` |
-| Release artifact | The CLI's output for the reference course against the last published CLI | Push to `rc/**`: `rc-validation.yml` Gate 6, `release-testing.yml` Gates 6a–6c |
+| Release artifact | The CLI's output for the reference course against the last published CLI | `release-testing.yml` Gates 6a–6c, run by hand on the release pull request |
 
 ## Commands
 
-Every command below exists in the root `package.json`.
+Every command below exists in the root `package.json`; [../SCRIPTS.md](../SCRIPTS.md) lists all of them by family.
 
 | Command | What it runs |
 |---|---|
@@ -78,7 +78,7 @@ Every command below exists in the root `package.json`.
 | `pnpm check:container` | Smoke a built image: UID, read-only root, healthz, metrics, logs, headers |
 | `pnpm check:test-time` | Per-file time budgets from a Vitest JSON report |
 | `pnpm check:generator-diff` | Generator differential against a base ref, or the nightly corpus |
-| `pnpm check:all` | `check`, `test`, `test:contract`, `build` — currently fails at the first step, because the root `check` script is broken (see the long form) |
+| `pnpm check:all` | `check`, `test`, `test:contract`, `build`, in that order |
 
 Before opening a PR the expected local run is `pnpm lint` and `pnpm test`; see
 [../CONTRIBUTING.md](../../../CONTRIBUTING.md).
@@ -145,7 +145,7 @@ Only what CI enforces today.
 | Stage | Blocks on |
 |---|---|
 | PR to `main` | `CI success`. That includes coverage below a floor in `tests/suite-health/coverage-floors.json` or 2+ points above one (`pnpm check:coverage-floors`, Rules 0111 and 0112), a new baseline entry, a stale baseline line, an unclaimed generator difference, a bundle over its ceiling, and a new dependency advisory the PR introduces. The tier G journeys run nightly, not on the PR |
-| Push to `rc/**` | `rc-validation.yml` — its `RC Readiness Report` fails if any gate failed — and `release-testing.yml`, whose report blocks on artifact regression and smoke tests and only warns on the performance benchmark |
+| Release pull request | `CI success`, like any PR, and the release candidate's harness verdict. `release-testing.yml`, run by hand, blocks on artifact regression and smoke tests and only warns on the performance benchmark |
 | Nightly | Nothing. A red nightly is a bug to chase, not a merge block |
 
 Type checking **is** a blocker: the four `check` steps in `build-and-test` (`svelte-check` on the

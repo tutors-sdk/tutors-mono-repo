@@ -380,9 +380,12 @@ describe("release-report-comment: workflow structure", () => {
     expect(doc.concurrency["cancel-in-progress"]).toBe(true);
   });
 
-  it("holds least privilege: pull-requests write and contents read on this one job, nothing else", () => {
-    expect(job.permissions).toEqual({ contents: "read", "pull-requests": "write" });
-    expect(source).not.toMatch(/^\s+(actions|checks|statuses|deployments|issues|packages|id-token|contents):\s*write/m);
+  it("holds least privilege: pull-requests write, statuses write (the release gate) and contents read on this one job, nothing else", () => {
+    expect(job.permissions).toEqual({ contents: "read", "pull-requests": "write", statuses: "write" });
+    expect(source).not.toMatch(/^\s+(actions|checks|deployments|issues|packages|id-token|contents):\s*write/m);
+    // The status is written by the gate step only, never by a step that holds the harness token.
+    const writers = steps.filter((s) => s.run?.includes("/statuses/")).map((s) => s.name);
+    expect(writers).toEqual(["Set the release gate"]);
   });
 
   it("never puts an expression inside a run: block", () => {
@@ -419,7 +422,8 @@ describe("release-report-comment: workflow structure", () => {
     const post = steps.find((s) => s.name === "Post or update the comment")?.run ?? "";
     expect(post).toContain("headRepositoryOwner");
     expect(post).toContain("nothing was posted");
-    expect(post.indexOf("pr list")).toBeLessThan(post.indexOf("release:report-comment render"));
+    // Rendered first, so the release gate has the verdict even when there is no pull request to post it on.
+    expect(post.indexOf("release:report-comment render")).toBeLessThan(post.indexOf("pr list"));
     expect(post).toContain("--method PATCH");
     expect(post).toContain("--method POST");
     expect(post).toContain("pick-comment");
