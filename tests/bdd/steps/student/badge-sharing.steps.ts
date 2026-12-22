@@ -105,7 +105,7 @@ describeFeature(feature, ({ Background, Rule }) => {
           expect(shareText(shareable())).toBe(post);
         });
         And("each link should point to its network and carry the public page:", (_ctx, rows: TableRow[]) => {
-          expect(Object.keys(links).sort()).toEqual([...rows.map((r) => r.network), "linkedinAddToProfile"].sort());
+          expect(Object.keys(links).sort((a, b) => a.localeCompare(b))).toEqual([...rows.map((r) => r.network), "linkedinAddToProfile"].sort((a, b) => a.localeCompare(b)));
           for (const { network, host } of rows) {
             const link = new URL(links[network as keyof typeof links]);
             expect(link.protocol).toBe("https:");
