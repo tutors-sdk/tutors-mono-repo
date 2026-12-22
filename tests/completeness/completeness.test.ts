@@ -50,8 +50,16 @@ describe("completeness (runway tier N)", () => {
       ]);
     });
 
+    it("i18n: flags a translation that drops, adds or misspells a value the English message names", () => {
+      const messages = {
+        en: { a: "Question {current} of {total}", b: "Back", c: "Lock {title}" },
+        hi: { a: "{total} में से सवाल {current}", b: "वापस {title}", c: "लॉक {titel}" }
+      };
+      expect(i18nFindings(messages, ["en", "hi"], [])).toEqual(["placeholder-mismatch: hi: b", "placeholder-mismatch: hi: c"]);
+    });
+
     it("i18n: extracts literal t() keys but not other calls ending in t", () => {
-      const source = `{t("nav.search")} {t('menu.home')} {format("x")} {obj.t("not.me")} {getT("no")}`;
+      const source = `{t("nav.search")} {t('menu.home', { count })} {format("x")} {obj.t("not.me")} {getT("no")}`;
       expect(extractTranslationKeys("A.svelte", source).map((u) => u.key)).toEqual(["nav.search", "menu.home"]);
     });
 

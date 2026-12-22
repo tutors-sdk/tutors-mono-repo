@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { NotebookCell } from "@tutors/tutors-model-lib";
+  import { t } from "@tutors/i18n";
   import { sanitizeHtml } from "@tutors/ui-primitives/utils/sanitize";
 
   interface Props {
@@ -20,7 +21,7 @@
     onclick={(e) => { e.stopPropagation(); onToggleSolution(); }}
   >
     <span class="text-base" aria-hidden="true">{solutionRevealed ? "▾" : "▸"}</span>
-    <span>{solutionRevealed ? "Hide Solution" : "Show Solution"}</span>
+    <span>{solutionRevealed ? t("notebook.hideSolution") : t("notebook.showSolution")}</span>
   </button>
   {#if solutionRevealed}
     <div class="flex">
@@ -39,7 +40,7 @@
               onclick={(e) => { e.stopPropagation(); onToggleOutput(); }}
             >
               <span class="text-sm" aria-hidden="true">{outputRevealed ? "▾" : "▸"}</span>
-              {outputRevealed ? "Hide Output" : "Show saved output"}
+              {outputRevealed ? t("shell.hideOutput") : t("shell.showOutput")}
             </button>
           </div>
           {#if outputRevealed}

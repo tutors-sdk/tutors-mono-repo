@@ -75,15 +75,15 @@
 {/if}
 
 {#if showEditor}
-  <dialog bind:this={overlayEl} class="course-whiteboard" aria-label="Course whiteboard" onclose={closeEditor}>
+  <dialog bind:this={overlayEl} class="course-whiteboard" aria-label={t("whiteboard.course")} onclose={closeEditor}>
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ui-border)] px-4 py-3" style="z-index: 1;">
-      <span class="ui-section-title">Course whiteboard · Shared</span>
+      <span class="ui-section-title">{t("whiteboard.courseShared")}</span>
       <button
         class="ui-button"
         onclick={closeEditor}
-        aria-label="Close whiteboard"
+        aria-label={t("whiteboard.close")}
       >
-        Close
+        {t("shell.close")}
       </button>
     </div>
     <div class="relative flex-1">
@@ -95,7 +95,7 @@
       <iframe
         bind:this={editorIframe}
         src="/excalidraw-editor.html"
-        title="Course Whiteboard"
+        title={t("whiteboard.course")}
         class="h-full w-full border-0"
         sandbox="allow-scripts allow-same-origin"
       ></iframe>

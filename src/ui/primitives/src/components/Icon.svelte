@@ -1,5 +1,6 @@
 <script lang="ts">
   import { themeService } from "@tutors/themes";
+  import { t } from "@tutors/i18n";
   import Icon from "@iconify/svelte";
   import { Portal, Tooltip } from "@skeletonlabs/skeleton-svelte";
   import "../_safelist.svelte";
@@ -17,11 +18,9 @@
     ariaLabel?: string;
   }
 
-  let { type = "", icon = "", color = "", link = "", target = "", width = "", height = "20", tip = $bindable(""), text = "", ariaLabel = "" }: Props = $props();
+  let { type = "", icon = "", color = "", link = "", target = "", width = "", height = "20", tip = "", text = "", ariaLabel = "" }: Props = $props();
 
-  if (target === "_blank") {
-    tip = `${tip} (opens in a new Window)`;
-  }
+  const label = $derived(target === "_blank" ? `${tip} ${t("a11y.newWindow")}` : tip);
 
   const colorMap: Record<string, string> = {
     primary: "var(--color-primary-500)",
@@ -42,7 +41,7 @@
 {#snippet displayIcon()}
   {#if type}
     {#if link}
-      <a class="icon-link" {target} href={link} aria-label={ariaLabel || tip || undefined} rel={target === "_blank" ? "noopener noreferrer" : undefined}>
+      <a class="icon-link" {target} href={link} aria-label={ariaLabel || label || undefined} rel={target === "_blank" ? "noopener noreferrer" : undefined}>
         <Icon icon={themeService.getIcon(type).type} color={legacyIconColour(themeService.getIcon(type).color)} {width} {height} aria-hidden="true" />
         {text}
       </a>
@@ -50,7 +49,7 @@
       <Icon icon={themeService.getIcon(type).type} color={legacyIconColour(themeService.getIcon(type).color)} {width} {height} />
     {/if}
   {:else if link}
-    <a {target} href={link} aria-label={ariaLabel || tip || undefined} rel={target === "_blank" ? "noopener noreferrer" : undefined}>
+    <a {target} href={link} aria-label={ariaLabel || label || undefined} rel={target === "_blank" ? "noopener noreferrer" : undefined}>
       <Icon {icon} {color} {width} {height} aria-hidden="true" />
     </a>
   {:else}
@@ -64,13 +63,13 @@
   </span>
 {/snippet}
 
-{#if tip}
+{#if label}
   <Tooltip>
     <Tooltip.Trigger element={tooltipTrigger} />
     <Portal>
       <Tooltip.Positioner>
         <Tooltip.Content class="paper-tooltip">
-          {tip}
+          {label}
         </Tooltip.Content>
       </Tooltip.Positioner>
     </Portal>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Toast } from "@skeletonlabs/skeleton-svelte";
   import { goto } from "$app/navigation";
+  import { t } from "@tutors/i18n";
   import { toaster } from "../utils/toaster";
 </script>
 
@@ -24,10 +25,10 @@
                 goto(toast.meta.actionUrl);
               }}
             >
-              {toast.meta.actionLabel ?? "Go"}
+              {toast.meta.actionLabel ?? t("shell.go")}
             </button>
           {/if}
-          <Toast.CloseTrigger aria-label="Close notification" class="ui-muted hover:text-[var(--ui-ink)] text-[length:var(--font-section)] leading-none">
+          <Toast.CloseTrigger aria-label={t("a11y.closeNotification")} class="ui-muted hover:text-[var(--ui-ink)] text-[length:var(--font-section)] leading-none">
             &times;
           </Toast.CloseTrigger>
         </div>

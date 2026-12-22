@@ -39,7 +39,7 @@
       loading = false;
     } catch (e) {
       log.error("Error rendering Marp slides:", e);
-      error = e instanceof Error ? e.message : "Failed to render slides";
+      error = t("talk.renderFailed");
       loading = false;
     }
   }
@@ -85,7 +85,7 @@
   <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div class="text-sm">
       {#if totalSlides > 0}
-        {slideIndex + 1} of {totalSlides}
+        {t("talk.pageOf", { current: slideIndex + 1, total: totalSlides })}
       {/if}
     </div>
     <div class="ui-actions">
@@ -95,7 +95,7 @@
       <button class="ui-button" disabled={slideIndex >= totalSlides - 1 || loading} onclick={nextSlide} aria-label={t("content.slideForward")}>
         <Icon type="right" tip={t("content.slideForward")} />
       </button>
-      <button class="ui-button" onclick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : t("content.slideFullScreen")}>
+      <button class="ui-button" onclick={toggleFullscreen} aria-label={fullscreen ? t("content.exitFullScreen") : t("content.slideFullScreen")}>
         <Icon icon={fullscreen ? "lucide:minimize" : "lucide:maximize"} />
       </button>
     </div>
@@ -108,10 +108,10 @@
   {:else if error}
     <div class="ui-empty flex flex-wrap items-center justify-center gap-3" role="alert">
       {error}
-      <button class="ui-button" onclick={loadSlides}>Retry</button>
+      <button class="ui-button" onclick={loadSlides}>{t("content.retry")}</button>
     </div>
   {:else if totalSlides === 0}
-    <div class="ui-empty flex items-center justify-center">No slides found in this presentation.</div>
+    <div class="ui-empty flex items-center justify-center">{t("talk.noSlides")}</div>
   {:else}
     <div class="marp-viewport not-prose" use:mermaidify={currentSlideHtml}>
       <div class="marp-slides">

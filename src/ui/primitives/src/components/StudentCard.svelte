@@ -2,6 +2,7 @@
   import Iconify from "@iconify/svelte";
   import type { IconType } from "@tutors/tutors-model-lib";
   import { themeService } from "@tutors/themes";
+  import { t } from "@tutors/i18n";
   import Icon from "./Icon.svelte";
   import { siteUrls } from "../utils/site-urls";
   /** What the card shows of a student's activity. Community's `LoEvent` has this shape; a primitive takes it as a prop and never imports community. */
@@ -25,7 +26,7 @@
     <img src={student.avatar} alt="" class="avatar" />
     {#if student.id}<a href="https://github.com/{student.id}" target="_blank" rel="noopener noreferrer">{student.fullName ?? student.id}</a>
     {:else}<span>{student.fullName}</span>{/if}
-    <Icon type={sentiment} tip={`Sentiment — ${sentiment}.`} height="24" />
+    <Icon type={sentiment} tip={`${t("content.sentimentLabel")} — ${sentiment}.`} height="24" />
   </header>
   <a class="activity-resource" href={route} target={lo.type === 'web' ? '_blank' : undefined} rel={lo.type === 'web' ? 'noopener noreferrer' : undefined}>
     <div class="activity-heading min-w-0">
