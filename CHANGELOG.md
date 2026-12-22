@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+- Help requests: the reader's server keeps a signed-in student's request for help on a lab step in `assistance_requests`, and lets the course's educators read the queue, acknowledge, answer with a hint or resolve. Only a content-free notice reaches Tutors Live. Without `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` the routes answer 503 (migration, logs) (PR #495)
+
 ### v18.1.0 (2026-12)
 
 - Code blocks: a fenced block can number its lines, highlight the lines listed in braces, mark lines as highlighted, focused, added or removed, and show a title as its caption; copying a diff copies the code after the change. The code style menu offers every bundled style, grouped light and dark, after Match light/dark, which a student who never chose a style now gets: GitHub Light on a light page and Ayu Dark on a dark one, so a notebook's code cells are light on a light page (Rules 0824-0831) (dom, screenshot, sbom) (PR #654)
@@ -583,6 +585,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+- parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
 
 ### v18.1.0 (2026-12)
 
