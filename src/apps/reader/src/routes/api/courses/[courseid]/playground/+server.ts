@@ -4,7 +4,6 @@ import { noContent, readJson, requireDb, requireUser, valid } from "#lib/server/
 import {
   countSnapshots,
   listSnapshots,
-  MAX_PLAYGROUND_BYTES,
   MAX_SNAPSHOTS_PER_STUDENT,
   PLAYGROUND_RUNTIMES,
   playgroundFiles,
@@ -13,6 +12,9 @@ import {
   saveSnapshot
 } from "#lib/server/api/playground.ts";
 import * as check from "#lib/server/api/validate.ts";
+
+/** The largest hand-in accepted; the generator inlines at most 256 KiB per file. */
+const MAX_PLAYGROUND_BYTES = 1024 * 1024;
 
 const course = (params: Record<string, string>) => valid(check.courseId(params.courseid), "courseId is required");
 

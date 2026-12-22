@@ -16,8 +16,6 @@ const MAX_PLAYGROUND_FILES = 50;
 const MAX_PLAYGROUND_OUTPUT = 20_000;
 /** Snapshots one student may keep across every course, so a script cannot fill the table. */
 export const MAX_SNAPSHOTS_PER_STUDENT = 500;
-/** The largest hand-in accepted; the generator inlines at most 256 KiB per file. */
-export const MAX_PLAYGROUND_BYTES = 1024 * 1024;
 
 interface SnapshotRow {
   student_id: string;
