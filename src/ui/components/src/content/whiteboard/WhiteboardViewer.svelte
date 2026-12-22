@@ -16,7 +16,8 @@
 
   let iframe: HTMLIFrameElement | undefined = $state();
   let loading = $state(true);
-  let error = $state("");
+  let error = $state<MessageKey | "">("");
+  let errorStatus = $state(0);
   let isFullscreen = $state(false);
   let isEditing = $state(false);
   let isShared = $state(false);
@@ -80,24 +81,23 @@
   }
 
   async function loadScene() {
-    error = ""; loading = true; cachedScene = null;
+    error = ""; errorStatus = 0; loading = true; cachedScene = null;
     if (!lo.excalidraw) {
-      error = t("whiteboard.noFile");
+      error = "whiteboard.noFile";
       loading = false;
       return;
     }
-    let status = 0;
     try {
       const response = await fetch(lo.excalidraw);
       if (!response.ok) {
-        status = response.status;
-        throw new Error(`HTTP ${status}`);
+        errorStatus = response.status;
+        throw new Error(`HTTP ${response.status}`);
       }
       cachedScene = await response.json();
       postViewerScene();
     } catch (err: unknown) {
       log.error("WhiteboardViewer failed to load scene:", err);
-      error = status ? t("whiteboard.fetchFailed", { status }) : t("whiteboard.loadFailed");
+      error = errorStatus ? "whiteboard.fetchFailed" : "whiteboard.loadFailed";
       loading = false;
     }
   }
@@ -169,7 +169,7 @@
 
 <svelte:window onkeydown={(event) => { if (event.key === 'Escape') isFullscreen = false; }} />
 {#if error}
-  <div class="ui-empty" role="alert"><p>{error}</p><button class="ui-button mt-4" onclick={loadScene}>{t("content.retry")}</button></div>
+  <div class="ui-empty" role="alert"><p>{t(error, { status: errorStatus })}</p><button class="ui-button mt-4" onclick={loadScene}>{t("content.retry")}</button></div>
 {:else}
   <div class="ui-panel whiteboard" class:expanded={isFullscreen}>
     <div class="whiteboard-toolbar">

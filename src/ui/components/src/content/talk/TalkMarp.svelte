@@ -6,7 +6,7 @@
   import { mermaidify } from "@tutors/course/markdown";
   import { marpSlideElements } from "./marp-slides";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
-  import { t } from "@tutors/i18n";
+  import { t, type MessageKey } from "@tutors/i18n";
   import log from "@tutors/logger";
 
   interface Props {
@@ -16,7 +16,7 @@
 
   let loading = $state(true);
   let fullscreen = $state(false);
-  let error = $state("");
+  let error = $state<MessageKey | "">("");
   let slideIndex = $state(0);
   let slideElements: string[] = $state([]);
   let marpCss = $state("");
@@ -39,7 +39,7 @@
       loading = false;
     } catch (e) {
       log.error("Error rendering Marp slides:", e);
-      error = t("talk.renderFailed");
+      error = "talk.renderFailed";
       loading = false;
     }
   }
@@ -107,7 +107,7 @@
     </div>
   {:else if error}
     <div class="ui-empty flex flex-wrap items-center justify-center gap-3" role="alert">
-      {error}
+      {t(error)}
       <button class="ui-button" onclick={loadSlides}>{t("content.retry")}</button>
     </div>
   {:else if totalSlides === 0}
