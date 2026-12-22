@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { identifierName, parseModule, plainStringValue, propertyKeyName, type Node, type Program } from "./lib/syntax.ts";
 import { isWebApp } from "../lib/layout.mjs";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Security contracts (runway tier M): response headers, cookie flags, CSRF
@@ -87,7 +88,7 @@ export function cookieFindings(app: string, setCookies: string[], { https }: { h
     if (https && !secure) findings.push(`cookie-not-secure: ${where}`);
     if (sameSite === "none" && !secure) findings.push(`cookie-samesite-none-without-secure: ${where}`);
   }
-  return [...new Set(findings)].sort();
+  return [...new Set(findings)].sort(byCodeUnit);
 }
 
 /* ---------------- CSRF ---------------- */
@@ -242,7 +243,7 @@ export function inventoryFindings(discovered: MutatingRoute[], inventory: Invent
     if (!entry.hook && !found.has(entry.key)) findings.push(`stale-inventory-entry: ${entry.key}`);
     if (entry.who === "") findings.push(`inventory-entry-without-who: ${entry.key}`);
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 /* ---------------- dependency audit ---------------- */
@@ -320,5 +321,5 @@ export function auditFindings(current: Advisory[], allowances: Allowance[], opti
       warnings.push(`stale-allowance: ${entry.id} (${entry.package}) is no longer reported; delete it`);
     }
   }
-  return { failures: failures.sort(), warnings: warnings.sort() };
+  return { failures: failures.sort(byCodeUnit), warnings: warnings.sort(byCodeUnit) };
 }

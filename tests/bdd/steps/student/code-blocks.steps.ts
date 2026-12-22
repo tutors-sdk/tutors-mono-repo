@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { convertMdToHtml } from "@tutors/tutors-model-lib";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
 
@@ -234,7 +235,7 @@ describeFeature(feature, ({ Rule }) => {
       });
       And("the menu shall offer every code style the highlighter bundles, each in the light or dark group the highlighter gives it", () => {
         const offered = menu.slice(1);
-        expect(offered.map((t) => t.name).sort()).toEqual(bundledThemesInfo.map((t) => t.id).sort());
+        expect(offered.map((t) => t.name).sort(byCodeUnit)).toEqual(bundledThemesInfo.map((t) => t.id).sort(byCodeUnit));
         for (const theme of offered) expect(theme.type).toBe(bundledThemesInfo.find((t) => t.id === theme.name)!.type);
         const firstDark = offered.findIndex((t) => t.type === "dark");
         expect(offered.slice(0, firstDark).every((t) => t.type === "light")).toBe(true);

@@ -5,7 +5,7 @@ import { vi } from "vitest";
 // Execute the iframe's actual script with React hooks and Supabase as the seams; no CDN or network.
 export function mountWhiteboardEditor(personal = false) {
   const html = readFileSync("src/apps/reader/static/excalidraw-editor.html", "utf8");
-  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)![1].replace(/^\s*import .*;$/gm, "");
+  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)![1].replace(/(?:(?<![\s\S])|(?<=(?<!\s)[^\S\n\r\u2028\u2029]*[\n\r\u2028\u2029]))\s*import .*;$/gm, "");
   const effects: (() => void | (() => void))[] = [];
   const handlers = new Map<string, (message?: { payload: unknown }) => void>();
   const stateSetters: ReturnType<typeof vi.fn>[] = [];
@@ -31,7 +31,8 @@ export function mountWhiteboardEditor(personal = false) {
   };
   const postMessage = vi.fn();
   let clientOptions: { realtime?: { reconnectAfterMs?: (tries: number) => number } } | undefined;
-  const Editor = runInNewContext(`${script}\nExcalidrawEditor;`, {
+  // The repo's own editor script, from the file the reader ships, in a context holding only the seams below.
+  const Editor = runInNewContext(`${script}\nExcalidrawEditor;`, { // NOSONAR typescript:S1523 runs the checked-in editor script, never outside input
     createElement: (_component: unknown, props: unknown) => props,
     Excalidraw: {},
     useRef: (current: unknown) => ({ current }),
@@ -57,7 +58,7 @@ export function mountWhiteboardEditor(personal = false) {
     // The test's clock, so fake timers move the editor's Date.now() too.
     Date
   });
-  const editor = Editor({
+  const editor = Editor({ // NOSONAR typescript:S1523 the editor component the checked-in script defines
     config: {
       supabaseUrl: personal ? undefined : "https://supabase.invalid",
       supabaseAnonKey: personal ? undefined : "anon-key",
