@@ -17,3 +17,5 @@ Behaviour and integrations: loading a course, reaching data, time tracking, pres
 library from `src/ui/themes`; that one is listed in `tests/architecture/known-violations.txt`.
 
 Tests are under `tests/`, by kind rather than by area; [tests/TESTING.md](../../tests/TESTING.md) maps them.
+
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) lists every package with who uses it, and explains the rules that hold the areas apart.

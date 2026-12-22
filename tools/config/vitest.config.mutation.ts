@@ -20,7 +20,7 @@ export default defineConfig({
     exclude: ["tests/e2e/**", "tests/release/**"],
     // Same seams as the root config: without the workspace aliases the gen tests cannot resolve
     // the @tutors libraries, run nothing, and every gen mutant reads as NoCoverage.
-    setupFiles: ["tests/support/no-network.ts"],
+    setupFiles: ["tests/support/no-network.ts", "tests/support/keep-repository.ts"],
   },
   resolve: {
     alias: workspaceAliases,

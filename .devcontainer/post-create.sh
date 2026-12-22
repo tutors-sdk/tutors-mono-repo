@@ -9,7 +9,7 @@ sudo npm install --global "$(node -p "require('./package.json').packageManager")
 pnpm install --frozen-lockfile
 
 # Anonymous mode: no Supabase project or OAuth app needed. Keeps an existing file.
-if [ ! -f .env ]; then
+if [[ ! -f .env ]]; then
   cp .env.example .env
   sed -i 's/^PUBLIC_ANON_MODE=.*/PUBLIC_ANON_MODE=TRUE/' .env
 fi

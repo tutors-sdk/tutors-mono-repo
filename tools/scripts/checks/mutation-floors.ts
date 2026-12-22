@@ -23,6 +23,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT, readText, toPosix } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export interface MutationFloors {
   staleMargin: number;
@@ -72,7 +73,7 @@ export function mutationFloorFindings(report: MutationReport, floors: MutationFl
   for (const file of Object.keys(floors.files)) {
     if (!(file in scores)) findings.push(`unmeasured: ${file} has a floor but was not mutated`);
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 /** Floors raised to the measured scores, rounded down; modules without a floor get one. A floor is never lowered. */

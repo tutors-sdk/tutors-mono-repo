@@ -9,6 +9,7 @@ import { defaultSpec, generateCourseFiles, type CourseSpec } from "../../../../s
 import { runPatternCreate } from "../../../../src/course/creation/src/pattern-cli.ts";
 import { parseCourse } from "../../../../src/course/generator/src/tutors.ts";
 import type { Lo } from "../../../../src/course/model/src/tutors.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-patterns.feature");
 
@@ -36,7 +37,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
           .map((p) => p.slice(prefix.length + 1).split("/")[0])
           .filter((name) => !name.includes("."))
       )
-    ].sort();
+    ].sort(byCodeUnit);
   const topics = () => Object.keys(files).filter((p) => /^unit-\d+\/topic-\d+\/topic\.md$/.test(p));
   const units = () => new Set(Object.keys(files).filter((p) => /^unit-\d+\/unit\.md$/.test(p)));
   const calendar = () => (yaml.load(files["calendar.yaml"], { schema: yaml.JSON_SCHEMA }) as { weeks: Week[] }).weeks;
@@ -122,7 +123,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
               .map((_, i, parts) => parts.slice(0, i + 1).join("/"))
           )
         );
-        expect([...folders].sort()).toEqual([...built].sort());
+        expect([...folders].sort(byCodeUnit)).toEqual([...built].sort(byCodeUnit));
       });
     });
   });

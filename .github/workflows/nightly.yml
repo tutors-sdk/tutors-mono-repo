@@ -101,13 +101,16 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit from mirror.gcr.io, not Docker Hub (.github/ci-images/Dockerfile).
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       - name: Build reader image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: APP_NAME=reader
-          tags: tutors/reader:ci
+          tags: quay.io/tutors-sdk/tutors-reader:ci
           load: true
           push: false
           cache-from: type=gha,scope=smoke-reader
@@ -117,7 +120,7 @@ jobs:
         with:
           context: .
           build-args: APP_NAME=catalogue
-          tags: tutors/catalogue:ci
+          tags: quay.io/tutors-sdk/tutors-catalogue:ci
           load: true
           push: false
           cache-from: type=gha,scope=smoke-catalogue
@@ -127,22 +130,34 @@ jobs:
         with:
           context: .
           build-args: APP_NAME=live
-          tags: tutors/live:ci
+          tags: quay.io/tutors-sdk/tutors-live:ci
           load: true
           push: false
           cache-from: type=gha,scope=smoke-live
 
       # The signed-in half of the stack runs the time app too (tests/e2e-stack/compose.yaml time-signed-in), so
-      # compose cannot start without its image; ci.yml builds the same four.
+      # compose cannot start without its image.
       - name: Build time image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: APP_NAME=time
-          tags: tutors/time:ci
+          tags: quay.io/tutors-sdk/tutors-time:ci
           load: true
           push: false
           cache-from: type=gha,scope=smoke-time
+
+      # The stack runs the validator too (tests/e2e-stack/compose.yaml validator), and the authorisation
+      # journey checks its endpoints, so compose cannot start without its image; ci.yml builds the same five.
+      - name: Build validator image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: APP_NAME=validator
+          tags: quay.io/tutors-sdk/tutors-validator:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=smoke-validator
 
       - name: Build fixture courses
         run: pnpm e2e:stack:fixture
@@ -250,13 +265,16 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit from mirror.gcr.io, not Docker Hub (.github/ci-images/Dockerfile).
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       - name: Build reader image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: APP_NAME=reader
-          tags: tutors/reader:ci
+          tags: quay.io/tutors-sdk/tutors-reader:ci
           load: true
           push: false
           cache-from: type=gha,scope=smoke-reader
@@ -271,7 +289,7 @@ jobs:
         env:
           LIGHTHOUSE_COURSE: localhost:8080
           LIGHTHOUSE_LAB: unit-1/topic-01/book-lab-01
-        run: pnpm check:lighthouse --image tutors/reader:ci --record reports/lighthouse-samples.json
+        run: pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:ci --record reports/lighthouse-samples.json
 
       - name: Upload Lighthouse samples
         if: always()
@@ -307,25 +325,28 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit from mirror.gcr.io, not Docker Hub (.github/ci-images/Dockerfile).
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       - name: Build reader image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: APP_NAME=reader
-          tags: tutors/reader:ci
+          tags: quay.io/tutors-sdk/tutors-reader:ci
           load: true
           push: false
           cache-from: type=gha,scope=smoke-reader
 
       - name: Thresholds bite (negative fixture)
-        run: pnpm check:load --image tutors/reader:ci --duration 15s --env P95_MS=0 --expect-fail
+        run: pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --duration 15s --env P95_MS=0 --expect-fail
 
       - name: Load, three runs
-        run: pnpm check:load --image tutors/reader:ci --rate 50 --duration 3m --runs 3 --record reports/load-samples.json
+        run: pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --rate 50 --duration 3m --runs 3 --record reports/load-samples.json
 
       - name: Soak
-        run: pnpm check:load --image tutors/reader:ci --script reader-soak.js --rate 5 --duration 45m
+        run: pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --script reader-soak.js --rate 5 --duration 45m
 
       - name: Upload load samples
         if: always()

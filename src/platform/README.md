@@ -19,3 +19,5 @@ rules and runtime seams.
 places; both are listed in `tests/architecture/known-violations.txt` until they are fixed.
 
 Tests are under `tests/`, by kind rather than by area; [tests/TESTING.md](../../tests/TESTING.md) maps them.
+
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) lists every package with who uses it, and explains the rules that hold the areas apart.

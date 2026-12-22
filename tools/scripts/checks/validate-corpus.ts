@@ -59,7 +59,7 @@ function loadCorpus(): CorpusCourse[] {
   return courses;
 }
 
-const git = (args: string[], cwd: string, input?: string) => execFileSync("git", args, { cwd, input, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 512 * 1024 * 1024 });
+const git = (args: string[], cwd: string, input?: string) => execFileSync("git", args, { cwd, input, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 512 * 1024 * 1024 }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 
 /** The commit's blobs under 256 KB, fetched once into a partial clone. */
 function store(course: CorpusCourse): string {
