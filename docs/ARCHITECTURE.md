@@ -141,6 +141,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 | `@tutors/realtime-supabase` | `src/services/community/realtime-supabase` | The Supabase adapter for `@tutors/realtime`; the only code that opens a Supabase channel | community |
 | `@tutors/connect` | `src/services/identity/connect` | The signed-in learner in the browser: profile, course visits, sign-in and sign-out through an injected `IdentityClient` | ui-navigators, ui-components, reader |
 | `@tutors/identity-sveltekit` | `src/services/identity/sveltekit` | The Better Auth adapter: `/server` resolves `locals.actor`, `/client` signs in and out. The only package that imports Better Auth | reader |
+| `@tutors/feedback` | `src/services/feedback` | Lecturer feedback on lab steps: annotations for one student, explanations for everyone, the `/api/feedback` handler and its store | ui-components, reader |
 
 ### src/ui
 

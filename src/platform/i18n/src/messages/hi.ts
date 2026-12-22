@@ -501,7 +501,32 @@ Tutors एक ओपन सोर्स ऐप्लिकेशन है - ड
   "shell.wallTip.web": "कोर्स के सभी वेब लिंक",
   "shell.wallTip.archive": "कोर्स के सभी आर्काइव",
   "shell.wallTip.github": "कोर्स के सभी GitHub रिपॉज़िटरी",
-  "shell.wallTip.quiz": "कोर्स की सभी क्विज़"
+  "shell.wallTip.quiz": "कोर्स की सभी क्विज़",
+
+  "feedback.banner": "इस चरण पर सभी के लिए स्पष्टीकरण",
+  "feedback.dismiss": "छिपाएँ",
+  "feedback.from": "भेजने वाले:",
+  "feedback.forYou": "आपके लिए फ़ीडबैक",
+  "feedback.educatorPanel": "इस चरण पर फ़ीडबैक",
+  "feedback.audience": "किसके लिए",
+  "feedback.everyone": "इस चरण पर मौजूद सभी",
+  "feedback.oneStudent": "एक छात्र",
+  "feedback.studentLogin": "छात्र का GitHub लॉगिन",
+  "feedback.body": "फ़ीडबैक (markdown)",
+  "feedback.post": "पोस्ट करें",
+  "feedback.notSent": "फ़ीडबैक भेजा नहीं गया। दोबारा कोशिश करें।",
+  "feedback.forbidden": "यह केवल इस कोर्स के शिक्षक ही कर सकते हैं।",
+  "feedback.notKept": "इस सर्वर पर फ़ीडबैक नहीं रखा जाता।",
+  "feedback.history": "इस चरण पर पोस्ट किया गया",
+  "feedback.historyEmpty": "इस चरण पर अभी कुछ पोस्ट नहीं किया गया है।",
+  "feedback.toEveryone": "सभी के लिए",
+  "feedback.to": "प्राप्तकर्ता:",
+  "feedback.revoke": "वापस लें",
+  "feedback.revoked": "वापस लिया गया",
+  "feedback.received": "मिला हुआ फ़ीडबैक",
+  "feedback.receivedEmpty": "इस कोर्स में अभी कोई फ़ीडबैक नहीं है।",
+  "feedback.toast": "आपके शिक्षक ने इस चरण पर सभी के लिए एक स्पष्टीकरण पोस्ट किया है",
+  "feedback.open": "चरण खोलें"
 };
 
 export default hi;
