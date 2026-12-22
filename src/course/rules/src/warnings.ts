@@ -165,10 +165,16 @@ export function imageSources(markdown: string): string[] {
   return [...new Set(sources)];
 }
 
+/** Where the last line of `text` starts: `.` in a pattern stops at each of these four line breaks. */
+const lastLineStart = (text: string) => Math.max(...["\n", "\r", "\u2028", "\u2029"].map((end) => text.lastIndexOf(end))) + 1;
+
 /** Resolves a relative image source against the folder of the page that shows it; null for a web address or a path outside the course. */
 export function resolveSource(folder: string, source: string): string | null {
   if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(source)) return null;
-  let decoded = source.replace(/[?#].*$/, "");
+  // The query or fragment runs from the first ? or # on the last line to the end, as `[?#].*$` finds it.
+  const start = lastLineStart(source);
+  const query = source.slice(start).search(/[?#]/);
+  let decoded = query < 0 ? source : source.slice(0, start + query);
   try {
     decoded = decodeURIComponent(decoded);
   } catch {
@@ -224,7 +230,11 @@ export async function checkImages(tree: CourseTree, read: (path: string) => Prom
 function linkSources(markdown: string): string[] {
   const prose = markdown.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
   const sources: string[] = [];
-  for (const match of prose.matchAll(/(?<!!)\[[^\]]*\]\(\s*(?:<([^>]+)>|([^)\s]+))(?:\s+["'][^"']*["'])?\s*\)/g)) sources.push(match[1] ?? match[2]);
+  // A bracket with no link after it is consumed up to its "]" (or the end), so the scan never starts again inside it.
+  for (const match of prose.matchAll(/(?<!!)\[[^\]]*(?:\](?:\(\s*(?:<([^>]+)>|([^)\s]+))(?:\s+["'][^"']*["'])?\s*\))?)?/g)) {
+    const source = match[1] ?? match[2];
+    if (source !== undefined) sources.push(source);
+  }
   for (const match of prose.matchAll(/^ {0,3}\[[^\]]+\]:\s*(?:<([^>]+)>|(\S+))/gm)) sources.push(match[1] ?? match[2]);
   for (const match of prose.matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["']/gi)) sources.push(match[1]);
   return [...new Set(sources)];
@@ -285,14 +295,14 @@ export function checkTopicNumbers(tree: CourseTree): Finding[] {
 }
 
 const PUBLISH = /^\s*publish\s*=\s*["']\.?\/?(?:json|html)\/?["']\s*(?:#.*)?$/;
-const TABLE = /^\s*\[\s*([^\]]+?)\s*\]/;
+const TABLE = /^\s*\[([^\]]+)\]/;
 
 /** Whether the production build publishes the generator's output: publish = "json" in the [build] table, not some other context's. */
 function publishesOutput(toml: string): boolean {
   let table = "";
   for (const line of toml.split(/\r?\n/)) {
     const header = TABLE.exec(line);
-    if (header) table = header[1];
+    if (header) table = header[1].trim();
     else if (table === "build" && PUBLISH.test(line)) return true;
   }
   return false;

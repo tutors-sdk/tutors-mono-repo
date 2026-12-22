@@ -76,6 +76,9 @@ function injectPageScript(fullPath: string, relativePath: string, index: number)
   return true;
 }
 
+/** Plain string order, which no locale changes: a page's position is its bit in suspend_data. */
+const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /**
  * Package a static course as a single-SCO SCORM zip.
  *
@@ -101,7 +104,7 @@ export async function generateScormCourse(course: Course, srcHtmlFolder: string,
 
   // Sorted so that a page keeps the same bit across rebuilds; otherwise a republished
   // course would silently reinterpret every learner's existing suspend_data.
-  const pages = listFiles(contentFolder).filter(isTrackablePage).sort();
+  const pages = listFiles(contentFolder).filter(isTrackablePage).sort(byCodeUnit);
   if (pages.length === 0) {
     throw new Error(`Cannot build a SCORM package: no HTML pages found in ${srcHtmlFolder}`);
   }

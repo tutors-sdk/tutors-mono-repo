@@ -1,0 +1,108 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.12.0/schemas/config.json",
+  "last-release-sha": "f54158c4a62184405cdbc93c4c2b13dfc1c3c1d5",
+  "release-type": "node",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "separate-pull-requests": true,
+  "pull-request-title-pattern": "chore(release): ${version}",
+  "group-pull-request-title-pattern": "chore(release): ${version}",
+  "pull-request-header": "The next Tutors release. Merging this pull request tags the version below on its merge commit and publishes the GitHub release, and the release candidate cut from this head is promoted, never rebuilt: merge only when the head carries a green \"Release candidate\" status (docs/RELEASES.md).",
+  "pull-request-footer": "Do not push to this branch: release-please rewrites it on every push to main. Write CHANGELOG lines and release claims on main.",
+  "skip-changelog": true,
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Added"
+    },
+    {
+      "type": "fix",
+      "section": "Fixed"
+    },
+    {
+      "type": "security",
+      "section": "Security"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "perf",
+      "section": "Changed"
+    },
+    {
+      "type": "refactor",
+      "section": "Changed"
+    },
+    {
+      "type": "build",
+      "section": "Changed"
+    },
+    {
+      "type": "ci",
+      "section": "Changed"
+    },
+    {
+      "type": "chore",
+      "section": "Changed"
+    },
+    {
+      "type": "style",
+      "section": "Changed"
+    },
+    {
+      "type": "deps",
+      "section": "Changed"
+    },
+    {
+      "type": "release",
+      "section": "Changed"
+    },
+    {
+      "type": "deploy",
+      "section": "Changed"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation"
+    },
+    {
+      "type": "test",
+      "section": "Testing"
+    }
+  ],
+  "packages": {
+    ".": {
+      "package-name": "tutors",
+      "component": "tutors",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "src/apps/reader/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "src/apps/live/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "src/apps/catalogue/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "src/apps/time/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "src/apps/validator/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    }
+  }
+}

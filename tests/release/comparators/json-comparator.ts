@@ -1,4 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
+import { byCodeUnit } from "../../../tools/scripts/lib/order.mjs";
 /**
  * Deep semantic JSON comparator for artifact regression testing.
  * Normalises keys, ignores timestamps, and classifies differences by severity.
@@ -16,7 +17,7 @@ function normaliseJson(obj: unknown): unknown {
   if (Array.isArray(obj)) return obj.map(normaliseJson);
 
   const sorted: Record<string, unknown> = {};
-  for (const key of Object.keys(obj as Record<string, unknown>).sort()) {
+  for (const key of Object.keys(obj as Record<string, unknown>).sort(byCodeUnit)) {
     if (key === "lastUpdated" || key === "timestamp" || key === "generatedAt") continue;
     sorted[key] = normaliseJson((obj as Record<string, unknown>)[key]);
   }

@@ -28,7 +28,7 @@ export function copyAssets(lr: LearningResource, folder: string);
 export function decorateCourse(course: Course);
 
 // (from src/tutors.ts)
-export function generateDynamicCourse(lo: Lo, folder: string) : boolean;
+export async function generateDynamicCourse(lo: Lo, folder: string) : Promise<boolean>;
 
 // (from src/scorm/emitter.ts)
 export async function generateScormCourse(course: Course, srcHtmlFolder: string, destFolder: string, options: ScormExportOptions) : Promise<string>;

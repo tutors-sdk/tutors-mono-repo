@@ -1,0 +1,46 @@
+name: PR Title
+
+# Pull requests are squash-merged with their title as the commit subject, and release-please reads those
+# subjects to choose the next version and write the release notes (docs/RELEASES.md). This fails a title
+# release-please cannot read: type(scope)!: subject, with a type from tools/scripts/checks/pr-title.ts
+# (Rule 0906). Editing the title re-runs it. The artefact hint at the end is changelog-hint.yml's job.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: The title is a Conventional Commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            tools/scripts/checks/pr-title.ts
+          sparse-checkout-cone-mode: false
+
+      # The check imports Node built-ins only, so Node runs the TypeScript itself: no install.
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Read the title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node --no-warnings tools/scripts/checks/pr-title.ts
