@@ -127,7 +127,7 @@
     "src/ui/accessibility/src/announce.ts": 92,
     "src/ui/accessibility/src/focus-trap.ts": 91,
     "src/ui/accessibility/src/reduced-motion.svelte.ts": 0,
-    "src/platform/i18n/src/index.ts": 72,
+    "src/platform/i18n/src/index.ts": 76,
     "src/platform/i18n/src/messages/de.ts": 100,
     "src/platform/i18n/src/messages/es.ts": 100,
     "src/platform/i18n/src/messages/fr.ts": 100,

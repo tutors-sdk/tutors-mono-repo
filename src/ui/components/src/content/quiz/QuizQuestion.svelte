@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { QuestionType } from "@tutors/quiz";
   import { copyCode, currentCodeTheme } from "@tutors/course/markdown";
+  import { t } from "@tutors/i18n";
   import { isBlockQuizText, quizTextToHtml } from "./quiz-text.ts";
 
   interface Props {
@@ -23,14 +24,14 @@
   {:else}
     <legend class="quiz-legend"><span class="ui-muted">{questionIndex + 1}.</span> {@html render(text)}</legend>
   {/if}
-  {#if questionType === 'true-false'}<p class="ui-muted quiz-kind">True / False</p>{/if}
+  {#if questionType === 'true-false'}<p class="ui-muted quiz-kind">{t("quiz.trueFalse")}</p>{/if}
   <div class="grid gap-3">
     {#each options as option, i}
       <label class="quiz-option" class:disabled class:selected={i === selectedIndex} class:correct={showCorrect && i === correctIndex}>
         <input type="radio" name={id} value={i} {disabled} checked={i === selectedIndex} onchange={() => onselect?.(i)} />
         <span class:quiz-block={isBlockQuizText(option)}>{@html render(option)}</span>
-        {#if showCorrect && i === correctIndex}<strong>Correct</strong>
-        {:else if showCorrect && i === selectedIndex}<strong>Your answer</strong>{/if}
+        {#if showCorrect && i === correctIndex}<strong>{t("quiz.correct")}</strong>
+        {:else if showCorrect && i === selectedIndex}<strong>{t("quiz.yourAnswer")}</strong>{/if}
       </label>
     {/each}
   </div>

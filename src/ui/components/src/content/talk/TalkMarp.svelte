@@ -6,7 +6,7 @@
   import { mermaidify } from "@tutors/course/markdown";
   import { marpSlideElements } from "./marp-slides";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
-  import { t } from "@tutors/i18n";
+  import { t, type MessageKey } from "@tutors/i18n";
   import log from "@tutors/logger";
 
   interface Props {
@@ -16,7 +16,7 @@
 
   let loading = $state(true);
   let fullscreen = $state(false);
-  let error = $state("");
+  let error = $state<MessageKey | "">("");
   let slideIndex = $state(0);
   let slideElements: string[] = $state([]);
   let marpCss = $state("");
@@ -39,7 +39,7 @@
       loading = false;
     } catch (e) {
       log.error("Error rendering Marp slides:", e);
-      error = e instanceof Error ? e.message : "Failed to render slides";
+      error = "talk.renderFailed";
       loading = false;
     }
   }
@@ -85,7 +85,7 @@
   <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div class="text-sm">
       {#if totalSlides > 0}
-        {slideIndex + 1} of {totalSlides}
+        {t("talk.pageOf", { current: slideIndex + 1, total: totalSlides })}
       {/if}
     </div>
     <div class="ui-actions">
@@ -95,7 +95,7 @@
       <button class="ui-button" disabled={slideIndex >= totalSlides - 1 || loading} onclick={nextSlide} aria-label={t("content.slideForward")}>
         <Icon type="right" tip={t("content.slideForward")} />
       </button>
-      <button class="ui-button" onclick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : t("content.slideFullScreen")}>
+      <button class="ui-button" onclick={toggleFullscreen} aria-label={fullscreen ? t("content.exitFullScreen") : t("content.slideFullScreen")}>
         <Icon icon={fullscreen ? "lucide:minimize" : "lucide:maximize"} />
       </button>
     </div>
@@ -107,11 +107,11 @@
     </div>
   {:else if error}
     <div class="ui-empty flex flex-wrap items-center justify-center gap-3" role="alert">
-      {error}
-      <button class="ui-button" onclick={loadSlides}>Retry</button>
+      {t(error)}
+      <button class="ui-button" onclick={loadSlides}>{t("content.retry")}</button>
     </div>
   {:else if totalSlides === 0}
-    <div class="ui-empty flex items-center justify-center">No slides found in this presentation.</div>
+    <div class="ui-empty flex items-center justify-center">{t("talk.noSlides")}</div>
   {:else}
     <div class="marp-viewport not-prose" use:mermaidify={currentSlideHtml}>
       <div class="marp-slides">

@@ -137,7 +137,7 @@
                   <span class="truncate info-text">{lo.title}</span>
                 </span>
                 <Switch
-                  aria-label={`Lock ${lo.title}`}
+                  aria-label={t("lecturer.locks.lockItem", { title: lo.title })}
                   name="lock-{lo.route}"
                   checked={contentLocks.value.get(lo.route) ?? false}
                   disabled={rbacService.isLockPending(lo.route)}
@@ -187,7 +187,7 @@
         </form>
         {#if enrollment?.educators && enrollment.educators.length > 0}
           <div>
-            <h4 class="info-heading">Educators</h4>
+            <h4 class="info-heading">{t("lecturer.enrollment.educators")}</h4>
             <ul class="space-y-1">
               {#each enrollment.educators as user}
                 <li class="info-row info-text flex items-center gap-2">
@@ -215,7 +215,7 @@
 
         {#if enrollment?.students && enrollment.students.length > 0}
           <div class="info-divider">
-            <h4 class="info-heading">Students</h4>
+            <h4 class="info-heading">{t("lecturer.enrollment.students")}</h4>
             <ul class="space-y-1">
               {#each enrollment.students as student}
                 <li class="info-row info-text flex items-center gap-2">
@@ -229,7 +229,7 @@
         {/if}
 
         {#if !enrollment}
-          <p class="ui-muted info-text">No enrollment file detected.</p>
+          <p class="ui-muted info-text">{t("lecturer.enrollment.noFile")}</p>
         {/if}
       </div>
     </Tabs.Content>
@@ -239,7 +239,7 @@
         <div><strong>{t("lecturer.access.authLevel")}:</strong> {course?.authLevel ?? 0}</div>
         {#if enrollment?.educators && enrollment.educators.length > 0}
           <div>
-            <strong>Educators:</strong>
+            <strong>{t("lecturer.enrollment.educators")}:</strong>
             <ul class="list-inside list-disc">
               {#each enrollment.educators as educator}
                 <li>{educator}</li>

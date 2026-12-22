@@ -6,6 +6,7 @@
   import { dataApi, type WhiteboardRoom } from "@tutors/data-api";
   import log from "@tutors/logger";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
+  import { t, type MessageKey } from "@tutors/i18n";
   import { themeService } from "@tutors/themes";
 
   interface Props {
@@ -15,14 +16,15 @@
 
   let iframe: HTMLIFrameElement | undefined = $state();
   let loading = $state(true);
-  let error = $state("");
+  let error = $state<MessageKey | "">("");
+  let errorStatus = $state(0);
   let isFullscreen = $state(false);
   let isEditing = $state(false);
   let isShared = $state(false);
   // Raw, not a deep $state proxy: the scene is posted to the iframe, and a proxy cannot be structured-cloned
   // (postMessage throws DataCloneError and the whiteboard never leaves "Loading"). It is only ever replaced whole.
   let cachedScene: any = $state.raw(null);
-  let saveStatus = $state("");
+  let saveStatus = $state<MessageKey | "">("");
   const anonymousId = `anon-${Math.random().toString(36).slice(2, 8)}`;
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -52,12 +54,12 @@
   }
 
   function saveSceneToDb(elements: any[]) {
-    if (!canSave()) { saveStatus = "Sign in to save your edits. Use the export menu to keep a copy."; return; }
+    if (!canSave()) { saveStatus = "whiteboard.signInHint"; return; }
     if (saveTimer) clearTimeout(saveTimer);
-    saveStatus = "Saving…";
+    saveStatus = "whiteboard.saving";
     saveTimer = setTimeout(async () => {
       const response = await dataApi.saveWhiteboard({ ...sceneRoom(), elements });
-      saveStatus = response?.ok ? "Drawing changes saved" : "Changes could not be saved. Keep this whiteboard open and export your work.";
+      saveStatus = response?.ok ? "whiteboard.saved" : "whiteboard.saveFailed";
     }, 2000);
   }
 
@@ -79,21 +81,23 @@
   }
 
   async function loadScene() {
-    error = ""; loading = true; cachedScene = null;
+    error = ""; errorStatus = 0; loading = true; cachedScene = null;
     if (!lo.excalidraw) {
-      error = "No Excalidraw file associated with this whiteboard.";
+      error = "whiteboard.noFile";
       loading = false;
       return;
     }
     try {
       const response = await fetch(lo.excalidraw);
-      if (!response.ok) throw new Error(`Failed to fetch: ${response.status}`);
+      if (!response.ok) {
+        errorStatus = response.status;
+        throw new Error(`HTTP ${response.status}`);
+      }
       cachedScene = await response.json();
       postViewerScene();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
       log.error("WhiteboardViewer failed to load scene:", err);
-      error = msg || "Failed to load whiteboard";
+      error = errorStatus ? "whiteboard.fetchFailed" : "whiteboard.loadFailed";
       loading = false;
     }
   }
@@ -165,29 +169,29 @@
 
 <svelte:window onkeydown={(event) => { if (event.key === 'Escape') isFullscreen = false; }} />
 {#if error}
-  <div class="ui-empty" role="alert"><p>{error}</p><button class="ui-button mt-4" onclick={loadScene}>Retry</button></div>
+  <div class="ui-empty" role="alert"><p>{t(error, { status: errorStatus })}</p><button class="ui-button mt-4" onclick={loadScene}>{t("content.retry")}</button></div>
 {:else}
   <div class="ui-panel whiteboard" class:expanded={isFullscreen}>
     <div class="whiteboard-toolbar">
       <!-- Exclusive choices are segmented switches, like Light/Dark in Preferences. -->
-      <div class="segmented" role="group" aria-label="Whiteboard mode">
-        <button aria-pressed={!isEditing} onclick={() => setEditing(false)}><Icon icon="lucide:eye" height="16" />View</button>
-        <button aria-pressed={isEditing} onclick={() => setEditing(true)}><Icon icon="lucide:pencil" height="16" />Edit</button>
+      <div class="segmented" role="group" aria-label={t("whiteboard.mode")}>
+        <button aria-pressed={!isEditing} onclick={() => setEditing(false)}><Icon icon="lucide:eye" height="16" />{t("whiteboard.view")}</button>
+        <button aria-pressed={isEditing} onclick={() => setEditing(true)}><Icon icon="lucide:pencil" height="16" />{t("whiteboard.edit")}</button>
       </div>
       {#if isEditing}
-        <div class="segmented" role="group" aria-label="Whiteboard copy">
-          <button aria-pressed={!isShared} onclick={() => setShared(false)}><Icon icon="lucide:user" height="16" />Personal</button>
-          <button aria-pressed={isShared} onclick={() => setShared(true)}><Icon icon="lucide:users" height="16" />Shared</button>
+        <div class="segmented" role="group" aria-label={t("whiteboard.copy")}>
+          <button aria-pressed={!isShared} onclick={() => setShared(false)}><Icon icon="lucide:user" height="16" />{t("whiteboard.personal")}</button>
+          <button aria-pressed={isShared} onclick={() => setShared(true)}><Icon icon="lucide:users" height="16" />{t("whiteboard.shared")}</button>
         </div>
       {/if}
-      <button class="ui-button fullscreen" aria-pressed={isFullscreen} onclick={toggleFullscreen}><Icon icon={isFullscreen ? "lucide:minimize-2" : "lucide:maximize-2"} height="16" />{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</button>
+      <button class="ui-button fullscreen" aria-pressed={isFullscreen} onclick={toggleFullscreen}><Icon icon={isFullscreen ? "lucide:minimize-2" : "lucide:maximize-2"} height="16" />{isFullscreen ? t("content.exitFullScreen") : t("whiteboard.fullscreen")}</button>
     </div>
-    {#if isEditing}<p class="whiteboard-status ui-muted" role="status">{saveStatus || (canSave() ? "Use the whiteboard export menu to keep a copy of your work." : "Sign in to save your edits. Use the export menu to keep a copy.")}</p>{/if}
+    {#if isEditing}<p class="whiteboard-status ui-muted" role="status">{t(saveStatus || (canSave() ? "whiteboard.exportHint" : "whiteboard.signInHint"))}</p>{/if}
     <div class="whiteboard-canvas" class:editing={isEditing}>
-      {#if loading}<p class="whiteboard-loading ui-muted" role="status">Loading whiteboard…</p>{/if}
+      {#if loading}<p class="whiteboard-loading ui-muted" role="status">{t("whiteboard.loading")}</p>{/if}
       {#if cachedScene}
         {#key `${isEditing}-${isShared}`}
-          <iframe bind:this={iframe} src={isEditing ? "/excalidraw-editor.html" : "/excalidraw-viewer.html"} title={lo.title || "Whiteboard"} class:loading sandbox="allow-scripts allow-same-origin"></iframe>
+          <iframe bind:this={iframe} src={isEditing ? "/excalidraw-editor.html" : "/excalidraw-viewer.html"} title={lo.title || t("shell.whiteboard")} class:loading sandbox="allow-scripts allow-same-origin"></iframe>
         {/key}
       {/if}
     </div>

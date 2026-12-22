@@ -1,5 +1,6 @@
 <script lang="ts">
   import { scoreQuiz, type ParsedQuiz, type QuizAnswers } from "@tutors/quiz";
+  import { t } from "@tutors/i18n";
   import QuizQuestion from "./QuizQuestion.svelte";
 
   interface Props {
@@ -14,17 +15,17 @@
 </script>
 
 <div class="space-y-6">
-  <p role="status" class="sr-only">You answered {score.correct} of {score.total} questions correctly. {score.percentage}%.</p>
+  <p role="status" class="sr-only">{t("quiz.scoreStatus", { correct: score.correct, total: score.total, percentage: score.percentage })}</p>
   <div class="grid grid-cols-2 gap-4">
     <div class="ui-panel text-center">
       <div class="quiz-score">{score.correct}/{score.total}</div>
-      <div class="ui-muted quiz-label">Your Score</div>
+      <div class="ui-muted quiz-label">{t("quiz.yourScore")}</div>
     </div>
     <div class="ui-panel text-center">
       <div class="quiz-score" class:good={score.percentage >= 70} class:fair={score.percentage >= 40 && score.percentage < 70} class:poor={score.percentage < 40}>
         {score.percentage}%
       </div>
-      <div class="ui-muted quiz-label">Correct</div>
+      <div class="ui-muted quiz-label">{t("quiz.percentCorrect")}</div>
     </div>
   </div>
 

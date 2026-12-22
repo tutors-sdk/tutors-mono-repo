@@ -2,6 +2,7 @@
   import { isQuizComplete, type ParsedQuiz, type QuizAnswers } from "@tutors/quiz";
   import { beforeNavigate } from "$app/navigation";
   import { tick } from "svelte";
+  import { t } from "@tutors/i18n";
   import QuizQuestion from "./QuizQuestion.svelte";
   import QuizResults from "./QuizResults.svelte";
 
@@ -27,7 +28,7 @@
   let heading = $state<HTMLHeadingElement>();
   beforeNavigate(({ cancel, willUnload }) => {
     if (answeredCount && !submitted) {
-      if (willUnload || !window.confirm("Leave this quiz? Your answers will be lost.")) cancel();
+      if (willUnload || !window.confirm(t("quiz.leave"))) cancel();
     }
   });
   async function submit() { submitted = true; await tick(); heading?.focus(); }
@@ -54,12 +55,12 @@
 {#if submitted}
   <div class="mt-4 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h2 bind:this={heading} tabindex="-1" class="ui-section-title">{title} — Results</h2>
+      <h2 bind:this={heading} tabindex="-1" class="ui-section-title">{t("quiz.results", { title })}</h2>
       <button
         class="ui-button"
         onclick={retake}
       >
-        Retake
+        {t("quiz.retake")}
       </button>
     </div>
     <QuizResults {quiz} {answers} />
@@ -69,7 +70,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h2 bind:this={heading} tabindex="-1" class="ui-section-title">{title}</h2>
       <span class="ui-muted quiz-meta">
-        Question {currentIndex + 1} of {quiz.questions.length}
+        {t("quiz.questionOf", { current: currentIndex + 1, total: quiz.questions.length })}
       </span>
     </div>
 
@@ -79,12 +80,12 @@
       aria-valuenow={answeredCount}
       aria-valuemin={0}
       aria-valuemax={quiz.questions.length}
-      aria-label="Questions answered"
+      aria-label={t("quiz.progress")}
     >
       <div style="width: {progress}%"></div>
     </div>
 
-    <p class="ui-muted quiz-meta" aria-live="polite">{answeredCount} of {quiz.questions.length} answered</p>
+    <p class="ui-muted quiz-meta" aria-live="polite">{t("quiz.answeredOf", { answered: answeredCount, total: quiz.questions.length })}</p>
     <div class="ui-panel">
       <QuizQuestion
         questionIndex={currentIndex}
@@ -104,12 +105,12 @@
         onclick={() => goTo(currentIndex - 1)}
         disabled={currentIndex === 0}
       >
-        Previous
+        {t("shell.previous")}
       </button>
 
       <div class="flex flex-wrap gap-2">
         {#each quiz.questions as question, i (question.id)}
-          <button class="ui-button quiz-step" class:answered={answers[question.id] !== undefined} onclick={() => goTo(i)} aria-current={i === currentIndex ? "step" : undefined} aria-label="Go to question {i + 1}">
+          <button class="ui-button quiz-step" class:answered={answers[question.id] !== undefined} onclick={() => goTo(i)} aria-current={i === currentIndex ? "step" : undefined} aria-label={t("quiz.goTo", { number: i + 1 })}>
             {i + 1}
           </button>
         {/each}
@@ -121,11 +122,11 @@
           onclick={submit}
           disabled={!allAnswered}
         >
-          Submit
+          {t("quiz.submit")}
         </button>
       {:else}
         <button class="ui-button ui-button-primary" onclick={() => goTo(currentIndex + 1)}>
-          Next
+          {t("shell.next")}
         </button>
       {/if}
     </div>
