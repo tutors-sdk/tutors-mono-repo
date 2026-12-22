@@ -120,6 +120,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 | Package | Path | What it does | Used by |
 | --- | --- | --- | --- |
 | `@tutors/app-config` | `src/platform/app-config` | Shared Vite and SvelteKit options (`createViteConfig`, which points every app at the root `.env`) and the environment contract `pnpm check:env` holds the code to | all five web apps |
+| `@tutors/badges` | `src/platform/badges` | Badge definitions from a course's `badges.yaml`, and Open Badges 3.0 credentials signed by an institution's signing service | ui-components |
 | `@tutors/identity` | `src/platform/identity` | The identity contracts: `Actor`, `SessionPort`, `IdentityClient`. No framework, database or provider imports | identity-sveltekit, connect, reader |
 | `@tutors/i18n` | `src/platform/i18n` | Translations in six locales, and the locale cookie | the three UI packages, tour, all five web apps |
 | `@tutors/logger` | `src/platform/logger` | Structured logging, transports, the server request logger and process logging | most services and UI packages, all five web apps |
@@ -128,6 +129,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 | `@tutors/rbac` | `src/platform/rbac` | Roles from `enrollment.yaml` and content locking ([RBAC.md](guides/RBAC.md)) | connect, ui-navigators, ui-components, reader |
 | `@tutors/runes` | `src/platform/runes` | Svelte 5 state shared across packages (the current course, learning object, lab step) | most services and UI packages, every web app but time |
 | `@tutors/runtime` | `src/platform/runtime` | Server runtime seams: the clock (with its `HARNESS_NOW` override) and the `/version` endpoint | course, all five web apps |
+| `@tutors/xapi` | `src/platform/xapi` | xAPI statements for learning activity, sent to a Learning Record Store with the student's consent | No product code yet |
 
 ### src/services
 
