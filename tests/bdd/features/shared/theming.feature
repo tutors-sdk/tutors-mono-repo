@@ -13,10 +13,10 @@ Feature: Theming
       And the stored "modeCurrent" preference should be "dark"
 
   @rule-0537 @ears-event-driven
-  Rule: When a user selects one of the 8 themes, tutors shall set it on the document and store it as the theme preference.
+  Rule: When a user selects one of the 9 themes, tutors shall set it on the document and store it as the theme preference.
 
     Scenario: Apply a Skeleton theme
-      Given the platform offers the themes "tutors, classic, dyslexia, high-contrast, terminus, rose, cerberus, easter"
+      Given the platform offers the themes "tutors, classic, dyslexia, high-contrast, terminus, rose, cerberus, easter, festive"
       When I select the "rose" theme
       Then the document theme attribute should be "rose"
       And the stored "theme" preference should be "rose"

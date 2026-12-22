@@ -45,7 +45,7 @@
 }
 
 /* These custom themes predate Skeleton's v5 typography variable names. */
-[data-theme="tutors"], [data-theme="classic"], [data-theme="easter"], [data-theme="dyslexia"], [data-theme="high-contrast"] {
+[data-theme="tutors"], [data-theme="classic"], [data-theme="easter"], [data-theme="festive"], [data-theme="dyslexia"], [data-theme="high-contrast"] {
   --typo-base--font-family: var(--base-font-family);
   --typo-heading--font-family: var(--base-font-family);
 }

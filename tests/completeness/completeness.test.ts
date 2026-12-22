@@ -138,7 +138,7 @@ describe("completeness (runway tier N)", () => {
       .filter((path) => /^src\/apps\/(?!cli\/)/.test(toPosix(path)) || inSveltePackage(toPosix(path)))
       .flatMap((path) => extractTranslationKeys(toPosix(path), readText(path)));
 
-    const themes = ["classic", "dyslexia", "high-contrast", "easter"].map((name) => ({ name, css: readText(join(STYLES, `${name}.css`)) }));
+    const themes = ["classic", "dyslexia", "high-contrast", "easter", "festive"].map((name) => ({ name, css: readText(join(STYLES, `${name}.css`)) }));
     const offered = offeredThemes(readText(join(REPO_ROOT, THEMES_DIR, "services/themes.svelte.ts")));
     // Only apps that depend on @tutors/themes show the theme menu.
     const themedApps = ["reader", "catalogue", "live", "time"].filter((app) =>
