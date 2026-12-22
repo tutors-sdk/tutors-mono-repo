@@ -11,6 +11,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describeRatchet, ratchet } from "./lib/ratchet.ts";
 import { REPO_ROOT, readBaseline } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 const BASELINE = "tests/architecture/known-knip.txt";
 
@@ -46,7 +47,7 @@ export function flattenKnipReport(stdout: string): string[] {
       }
     }
   }
-  return [...lines].sort();
+  return [...lines].sort(byCodeUnit);
 }
 
 function main() {

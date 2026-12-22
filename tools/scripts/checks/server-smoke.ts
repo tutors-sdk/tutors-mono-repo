@@ -63,8 +63,10 @@ export function scanServerBundle(app: string, serverDir: string): string[] {
 export function parseEnvFile(text: string): Record<string, string> {
   const env: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
-    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
-    if (match && match[2] !== "") env[match[1]] = match[2];
+    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=([\s\S]*)$/.exec(line);
+    // The value trimmed; one with a line break left inside it is no KEY=VALUE line.
+    const value = match ? match[2].trim() : "";
+    if (match && value !== "" && !/[\n\r\u2028\u2029]/.test(value)) env[match[1]] = value;
   }
   return env;
 }

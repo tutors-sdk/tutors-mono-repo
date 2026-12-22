@@ -41,17 +41,25 @@ test("Step list follows the pager, links, keys and history", { tag: "@rule-0035"
   await page.goto(lab);
   const sidebar = page.locator(".shell-navigation");
   const current = sidebar.locator('.steps [aria-current="step"]');
+  // The sidebar marks a step while its load runs, before SvelteKit commits the move and pushes its history
+  // entry; the reading panel's own count renders only after that commit. A key press or Back sent before it
+  // would cancel the pending move or skip its entry, so each move waits for the panel too.
+  const committed = (n: number) => expect(page.locator(".lab-content .reading-tools")).toContainText(`${n} / 10`);
   await expect(current).toHaveText("01 Objectives");
   await page.getByRole("link", { name: "Next → Text", exact: true }).click();
   await expect(current).toHaveText("02 Text");
+  await committed(2);
   await expect(sidebar.getByText("Steps · 2 / 10", { exact: true })).toBeVisible();
   await sidebar.getByRole("link", { name: "04 Links and Code Blocks", exact: true }).click();
   await expect(current).toHaveText("04 Links and Code Blocks");
+  await committed(4);
   await page.locator("#main-content").focus();
   await page.keyboard.press("ArrowRight");
   await expect(current).toHaveText("05 Images");
+  await committed(5);
   await page.goBack();
   await expect(current).toHaveText("04 Links and Code Blocks");
+  await committed(4);
   await expect(sidebar.locator('.steps [aria-current="step"]')).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Course navigation", exact: true }).click();
