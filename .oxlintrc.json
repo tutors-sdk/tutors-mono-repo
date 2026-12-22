@@ -108,15 +108,7 @@
         "paths": [
           {
             "name": "typescript",
-            "message": "`typescript` is TypeScript 6, kept only for svelte-check (#655). Parse code with tools/scripts/checks/lib/syntax.ts, or run TypeScript 7's `tsc`."
-          },
-          {
-            "name": "@typescript/typescript6",
-            "message": "TypeScript 6 is kept only for svelte-check (#655)."
-          },
-          {
-            "name": "@typescript/native",
-            "message": "TypeScript 7 has no JS API; run its `tsc` instead (#655)."
+            "message": "Nothing loads TypeScript as a library (#655). Parse code with tools/scripts/checks/lib/syntax.ts, or run `tsc`."
           }
         ]
       }

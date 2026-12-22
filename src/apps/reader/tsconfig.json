@@ -7,5 +7,6 @@
     "allowImportingTsExtensions": true
   },
   "include": ["src", "tests/**/*.ts", "*.ts", "*.js"],
-  "exclude": ["src/service-worker", "node_modules"]
+  "exclude": ["src/service-worker", "node_modules"],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
 }

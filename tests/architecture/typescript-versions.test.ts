@@ -1,6 +1,6 @@
-// TypeScript 7 is the compiler (`tsc`, installed as @typescript/native). TypeScript 6 stays installed under
-// the `typescript` name only because svelte-check loads its JS API, which TypeScript 7 does not have (#655).
-// These checks keep it that way until Svelte supports TypeScript 7.1 and TypeScript 6 can go.
+// TypeScript 7.1 is the only TypeScript: `tsc` checks tools/scripts/ and svelte-check checks the apps through
+// @sveltejs/ts-content-mapper (#764). Nothing loads it as a library (#655). These checks keep a second
+// TypeScript from coming back under an alias.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,39 +10,52 @@ import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 const tracked = (patterns: string[]) =>
   execFileSync("git", ["ls-files", "--", ...patterns], { cwd: REPO_ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
 
-const TS6_ALIAS = /^npm:@typescript\/typescript6@/;
-const TS6_SPECIFIERS = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["'](typescript|@typescript\/typescript6|@typescript\/native)(?:\/[^"']*)?["']/;
+const FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+const TYPESCRIPT_7_1 = /^[\^~]?7\.(?:[1-9]|\d{2,})\./;
+const ALIASES = ["@typescript/native", "@typescript/typescript6"];
+const TYPESCRIPT_SPECIFIERS = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["'](typescript|@typescript\/typescript6|@typescript\/native)(?:\/[^"']*)?["']/;
+
+const manifests = () =>
+  tracked(["package.json", "src/**/package.json"])
+    .filter((file) => !file.includes("/fixtures/"))
+    .map((file) => ({ file, pkg: JSON.parse(readFileSync(join(REPO_ROOT, file), "utf8")) }));
 
 describe("TypeScript versions", () => {
-  it("installs TypeScript 7 as the compiler at the root", () => {
-    const root = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
-    expect(root.devDependencies["@typescript/native"]).toMatch(/^npm:typescript@\^7\./);
+  it("installs TypeScript 7.1 or later wherever a package names typescript", () => {
+    const ranges = manifests().flatMap(({ file, pkg }) =>
+      FIELDS.map((field) => pkg[field]?.typescript)
+        .filter((range): range is string => typeof range === "string")
+        .map((range) => ({ file, range })),
+    );
+    expect(ranges.map(({ file }) => file)).toContain("package.json");
+    expect(ranges.filter(({ range }) => !TYPESCRIPT_7_1.test(range)).map(({ file, range }) => `${file}: typescript ${range}`)).toEqual([]);
   });
 
-  it("names TypeScript 6 only through @typescript/typescript6, so `tsc` stays TypeScript 7", () => {
-    const offenders = tracked(["package.json", "src/**/package.json"])
-      .filter((file) => !file.includes("/fixtures/"))
-      .flatMap((file) => {
-        const pkg = JSON.parse(readFileSync(join(REPO_ROOT, file), "utf8"));
-        return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]
-          .map((field) => pkg[field]?.typescript)
-          .filter((range): range is string => typeof range === "string" && !TS6_ALIAS.test(range))
-          .map((range) => `${file}: typescript ${range}`);
-      });
+  it("installs no second TypeScript under an alias", () => {
+    const offenders = manifests().flatMap(({ file, pkg }) =>
+      FIELDS.flatMap((field) => ALIASES.filter((alias) => pkg[field]?.[alias] !== undefined).map((alias) => `${file}: ${alias}`)),
+    );
     expect(offenders).toEqual([]);
   });
 
-  it("type-checks every web app and tools/scripts/ with TypeScript 7 through the root tsconfig.json", () => {
+  it("gives every web app the Svelte content mapper, which svelte-check needs on TypeScript 7", () => {
+    const root = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
+    expect(root.devDependencies["@sveltejs/ts-content-mapper"]).toBeDefined();
+    const apps = tracked(["src/apps/*/tsconfig.json"]);
+    expect(apps.length).toBeGreaterThan(0);
+    const missing = apps.filter((file) => !/"contentMappers":\s*\[\s*\{\s*"package":\s*"@sveltejs\/ts-content-mapper"/.test(readFileSync(join(REPO_ROOT, file), "utf8")));
+    expect(missing).toEqual([]);
+  });
+
+  it("type-checks tools/scripts/ through the root tsconfig.json", () => {
     const solution = JSON.parse(readFileSync(join(REPO_ROOT, "tsconfig.json"), "utf8"));
-    const referenced = (solution.references as { path: string }[]).map((ref) => ref.path).sort();
-    const apps = [...new Set(tracked(["src/apps/*/tsconfig.json"]).map((file) => file.replace(/\/tsconfig\.json$/, "")))];
-    expect(referenced).toEqual([...apps, "tools/scripts"].sort());
+    expect((solution.references as { path: string }[]).map((ref) => ref.path)).toEqual(["tools/scripts"]);
   });
 
   it("has no code that loads TypeScript as a library", () => {
     const offenders = tracked(["*.ts", "*.mts", "*.cts", "*.js", "*.mjs", "*.cjs", "*.svelte"])
       .filter((file) => !file.includes("/fixtures/") && file !== "tests/architecture/typescript-versions.test.ts")
-      .filter((file) => TS6_SPECIFIERS.test(readFileSync(join(REPO_ROOT, file), "utf8")));
+      .filter((file) => TYPESCRIPT_SPECIFIERS.test(readFileSync(join(REPO_ROOT, file), "utf8")));
     expect(offenders).toEqual([]);
   });
 });

@@ -23,12 +23,14 @@
 
   $effect(() => {
     let loRoute = "";
-    if (page.params.loid) {
-      loRoute = page.params.loid;
+    // This button is shared by routes with and without a `loid` parameter, so the route's own params type may not have it.
+    const loid = (page.params as Record<string, string | undefined>).loid;
+    if (loid) {
+      loRoute = loid;
       if (currentLo?.value?.type == "lab") {
-        const lastSegment = page.params.loid.substring(page.params.loid.lastIndexOf("/") + 1);
+        const lastSegment = loid.substring(loid.lastIndexOf("/") + 1);
         if (!lastSegment.startsWith("book")) {
-          loRoute = insertSubstringAfterLastSlash(page.params.loid, currentLabStep);
+          loRoute = insertSubstringAfterLastSlash(loid, currentLabStep);
           loRoute = loRoute + ".md?plain=1";
         }
       } else if (currentLo?.value?.type == "note") {
