@@ -8,7 +8,7 @@ const VIDEO_TOKEN = "::video[";
 const VIDEO_CLOSE = "]::";
 const PODCAST_TOKEN = "::podcast[";
 const PODCAST_CLOSE = "]::";
-const ATTR_REGEX = /(\w+)=["']([^"']+)["']/g;
+const ATTR_REGEX = /(?<!\w)(\w+)=["']([^"']+)["']/g;
 const MIME_MAP: Record<string, string> = {
   mp4: "video/mp4",
   mov: "video/mp4",
