@@ -584,6 +584,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The course HTML sanitizer, the links between the Tutors sites and the reduced-motion settings have tests of what they do: embeds from look-alike video hosts lose their address, links follow the operator's addresses, and nothing moves for a student who asked for that. `@tutors/ui-primitives` goes from 28% to 97% on mutation testing (none) (PR #759)
+
 ### v18.1.0 (2026-12)
 
 - `release/claims.yaml` carries the 18.1.0 claims on main: the six the Main to RC forecast `sha-1a72ad5` traced to #654, #652, #681, #646 and #697, the release cut's version bump (each image's package and the footer's version strip, which the forecast cannot see), and hand-traced claims for the notebook code cell, the Code Style menu and the calendar's filter arrow under Rules 0829, 0830 and 0863, so the release pull request no longer depends on the claims job re-applying them (none) (PR #741)
