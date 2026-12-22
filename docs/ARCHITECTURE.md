@@ -95,7 +95,7 @@ that talks to Supabase goes in `src/services` or an app's server code. If a pack
 to its right, the dependency is the wrong way round: pass the thing in instead (a parameter, a callback, a
 port the app fills).
 
-How code reaches the outside world (Supabase, Better Auth, the file system) through ports and adapters that fit these areas is proposed in [PORTS-AND-ADAPTERS.md](PORTS-AND-ADAPTERS.md), a design awaiting approval.
+How code reaches the outside world (Supabase, Better Auth, the file system) through ports and adapters that fit these areas is proposed in [PORTS-AND-ADAPTERS.md](PORTS-AND-ADAPTERS.md), a design awaiting approval. [HEXAGONAL-ARCHITECTURE.md](HEXAGONAL-ARCHITECTURE.md) evaluates going the rest of the way to a hexagonal architecture and plans it, also awaiting approval.
 
 ## Every package
 

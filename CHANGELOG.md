@@ -580,6 +580,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- `docs/HEXAGONAL-ARCHITECTURE.md` evaluates making the repository fully hexagonal and plans it for approval: six properties a rule can hold, `main` measured against each, four gaps (the database, rules decided in the reader's route files, Svelte and SvelteKit in the core packages, the generator's file access), a sixth area `src/adapters`, and 18 small pull requests with stopping points. Nothing is built or enforced by it (none) (PR #747)
 ### v18.1.0 (2026-12)
 
 - `release/claims.yaml` carries the 18.1.0 claims on main: the six the Main to RC forecast `sha-1a72ad5` traced to #654, #652, #681, #646 and #697, the release cut's version bump (each image's package and the footer's version strip, which the forecast cannot see), and hand-traced claims for the notebook code cell, the Code Style menu and the calendar's filter arrow under Rules 0829, 0830 and 0863, so the release pull request no longer depends on the claims job re-applying them (none) (PR #741)

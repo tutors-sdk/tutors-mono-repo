@@ -3,6 +3,7 @@
 **Status:** proposed, for approval. Nothing here is implemented; implementation waits for approval.
 **Baseline:** `tutors-mono-repo` `main` at `3569513b`, the `src/` layout of [REPO-RESTRUCTURE.md](REPO-RESTRUCTURE.md).
 **Replaces:** PR #482 (hexagonal architecture on the old layout), closed on 16 December.
+**See also:** [HEXAGONAL-ARCHITECTURE.md](HEXAGONAL-ARCHITECTURE.md), which plans this design as one of four gaps and, if approved, changes where two of its adapters live and replaces its PRs 8 and 9.
 
 ## Goal
 
