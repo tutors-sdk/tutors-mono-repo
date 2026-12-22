@@ -580,7 +580,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
-- The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none)
+- The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
 
 ### v18.1.0 (2026-12)
 
