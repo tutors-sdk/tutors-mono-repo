@@ -23,7 +23,6 @@ import { REPO_ROOT, readBaseline, readText, toPosix, walk } from "../../tools/sc
 import { FluentIconLib } from "../../src/ui/themes/src/icons/fluent-icons.ts";
 import { HeroIconLib } from "../../src/ui/themes/src/icons/hero-icons.ts";
 import { EasterIcons } from "../../src/ui/themes/src/icons/easter-icons.ts";
-import { FestiveIcons } from "../../src/ui/themes/src/icons/festive-icons.ts";
 import { SVELTE_ROOTS, inSveltePackage } from "../../tools/scripts/lib/layout.mjs";
 
 const BASELINE = "tests/completeness/known-gaps.txt";
@@ -157,8 +156,7 @@ describe("completeness (runway tier N)", () => {
       ),
       ...iconLibraryFindings({ name: "FluentIconLib", icons: FluentIconLib }, [
         { name: "HeroIconLib", icons: HeroIconLib },
-        { name: "EasterIcons", icons: EasterIcons },
-        { name: "FestiveIcons", icons: FestiveIcons }
+        { name: "EasterIcons", icons: EasterIcons }
       ]),
       ...repoLinkFindings(),
       ...repoReadmeFindings()

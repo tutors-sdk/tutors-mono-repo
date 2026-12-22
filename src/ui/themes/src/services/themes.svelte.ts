@@ -1,6 +1,6 @@
 /**
  * Theme management service for the Tutors application.
- * Handles theme switching, display modes, icon libraries, and special theme effects.
+ * Handles theme switching, display modes and icon libraries.
  * Supports multiple icon sets and persists user preferences.
  */
 
@@ -8,8 +8,6 @@ import type { CardStyleType, Theme, ThemeService } from "../types.ts";
 import { FluentIconLib } from "../icons/fluent-icons.ts";
 import { HeroIconLib } from "../icons/hero-icons.ts";
 import { EasterIcons } from "../icons/easter-icons.ts";
-import { FestiveIcons } from "../icons/festive-icons.ts";
-import { makeItSnow, makeItStopSnowing } from "../events/festive.svelte.ts";
 
 import { rune } from "@tutors/runes";
 import type { IconType } from "@tutors/tutors-model-lib";
@@ -22,7 +20,7 @@ const cardStyles: CardStyleType[] = ["portrait", "landscape", "circular"];
 
 /**
  * Implementation of the ThemeService interface.
- * Manages application theming, icon sets, and theme-specific effects.
+ * Manages application theming and icon sets.
  */
 
 export const themeService: ThemeService = {
@@ -50,24 +48,12 @@ export const themeService: ThemeService = {
   /** Current theme */
   currentTheme: rune<string>("tutors"),
 
-  /** State tracker for festive theme snow animation */
-  isSnowing: false,
-
   /**
-   * Initializes theme display settings on application start
-   * Handles both forced themes and user preferences
-   * @param forceTheme - Optional theme to enforce
-   * @param forceMode - Optional display mode to enforce
+   * Restores the user's stored theme, display mode, card style and reading width on application start
    */
-  initDisplay(forceTheme?: string, forceMode?: string): void {
-    if (forceTheme && forceMode && !localStorage[forceTheme]) {
-      this.setDisplayMode(forceMode);
-      this.setTheme(forceTheme);
-      localStorage[forceTheme] = true;
-    } else {
-      this.setDisplayMode(localStorage.modeCurrent);
-      this.setTheme(localStorage.theme);
-    }
+  initDisplay(): void {
+    this.setDisplayMode(localStorage.modeCurrent);
+    this.setTheme(localStorage.theme);
     this.setCardStyle(localStorage.cardStyle);
     this.setFullWidthReading(localStorage.fullWidthReading === "true");
   },
@@ -105,7 +91,7 @@ export const themeService: ThemeService = {
 
   /**
    * Sets and persists the current theme
-   * Updates DOM attributes and triggers theme-specific events
+   * Updates the theme attribute on the document
    * @param theme - Theme name to set
    */
   setTheme(theme: string): void {
@@ -119,7 +105,6 @@ export const themeService: ThemeService = {
     }
     document.documentElement.setAttribute("data-theme", this.currentTheme.value);
     localStorage.theme = this.currentTheme.value;
-    this.eventTrigger();
   },
 
   /**
@@ -169,7 +154,6 @@ export const themeService: ThemeService = {
   addIcon(type: string, icon: IconType) {
     FluentIconLib[type] = icon;
     HeroIconLib[type] = icon;
-    FestiveIcons[type] = icon;
   },
 
   /**
@@ -180,21 +164,5 @@ export const themeService: ThemeService = {
   getTypeColour(type: string): string {
     const iconLib = themeService.themes.find((theme) => theme.name === this.currentTheme.value)?.icons;
     return iconLib?.[type]?.color ?? FluentIconLib[type]?.color ?? "primary";
-  },
-
-  /**
-   * Triggers theme-specific events
-   * Currently handles festive theme snow animation
-   */
-  eventTrigger(): void {
-    if (this.currentTheme.value === "festive") {
-      void makeItSnow();
-      this.isSnowing = true;
-    } else {
-      if (this.isSnowing) {
-        this.isSnowing = false;
-        void makeItStopSnowing();
-      }
-    }
   }
 };
