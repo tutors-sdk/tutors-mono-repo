@@ -580,6 +580,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none)
+
 ### v18.1.0 (2026-12)
 
 - `release/claims.yaml` carries the 18.1.0 claims on main: the six the Main to RC forecast `sha-1a72ad5` traced to #654, #652, #681, #646 and #697, the release cut's version bump (each image's package and the footer's version strip, which the forecast cannot see), and hand-traced claims for the notebook code cell, the Code Style menu and the calendar's filter arrow under Rules 0829, 0830 and 0863, so the release pull request no longer depends on the claims job re-applying them (none) (PR #741)
