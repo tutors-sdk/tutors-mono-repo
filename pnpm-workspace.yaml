@@ -22,7 +22,7 @@ minimumReleaseAgeExclude:
 # Better Auth 1.7.7 publishes a Kit 2 peer; the built-session/browser contracts cover this exact Kit 3 pairing.
 peerDependencyRules:
   allowedVersions:
-    "better-auth@1.7.7>@sveltejs/kit": "3.1.1"
+    "better-auth@1.7.7>@sveltejs/kit": "3.5.3"
 overrides:
   cookie@<0.7.0: ">=0.7.0 <1.0.0"
   # Security advisory remediation. Ranges are bounded to the same major so
