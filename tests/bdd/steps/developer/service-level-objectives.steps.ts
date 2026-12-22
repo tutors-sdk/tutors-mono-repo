@@ -4,6 +4,7 @@ import yaml from "js-yaml";
 import { expect, vi } from "vitest";
 import { REPO_ROOT, readText } from "../../../../tools/scripts/checks/lib/repo.ts";
 import { ALERTS_FILE, BURN_RATES, SLO_APPS, SLO_FILE, parseSlo, sloAlertFindings, validateSloText, type SloFile } from "../../../../tools/scripts/checks/slo.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/developer/service-level-objectives.feature");
 
@@ -134,7 +135,7 @@ describeFeature(feature, ({ Rule, BeforeEachScenario }) => {
         expect(BURN_RATES.map((b) => b.name)).toEqual(["page-fast", "page-slow", "ticket"]);
         for (const o of slo.objectives) {
           const mine = rules().filter((r) => r.labels?.slo === o.id);
-          expect(mine.map((r) => r.uid).sort(), o.id).toEqual(BURN_RATES.map((b) => `slo-${o.id}-${b.name}`).sort());
+          expect(mine.map((r) => r.uid).sort(byCodeUnit), o.id).toEqual(BURN_RATES.map((b) => `slo-${o.id}-${b.name}`).sort(byCodeUnit));
           expect(mine.every((r) => r.labels?.app === o.app)).toBe(true);
         }
       });

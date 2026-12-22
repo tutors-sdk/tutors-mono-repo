@@ -12,7 +12,9 @@ const routeModules = import.meta.glob<RouteModule>("../../../src/apps/reader/src
 const routes = Object.entries(routeModules).map(([file, load]) => {
   const id = file.replace(/^.*\/apps\/reader\/src\/routes/, "").replace(/\/\+server\.ts$/, "");
   const names: string[] = [];
-  const pattern = id.replace(/\[([^\]]+)\]/g, (_m, name: string) => {
+  // An unclosed "[" is consumed and kept, so the scan never starts again inside it.
+  const pattern = id.replace(/\[([^\]]*)\]?/g, (whole, name: string) => {
+    if (name === "" || !whole.endsWith("]")) return whole;
     names.push(name);
     return "([^/]+)";
   });
@@ -67,6 +69,14 @@ function httpErrorResponse(thrown: unknown): Response | null {
   return new Response(JSON.stringify({ message: e.body.message }), { status: e.status, headers: { "content-type": "application/json" } });
 }
 
+/** The locals the reader's hooks give a request made with `user`'s session cookie, or with none. */
+export function readerLocals(user: TutorsId | null = session) {
+  return {
+    locale: "en",
+    actor: user ? { subject: `github:${user.login}`, login: user.login, name: user.name, email: user.email, image: user.image } : null
+  };
+}
+
 async function callReader(request: Request, withSession: boolean): Promise<Response> {
   const url = new URL(request.url);
   const route = routes.find((r) => r.regex.test(url.pathname));
@@ -76,11 +86,7 @@ async function callReader(request: Request, withSession: boolean): Promise<Respo
   if (typeof handler !== "function") return new Response("Method Not Allowed", { status: 405 });
   const values = route.regex.exec(url.pathname)!.slice(1);
   const params = Object.fromEntries(route.names.map((name, i) => [name, decodeURIComponent(values[i])]));
-  const user = withSession ? session : null;
-  const locals = {
-    locale: "en",
-    actor: user ? { subject: `github:${user.login}`, login: user.login, name: user.name, email: user.email, image: user.image } : null
-  };
+  const locals = readerLocals(withSession ? session : null);
   try {
     return await handler({ request, url, params, locals, fetch: globalThis.fetch, route: { id: route.id }, setHeaders: () => {} });
   } catch (thrown) {

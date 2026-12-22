@@ -19,7 +19,7 @@ export default defineConfig({
     include: ["tests/fuzz/**/*.test.ts"],
     exclude: ["**/node_modules/**"],
     // Unit and property tiers never reach the network (runway tier B).
-    setupFiles: ["tests/support/no-network.ts"],
+    setupFiles: ["tests/support/no-network.ts", "tests/support/keep-repository.ts"],
     pool: "threads",
     fileParallelism: false,
     testTimeout: 60_000

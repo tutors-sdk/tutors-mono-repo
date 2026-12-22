@@ -18,10 +18,13 @@ import { serviceClient } from "../../../lib/server/api/service-client.ts";
 import * as check from "../../../lib/server/api/validate.ts";
 import { MAX_SNIPPET_BYTES, readSnippets, recentSnippetCount, saveSnippet, SNIPPET_TTL_MS, SNIPPETS_PER_HOUR } from "../../../lib/server/api/snippets.ts";
 
+/** MAX_SNIPPET_BYTES of content and 8 KiB for the other fields, as a number the body-size check can read. */
+const MAX_BODY_BYTES = 408192;
+
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (env.PUBLIC_ANON_MODE === "TRUE") error(403, "Snippet sharing is off in anonymous mode");
   const user = await requireUser(locals);
-  const body = await readJson(request, MAX_SNIPPET_BYTES + 8 * 1024);
+  const body = await readJson(request, MAX_BODY_BYTES);
   const courseId = valid(check.courseId(body.courseId), "courseId is required");
   const filename = valid(check.text(body.filename, 200), "filename is required, at most 200 characters");
   if (typeof body.content !== "string" || !body.content.trim()) error(400, "content is required");

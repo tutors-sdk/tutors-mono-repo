@@ -10,7 +10,19 @@ export function fakeSnippetDb({ failInsert = false, failSelect = false, failCoun
     let mode: "rows" | "count" | "insert" = "rows";
     let inserted: Row | null = null;
     const source = () => (table === "course_gists" ? rows : users);
-    const builder = {
+    const run = () => {
+      const found = source().filter((row) => filters.every((f) => f(row)));
+      if (mode === "insert") {
+        if (failInsert) return { data: null, error: { message: "insert failed" } };
+        rows.push(inserted!);
+        return { data: { id: inserted!.id }, error: null };
+      }
+      if (mode === "count") return failCount ? { count: null, error: { message: "count failed" } } : { count: found.length, error: null };
+      if (failSelect && table === "course_gists") return { data: null, error: { message: "select failed" } };
+      return { data: found, error: null };
+    };
+    // A real promise with the query methods on it: the chain is built synchronously, so run() sees all of it.
+    const builder = Object.assign(Promise.resolve().then(run), {
       select(_columns?: string, options?: { count?: string; head?: boolean }) {
         if (options?.head) mode = "count";
         return builder;
@@ -25,22 +37,8 @@ export function fakeSnippetDb({ failInsert = false, failSelect = false, failCoun
       gt: (column: string, value: unknown) => (filters.push((row) => String(row[column]) > String(value)), builder),
       in: (column: string, values: unknown[]) => (filters.push((row) => values.includes(row[column])), builder),
       order: () => builder,
-      single: () => builder,
-      then(resolve: (value: unknown) => unknown) {
-        const found = () => source().filter((row) => filters.every((f) => f(row)));
-        if (mode === "insert") {
-          if (failInsert) return Promise.resolve({ data: null, error: { message: "insert failed" } }).then(resolve);
-          rows.push(inserted!);
-          return Promise.resolve({ data: { id: inserted!.id }, error: null }).then(resolve);
-        }
-        if (mode === "count") {
-          if (failCount) return Promise.resolve({ count: null, error: { message: "count failed" } }).then(resolve);
-          return Promise.resolve({ count: found().length, error: null }).then(resolve);
-        }
-        if (failSelect && table === "course_gists") return Promise.resolve({ data: null, error: { message: "select failed" } }).then(resolve);
-        return Promise.resolve({ data: found(), error: null }).then(resolve);
-      }
-    };
+      single: () => builder
+    });
     return builder;
   };
   return { rows, from: query };

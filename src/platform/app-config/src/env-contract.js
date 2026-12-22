@@ -63,6 +63,15 @@ export const ENV_CONTRACT = {
   SYNC_INTERVAL_MINUTES: { apps: { reader: 'optional' } }
 };
 
+/**
+ * By UTF-16 code unit, the order sort() gives strings with no compare function: variable names in a stable order.
+ * @param {string} a @param {string} b @returns {number}
+ */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 /** @param {string | undefined} value */
 const isSet = (value) => typeof value === 'string' && value.trim() !== '';
 
@@ -88,7 +97,7 @@ export function requiredVariables(app, values) {
   return Object.entries(ENV_CONTRACT)
     .filter(([, v]) => v.apps[app] === 'required' || (v.apps[app] === 'signed-in' && !anonymous))
     .map(([name]) => name)
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /**
