@@ -36,7 +36,7 @@ const dryRun = args.includes("--dry-run");
 
 let commit: string;
 try {
-  commit = execFileSync("git", ["rev-parse", "--verify", "--quiet", `refs/tags/v${version}^{commit}`], { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  commit = execFileSync("git", ["rev-parse", "--verify", "--quiet", `refs/tags/v${version}^{commit}`], { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 } catch {
   process.stderr.write(`FAIL: v${version} is not a tag in this clone, so ${DEPLOYED_FILE} cannot name its commit. Run git fetch origin --tags.\n`);
   process.exit(1);

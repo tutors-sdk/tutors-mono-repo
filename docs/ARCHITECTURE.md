@@ -1,1279 +1,274 @@
-# Tutors Monorepo - Architecture Documentation
+# Architecture
 
-> **Version:** 1.0.0  
-> **Last Updated:** July 2026  
-> **Purpose:** Comprehensive architectural overview, onboarding guide, and reference for the Tutors monorepo ecosystem
+How the Tutors repository is laid out, what may depend on what, and how course content, student data,
+Realtime messages and identity move through it.
 
----
+This is the vertical view: which code may use which. [COURSE-PAGE-WALKTHROUGH.md](COURSE-PAGE-WALKTHROUGH.md)
+is the horizontal view, one course page from URL to screen, and most changes need that one first.
+Everything below describes `main` as it is. `tests/architecture/architecture-doc.test.ts` fails when a
+package, path or rule named here stops existing, or when a package or rule exists that is not named here.
 
-## Table of Contents
+## Contents
 
-1. [Overview](#overview)
-2. [Monorepo Architecture](#monorepo-architecture)
-3. [Technology Stack](#technology-stack)
-4. [Package Structure](#package-structure)
-5. [JSR Subsystem](#jsr-subsystem)
-6. [Svelte Package Ecosystem](#svelte-package-ecosystem)
-7. [Applications](#applications)
-8. [Services](#services)
-9. [Content Generation Pipeline](#content-generation-pipeline)
-10. [Reader Application Flow](#reader-application-flow)
-11. [Dependency Graph](#dependency-graph)
-12. [Data Flow](#data-flow)
-13. [Development Workflow](#development-workflow)
-14. [Deployment Strategy](#deployment-strategy)
-15. [Contributing Guidelines](#contributing-guidelines)
+1. [The shape](#the-shape)
+2. [The areas](#the-areas)
+3. [Every package](#every-package)
+4. [The apps and what they compose](#the-apps-and-what-they-compose)
+5. [How data flows](#how-data-flows)
+6. [Where the boundaries are enforced](#where-the-boundaries-are-enforced)
+7. [The root folders](#the-root-folders)
+8. [Where to start](#where-to-start)
+9. [Where this is going](#where-this-is-going)
 
----
+## The shape
 
-## Overview
-
-The **Tutors Monorepo** is a comprehensive workspace containing the complete Tutors educational platform ecosystem. It unifies course generation tools, UI component libraries, reader applications, and real-time services into a single, well-architected repository using pnpm workspaces.
-
-### Key Capabilities
-
-**Course Generation**:
-- Transform markdown-based content into structured course data
-- Generate JSON representations or static HTML
-- CLI tools for content authors
-
-**Course Reading**:
-- Interactive web-based course viewer
-- Real-time student presence tracking
-- Analytics and engagement metrics
-- Multiple theme and layout options
-
-**Platform Features**:
-- Multi-language support (i18n)
-- Accessibility features (dyslexia-friendly fonts, reduced motion)
-- GitHub OAuth authentication
-- Live collaboration via WebSockets
-- Course cataloging and discovery
-
-### Ecosystem Components
-
-This monorepo contains **4 distinct subsystems**:
-
-1. **Foundation packages** (mostly `src/course/`) - TypeScript libraries for course generation and data models, shipped to lecturers as the `tutors` npm package
-2. **Svelte Packages** - UI components and services for web applications
-3. **Applications** - End-user facing applications (reader, catalogue, live, time)
-4. **Services** - Backend infrastructure (Supabase Realtime for presence)
-
----
-
-## Monorepo Architecture
-
-### Workspace Structure
-
-The repository uses **pnpm workspaces** for package management, enabling:
-
-- Shared dependencies across packages
-- Fast installation and linking
-- Workspace protocol (`workspace:*`) for internal dependencies
-- Independent versioning of packages
-
-**Workspace Configuration** (`pnpm-workspace.yaml`):
-
-```yaml
-packages:
-  - "src/apps/*"
-  - "src/apps/cli/npm/*"
-  - "src/course/*"
-  - "src/course/generator/*"
-  - "src/ui/*"
-  - "src/services/*"
-  - "src/services/community/*"
-  - "src/services/identity/*"
-  - "src/platform/*"
-```
-
-Packages are grouped by area under `src/` (see [README.md](../README.md#structure)). On top of the layers below,
-one rule keeps the areas apart: `course ← platform ← services ← ui ← apps`.
-
-### Architectural Layers
-
-The monorepo follows a **layered architecture** with clear dependency boundaries:
+Product code lives in five areas under `src/`. Each area is a folder of pnpm workspace packages, and one
+rule keeps them apart:
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                   Applications Layer                     │
-│        (reader, catalogue, live, time)                   │
-│        Consumes: All Svelte packages                     │
-└──────────────────────┬──────────────────────────────────┘
-                       │
-                       ▼
-┌─────────────────────────────────────────────────────────┐
-│               Svelte Packages Layer                      │
-│   UI Components, Themes, Services, State Management      │
-│        Consumes: JSR packages, utils                     │
-└──────────────────────┬──────────────────────────────────┘
-                       │
-                       ▼
-┌─────────────────────────────────────────────────────────┐
-│                JSR Packages Layer                        │
-│     Core Models, Time Tracking, Generation Tools         │
-│                    (Node)                                │
-│                 No dependencies                          │
-└─────────────────────────────────────────────────────────┘
+course ← platform ← services ← ui ← apps
 ```
 
-### Key Principles
+Code may import from its own area or from an area to its left, never from one to its right. The
+arrow reads "is used by": `src/course` is used by everything and uses nothing outside itself; `src/apps`
+uses everything and nothing uses it. dependency-cruiser checks the rule on every pull request
+(`pnpm test:runway`, [below](#where-the-boundaries-are-enforced)).
 
-1. **Bottom-Up Dependencies**: Lower layers never depend on higher layers. `pnpm test:runway` fails on any new upward import; the ones that predate the rule are listed in `tests/architecture/known-violations.txt`, which may only shrink
-2. **Package Isolation**: Each package has clear boundaries and responsibilities
-3. **Shared Types**: JSR packages provide TypeScript types used across the ecosystem
-4. **One runtime**: the course tools run on Node, from npm (`npx tutors`) or as a release's single executable (issue #640)
-5. **Svelte-Specific**: Svelte packages leverage Svelte 5 reactivity
+```mermaid
+flowchart TB
+  subgraph apps["src/apps: what people run"]
+    appReader["reader"]
+    appCatalogue["catalogue"]
+    appLive["live"]
+    appTime["time"]
+    appValidator["validator"]
+    appCli["cli: the tutors program"]
+  end
+  areaUi["src/ui: Svelte components and styles"]
+  areaServices["src/services: behaviour and integrations"]
+  areaPlatform["src/platform: what every app needs"]
+  areaCourse["src/course: what a course is"]
 
----
-
-## Technology Stack
-
-### Core Technologies
-
-**Build & Package Management**:
-- **pnpm 8+**: Fast, disk-efficient package manager with workspace support
-- **Vite 8.x**: Next-generation build tool and dev server
-- **TypeScript 6**: Type-safe development across all packages
-
-**Runtime Environments**:
-- **Node.js 26.13+**: For Svelte packages and applications (`engines.node` in `package.json`)
-- **Browser**: For client-side applications
-
-**Frontend Framework**:
-- **Svelte 5**: Reactive UI framework with runes-based state
-- **SvelteKit 3**: Full-stack framework with SSR/CSR
-- **Tailwind CSS 4**: Utility-first styling
-- **Skeleton UI 5**: Svelte component library
-
-**Content Processing**:
-- **markdown-it**: Markdown parsing
-- **Shiki**: Syntax highlighting
-- **Marp**: Presentation rendering
-- **Mermaid**: Diagram rendering
-- **PDF.js**: PDF viewing
-
-**Backend Services**:
-- **Supabase**: Database, authentication, analytics
-- **Supabase Realtime**: Real-time broadcast communication (presence, live activity)
-- **Better Auth**: GitHub OAuth integration
-
-**Course tools** (the `tutors` npm package):
-- **Vento**: Template engine for HTML generation
-- **archiver**: ZIP file creation
-- **front-matter**: YAML parsing
-
----
-
-## Package Structure
-
-### Directory Layout
-
-```
-tutors-mono-repo/
-├── packages/
-│   ├── jsr/                    # Foundation packages (named for when they were on JSR)
-│   │   ├── model/              # @tutors/tutors-model-lib
-│   │   ├── time/               # @tutors/tutors-time-lib
-│   │   ├── gen/                # @tutors/tutors-gen-lib
-│   │   ├── tutors/             # @tutors/tutors (JSON course generator CLI)
-│   │   ├── tutors-lite/        # @tutors/tutors-lite (static HTML generator CLI)
-│   │   ├── create/             # @tutors/tutors-create (course scaffolder)
-│   │   ├── types/              # @tutors/tutors-types (shared types)
-│   │   ├── identity/           # @tutors/identity (identity contracts)
-│   │   ├── realtime/           # @tutors/realtime (Realtime port and budgeted gateway)
-│   │   └── tutors-cli/         # the one tutors program (build, website, validate, import, rewire, create)
-│   ├── npm/tutors/             # `tutors` on npm: tutors-cli bundled with the libraries above
-│   ├── jsr-forward/            # last JSR versions of @tutors/tutors, tutors-lite, tutors-create: forward to npm
-│   │
-│   └── svelte/                 # Svelte-specific packages
-│       ├── runes/              # @tutors/runes
-│       ├── course/             # @tutors/course
-│       ├── themes/             # @tutors/themes
-│       ├── community/          # @tutors/community
-│       ├── connect/            # @tutors/connect
-│       ├── realtime-supabase/  # @tutors/realtime-supabase (Supabase Realtime adapter)
-│       ├── ui-primitives/      # @tutors/ui-primitives
-│       ├── ui-navigators/      # @tutors/ui-navigators
-│       ├── ui-components/      # @tutors/ui-components
-│       ├── app-config/         # @tutors/app-config (shared vite/svelte build config)
-│       └── utils/              # Utility packages
-│           ├── logger/         # @tutors/logger
-│           ├── a11y/           # @tutors/a11y
-│           └── i18n/           # @tutors/i18n
-│
-├── src/apps/
-│   ├── reader/                 # Main course reader application
-│   ├── catalogue/              # Course catalog/discovery
-│   ├── live/                   # Live presence tracking
-│   └── time/                   # Student activity & time tracking dashboard
-│
-├── pnpm-workspace.yaml         # pnpm workspace configuration
-└── package.json                # Root package configuration
+  appReader & appCatalogue & appLive & appTime & appValidator --> areaUi
+  areaUi --> areaServices --> areaPlatform --> areaCourse
+  appReader & appCatalogue & appLive & appTime & appValidator --> areaServices
+  appCli --> areaCourse
+  areaServices -. "known exception: course reads icons from themes" .-> areaUi
+  areaPlatform -. "known exceptions: the rbac lock store" .-> areaServices
 ```
 
-### Package Naming Convention
+A solid arrow is "may import from" (and, because the rule is transitive, so is every area further down).
+The web apps compose packages from every area; the CLI composes only `src/course`. The two dotted arrows
+are the three imports that broke the rule on the day it arrived; they are listed in
+[the baseline](#known-violation-baselines) until they are fixed.
 
-**Foundation packages**: `@tutors/tutors-[name]-lib` or `@tutors/[name]`
-- Private pnpm workspace packages; the course tools among them are bundled into the `tutors` npm package
-- Versions already on JSR stay there; no new library versions are published to JSR
+Around `src/` sit the folders that build, test, run and describe it: `tools/`, `operate/`, `tests/`,
+`reports/`, `release/` and `docs/` ([The root folders](#the-root-folders)).
 
-**Svelte Packages**: `@tutors/[name]`
-- Internal workspace packages
-- Svelte 5 specific with `.svelte.ts` reactive files
+Some things hold across the whole tree:
 
----
+- **Folders and package names differ.** `src/ui/navigation` is `@tutors/ui-navigators`. The tables below
+  give both; the package name is what you import and what you pass to `pnpm --filter`. Aligning them is
+  [#233](https://github.com/tutors-sdk/tutors-mono-repo/issues/233).
+- **No build step for libraries.** Each package exports its TypeScript and Svelte source, and the apps
+  compile it with their own code. An edit in a package shows up in `pnpm dev` straight away.
+- **Workspaces can nest.** `src/course/generator/tutors`, `src/services/community/realtime` and
+  `src/apps/cli/npm/tutors` are packages of their own inside another package's folder.
+  `pnpm-workspace.yaml` lists the globs.
+- **Nothing here is published as a library.** Every package is private except the `tutors` program
+  (`src/apps/cli/npm/tutors`), which goes to npm. The libraries once published to JSR get no new
+  versions; `tools/jsr-forward` keeps old `jsr:@tutors/...` build commands working.
 
-## JSR Subsystem
+## The areas
 
-The foundation layer (the Node packages, mostly in `src/course/`; the section keeps its name from when they were published to JSR) holds the core data models, course generation tools and CLI utilities. They run on Node; lecturers get them as the `tutors` npm package.
+| Area | What belongs here | May import from | README |
+| --- | --- | --- | --- |
+| `src/course` | What a course is and the tools that make one: the shared types, the course model, the course checks, the generators, the scaffolder and the quiz format. Nothing here knows about a browser, Svelte or a database. | `src/course` only | [src/course/README.md](../src/course/README.md) |
+| `src/platform` | What every app needs and no feature owns: build and environment configuration, identity contracts, logging, metrics, translations, access rules, shared Svelte state and runtime seams. | `src/course`, `src/platform` | [src/platform/README.md](../src/platform/README.md) |
+| `src/services` | Behaviour and integrations: loading a course, the data API, time tracking, presence and Realtime, sign-in. This is where Supabase, Better Auth and `fetch` are reached. | `src/course`, `src/platform`, `src/services` | [src/services/README.md](../src/services/README.md) |
+| `src/ui` | Svelte components, themes and styles. Inside it a second, finer order holds: `components → navigation → primitives`. | every area but `src/apps` | [src/ui/README.md](../src/ui/README.md) |
+| `src/apps` | What people run: five SvelteKit apps and the `tutors` command-line program. Apps never import from each other. | every area | [src/apps/README.md](../src/apps/README.md) |
 
-### Architecture Overview
+**Where does new code go?** In the leftmost area that can hold it. A type every app shares goes in
+`src/course/types`; a helper that needs Svelte state goes in `src/platform` or further right; anything
+that talks to Supabase goes in `src/services` or an app's server code. If a package would need to import
+to its right, the dependency is the wrong way round: pass the thing in instead (a parameter, a callback, a
+port the app fills).
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│                         JSR Subsystem                                │
-│                               (Node)                                 │
-│                                                                      │
-│  ┌──────────┐  ┌────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  │
-│  │  Model   │  │  Time  │  │   Gen    │  │  Tutors  │  │ Tutors │  │
-│  │  (Core)  │  │(Track) │  │(Gener.)  │  │  (JSON)  │  │  Lite  │  │
-│  └────┬─────┘  └───┬────┘  └────┬─────┘  └────┬─────┘  └───┬────┘  │
-└───────┼────────────┼────────────┼──────────────┼────────────┼────────┘
-        │            │            │              │            │
-        └────────────┴────────────┴──────────────┴────────────┘
-        Bundled into the tutors npm package (npx tutors)
-```
+How code reaches the outside world (Supabase, Better Auth, the file system) through ports and adapters that fit these areas is proposed in [PORTS-AND-ADAPTERS.md](PORTS-AND-ADAPTERS.md), a design awaiting approval.
 
-### 1. Model Package (`src/course/model`)
+## Every package
 
-**Package Name**: `@tutors/tutors-model-lib`  
-**Purpose**: Core data structures, types, and utilities
+32 workspace packages, by area. "Used by" lists the packages and apps that import it in product code
+(tests aside).
 
-#### Key Responsibilities
+### src/course
 
-- **Type Definitions**: TypeScript interfaces for all learning objects
-- **Data Models**: Course, Topic, Lab, Talk, Video, Note, etc.
-- **Markdown Processing**: markdown-it configuration and plugins
-- **Utility Functions**: Tree traversal, search, course utilities
+| Package | Path | What it does | Used by |
+| --- | --- | --- | --- |
+| `@tutors/tutors-types` | `src/course/types` | The vocabulary every area shares: learning-object kinds, icons, events, table rows, the `tutors.json` schema and three service ports. Imports nothing at all ([SHARED-TYPES.md](guides/SHARED-TYPES.md)) | No product code yet; the contract tests read its schema |
+| `@tutors/tutors-model-lib` | `src/course/model` | The course tree: learning-object types, tree building and traversal, search, markdown helpers | the generator library, course rules, runes, course, community, connect, rbac, themes, the three UI packages, reader, live |
+| `@tutors/course-rules` | `src/course/rules` | The course checks behind `tutors validate`, the validator app and the reader's create wizard. Reads a course only through its `FileSystemPort` | creation, quiz, course, ui-components, reader, validator |
+| `@tutors/tutors-gen-lib` | `src/course/generator` | Turns a course folder into a course: reads the folder, builds the tree, writes `tutors.json` or a static site | `@tutors/tutors`, `@tutors/tutors-lite` |
+| `@tutors/tutors` | `src/course/generator/tutors` | The generator that writes `json/tutors.json` for the reader (`tutors build`) | the CLI |
+| `@tutors/tutors-lite` | `src/course/generator/tutors-lite` | The generator that writes `html/`, a website of its own (`tutors website`) | the CLI |
+| `@tutors/tutors-create` | `src/course/creation` | The course scaffolder and editor: `tutors create`, `import`, `rewire` and `validate` on a disk folder | the CLI, reader (the create wizard) |
+| `@tutors/quiz` | `src/course/quiz` | Scores quiz answers, and re-exports the quiz format `@tutors/course-rules` owns | ui-components |
 
-#### Core Types
+### src/platform
 
-```typescript
-// Learning Object (Lo) - The fundamental unit
-interface Lo {
-  type: LoType;              // "course" | "topic" | "lab" | "talk" | etc.
-  title: string;             // Display title
-  summary?: string;          // Optional description
-  route: string;             // URL path
-  img?: string;              // Card image
-  video?: string;            // Video URL
-  pdf?: string;              // PDF URL
-  icon?: IconType;           // Icon configuration
-  los?: Lo[];                // Child learning objects
-  hide?: boolean;            // Hide from navigation
-  // ... additional properties
-}
+| Package | Path | What it does | Used by |
+| --- | --- | --- | --- |
+| `@tutors/app-config` | `src/platform/app-config` | Shared Vite and SvelteKit options (`createViteConfig`, which points every app at the root `.env`) and the environment contract `pnpm check:env` holds the code to | all five web apps |
+| `@tutors/identity` | `src/platform/identity` | The identity contracts: `Actor`, `SessionPort`, `IdentityClient`. No framework, database or provider imports | identity-sveltekit, connect, reader |
+| `@tutors/i18n` | `src/platform/i18n` | Translations in six locales, and the locale cookie | the three UI packages, tour, all five web apps |
+| `@tutors/logger` | `src/platform/logger` | Structured logging, transports, the server request logger and process logging | most services and UI packages, all five web apps |
+| `@tutors/metrics` | `src/platform/metrics` | The Prometheus registry, request middleware and `/metrics` | all five web apps |
+| `@tutors/privacy` | `src/platform/privacy` | Consent types and the data inventory | No product code yet |
+| `@tutors/rbac` | `src/platform/rbac` | Roles from `enrollment.yaml` and content locking ([RBAC.md](guides/RBAC.md)) | connect, ui-navigators, ui-components, reader |
+| `@tutors/runes` | `src/platform/runes` | Svelte 5 state shared across packages (the current course, learning object, lab step) | most services and UI packages, every web app but time |
+| `@tutors/runtime` | `src/platform/runtime` | Server runtime seams: the clock (with its `HARNESS_NOW` override) and the `/version` endpoint | course, all five web apps |
 
-// Course - Top-level container
-interface Course extends Lo {
-  type: "course";
-  url: string;               // Base URL for assets
-  topicIndex: Map<string, Lo>;
-  labIndex: Map<string, Lo>;
-  // ... indices for fast lookup
-}
+### src/services
 
-// Icon configuration
-interface IconType {
-  type: string;              // Icon type identifier
-  color?: string;            // Icon color
-}
-```
+| Package | Path | What it does | Used by |
+| --- | --- | --- | --- |
+| `@tutors/course` | `src/services/course` | Fetches `tutors.json` from a course host, decorates and caches the tree, loads labs and renders markdown | ui-navigators, ui-components, reader, live, validator |
+| `@tutors/data-api` | `src/services/data` | The typed contract between browser code and the reader's `/api` routes, and its one client, `dataApi` ([SERVER-WRITES.md](guides/SERVER-WRITES.md)) | community, connect, rbac, ui-components, reader |
+| `@tutors/tutors-time-lib` | `src/services/time` | Time-tracking models and calendar and lab pivots, and the `TutorsTimeSource` that loads a course's time rows | data-api, ui-components, reader, time |
+| `@tutors/community` | `src/services/community` | Analytics, presence, the Live feed, the catalogue, the browser's anon Supabase client and the tab's Realtime gateway | connect, rbac, themes, ui-navigators, ui-components, reader, catalogue, live, time |
+| `@tutors/realtime` | `src/services/community/realtime` | The Realtime port: topics, the adapter contract, an offline adapter and the budgeted gateway. Imports nothing | community, realtime-supabase |
+| `@tutors/realtime-supabase` | `src/services/community/realtime-supabase` | The Supabase adapter for `@tutors/realtime`; the only code that opens a Supabase channel | community |
+| `@tutors/connect` | `src/services/identity/connect` | The signed-in learner in the browser: profile, course visits, sign-in and sign-out through an injected `IdentityClient` | ui-navigators, ui-components, reader |
+| `@tutors/identity-sveltekit` | `src/services/identity/sveltekit` | The Better Auth adapter: `/server` resolves `locals.actor`, `/client` signs in and out. The only package that imports Better Auth | reader |
+| `@tutors/feedback` | `src/services/feedback` | Lecturer feedback on lab steps: annotations for one student, explanations for everyone, the `/api/feedback` handler and its store | ui-components, reader |
 
-#### File Structure
+### src/ui
 
-```
-src/course/model/src/
-├── tutors.ts                # Main export
-├── types/
-│   ├── learning-objects.ts # Lo, Course, Topic types
-│   ├── icon-types.ts       # Icon configurations
-│   ├── media-types.ts      # Video, PDF types
-│   ├── calendar-types.ts   # Calendar structures
-│   └── tutors-id-types.ts  # Identifier types
-├── utils/
-│   ├── lo-utils.ts         # Learning object utilities
-│   ├── course-utils.ts     # Course tree manipulation
-│   ├── markdown-utils.ts   # Markdown processing
-│   └── markdown-plugins.ts # Custom markdown-it plugins
-└── services/
-    ├── lo-tree.ts          # Tree traversal and decoration
-    └── search.ts           # Search functionality
-```
+| Package | Path | What it does | Used by |
+| --- | --- | --- | --- |
+| `@tutors/ui-primitives` | `src/ui/primitives` | Leaf components: icon, image, menu, sidebar, toasts. Takes users and permissions as props, never from a data package | ui-navigators, ui-components, all five web apps |
+| `@tutors/ui-navigators` | `src/ui/navigation` | Navigation chrome: the navigators, footer and `TutorsShell` | ui-components, all five web apps |
+| `@tutors/ui-components` | `src/ui/components` | Cards, learning-object views, time views, the validator's views and the shared `styles.css` | all five web apps |
+| `@tutors/themes` | `src/ui/themes` | The theme service, the Tutors Paper tokens ([DESIGN.md](DESIGN.md)), the other themes, icon sets and card styles | course, the three UI packages, all five web apps |
+| `@tutors/a11y` | `src/ui/accessibility` | Accessibility utilities: reduced motion, focus trapping, screen-reader announcements | the three UI packages |
+| `@tutors/tour` | `src/ui/tours` | Guided product tours | ui-primitives, ui-navigators |
 
-#### Usage Example
+### src/apps
 
-```typescript
-import { type Course, type Lo } from "@tutors/tutors-model-lib";
+| Package | Path | What it is | Dev port |
+| --- | --- | --- | --- |
+| `tutors-reader` | `src/apps/reader` | The course reader at tutors.dev, and for now the host of the data API and sign-in | 5173 |
+| `tutors-live` | `src/apps/live` | Tutors Live: who is studying which course, as it happens | 5174 |
+| `tutors-catalogue` | `src/apps/catalogue` | The catalogue of published courses | 5175 |
+| `tutors-time` | `src/apps/time` | Tutors Time: student activity and time-tracking dashboards | 5176 |
+| `tutors-validator` | `src/apps/validator` | Checks a published course, or a course folder as a ZIP, in the browser | 5177 |
+| `@tutors/tutors-cli` | `src/apps/cli` | The `tutors` program: `build`, `website`, `validate`, `import`, `rewire`, `create` | |
+| `tutors` | `src/apps/cli/npm/tutors` | The npm package that bundles the program (`npx tutors`); release builds also ship it as single executables | |
 
-// Traverse course tree
-function visitLo(lo: Lo, visitor: (lo: Lo) => void) {
-  visitor(lo);
-  lo.los?.forEach((child) => visitLo(child, visitor));
-}
-```
+## The apps and what they compose
 
-### 2. Time Package (`src/services/time`)
+An app is the only place where packages from every area meet, so each app is a composition root: its
+`hooks.server.ts`, `hooks.client.ts` and root layout decide which adapter, source and transport the
+packages below it use. All five web apps share the same server hook chain (the request logger from
+`@tutors/logger` first, then `metricsHandle` from `@tutors/metrics`), answer `/healthz`, `/metrics` and
+`/version`, read the root `.env` through `@tutors/app-config`, and deploy to Netlify by default or as a
+container with `SVELTEKIT_ADAPTER=node` ([LOCAL-CONTAINERS.md](LOCAL-CONTAINERS.md),
+[operate/deploy/README.md](../operate/deploy/README.md)).
 
-**Package Name**: `@tutors/tutors-time-lib`  
-**Purpose**: Analytics, time tracking, and learning metrics
+| App | Composes | Wires up |
+| --- | --- | --- |
+| reader | every UI package; `@tutors/course`, `@tutors/community`, `@tutors/connect`, `@tutors/data-api`, `@tutors/tutors-time-lib`, `@tutors/rbac`; `@tutors/identity-sveltekit` and `@tutors/identity`; `@tutors/course-rules` and `@tutors/tutors-create` for the create wizard | Sign-in (`createIdentityHandle` in `hooks.server.ts`, `createIdentityClient` in the root layout); the data API's routes under `src/apps/reader/src/routes/api` with the service-role client in `src/apps/reader/src/lib/server/api/service-client.ts`; the time source (`readerTimeSource("")` in `hooks.client.ts`); the course-not-found handlers; the error log transport |
+| live | the UI packages, `@tutors/course`, `@tutors/community` | The Realtime gateway through `@tutors/community`; Live's watcher registration and the stored-activity fallback |
+| catalogue | the UI packages, `@tutors/community` | Public reads of the course list and student count through the anon client |
+| time | the UI packages, `@tutors/community`, `@tutors/tutors-time-lib` | A `readerTimeSource` pointed at `PUBLIC_READER_URL` (`src/apps/time/src/lib/time-source.ts`), so it reads the reader's `/api/time` with the reader's session; it has no database key and no sign-in of its own |
+| validator | the UI packages, `@tutors/course`, `@tutors/course-rules` | A web worker that runs the course rules over a published course or a ZIP (`src/apps/validator/src/lib/worker.ts`); no Supabase, no sign-in |
+| cli | `@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-create` | `src/apps/cli/main.ts` and `src/apps/cli/src/commands.ts` dispatch each subcommand to its package; `src/apps/cli/targets.json` names the single-executable targets |
 
-#### Key Responsibilities
+Four of the web apps (reader, catalogue, live, time) are published as container images and have
+Kubernetes overlays in `operate/deploy/k8s`; the validator builds as a container locally (`compose.yaml`)
+and in CI's container smoke, but deploys only to Netlify.
 
-- **Event Tracking**: Learning event capture and storage
-- **Calendar Models**: Time-based activity views
-- **Lab Analytics**: Step-by-step progress tracking
-- **Supabase Integration**: Data persistence layer
+## How data flows
 
-#### Core Services
+### Course content: generator → tutors.json → reader
 
-```typescript
-// TutorsTime - Main analytics service
-interface TutorsTime {
-  logLearningEvent(event: LearningEvent): Promise<void>;
-  getCourseMetrics(courseId: string): Promise<CourseMetrics>;
-  getStudentActivity(userId: string): Promise<Activity[]>;
-}
-
-// CourseTime - Course-specific analytics
-interface CourseTime {
-  calendar: CalendarModel;
-  labs: Map<string, LabModel>;
-  calculateEngagement(userId: string): number;
-}
-```
-
-#### Data Models
-
-```typescript
-interface LearningEvent {
-  userId: string;
-  courseId: string;
-  loRoute: string;
-  loType: string;
-  timestamp: Date;
-  duration?: number;
-}
-
-interface CalendarModel {
-  days: Map<string, DayActivity>;
-  weeks: WeekActivity[];
-  totalTime: number;
-}
-
-interface LabModel {
-  labId: string;
-  steps: StepActivity[];
-  completionRate: number;
-}
+```mermaid
+flowchart LR
+  folder["course folder: markdown, YAML, assets"] --> gen["@tutors/tutors-gen-lib"]
+  gen --> json["json/tutors.json via tutors build"]
+  gen --> html["html/ via tutors website"]
+  json --> host["any static host, e.g. Netlify"]
+  host -- "fetch tutors.json" --> course["@tutors/course"]
+  course --> runes["@tutors/runes state"] --> views["@tutors/ui-components"] --> reader["reader routes"]
+  folder -. "same checks" .-> rules["@tutors/course-rules"]
 ```
 
-#### File Structure
+1. A lecturer writes a course as a folder of markdown, YAML and assets. `tutors validate`
+   (`@tutors/course-rules` through `@tutors/tutors-create`) checks it; the validator app runs the same rules
+   in a browser, and the reader's create wizard on a course in memory. The rules never touch a disk
+   themselves: each shell hands them a `FileSystemPort` (`src/course/rules/src/ports.ts`).
+2. `tutors build` (`src/course/generator/tutors/main.ts`) reads the folder with `@tutors/tutors-gen-lib` and
+   writes `json/tutors.json` plus the files it refers to. `tutors website`
+   (`src/course/generator/tutors-lite/main.ts`) writes a self-contained site to `html/` instead. The shape
+   of `tutors.json` is `TUTORS_JSON_SCHEMA` in `@tutors/tutors-types`, and `pnpm check:generator-diff` fails
+   on a change to generated output that `tests/generator/claims.yaml` does not claim.
+3. The course is published to any static host. The reader's URL names the host: `/course/<id>` fetches
+   `https://<id>.netlify.app/tutors.json`, and an id with a dot or a port (`localhost:8080`) is used as the
+   host itself.
+4. `@tutors/course` (`src/services/course/src/course/services/course.svelte.ts`) fetches the file in the
+   browser, decorates the tree with `@tutors/tutors-model-lib`, caches it and sets the shared state in
+   `@tutors/runes`. The reader's routes render it with `@tutors/ui-components`.
+   [COURSE-PAGE-WALKTHROUGH.md](COURSE-PAGE-WALKTHROUGH.md) follows this step file by file.
 
-```
-src/services/time/src/
-├── index.ts                # Main export
-├── types/
-│   ├── tutors-time-types.ts
-│   ├── calendar-types.ts
-│   ├── lab-types.ts
-│   └── tutors-connect-types.ts
-├── services/
-│   ├── tutors-time.ts      # Main analytics service
-│   ├── course-time.ts      # Course metrics
-│   ├── base-calendar-model.ts
-│   ├── base-lab-model.ts
-│   └── supabase.ts         # Supabase client
-└── utils/
-    ├── calendar-utils.ts
-    └── lab-utils.ts
-```
+No server and no database is involved: a reader in anonymous mode (`PUBLIC_ANON_MODE=TRUE`) shows any
+published course.
 
-### 3. Gen Package (`src/course/generator`)
+### Student data: browser → the reader's server routes → Supabase
 
-**Package Name**: `@tutors/tutors-gen-lib`  
-**Purpose**: Course content generation from markdown source
-
-#### Key Responsibilities
-
-- **Content Parsing**: Read markdown files and extract metadata
-- **JSON Generation**: Create `tutors.json` course structure
-- **HTML Generation**: Create static HTML for tutors-lite
-- **Asset Processing**: Copy and organize course assets
-- **Template Rendering**: Vento-based HTML templates
-
-#### Generation Pipeline
-
-```
-Markdown Source Files
-        │
-        ▼
-┌─────────────────┐
-│  Course Builder │  ← Parse folder structure
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ Resource Builder│  ← Extract metadata from markdown
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ Template Engine │  ← Render with Vento (for HTML mode)
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ Course Emitter  │  ← Write JSON or HTML output
-└─────────────────┘
+```mermaid
+flowchart LR
+  browser["browser code in any package"] -- "dataApi, same origin, session cookie" --> routes["reader: src/routes/api/*"]
+  routes -- "locals.actor checked first" --> client["service-role client"]
+  client --> db[("Supabase Postgres")]
+  timeapp["time app"] -- "GET /api/time with the reader's cookie" --> routes
+  browser -- "anon key: public reads only" --> db
 ```
 
-#### Key Components
-
-**CourseBuilder** (`services/course-builder.ts`):
-- Scans folder structure
-- Identifies learning object types from folder/file patterns
-- Builds hierarchical course tree
-
-**ResourceBuilder** (`services/resource-builder.ts`):
-- Reads markdown frontmatter (YAML)
-- Extracts title, summary, images
-- Processes content markdown
-
-**TemplateEngine** (`templates/template-engine.ts`):
-- Loads Vento templates for HTML generation
-- Renders Lo-specific views (Lab.vto, Talk.vto, etc.)
-- Applies theme styles
-
-**CourseEmitter** (`services/course-emitter.ts`):
-- Writes `tutors.json` (for reader consumption)
-- OR generates `html/` folder (for tutors-lite)
-
-#### File Structure
-
-```
-src/course/generator/src/
-├── services/
-│   ├── course-builder.ts   # Folder parsing
-│   ├── resource-builder.ts # Metadata extraction
-│   └── course-emitter.ts   # Output generation
-└── templates/
-    ├── template-engine.ts  # Vento integration
-    ├── template-writer.ts  # Writes the bundled templates for a static build
-    ├── vento-templates.ts  # Generated from vento/ (pnpm generate:vento-templates)
-    ├── styles.ts           # CSS injection
-    ├── utils.ts
-    └── vento/              # HTML templates
-        ├── Composite.vto
-        ├── Lab.vto
-        ├── Talk.vto
-        ├── Topic.vto
-        └── components/
-            ├── cards/
-            ├── navigators/
-            └── ...
-```
-
-#### Folder Structure Convention
-
-Example source structure:
-
-```
-my-course/
-├── properties.yaml         # Course metadata
-├── topic-01/
-│   ├── unit-1/            # Unit container
-│   │   ├── book-a/        # Lab (folder with steps)
-│   │   │   ├── book-a.md  # Lab overview
-│   │   │   ├── 01.md      # Step 1
-│   │   │   ├── 02.md      # Step 2
-│   │   │   └── archives/  # Archives
-│   │   ├── talk-1.md      # Talk (markdown)
-│   │   └── video-1.md     # Video (markdown with video URL)
-│   └── properties.yaml
-└── topic-02/
-    └── ...
-```
-
-Generated output (JSON mode):
-
-```
-json/
-├── tutors.json            # Course tree structure
-├── topic-01/
-│   ├── book-a/
-│   │   ├── book-a.json   # Lab step data
-│   │   └── ...
-│   └── ...
-└── ...
-```
-
-### 4. Tutors Package (`src/course/generator/tutors`)
-
-**Package Name**: `@tutors/reader` (or `@tutors/tutors`)  
-**Purpose**: CLI entry point for course generation
-
-#### Key Responsibilities
-
-- **CLI Interface**: Command-line tool for authors
-- **Orchestration**: Coordinates gen package services
-- **Configuration**: Reads the course folder and environment
-
-#### Usage
-
-```bash
-# Generate JSON course
-npx tutors build
-
-# Or from this checkout
-node node_modules/tsx/dist/cli.mjs src/course/generator/tutors/main.ts
-```
-
-#### File Structure
-
-```
-src/course/generator/tutors/
-├── package.json           # workspace package
-├── main.ts                # CLI entry point
-└── readme.md              # Usage documentation
-```
-
-#### main.ts Structure
-
-```typescript
-import { CourseBuilder, CourseEmitter } from "@tutors/tutors-gen-lib";
-
-// Parse command-line args
-const args = parseArgs(process.argv.slice(2));
-
-// Build course from source folder
-const builder = new CourseBuilder(args.source);
-const course = await builder.build();
-
-// Emit JSON or HTML
-const emitter = new CourseEmitter(args.output, args.mode);
-await emitter.emit(course);
-
-console.log(`Course generated: ${args.output}`);
-```
-
-### 5. Tutors Lite Package (`src/course/generator/tutors-lite`)
-
-**Package Name**: `@tutors/tutors-lite`  
-**Purpose**: CLI entry point for static HTML course generation
-
-#### Key Responsibilities
-
-- **Static HTML Generation**: Produces a self-contained `html/` folder that can be opened locally or deployed to any static host
-- **Offline Capable**: Generated courses work without a backend — no authentication, analytics, or real-time features
-- **Template Rendering**: Uses Vento templates to produce responsive HTML pages for all learning object types
-
-#### Usage
-
-```bash
-# Generate static HTML course
-npx tutors website
-
-# Or from this checkout
-node node_modules/tsx/dist/cli.mjs src/course/generator/tutors-lite/main.ts
-```
-
-#### How It Differs from `tutors`
-
-| | `tutors` (JSON) | `tutors-lite` (HTML) |
-|---|---|---|
-| Output | `json/tutors.json` | `html/` folder with `index.html` per page |
-| Requires reader app | Yes | No — self-contained static site |
-| Analytics/auth | Supported via Supabase | Not available |
-| Hosting | Needs tutors reader deployment | Any static host or local file:// |
-
-#### File Structure
-
-```
-src/course/generator/tutors-lite/
-├── package.json           # workspace package
-├── main.ts                # CLI entry point; sets the exit status runTutorsLite returns
-└── src/run.ts             # runTutorsLite: build html/, exit 1 on missing course.md or failed generation
-                           # (CLI exit status tested in tests/unit/tutors-lite)
-```
-
-### Publishing the course tools
-
-Issue #640 moved the course tools from JSR and Deno to npm and Node:
-
-- `src/apps/cli/npm/tutors` bundles `src/apps/cli` with the libraries it is made of and is published to npm as
-  `tutors`, with provenance, through npm trusted publishing (`npm-publish.yml`, Rules 0804-0805).
-- Each release attaches the same program as a Node single executable per target (`tutors-cli-release.yml`, Rule 0778).
-- `tools/jsr-forward` holds the last JSR versions of `@tutors/tutors`, `@tutors/tutors-lite` and
-  `@tutors/tutors-create`; each runs the matching `tutors` command from npm, so the `deno run -A jsr:@tutors/...` build
-  commands in existing courses keep working (Rules 0775, 0807). It is the one place Deno is still used.
-  Publishing them waits on the repository variable `PUBLISH_JSR_FORWARDERS`: until it is set, JSR keeps serving the
-  versions it has and existing courses build exactly as they do today.
-
-```bash
-npx tutors build            # json/ for the reader
-npx tutors website          # html/, a site of its own
-npx tutors validate         # check a course folder
-```
-
----
-
-## Svelte Package Ecosystem
-
-The Svelte subsystem provides **reactive UI components**, **services**, and **state management** for web applications. All packages leverage Svelte 5's runes-based reactivity.
-
-### Architecture Overview
-
-```
-┌─────────────────────────────────────────────────────────┐
-│              Svelte Package Ecosystem                    │
-│                                                           │
-│  ┌──────────────┐                                        │
-│  │ UI Components │  (Domain views, pre-compiled CSS)      │
-│  └──────┬────────┘                                        │
-│         │                                                  │
-│  ┌──────┴─────────┐                                       │
-│  │ UI Navigators  │  (Shell, navbars, layout switchers)   │
-│  └──────┬─────────┘                                       │
-│         │                                                  │
-│  ┌──────┴─────────┐                                       │
-│  │ UI Primitives  │  (Icon, Menu, Sidebar, shared comps)  │
-│  └──────┬─────────┘                                       │
-│         │                                                  │
-│  ┌──────┴──┐  ┌───────────┐  ┌────────┐  ┌──────────┐  │
-│  │ Connect │  │ Community │  │ Themes │  │  i18n    │  │
-│  │ (Auth)  │  │ (Anal.)   │  │(Styles)│  │  a11y    │  │
-│  └────┬────┘  └─────┬─────┘  └───┬────┘  └────┬─────┘  │
-│       └──────────────┴────────────┴────────────┘         │
-│                       │                                   │
-│  ┌──────────┐  ┌─────┴──────┐  ┌─────────────────────┐  │
-│  │  Runes   │  │   Course   │  │   Utils (logger)    │  │
-│  │ (State)  │  │(Processing)│  │                     │  │
-│  └──────────┘  └────────────┘  └─────────────────────┘  │
-└─────────────────────────────────────────────────────────┘
-```
-
-### Layer Structure
-
-**Foundation (Layer 1)**:
-- `runes` - Reactive state management
-- `utils/logger` - Logging
-- `utils/runtime` - Server runtime seams: the clock (`now()`, frozen by `HARNESS_NOW` for the release harness) and the `/version` endpoint. No dependencies
-
-**Core (Layer 2)**:
-- `course` - Course data processing
-- `utils/a11y` - Accessibility
-- `utils/i18n` - Internationalization
-
-**Features (Layer 3)**:
-- `themes` - Theme management
-- `community` - Analytics and presence
-- `connect` - Authentication
-
-**UI (Layer 4)**:
-- `ui-primitives` - Primitive UI components and shared components (Icon, Menu, Sidebar, Image, LoContextTreeView, StudentCard)
-- `ui-navigators` - Navigation components (MainNavigator, SecondaryNavigator, Footer, TutorsShell, buttons, layout switchers)
-- `ui-components` - Domain UI components (learning objects, time views) + pre-compiled CSS
-
-### 1. Runes Package (`src/platform/runes`)
-
-**Package Name**: `@tutors/runes`  
-**Purpose**: Global reactive state using Svelte 5 runes
-
-#### Key Exports
-
-```typescript
-// Lazy-initialized reactive state
-export const currentCourse: {
-  get value(): Course | null;
-  set value(v: Course | null);
-};
-
-export const currentLo: {
-  get value(): Lo | null;
-  set value(v: Lo | null);
-};
-
-export const currentLabStepIndex: {
-  get value(): number;
-  set value(v: number);
-};
-
-export const layout: {
-  get value(): "expanded" | "compacted";
-  set value(v: "expanded" | "compacted");
-};
-
-export const transientUpdate: {
-  get value(): boolean;
-  set value(v: boolean);
-};
-```
-
-#### Implementation Pattern
-
-```typescript
-// index.svelte.ts (must use .svelte.ts extension for runes)
-import type { Course } from "@tutors/tutors-model-lib";
-
-const rune = <T>(initialValue: T) => {
-  let _rune = $state(initialValue);
-  return {
-    get value() { return _rune; },
-    set value(v: T) { _rune = v; }
-  };
-};
-
-// Lazy initialization to avoid SSR issues
-let _currentCourse: ReturnType<typeof rune<Course | null>> | null = null;
-
-export const currentCourse = {
-  get value() {
-    return (_currentCourse ??= rune(null)).value;
-  },
-  set value(v) {
-    (_currentCourse ??= rune(null)).value = v;
-  }
-};
-```
-
-#### Usage in Components
-
-```svelte
-<script lang="ts">
-  import { currentCourse } from "@tutors/runes";
-
-  $effect(() => {
-    if (currentCourse.value) {
-      console.log("Course changed:", currentCourse.value.title);
-    }
-  });
-</script>
-
-<h1>{currentCourse.value?.title}</h1>
-```
-
-### 2. Course Package (`src/services/course`)
-
-**Package Name**: `@tutors/course`  
-**Purpose**: Course loading, processing, and markdown rendering
-
-#### Sub-modules
-
-**Course Service** (`course/services/course.svelte.ts`):
-- Fetches course JSON from CDN
-- Caches loaded courses
-- Manages lab instances
-- Decorates course tree with URLs
-
-**Live Lab** (`course/services/live-lab.ts`):
-- Manages lab step navigation
-- Fetches markdown content for steps
-- Converts markdown to HTML
-- Tracks current step state
-
-**Live Notebook** (`course/services/live-notebook.ts`):
-- Manages Jupyter notebook rendering
-- Cell-by-cell content processing
-
-**Lo Tree** (`course/services/lo-tree.ts`):
-- Tree traversal utilities
-- URL decoration
-- Index building (topicIndex, labIndex, etc.)
-
-**Markdown Service** (`markdown/services/markdown.svelte.ts`):
-- Markdown-to-HTML conversion
-- Syntax highlighting with Shiki
-- Mermaid diagram rendering
-- Marp presentation rendering
-- Code block copy button action
-
-#### File Structure
-
-```
-src/services/course/src/
-├── course/
-│   ├── index.ts
-│   ├── types.ts
-│   └── services/
-│       ├── course.svelte.ts
-│       ├── live-lab.ts
-│       ├── live-notebook.ts
-│       └── lo-tree.ts
-├── markdown/
-│   ├── index.ts
-│   ├── types.ts
-│   ├── services/
-│   │   ├── markdown.svelte.ts
-│   │   ├── marp-renderer.ts
-│   │   └── mermaid-action.ts
-│   └── actions/
-│       └── copy-code-action.ts
-└── index.ts
-```
-
-#### Usage Example
-
-```typescript
-import { courseService } from "@tutors/course";
-
-// Load course
-const course = await courseService.readCourse("my-course-id", fetch);
-
-// Load lab
-const lab = await courseService.readLab(course, "lab-01", fetch);
-await lab.loadStep("01");
-
-// Render markdown
-import { markdownService } from "@tutors/course";
-const html = await markdownService.renderMarkdown(content);
-```
-
-### 3. Themes Package (`src/ui/themes`)
-
-**Package Name**: `@tutors/themes`  
-**Purpose**: UI theming, icons, and display modes
-
-#### Features
-
-- **Display Modes**: Light/dark theme toggle
-- **Icon Sets**: Multiple icon theme choices (Fluent, Hero, Easter, Festive)
-- **Layouts**: Expanded/compacted card layouts
-- **Card Styles**: Portrait/landscape/circular card modes
-- **Festive Mode**: Snow animation effect
-
-#### Theme Service
-
-```typescript
-export const themeService: ThemeService = {
-  // Display mode
-  currentDisplayMode: $state("light"),
-  toggleDisplayMode(): void,
-  setDisplayMode(mode: "light" | "dark"): void,
-
-  // Icons
-  currentIconSet: $state("fluent"),
-  setIconSet(set: string): void,
-  getIcon(type: string): IconType,
-
-  // Layouts
-  currentLayout: $state("expanded"),
-  setLayout(layout: "expanded" | "compacted"): void,
-
-  // Card styles
-  currentCardStyle: $state("portrait"),
-  setCardStyle(style: "portrait" | "landscape" | "circular"): void,
-
-  // Persistence
-  initDisplay(): void,
-  saveTheme(): void
-};
-```
-
-#### File Structure
-
-```
-src/ui/themes/src/
-├── index.ts
-├── types.ts
-├── services/
-│   └── themes.svelte.ts
-├── icons/
-│   ├── fluent-icons.ts
-│   ├── hero-icons.ts
-│   ├── easter-icons.ts
-│   └── festive-icons.ts
-├── styles/
-│   ├── tutors.css
-│   ├── classic.css
-│   ├── dyslexia.css
-│   ├── easter.css
-│   ├── prose-headings.css
-│   └── card-styles.ts
-└── events/
-    ├── festive.svelte.ts
-    └── snow.ts
-```
-
-### 4. Community Package (`src/services/community`)
-
-**Package Name**: `@tutors/community`  
-**Purpose**: Analytics, real-time presence, and social features
-
-#### Sub-services
-
-**Analytics Service**:
-- Tracks page views and learning events
-- Sends data to Supabase
-
-**Presence Service**:
-- Course-specific student presence
-- Real-time status updates via Supabase Realtime
-
-**Live Service**:
-- Platform-wide live activity monitoring
-- Online student count
-
-**Catalogue Service**:
-- Course directory management
-- Visit statistics
-
-#### File Structure
-
-```
-src/services/community/src/
-├── index.ts
-├── types.svelte.ts
-├── services/
-│   ├── analytics.svelte.ts
-│   ├── presence.svelte.ts
-│   ├── live.svelte.ts
-│   └── catalogue.ts
-└── utils/
-    └── supabase-client.ts
-```
-
-### 5. Connect Package (`src/services/identity/connect`)
-
-**Package Name**: `@tutors/connect`  
-**Purpose**: User authentication and session management
-
-#### Features
-
-- GitHub OAuth integration
-- User profile management
-- Session persistence (localStorage or Supabase)
-- Course access control
-
-#### File Structure
-
-```
-src/services/identity/connect/src/
-├── index.ts
-├── types.ts
-├── services/
-│   ├── connect.svelte.ts
-│   ├── localStorageProfile.ts
-│   └── supabaseProfile.svelte.ts
-└── utils/
-    └── allCourseAccess.ts
-```
-
-### 6. UI Primitives Package (`src/ui/primitives`)
-
-**Package Name**: `@tutors/ui-primitives`  
-**Purpose**: Low-level, reusable primitive UI components and shared components
-
-#### Components
-
-**Primitive Components**:
-- **Icon** - Iconify-based icon rendering with theme-aware type mapping
-- **IconBar** - Horizontal icon strip
-- **Image** - Responsive image with fallback
-- **Menu / MenuItem** - Dropdown menu system
-- **Sidebar** - Collapsible navigation sidebar
-- **SetuIcon / TutorsIcon** - Branding icons
-
-**Shared Components**:
-- **LoContextTreeView** - Learning object context tree display; the caller passes `isVisible`, so the primitive never reads lock state
-- **LoReference** - Learning object reference display
-- **StudentCard** - Student information card
-
-**Utilities**:
-- **animations.ts** - Shared animation helpers
-- **sanitize.ts** - HTML sanitization utilities
-
-#### File Structure
-
-```
-src/ui/primitives/src/
-├── index.ts
-├── _safelist.svelte
-├── components/
-│   ├── Icon.svelte
-│   ├── IconBar.svelte
-│   ├── Image.svelte
-│   ├── Menu.svelte
-│   ├── MenuItem.svelte
-│   ├── Sidebar.svelte
-│   ├── SetuIcon.svelte
-│   ├── TutorsIcon.svelte
-│   ├── LoContextTreeView.svelte
-│   ├── LoReference.svelte
-│   └── StudentCard.svelte
-└── utils/
-    ├── animations.ts
-    └── sanitize.ts
-```
-
-### 7. UI Navigators Package (`src/ui/navigation`)
-
-**Package Name**: `@tutors/ui-navigators`  
-**Purpose**: Navigation and shell components
-
-This package sits between `ui-primitives` and `ui-components` in the dependency chain. It provides the main application shell, navigation bars, and layout switching components. The one-directional dependency flow is: `ui-components` -> `ui-navigators` -> `ui-primitives`.
-
-#### Key Components
-
-- **TutorsShell** - Main app shell providing header, main content area, and footer layout
-- **MainNavigator** - Primary navigation bar
-- **SecondaryNavigator** - Secondary navigation bar
-- **LayoutMenu** - Layout switching menu
-- **Calendar** - Calendar view component
-- **CourseContext** - Course context display
-- **LoContextTree** - Loads content locks through `@tutors/rbac` and tells `LoContextTreeView` which learning objects to show
-
-#### Subdirectories
-
-- `buttons/` - Navigation buttons (Breadcrumbs, SearchButton, TocButton)
-- `footers/` - Footer components (Footer, TutorsMessage)
-- `layout/` - Layout switchers (ThemeSwitcher, LanguageSwitcher)
-- `titles/` - Title components (CourseTitle, TutorsTitle)
-- `tutors-connect/` - Authentication UI (AnonProfile, ConnectedProfile)
-
-#### File Structure
-
-```
-src/ui/navigation/src/
-├── index.ts
-├── TutorsShell.svelte
-├── MainNavigator.svelte
-├── SecondaryNavigator.svelte
-├── LayoutMenu.svelte
-├── Calendar.svelte
-├── CourseContext.svelte
-├── LoContextTree.svelte
-├── buttons/
-├── footers/
-├── layout/
-├── titles/
-└── tutors-connect/
-```
-
-#### Dependencies
-
-- `@tutors/ui-primitives` - Primitive UI components
-- `@tutors/themes` - Theming and display modes
-- `@tutors/i18n` - Internationalization
-- `@tutors/a11y` - Accessibility
-- `@tutors/runes` - Reactive state
-- `@tutors/community` - Analytics and presence
-- `@tutors/connect` - Authentication
-- `@tutors/course` - Course processing
-- `@tutors/logger` - Logging
-- `@tutors/tutors-model-lib` - Core data models
-
-### 8. UI Components Package (`src/ui/components`)
-
-**Package Name**: `@tutors/ui-components`  
-**Purpose**: High-level, domain-specific UI components
-
-This package depends on both `@tutors/ui-navigators` and `@tutors/ui-primitives`. Like them it has no build step: it exports its `src/` files, which the apps compile. It ships no compiled CSS either: each application imports `@tutors/ui-components/styles.css` in its own `app.css`, and that file's `@source` directives point the application's Tailwind build at `ui-navigators` and `ui-primitives` for Tailwind class detection.
-
-#### Component Categories
-
-**Learning Object Components**:
-- `content/` - Lab, Notebook, Talk, Video, Calendar, Note, and the quiz (`content/quiz/`)
-- `layout/` - Cards, Panels, Wall, Units
-- `structure/` - Context, LoContext, CourseContext
-
-**Time Components** (`time/`):
-- Catalogue, Students, Courses
-
-**Utilities** (`utils/`):
-- Grid helpers
-
-#### File Structure
-
-```
-src/ui/components/src/
-├── styles.css              # Tailwind/Skeleton entry point (with @source directives)
-├── _dynamic-classes.css    # Safelist for @apply directives
-├── _safelist.svelte        # Safelist for dynamic template classes
-├── content/                # what a learning object shows; content/quiz/ is the quiz
-├── layout/
-├── structure/
-├── time/
-├── validation/
-└── utils/
-```
-
-### 9. Utility Packages (`src/platform/` and `src/ui/`)
-
-**Logger** (`src/platform/logger/`):
-- `@tutors/logger` - Structured logging (JSON in production, request lifecycle hooks)
-
-**Accessibility** (`src/ui/accessibility/`):
-- `@tutors/a11y` - Reduced motion detection
-
-**Internationalization** (`src/platform/i18n/`):
-- `@tutors/i18n` - Multi-language support (EN, DE, ES, FR, IT)
-
----
-
-## Applications
-
-### Application Architecture
-
-All applications follow the **SvelteKit architecture**:
-
-```
-app/
-├── src/
-│   ├── routes/            # File-based routing
-│   │   ├── +layout.svelte
-│   │   ├── +page.svelte
-│   │   └── [dynamic]/
-│   ├── hooks.client.ts    # Client hooks
-│   ├── hooks.server.ts    # Server hooks
-│   ├── app.css           # Global styles
-│   ├── app.html          # HTML template
-│   └── app.d.ts          # TypeScript definitions
-├── static/               # Static assets
-├── vite.config.ts
-└── package.json
-```
-
-### 1. Reader App (`src/apps/reader`)
-
-**Purpose**: Main course reader application
-
-**Route Groups**:
-- `(auth)/` - Authentication routes
-- `(course-reader)/` - Course content routes
-- `(home)/` - Landing page and course list
-
-**Key Routes**:
-- `/` - Home/landing page
-- `/course/[courseid]` - Course home
-- `/topic/[courseid]/[...loid]` - Topic page
-- `/lab/[courseid]/[...loid]` - Lab viewer
-- `/talk/[courseid]/[...loid]` - Talk viewer
-- `/video/[courseid]/[...loid]` - Video player
-- `/note/[courseid]/[...loid]` - PDF viewer
-- `/notebook/[courseid]/[...loid]` - Notebook viewer
-- `/time/[courseid]` - Analytics dashboard
-- `/search/[courseid]` - Course search
-
-**Environment Configuration**:
-
-```env
-# Anon mode (no backend)
-PUBLIC_ANON_MODE=TRUE
-
-# Or full mode with services
-PUBLIC_SUPABASE_URL=...
-PUBLIC_SUPABASE_ANON_KEY=...
-PRIVATE_AUTH_GITHUB_ID=...
-PRIVATE_AUTH_GITHUB_SECRET=...
-PRIVATE_AUTH_SECRET=...
-```
-
-### 2. Catalogue App (`src/apps/catalogue`)
-
-**Purpose**: Course catalog and discovery
-
-**Features**:
-- Course listing with statistics
-- Visit tracking
-- Minimal UI for browsing
-
-### 3. Live App (`src/apps/live`)
-
-**Purpose**: Real-time student presence tracking
-
-**Features**:
-- Live student count per course
-- Current page views
-- Real-time updates via Supabase Realtime
-
-### 4. Time App (`src/apps/time`)
-
-**Purpose**: Student activity and time tracking dashboard
-
-**URL**: [time.tutors.dev](https://time.tutors.dev)
-
-**Features**:
-- Calendar heatmaps showing daily/weekly student activity
-- AG Grid-based lab and calendar data views with sortable columns
-- Median engagement metrics across students
-- Per-student activity drilldown with avatar, sentiment, and online status
-- Moodle assignment sync via server-side API integration
-
-**Key Dependencies**:
-- `@tutors/tutors-time-lib` (workspace) — analytics models, Supabase queries, calendar/lab data structures
-- `ag-grid-community` — data grids for lab steps, calendar entries, and median views
-- `jheat.js` — calendar heatmap visualisation
-- `@supabase/supabase-js` — direct Supabase access for time data
-
-**Route Structure**:
-- `/` — Course ID entry dialog
-- `/[courseid]` — Redirects to medians view
-- `/[courseid]/medians` — Median engagement across all students
-- `/[courseid]/calendar` — Calendar views (by day, by week, raw)
-- `/[courseid]/lab` — Lab views (by step, by lab, learning records)
-- `/[courseid]/[studentid]` — Individual student calendar view
-- `/[courseid]/assignments` — Moodle assignment data
-- Every course route takes an optional reporting period, `?start=YYYY-MM-DD&end=YYYY-MM-DD` (inclusive, either bound optional), read and validated by `src/lib/dateRange.ts`; navigation, drill-down links and redirects keep it, and a malformed or reversed period is a 400
-
-**Notes**:
-- Runs with `ssr = false` — all rendering is client-side (Supabase client is browser-only)
-- Uses AG Grid in legacy theme mode (`theme: "legacy"`) for compatibility with v35 Theming API
-- Dev server runs on port 5176
-
----
-
-## Services
-
-### Supabase Realtime (Broadcast Channels)
-
-**Purpose**: Real-time presence and live activity tracking
-
-Real-time features use **Supabase Realtime Broadcast channels**, which are part of the existing Supabase project — no separate server or deployment is required.
-
-#### Architecture
-
-```
-┌─────────────────────────────────────────────────────────┐
-│              Supabase Realtime Broadcast                  │
-│                                                           │
-│  ┌──────────────────────────────────────────────────┐   │
-│  │              Supabase Project                     │   │
-│  │  ┌────────────────┐    ┌────────────────┐        │   │
-│  │  │ Global Channel │    │ Course Channel │  × N   │   │
-│  │  │ (all-course-   │    │ ({courseId})    │        │   │
-│  │  │  access)       │    │                │        │   │
-│  │  └───────┬────────┘    └───────┬────────┘        │   │
-│  │          └──────────┬──────────┘                  │   │
-│  │                     │                              │   │
-│  │          Channel-based broadcasting               │   │
-│  │          (one channel per course)                 │   │
-│  └──────────────────────────────────────────────────┘   │
-│                        ▲                                 │
-│                        │                                 │
-│               ┌────────┴────────┐                       │
-│               │    Clients      │                       │
-│               │   (Browsers)    │                       │
-│               └─────────────────┘                       │
-└─────────────────────────────────────────────────────────┘
-```
-
-#### Client Usage
-
-Readers never join a course channel: a course channel delivers every student's page view to every other student, so its cost grows with the square of the class. While activity sharing is enabled, the reader stores each page view in `tutors-connect-latest`, updates its own activity locally, sends the page view to its own server (`POST /api/live/activity`), and reads the course online list from `tutors-connect-latest` (rows from the last 5 minutes) on entry and every 60 seconds while the tab is visible. The browser broadcasts nothing; the reader's server publishes to Tutors Live within a daily budget (below). Tutors Live's course page is the only subscriber to a course channel, and its landing page the only subscriber to the platform-wide feed, each only while mounted.
-
-Every channel and broadcast goes through the Realtime port, `@tutors/realtime`, and the tab's one gateway in `@tutors/community` (`services/realtime.ts`). Only the Supabase adapter, `@tutors/realtime-supabase`, calls `.channel()`; `tests/architecture/realtime-boundary.test.ts` holds that line. The gateway keeps a tab within its budget (10 broadcasts a second, 3 joined channels), leaves a failing channel and rejoins it after a full-jitter exponential backoff (1 s doubling to 30 s), and counts what each topic sends, receives, drops and refuses. Topic names come from `topics`, so they change in one place.
+Supabase cannot tell one browser from another (every browser request arrives as `anon`), so anything
+personal goes through the reader's server:
+
+- Browser code calls `dataApi` from `@tutors/data-api` (`src/services/data/src/client.ts`), a same-origin
+  `fetch` that sends the session cookie. In anonymous mode it calls nothing.
+- The reader's routes under `src/apps/reader/src/routes/api/` (analytics, me, profile, presence, locks,
+  whiteboard, course visits, time, Live activity) read who is calling from `locals.actor`, never from the
+  body, decide what that actor may do in `src/apps/reader/src/lib/server/api/authorization.ts`, and reach
+  Supabase with the service-role key through `src/apps/reader/src/lib/server/api/service-client.ts`.
+  Without the key they answer 503.
+- Browser code may still read public tables (the course list, presence a student chose to share, content
+  locks) and insert error reports with the anon key, through the one anon client factory,
+  `src/services/community/src/utils/supabase-client.ts`.
+- The time app has no key: it reads `GET /api/time/<courseId>` from the reader with the reader's cookie.
+
+The route table, who may call each one, and the debt the service-role key carries are in
+[SERVER-WRITES.md](guides/SERVER-WRITES.md). Schema changes are SQL files in `operate/supabase/migrations`,
+written to the rules in [MIGRATIONS.md](guides/MIGRATIONS.md).
+
+### Realtime: the port and its adapter
+
+Realtime is the one integration already behind a finished port:
+
+- `@tutors/realtime` (`src/services/community/realtime`) is the port. It defines topics (`topics`), the
+  `RealtimeAdapter` an adapter implements, an `offlineAdapter`, and `createRealtimeGateway`. It imports
+  nothing.
+- `@tutors/realtime-supabase` is the adapter for Supabase Realtime broadcast channels, and the only code
+  that calls `.channel()`.
+- `@tutors/community` builds the tab's one gateway in `src/services/community/src/services/realtime.ts`,
+  choosing the Supabase adapter or the offline one from the environment.
+
+The gateway keeps a tab within its budget (10 broadcasts a second, 3 joined channels), leaves a failing
+channel and rejoins it after a full-jitter exponential backoff (1 s doubling to 30 s), and counts what each
+topic sends, receives, drops and refuses. Topic names come from `topics`, so they change in one place.
 
 ```typescript
 import { topics } from "@tutors/realtime";
@@ -1294,12 +289,27 @@ subscription.send("lo-event", loRecord); // false while the link is degraded or 
 await subscription.close();
 ```
 
+Readers never join a course channel: a course channel delivers every student's page view to every other
+student, so its cost grows with the square of the class. While activity sharing is enabled, the reader
+stores each page view in `tutors-connect-latest` (through `POST /api/presence`), updates its own activity
+locally, sends the page view to its own server (`POST /api/live/activity`), and reads the course online
+list from `tutors-connect-latest` (rows from the last 5 minutes) on entry and every 60 seconds while the
+tab is visible. The browser broadcasts nothing; the reader's server publishes to Tutors Live within a daily
+budget (below). Tutors Live's course page is the only subscriber to a course channel, and its landing page
+the only subscriber to the platform-wide feed, each only while mounted.
+
+The one exception is the whiteboard editor, `src/apps/reader/static/excalidraw-editor.html`: a static page
+cannot import workspace packages, so it opens its own `wb:{roomId}` channel and carries the same event cap
+and jittered rejoin inline until phase 4 ([#477](https://github.com/tutors-sdk/tutors-mono-repo/issues/477))
+routes it through the parent ([WHITEBOARD.md](guides/WHITEBOARD.md)).
+`tests/architecture/realtime-boundary.test.ts` fails on any other file that opens a channel.
+
 #### Tutors Live's daily budget
 
 Supabase bills one Realtime message per send plus one per subscriber it is delivered to. The daily budget is 160k messages: 120k for Tutors Live, 30k for whiteboards and presence, 10k headroom. Live's share is enforced in the database by `operate/supabase/migrations/20261016_realtime_live_budget.sql`:
 
 - Each Tutors Live tab calls `realtime_watch(topic, watcher)` when it opens the platform feed or a course page and every 60 seconds after; a watcher not heard from for 90 seconds no longer counts.
-- For each page view, the reader's server (`src/apps/reader/src/routes/api/live/activity`, logic in `@tutors/community/services/live-activity.ts`) calls `realtime_claim_live_publish(course_id)`, which returns the topics to publish to and charges them (1 + watchers each) to today's `realtime_budget` row. Topics nobody watches cost nothing. From 70% of the day's budget only the course feed is published (the platform feed carries every course and costs most); from 90% nothing is, and Live reads stored activity from `tutors-connect-latest` every 60 seconds instead. If the claim fails (the migration not applied, the database unreachable) the server publishes nothing.
+- For each page view of a signed-in student (the route answers 401 without a session, publishes the event under the session's login, name and avatar, and answers 429 with `Retry-After` past 60 events a minute from one login; that count is kept in each reader process, `src/apps/reader/src/lib/server/api/rate-limit.ts`, so with several pods a login can reach 60 a minute on each), the reader's server (`src/apps/reader/src/routes/api/live/activity`, logic in `@tutors/community/services/live-activity.server.ts`) calls `realtime_claim_live_publish(course_id)` with its service_role key (only service_role may execute it, `20261216000100_revoke_anon_live_budget_claim.sql`), which returns the topics to publish to and charges them (1 + watchers each) to today's `realtime_budget` row. Topics nobody watches cost nothing. From 70% of the day's budget only the course feed is published (the platform feed carries every course and costs most); from 90% nothing is, and Live reads stored activity from `tutors-connect-latest` every 60 seconds instead. If the claim fails (the migration not applied, the database unreachable) the server publishes nothing.
 - The day is the UTC day. The server publishes each event as it arrives, with the public anon key; batching events over a few seconds needs state that outlives a request, which the reader's Netlify functions do not keep, so it waits for the reader to run as one long-lived server on OpenShift. Private topics, and with them a key Live tabs cannot share, follow in phase 4 (#477).
 
 Operator steps, in order:
@@ -1317,643 +327,148 @@ update realtime_settings set slow_at = 0.7, pause_at = 0.9;        -- fractions 
 update realtime_settings set live_daily_budget = 0;                -- stop publishing to Live until raised again
 ```
 
----
-
-## Content Generation Pipeline
-
-### End-to-End Flow
-
-```
-Author Creates Content
-        │
-        ├─ Markdown files (.md)
-        ├─ YAML metadata (properties.yaml)
-        ├─ Assets (images, PDFs, videos)
-        └─ Folder structure
-        │
-        ▼
-┌────────────────────────────────────────┐
-│  tutors CLI                             │
-│  $ npx tutors build                    │
-│  $ npx tutors website                  │
-└──────────────┬─────────────────────────┘
-               │
-               ▼
-┌────────────────────────────────────────┐
-│  Course Builder (@tutors/tutors-gen-lib)│
-│  - Scan folders                         │
-│  - Identify Lo types                    │
-│  - Parse markdown frontmatter           │
-└──────────────┬─────────────────────────┘
-               │
-               ▼
-┌────────────────────────────────────────┐
-│  Course Emitter                         │
-│  - Generate tutors.json                 │
-│  - OR generate HTML (tutors-lite)       │
-└──────────────┬─────────────────────────┘
-               │
-               ▼
-        json/ or html/
-        (Deployable output)
-        │
-        ▼
-┌────────────────────────────────────────┐
-│  Deploy to CDN                          │
-│  - Netlify, Vercel, GitHub Pages, etc.  │
-└──────────────┬─────────────────────────┘
-               │
-               ▼
-┌────────────────────────────────────────┐
-│  Reader Application                     │
-│  - Fetch tutors.json                    │
-│  - Render course with UI components     │
-└────────────────────────────────────────┘
-```
-
-### Generation Modes
-
-**JSON Mode** (Default):
-
-```bash
-npx tutors build
-```
-
-Output: `json/tutors.json` + markdown files
-
-**HTML Mode** (Tutors Lite):
-
-```bash
-npx tutors website
-```
-
-Output: `html/` folder with self-contained static site
-
-### Folder Structure Convention
-
-```
-course-folder/
-├── properties.yaml          # Course metadata
-│   # title: Course Title
-│   # summary: Course description
-│   # icon: course-icon
-│
-├── topic-01/
-│   ├── properties.yaml      # Topic metadata
-│   ├── unit-1/              # Unit grouping
-│   │   ├── book-a/          # Lab (folder = multi-step)
-│   │   │   ├── book-a.md    # Lab overview
-│   │   │   ├── 01.md        # Step 1
-│   │   │   ├── 02.md        # Step 2
-│   │   │   ├── img/         # Step images
-│   │   │   └── archives/    # Downloadable archives
-│   │   │
-│   │   ├── talk-1.md        # Talk (single file)
-│   │   ├── talk-1.pdf       # Talk PDF (optional)
-│   │   │
-│   │   ├── video-1.md       # Video (with video URL in frontmatter)
-│   │   └── note-1.pdf       # Note (PDF document)
-│   │
-│   └── unit-2/
-│       └── ...
-│
-└── topic-02/
-    └── ...
-```
-
-### Markdown Frontmatter Examples
-
-**Lab** (`book-a/book-a.md`):
-
-```yaml
----
-title: My Lab
-summary: Interactive tutorial
-icon: lab
----
-
-# Lab Overview
-This lab teaches...
-```
-
-**Talk** (`talk-1.md`):
-
-```yaml
----
-title: Introduction to TypeScript
-summary: Learn TypeScript basics
-icon: talk
-pdf: talk-1.pdf
----
-
-# Slide 1
-Content...
-```
-
-**Video** (`video-1.md`):
-
-```yaml
----
-title: Demo Video
-summary: Watch this demo
-video: https://youtube.com/watch?v=...
----
-
-Additional context...
-```
-
----
-
-## Reader Application Flow
-
-### Course Loading Sequence
-
-```
-1. User navigates to /course/[courseid]
-         │
-         ▼
-2. +page.ts (load function)
-   await courseService.readCourse(courseid, fetch)
-         │
-         ▼
-3. courseService.readCourse():
-   - Fetch https://[courseUrl]/tutors.json
-   - Parse JSON
-   - Decorate tree with lo-tree.ts
-   - Cache in courseService.courses Map
-   - Update currentCourse rune
-         │
-         ▼
-4. +page.svelte renders course
-   - Uses currentCourse.value
-   - Displays cards/panels via @tutors/ui-components
-         │
-         ▼
-5. analyticsService.reportPageLoad()
-   - Send event to Supabase
-   - Broadcast presence via Supabase Realtime
-```
-
-### Lab Viewing Sequence
-
-```
-1. User clicks lab card
-         │
-         ▼
-2. Navigate to /lab/[courseid]/[...labid]
-         │
-         ▼
-3. +page.ts loads lab
-   await courseService.readLab(course, labid, fetch)
-         │
-         ▼
-4. courseService.readLab():
-   - Create LiveLab instance
-   - Fetch lab markdown files
-   - Convert to HTML with markdownService
-   - Cache in courseService.labs Map
-         │
-         ▼
-5. +page.svelte renders Lab component
-   - Displays steps with navigation
-   - Current step from currentLabStepIndex rune
-         │
-         ▼
-6. User navigates steps
-   - lab.loadStep(stepIndex)
-   - Updates currentLabStepIndex
-   - Fetches step markdown if not cached
-```
-
-### Analytics & Presence Flow
-
-```
-User views page
-      │
-      ▼
-analyticsService.reportPageLoad(lo)
-      │
-      ├─► Supabase (persistent analytics)
-      │   - Insert learning_event row
-      │   - Update user_session
-      │
-      └─► Supabase Realtime (broadcast channel)
-          - Send presence message to channel
-          - Other clients receive update
-          - Live view shows current students
-```
-
----
-
-## Dependency Graph
-
-### Package Dependencies
-
-```
-Applications (reader, catalogue, live, time)
-        │
-        ├─► @tutors/ui-components
-        │   ├─► @tutors/ui-navigators
-        │   │   ├─► @tutors/ui-primitives
-        │   │   │   ├─► @tutors/themes
-        │   │   │   ├─► @tutors/i18n
-        │   │   │   └─► @tutors/tutors-model-lib
-        │   │   │
-        │   │   ├─► @tutors/connect
-        │   │   │   ├─► @tutors/community
-        │   │   │   ├─► @tutors/course
-        │   │   │   └─► @tutors/runes
-        │   │   │
-        │   │   ├─► @tutors/themes
-        │   │   ├─► @tutors/community
-        │   │   ├─► @tutors/i18n
-        │   │   ├─► @tutors/a11y
-        │   │   ├─► @tutors/runes
-        │   │   ├─► @tutors/course
-        │   │   ├─► @tutors/logger
-        │   │   └─► @tutors/tutors-model-lib
-        │   │
-        │   ├─► @tutors/ui-primitives
-        │   │
-        │   ├─► @tutors/community
-        │   │   ├─► @tutors/course
-        │   │   │   ├─► @tutors/runes
-        │   │   │   │   └─► @tutors/tutors-model-lib
-        │   │   │   ├─► @tutors/logger
-        │   │   │   └─► @tutors/tutors-model-lib
-        │   │   ├─► @tutors/runes
-        │   │   └─► @tutors/logger
-        │   │
-        │   ├─► @tutors/themes
-        │   │   ├─► @tutors/course
-        │   │   ├─► @tutors/runes
-        │   │   └─► @tutors/logger
-        │   │
-        │   ├─► @tutors/i18n
-        │   │   ├─► @tutors/runes
-        │   │   └─► @tutors/course
-        │   │
-        │   ├─► @tutors/a11y
-        │   │   ├─► @tutors/runes
-        │   │   └─► @tutors/course
-        │   │
-        │   └─► @tutors/tutors-model-lib
-        │
-        ├─► @tutors/ui-navigators
-        │
-        ├─► @tutors/ui-primitives
-        │
-        └─► @tutors/tutors-time-lib
-```
-
-### Dependency Layers (Bottom-Up)
-
-**Layer 0** (Foundation - no dependencies):
-- `@tutors/tutors-model-lib`
-- `@tutors/tutors-time-lib`
-- `@tutors/logger`
-
-**Layer 1** (depends on foundation):
-- `@tutors/runes` → model
-
-**Layer 2** (depends on runes + foundation):
-- `@tutors/course` → runes, runtime, logger, model
-- `@tutors/a11y` → runes, course
-- `@tutors/i18n` → runes, course
-
-**Layer 3** (depends on course + lower):
-- `@tutors/themes` → course, runes, logger, model
-- `@tutors/community` → course, runes, logger, model
-
-**Layer 4** (depends on community + lower):
-- `@tutors/connect` → community, course, runes, model
-
-**Layer 5** (UI):
-- `@tutors/ui-primitives` → themes, i18n, model, runes, a11y, community
-- `@tutors/ui-navigators` → ui-primitives, themes, i18n, a11y, runes, community, connect, course, logger, model
-- `@tutors/ui-components` → ui-navigators, ui-primitives + all packages
-
-**Layer 6** (applications):
-- `reader`, `catalogue`, `live` → ui-primitives, ui-navigators, ui-components + other packages
-- `time` → @tutors/tutors-time-lib, ag-grid-community, jheat.js, @supabase/supabase-js (standalone dashboard, does not consume Svelte UI packages)
-
----
-
-## Data Flow
-
-### State Management Flow
-
-```
-User Action (e.g., click lab card)
-        │
-        ▼
-Event Handler in UI Component
-        │
-        ▼
-Call Service Method
-  courseService.readLab()
-        │
-        ▼
-Service Updates State
-  - Fetch data
-  - Process data
-  - Update rune: currentLo.value = lab
-        │
-        ▼
-Reactive Components Re-render
-  $effect(() => { ... })
-        │
-        ▼
-UI Updates
-```
-
-### Data Sources
-
-**Static JSON (CDN)**:
-- Course structure (`tutors.json`)
-- Markdown content
-- Images, PDFs, videos
-
-**Supabase (Database)**:
-- Learning events
-- User sessions
-- Course catalogue
-- Analytics data
-
-**Supabase Realtime (Broadcast)**:
-- Real-time presence
-- Live student count
-- Current page views
-
-**Better Auth (OAuth)**:
-- User authentication
-- Session tokens
-
----
-
-## Development Workflow
-
-### Initial Setup
-
-```bash
-# Clone repository
-cd /path/to/tutors-mono-repo
-
-# Install dependencies
-pnpm install
-
-# Start reader app
-cd src/apps/reader
-pnpm dev
-# Runs on http://localhost:5173
-```
-
-### Environment Configuration
-
-**Anonymous Mode** (no backend):
-
-```bash
-# .env (repository root)
-PUBLIC_ANON_MODE=TRUE
-```
-
-**Full Mode** (with services):
-
-```bash
-# .env (repository root)
-PUBLIC_SUPABASE_URL=https://xxx.supabase.co
-PUBLIC_SUPABASE_ANON_KEY=xxx
-PRIVATE_AUTH_GITHUB_ID=xxx
-PRIVATE_AUTH_GITHUB_SECRET=xxx
-PRIVATE_AUTH_SECRET=xxx
-```
-
-### Development Scripts
-
-**Root**:
-
-```bash
-pnpm dev       # Run reader app
-pnpm build     # Build reader app
-```
-
-**Per App**:
-
-```bash
-pnpm --filter tutors-reader dev
-pnpm --filter tutors-catalogue dev
-pnpm --filter tutors-live dev
-pnpm --filter tutors-time dev
-```
-
-**Per Package**:
-
-```bash
-pnpm --filter @tutors/course check
-```
-
-### Adding New Packages
-
-```bash
-# Create package directory
-mkdir -p src/services/my-package/src   # the area it belongs in: course, platform, services or ui
-
-# Create package.json
-cat > src/services/my-package/package.json << EOF
-{
-  "name": "@tutors/my-package",
-  "version": "0.0.1",
-  "type": "module",
-  "exports": {
-    ".": "./src/index.ts"
-  },
-  "dependencies": {
-    "@tutors/tutors-model-lib": "workspace:*"
-  }
-}
-EOF
-
-# Install dependencies
-pnpm install
-```
-
-### Hot Module Replacement (HMR)
-
-Vite provides instant updates:
-
-- Svelte components reload on change
-- CSS updates without page refresh
-- Service changes trigger re-import
-
-### Type Checking
-
-```bash
-# Check all packages
-pnpm -r check
-
-# Check specific app
-cd src/apps/reader
-pnpm check
-```
-
----
-
-## Deployment Strategy
-
-### Course tools publishing
-
-Publishing a final GitHub Release runs `npm-publish.yml`: the `tutors` npm package with provenance, then the JSR
-forwarding packages in `tools/jsr-forward`. See [Publishing the course tools](#publishing-the-course-tools).
-
-### Application Deployment
-
-**Reader App** (Netlify/Vercel):
-
-```bash
-cd src/apps/reader
-pnpm build
-# Outputs to build/
-```
-
-**Build Configuration** (`vite.config.ts`):
-
-Every app builds on the shared helpers in `@tutors/app-config` (`src/platform/app-config`) and overrides only what is unique to it:
-
-```javascript
-// vite.config.ts
-import { createViteConfig } from "@tutors/app-config/vite";
-export default createViteConfig(import.meta.url /*, { ...vite overrides } */);
-```
-
-`createViteConfig` reads `.env` from the repo root, sets `APP_VERSION` from the app's `package.json`, adds the Tailwind and SvelteKit plugins, and bundles every `@tutors/*` package into the server build (`ssr.noExternal`). It supplies the plugin options from `createSvelteKitOptions` in `@tutors/app-config/svelte`: `adapter-auto` (detects Netlify, Vercel, Cloudflare) by default, or `adapter-node` when `SVELTEKIT_ADAPTER=node`, which is what the container image sets. The shared options also read `.env` from the repo root and, when the build has a `GIT_SHA`, name the SvelteKit build after a hash of it so two builds of one commit are identical. Vite overrides are the helper's second argument; flattened SvelteKit option overrides are its third argument.
-
-**Environment Variables** (production):
-
-Set in Netlify/Vercel dashboard:
-
-```
-PUBLIC_SUPABASE_URL
-PUBLIC_SUPABASE_ANON_KEY
-PRIVATE_AUTH_GITHUB_ID
-PRIVATE_AUTH_GITHUB_SECRET
-PRIVATE_AUTH_SECRET
-PUBLIC_PDF_KEY
-```
-
-### Course Deployment
-
-After generating course:
-
-```bash
-# Generate course
-cd /path/to/course-source
-npx tutors build
-
-# Deploy json/ folder
-cd json
-netlify deploy --prod
-# Or any static host: Vercel, GitHub Pages, etc.
-```
-
----
-
-## Contributing Guidelines
-
-### Getting Started
-
-1. **Fork the repository**
-2. **Clone your fork**
-3. **Create a feature branch** from `development`
-4. **Make your changes**
-5. **Test locally**
-6. **Submit a Pull Request** to `development`
-
-### Branch Strategy (GitFlow)
-
-- `main` - Production releases
-- `development` - Integration branch
-- `feature/*` - Feature branches
-- `fix/*` - Bug fix branches
-
-### Commit Message Convention
-
-```
-Add: New feature or package
-Update: Enhancement to existing code
-Fix: Bug fix
-Refactor: Code restructuring
-Docs: Documentation changes
-Style: Code formatting
-Test: Add or update tests
-```
-
-### Code Quality
-
-**Type Safety**:
-
-```bash
-pnpm -r check
-```
-
-**Linting** (if configured):
-
-```bash
-pnpm lint
-```
-
-**Formatting** (if configured):
-
-```bash
-pnpm format
-```
-
-### Pull Request Checklist
-
-- [ ] Branch from `development`
-- [ ] Code follows existing patterns
-- [ ] No TypeScript errors
-- [ ] Changes tested locally
-- [ ] Dependencies updated if needed
-- [ ] Documentation updated
-- [ ] Commit messages are clear
-- [ ] PR description explains changes
-
----
-
-## Appendix
-
-### Glossary
-
-- **Lo (Learning Object)**: Atomic unit of content
-- **JSR**: JavaScript Registry, where the course tools were published before issue #640; only forwarding packages remain
-- **Rune**: Svelte 5 reactive primitive ($state, $derived, $effect)
-- **SSR**: Server-Side Rendering
-- **CSR**: Client-Side Rendering
-- **Supabase Realtime**: Real-time broadcast channel platform (part of Supabase)
-- **Tutors Connect**: Authentication system
-- **Tutors Time**: Analytics and time tracking (app at `src/apps/time`, library at `src/services/time`)
-
-### Useful Links
-
-- **Live Platform**: [https://tutors.dev](https://tutors.dev)
-- **Reference Manual**: [https://tutors-reference-manual.netlify.app](https://tutors-reference-manual.netlify.app)
-- **JSR Registry**: [https://jsr.io/@tutors](https://jsr.io/@tutors)
-- **Supabase Realtime**: [https://supabase.com/docs/guides/realtime](https://supabase.com/docs/guides/realtime)
-
-### Version History
-
-- **1.0.0** (July 2026): Initial monorepo migration
-
----
-
-## License
-
-This project is licensed under the **MIT License**. See LICENSE file for details.
-
----
-
-**Last Updated**: July 2026  
-**Maintainer**: Tutors SDK Team  
-**Contributors**: See repository contributors
-
-For questions about this architecture, please open an issue on GitHub.
+### Identity
+
+Only the reader signs people in, with GitHub through Better Auth:
+
+- `@tutors/identity` (`src/platform/identity`) holds the contracts: an `Actor` (a verified subject, login,
+  name, email and image), a `SessionPort` that resolves one per request, and an `IdentityClient` with
+  `signIn` and `signOut`. It imports nothing.
+- `@tutors/identity-sveltekit` (`src/services/identity/sveltekit`) is the adapter. Its `/server` entry,
+  `createIdentityHandle`, runs last in the reader's `hooks.server.ts` and sets a verified, request-scoped
+  `locals.actor`; its `/client` entry, `createIdentityClient`, is what the reader's root layout hands to
+  `@tutors/connect`.
+- `@tutors/connect` keeps the signed-in learner in the browser and never sees Better Auth.
+- Every server route that touches personal data starts from `locals.actor`.
+
+Configuration, session continuity and the rollout checkpoints are in
+[identity-rollout.md](guides/identity-rollout.md). The time app relies on the reader's session (above);
+catalogue, live and the validator have no sign-in.
+
+### Other seams that exist today
+
+A few more places already take their outside world as a parameter, each in its own idiom:
+
+| Seam | Contract | Implementations | Chosen by |
+| --- | --- | --- | --- |
+| Course files | `FileSystemPort` and `DiagramPort` in `src/course/rules/src/ports.ts` | `MemoryFileSystem` in `src/course/rules/src/adapters`; a disk adapter in `src/course/creation` | the CLI, the validator, the reader's create wizard |
+| Time rows | `TutorsTimeSource` in `src/services/time/src/services/source.ts` | `readerTimeSource` (the reader's HTTP API) and `supabaseTimeSource`, in the same file | `setTutorsTimeSource` in the reader's and the time app's client code; with none set, the Supabase source |
+| Learner profile | `ProfileStore` in `src/services/identity/connect/src/types.ts` | `localStorageProfile`, and a store over the data API | `@tutors/connect` itself |
+| Log transport | `addTransport` in `@tutors/logger` | `createSupabaseErrorTransport` in `@tutors/community` | each web app's `hooks.client.ts` |
+
+`src/course/types/src/ports.ts` also declares `PresencePort`, `ProfilePort` and `LearningEventSink`, but
+no code implements or uses them yet.
+
+## Where the boundaries are enforced
+
+### The dependency-cruiser rules
+
+`tools/config/.dependency-cruiser.cjs` holds every rule. `pnpm test:runway` runs them through
+`tests/architecture/dependency-rules.test.ts`, which first proves each rule can fail on the negative
+fixtures in `tests/architecture/fixtures/workspace`, then checks `src/` against the baseline.
+`pnpm architecture-report` prints every violation, known ones included.
+
+The **area rules** are the direction rule, one per area:
+
+| Rule | In plain words |
+| --- | --- |
+| `area-course` | `src/course` imports nothing from `src/platform`, `src/services`, `src/ui` or `src/apps` |
+| `area-platform` | `src/platform` imports nothing from `src/services`, `src/ui` or `src/apps` |
+| `area-services` | `src/services` imports nothing from `src/ui` or `src/apps` |
+| `area-ui` | `src/ui` imports nothing from `src/apps` |
+
+The **layer rules** are older and finer: they order the packages within and across areas, so that, for
+instance, `@tutors/course` cannot import `@tutors/community` even though both are in `src/services`. A
+package may import from its own layer or any layer below it.
+
+| Rule | The layer, and its packages |
+| --- | --- |
+| `layer-foundation` | foundation: `src/course/types`, `src/course/model`, `src/course/rules`, `src/course/creation`, `src/course/generator` (and both generators), `src/apps/cli`, `src/services/time`, `src/services/community/realtime`, `src/platform/identity`, `src/platform/logger`, `src/platform/metrics`; it imports from no layer above |
+| `layer-core` | core: `src/platform/runes`, `src/services/course`, `src/services/data`, `src/ui/accessibility`, `src/platform/i18n` |
+| `layer-feature` | feature: `src/ui/themes`, `src/services/community`, `src/services/identity/connect`, `src/services/identity/sveltekit`, `src/services/community/realtime-supabase`, `src/platform/rbac`, `src/platform/privacy`, `src/ui/tours` |
+| `layer-ui-primitives` | ui-primitives: `src/ui/primitives` |
+| `layer-ui-navigators` | ui-navigators: `src/ui/navigation` |
+| `layer-ui-components` | ui-components: `src/ui/components`. Above it is the top layer, the web apps (every folder in `src/apps` but `cli`), which has no rule of its own |
+
+`src/course/quiz`, `src/platform/app-config` and `src/platform/runtime` are in no layer, so only the area
+rule holds them.
+
+The **boundary rules** each protect one seam:
+
+| Rule | In plain words |
+| --- | --- |
+| `no-app-to-app` | An app never imports another app; shared code goes in a package |
+| `no-cross-workspace-relative-import` | Another package is imported by its name (`@tutors/...`), never by a relative path into its source, so the dependency is declared in `package.json` |
+| `no-cross-package-cycle` | No import cycle leaves a package and comes back; a cycle inside one package is allowed |
+| `tutors-types-self-contained` | `src/course/types` imports nothing outside itself: no package, no npm dependency, no Node built-in |
+| `course-rules-no-file-system` | `src/course/rules` imports no Node built-in; it reads a course only through its `FileSystemPort` |
+| `identity-contracts-self-contained` | `src/platform/identity` imports nothing outside itself |
+| `identity-provider-only-in-adapter` | Only `src/services/identity/sveltekit` imports Better Auth |
+| `identity-no-server-in-browser` | A Svelte component, `+page`/`+layout` load or client entry cannot reach a server module, private environment variables or Better Auth's server code, even through a barrel |
+| `realtime-contracts-self-contained` | The Realtime port, `src/services/community/realtime`, imports nothing outside itself; adapters depend on it, not the reverse |
+| `no-database-client-in-browser-code` | Browser code never imports `@supabase/supabase-js` at runtime. Exceptions: the anon client factory (`src/services/community/src/utils/supabase-client.ts`), server-only files and type-only imports |
+| `ui-primitives-no-data-features` | `src/ui/primitives` imports none of `@tutors/community`, `@tutors/connect`, `@tutors/data-api` or `@tutors/rbac`; it takes users, events and permissions as props or context |
+
+### The architecture tests
+
+`tests/architecture/` (runway tier A in [tests/TESTING.md](../tests/TESTING.md)) holds:
+
+| Test | What it holds |
+| --- | --- |
+| `dependency-rules.test.ts` | Every rule above, against its negative fixtures and then against `src/` and the baseline |
+| `realtime-boundary.test.ts` | Only the Supabase Realtime adapter, and the whiteboard editor's static page, open a channel |
+| `browser-data-access.test.ts` | What browser code does with the anon client: public reads, error reports and three named functions; anything else belongs behind a route |
+| `pdf-worker.test.ts` | The PDF worker the reader ships matches the `pdfjs-dist` that `@tutors/ui-components` imports |
+| `knip-report.test.ts` | The knip report (`pnpm check:knip`: unused files, exports and dependencies) flattens to stable baseline lines |
+| `architecture-doc.test.ts` | This document: every package, path and rule it names exists, and every package and rule that exists is named |
+
+### Known-violation baselines
+
+Each baseline lists findings that predate its check. The check fails on a new finding and on a line that no
+longer occurs, so a baseline can only shrink: fix the finding and delete its line in the same pull request.
+
+| Baseline | What it lists today |
+| --- | --- |
+| `tests/architecture/known-violations.txt` | Four lines, three imports: `@tutors/course` reading the icon library from `@tutors/themes` (as `layer-core` and as `area-services`), and `@tutors/rbac`'s lock store reaching the anon Supabase client and the data API (`area-platform`, twice) |
+| `tests/architecture/known-knip.txt` | Empty: any knip finding fails |
+| `tests/architecture/known-portability.txt` | Ties to Netlify, Supabase and tutors.dev in product code (`pnpm check:portability`, [#345](https://github.com/tutors-sdk/tutors-mono-repo/issues/345)) |
+
+## The root folders
+
+| Folder | What lives there |
+| --- | --- |
+| `src/` | All product code, in the five areas above |
+| `tests/` | Every test suite, by kind rather than by area: `unit`, `bdd`, `contract`, `architecture`, `conformance`, `security`, `e2e-stack`, `release` and more. [tests/TESTING.md](../tests/TESTING.md) maps each directory to its tier and runner; browser tests for one app sit in `src/apps/<app>/tests/e2e` |
+| `tools/` | What builds and checks the repository: `tools/scripts` (the repository checks in `checks/`, release tooling, the API report generator, the restructure program), `tools/config` (dependency-cruiser, knip, Stryker, Playwright and the extra Vitest configs), `tools/patches` (pnpm patches) and `tools/jsr-forward` ([README](../tools/jsr-forward/README.md)) |
+| `operate/` | What runs it: `operate/deploy` (Kubernetes bases and overlays, staging, [README](../operate/deploy/README.md)), `operate/observability` (Prometheus and Grafana compose stack), `operate/supabase` (migrations and held-back contract steps) |
+| `reports/` | `reports/api`: the public surface of seven libraries, written by `pnpm api-report` and checked by `pnpm api-report:check` |
+| `release/` | The release harness inputs: claims, SLOs, the deployed manifest ([release/README.md](../release/README.md)) |
+| `docs/` | This document, the [course page walkthrough](COURSE-PAGE-WALKTHROUGH.md), the [design system](DESIGN.md), [guides](guides/README.md), and privacy, data, security and container notes |
+
+The root keeps the workspace files (`package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`) and the
+configs tools look for there: `tsconfig.base.json`, `vitest.config.ts`, `eslint.config.mjs`, the
+`Dockerfile` and `compose.yaml`.
+
+## Where to start
+
+| You want to | Start in | And read |
+| --- | --- | --- |
+| Change how a course page looks or behaves | `src/ui/components`, then the reader's route | [COURSE-PAGE-WALKTHROUGH.md](COURSE-PAGE-WALKTHROUGH.md), [DESIGN.md](DESIGN.md) |
+| Add or fix a translation | `src/platform/i18n/src/messages` | the completeness suite, `tests/completeness` |
+| Add or change a course check (`V0nn`) | `src/course/rules` | [VALIDATOR-COURSE-CHECKS.md](VALIDATOR-COURSE-CHECKS.md), [src/course/rules/README.md](../src/course/rules/README.md) |
+| Change what the generator writes | `src/course/generator` | `tests/generator/claims.yaml` and `pnpm check:generator-diff` |
+| Store or read something personal | a contract in `src/services/data`, a route in `src/apps/reader/src/routes/api` | [SERVER-WRITES.md](guides/SERVER-WRITES.md), `tests/security/mutating-routes.txt` |
+| Change the database | `operate/supabase/migrations` | [MIGRATIONS.md](guides/MIGRATIONS.md) |
+| Add an environment variable | `src/platform/app-config/src/env-contract.js` and `.env.example` | `pnpm check:env` |
+| Add a package | the leftmost area that can hold it | that area's README and the tables above; a new package also needs a place in a layer in `tools/config/.dependency-cruiser.cjs` and, if it is nested, a glob in `pnpm-workspace.yaml` |
+| Add a requirement | `tests/bdd/features` | [EARS-METHODOLOGY.md](guides/testing/EARS-METHODOLOGY.md) |
+| Run or deploy containers | `compose.yaml`, `operate/deploy` | [LOCAL-CONTAINERS.md](LOCAL-CONTAINERS.md), [operate/deploy/README.md](../operate/deploy/README.md) |
+
+## Where this is going
+
+The direction rule already inverts dependencies, but only Realtime, identity and the course files sit
+behind finished ports; most Supabase access is still spread across `@tutors/community`, `@tutors/rbac`,
+the time library and the reader's server. A design for ports and adapters on this layout, which keeps the
+area rule and adds three dependency-cruiser rules and a series of small pull requests, is proposed in
+[#693](https://github.com/tutors-sdk/tutors-mono-repo/pull/693). It is a proposal awaiting approval: none
+of the new ports it describes exists yet, and this document will change as they land.

@@ -7,8 +7,12 @@ multi-ecosystem-groups:
     open-pull-requests-limit: 1
 
 updates:
+  # The isolated Lighthouse runner has its own lockfile (nightly tier L), so it
+  # is listed here too: Scorecard's Vulnerabilities check reads every lockfile.
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      - "/tests/performance/lighthouse"
     patterns:
       - "*"
     multi-ecosystem-group: "dependencies"
@@ -52,6 +56,11 @@ updates:
         patterns:
           - "*"
 
+  # Third-party images come from mirror.gcr.io (Google's mirror of Docker Hub) or
+  # their publisher's own registry (quay.io/prometheus), never from Docker Hub;
+  # Dependabot reads those registries anonymously, as it does Docker Hub.
+  # mirror.gcr.io lists only the tags it has cached, so a release can reach
+  # these pull requests a little later than it reaches Docker Hub.
   # The Node base image is pinned by digest in the Dockerfile (Rule 0667), so a
   # new Node or Debian build reaches the images only through this pull request,
   # on its own, where its CHANGELOG hint (sbom, image-manifest) declares it.
@@ -75,6 +84,27 @@ updates:
       - "/operate/observability/grafana"
       - "/tests/e2e-stack"
       - "/operate/deploy/staging"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    labels:
+      - "dependencies"
+      - "docker"
+    # One image is often pinned in several of these folders (Grafana in both
+    # observability stacks, caddy in three), and Dependabot opens a pull request
+    # per folder. The group makes one pull request for the whole week's bumps.
+    groups:
+      compose-images:
+        patterns:
+          - "*"
+
+  # The images CI runs as tools (BuildKit for buildx, binfmt for QEMU, k6), pinned
+  # in a Dockerfile that is never built so this ecosystem can see them. A bump
+  # fails tests/conformance/no-docker-hub.test.ts until the workflows and
+  # load-test.ts carry the same reference: see the file's header.
+  - package-ecosystem: "docker"
+    directory: "/.github/ci-images"
     schedule:
       interval: "weekly"
       day: "monday"

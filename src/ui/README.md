@@ -17,6 +17,8 @@ the validator's views.
 
 **Imports:** from any area but `src/apps`. Within this area, `components → navigation → primitives`,
 one way only, and primitives
-import no data or access package (`@tutors/community`, `@tutors/connect`, `@tutors/rbac`).
+import no data or access package (`@tutors/community`, `@tutors/connect`, `@tutors/data-api`, `@tutors/rbac`).
 
 Tests are under `tests/`, by kind rather than by area; [tests/TESTING.md](../../tests/TESTING.md) maps them.
+
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) lists every package with who uses it, and explains the rules that hold the areas apart.

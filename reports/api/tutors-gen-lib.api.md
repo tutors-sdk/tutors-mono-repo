@@ -25,7 +25,7 @@ export function copyAssets(lr: LearningResource, folder: string);
 export function decorateCourse(course: Course);
 
 // (from src/tutors.ts)
-export function generateDynamicCourse(lo: Lo, folder: string) : boolean;
+export async function generateDynamicCourse(lo: Lo, folder: string) : Promise<boolean>;
 
 // (from src/tutors.ts)
 export async function generateStaticCourse(course: Course, destFolder: string, srcVentoFolder: string) : Promise<boolean>;
