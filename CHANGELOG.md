@@ -21,6 +21,10 @@
 
 ### Unreleased
 
+- Home page: each course card shows how many of the course's learning objects a signed-in student has opened, and a Continue button back to the last one; progression reads as unavailable, not zero, when it cannot be read, and nothing is asked for when no one is signed in. Inline podcasts are not counted as pages, and every learning record is read however many a student has. Rules 0076 to 0079 (dom, network) (PR #332)
+- Bookmarks: a signed-in reader can bookmark a published page or lab step from the control beside its breadcrumbs; the control reflects its saved state, and the home page lists bookmarks newest first in a compact responsive tile grid. Failed removals keep the tile and show an error, and unpublished descendant routes, and any route that is not a page of the reader beneath its course, are refused; on a lab the control bookmarks the step on screen. Stored by the reader's server in `tutors_bookmarks` under the session's login. Rules 0150 to 0153 and 0155 (dom, screenshot, network, migration, persistence) (PR #332)
+- Home page: a lecturer's own courses (those listing them as an educator) are listed under Teaching, with a link to each course's class activity. Rule 0154 (dom, network) (PR #332)
+
 ### v18.1.0 (2026-12)
 
 - Code blocks: a fenced block can number its lines, highlight the lines listed in braces, mark lines as highlighted, focused, added or removed, and show a title as its caption; copying a diff copies the code after the change. The code style menu offers every bundled style, grouped light and dark, after Match light/dark, which a student who never chose a style now gets: GitHub Light on a light page and Ayu Dark on a dark one, so a notebook's code cells are light on a light page (Rules 0824-0831) (dom, screenshot, sbom) (PR #654)
@@ -583,6 +587,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+- parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
 
 ### v18.1.0 (2026-12)
 

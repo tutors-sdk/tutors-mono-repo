@@ -501,7 +501,19 @@ Tutors एक ओपन सोर्स ऐप्लिकेशन है - ड
   "shell.wallTip.web": "कोर्स के सभी वेब लिंक",
   "shell.wallTip.archive": "कोर्स के सभी आर्काइव",
   "shell.wallTip.github": "कोर्स के सभी GitHub रिपॉज़िटरी",
-  "shell.wallTip.quiz": "कोर्स की सभी क्विज़"
+  "shell.wallTip.quiz": "कोर्स की सभी क्विज़",
+
+  "course.visitCard.opened": "खोले गए:",
+  "course.visitCard.continue": "जारी रखें",
+  "course.visitCard.progressUnavailable": "प्रगति अभी उपलब्ध नहीं है",
+  "bookmarks.add": "बुकमार्क करें",
+  "bookmarks.saved": "बुकमार्क किया गया",
+  "bookmarks.failed": "बुकमार्क सहेजा नहीं जा सका; दोबारा कोशिश करें",
+  "bookmarks.remove": "बुकमार्क हटाएँ",
+  "home.bookmarks": "बुकमार्क",
+  "home.bookmarksEmpty": "अभी कोई बुकमार्क नहीं है। किसी पेज को यहाँ रखने के लिए उसके ब्रेडक्रंब के पास \"बुकमार्क करें\" का उपयोग करें।",
+  "home.bookmarksUnavailable": "बुकमार्क अभी उपलब्ध नहीं हैं",
+  "home.teaching": "शिक्षण"
 };
 
 export default hi;

@@ -73,9 +73,10 @@ describe("reader authorization", () => {
       educators: ["eve", "bob"],
       isPrivate: true,
       credits: "Staff",
+      learningObjects: [],
       whitelist: null
     });
-    expect(courseFactsFrom("c", null)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, whitelist: null });
+    expect(courseFactsFrom("c", null)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, learningObjects: [], whitelist: null });
   });
 
   it("reads a whitelist only from a course that needs sign-in", () => {

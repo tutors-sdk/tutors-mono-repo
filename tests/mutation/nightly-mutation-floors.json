@@ -155,6 +155,8 @@
     "src/ui/tours/src/tour-service.svelte.ts": 57,
     "src/services/time/src/services/source.ts": 96,
     "src/services/data/src/client.ts": 90,
+    "src/services/identity/connect/src/services/bookmarks.svelte.ts": 97,
+    "src/services/identity/connect/src/services/home.ts": 100,
     "src/services/community/src/services/live-activity.server.ts": 95,
     "src/ui/components/src/time/heatmap-layout.ts": 50,
     "src/services/course/src/validation/check.ts": 82,
