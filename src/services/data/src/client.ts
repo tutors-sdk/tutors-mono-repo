@@ -7,6 +7,8 @@ import type {
   LockRemoval,
   MyStatus,
   MyStatusChange,
+  PlaygroundHandIn,
+  PlaygroundSnapshot,
   PresenceReport,
   Profile,
   WhiteboardRoom,
@@ -46,6 +48,8 @@ async function getJson<T>(path: string): Promise<T | null> {
   return (await response.json()) as T;
 }
 
+const playgroundPath = (courseId: string) => `/api/courses/${encodeURIComponent(courseId)}/playground`;
+
 /** The data API, one function per route (contract.ts). */
 export const dataApi = {
   recordAnalytics: (event: AnalyticsEvent) => send("POST", "/api/analytics", event),
@@ -60,5 +64,11 @@ export const dataApi = {
   removeLock: (removal: LockRemoval) => send("DELETE", "/api/locks", removal),
   getWhiteboard: (room: WhiteboardRoom) =>
     getJson<{ scene: WhiteboardScene | null }>(`/api/whiteboard?${new URLSearchParams({ courseId: room.courseId, route: room.route, shared: String(room.shared) })}`),
-  saveWhiteboard: (save: WhiteboardSave) => send("PUT", "/api/whiteboard", save)
+  saveWhiteboard: (save: WhiteboardSave) => send("PUT", "/api/whiteboard", save),
+  handInPlayground: ({ courseId, ...handIn }: PlaygroundHandIn) => send("PUT", playgroundPath(courseId), handIn),
+  withdrawPlayground: (courseId: string, loRoute: string) => send("DELETE", playgroundPath(courseId), { loRoute }),
+  getPlaygroundSnapshot: (courseId: string, loRoute: string) =>
+    getJson<{ snapshot: PlaygroundSnapshot | null }>(`${playgroundPath(courseId)}?${new URLSearchParams({ route: loRoute })}`),
+  listPlaygroundSnapshots: (courseId: string, loRoute: string) =>
+    getJson<{ snapshots: PlaygroundSnapshot[] }>(`${playgroundPath(courseId)}?${new URLSearchParams({ route: loRoute, all: "true" })}`)
 };

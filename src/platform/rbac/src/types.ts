@@ -4,7 +4,9 @@ export type Permission =
   | "broadcast"
   | "quiz:manage"
   | "analytics:view"
-  | "content:lock";
+  | "content:lock"
+  // Reading the playground work students have handed in (GET /api/courses/[courseid]/playground?all=true).
+  | "playground:view";
 
 export interface ContentLock {
   id?: string;

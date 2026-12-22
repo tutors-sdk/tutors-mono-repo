@@ -48,6 +48,8 @@ export const SOURCE_MOVES = [
   ["packages/svelte/ui-components/src/learning-objects/layout", "src/ui/components/src/layout"],
   ["packages/svelte/ui-components/src/learning-objects/structure", "src/ui/components/src/structure"],
   ["packages/svelte/ui-components/src/quiz", "src/ui/components/src/content/quiz"],
+  // A package added on a branch that predates the move (#202, the code runtime), so both layouts know it.
+  ["packages/svelte/utils/code-runtime", "src/services/code-runtime"],
   // An app added on a branch that predates the move still lands beside the others.
   ["apps", "src/apps"]
 ];

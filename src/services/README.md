@@ -6,6 +6,7 @@ Behaviour and integrations: loading a course, reaching data, time tracking, pres
 | ----------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `course`                      | `@tutors/course`             | Loads `tutors.json`, builds the course tree and renders markdown                                                |
 | `data`                        | `@tutors/data-api`           | The typed data API browser code uses for personal data ([SERVER-WRITES.md](../../docs/guides/SERVER-WRITES.md)) |
+| `code-runtime` | `@tutors/code-runtime` | Runs student code in the browser: a sandboxed WebAssembly kernel for Python, JavaScript and TypeScript |
 | `time`                        | `@tutors/tutors-time-lib`    | Time-tracking utilities                                                                                         |
 | `community`                   | `@tutors/community`          | Presence and community features                                                                                 |
 | `community/realtime`          | `@tutors/realtime`           | The Realtime port: topics, the adapter contract and a budgeted gateway                                          |
