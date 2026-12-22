@@ -164,7 +164,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         ]);
       });
       And("no notice shall name the student, the step or the kind", () => {
-        for (const notice of notices()) expect(Object.keys(notice).sort()).toEqual(["courseId", "id", "state"]);
+        for (const notice of notices()) expect(Object.keys(notice).sort((a, b) => a.localeCompare(b))).toEqual(["courseId", "id", "state"]);
       });
     });
 

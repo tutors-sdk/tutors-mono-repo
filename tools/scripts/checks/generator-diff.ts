@@ -118,7 +118,7 @@ function parseArgs(argv: string[]): Options {
 }
 
 const git = (args: string[], cwd = REPO_ROOT) =>
-  execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 }).trim();
+  execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 
 const annotate = (level: "error" | "warning" | "notice", message: string) => {
   if (process.env.GITHUB_ACTIONS) process.stdout.write(`::${level}::${message.replaceAll("\n", "%0A")}\n`);
@@ -134,7 +134,7 @@ function materialiseBase(commit: string): string {
   const tarball = join(WORK, "trees", `base-${commit.slice(0, 12)}.tar`);
   git(["archive", "--format=tar", "-o", tarball, commit, ...generatorFolders(layoutAt(commit, REPO_ROOT))]);
   // A relative archive path: GNU tar on Windows reads "D:\..." as a remote host.
-  execFileSync("tar", ["-xf", `../base-${commit.slice(0, 12)}.tar`], { cwd: dir, stdio: "inherit" });
+  execFileSync("tar", ["-xf", `../base-${commit.slice(0, 12)}.tar`], { cwd: dir, stdio: "inherit" }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own tar
   rmSync(tarball, { force: true });
   writeFileSync(join(dir, ".complete"), commit);
   return dir;

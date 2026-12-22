@@ -167,27 +167,27 @@ describe("course model properties (runway tier B)", () => {
     "decorateCourseTree: %s",
     (name) => {
       const property = modelProperties[name as keyof typeof modelProperties] as (d: Decorate) => fc.IProperty<unknown>;
-      fc.assert(property(real), fuzzParameters(100));
+      expect(() => fc.assert(property(real), fuzzParameters(100))).not.toThrow();
     }
   );
 
   it("flattenLos: flattenVisitsOnce", () => {
-    fc.assert(modelProperties.flattenVisitsOnce(flattenLos), fuzzParameters(200));
+    expect(() => fc.assert(modelProperties.flattenVisitsOnce(flattenLos), fuzzParameters(200))).not.toThrow();
   });
 
   it("searchHits: searchFindsPlantedToken", () => {
-    fc.assert(modelProperties.searchFindsPlantedToken(real, searchHits), fuzzParameters(100));
+    expect(() => fc.assert(modelProperties.searchFindsPlantedToken(real, searchHits), fuzzParameters(100))).not.toThrow();
   });
 
   it("decorateCourseTree: routesPreserved", () => {
-    fc.assert(modelProperties.routesPreserved(real), fuzzParameters(100));
+    expect(() => fc.assert(modelProperties.routesPreserved(real), fuzzParameters(100))).not.toThrow();
   });
 
   // Regression: decorateLoTree used to rewrite the first "topic" anywhere in a top-level unit or
   // side route, once per nested descendant, so "web-topics-2026" became "web-courses-2026".
   it("decorateCourseTree: routesPreserved, for course ids containing 'topic'", () => {
     const withTopic = fc.constantFrom("topics-in-ai", "web-topics-2026");
-    fc.assert(modelProperties.routesPreserved(real, withTopic), { ...fuzzParameters(200), seed: 20260916 });
+    expect(() => fc.assert(modelProperties.routesPreserved(real, withTopic), { ...fuzzParameters(200), seed: 20260916 })).not.toThrow();
   });
 });
 

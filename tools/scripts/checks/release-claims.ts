@@ -110,7 +110,7 @@ const RUBBER_STAMP = /^(see pr|approved|all|ok|misc)\b/i;
 /** A claim that could match anything; the harness requires a named human on these. */
 export function isBroad(claim: { artefact?: unknown; scope?: unknown }): boolean {
   const scope = typeof claim.scope === "string" ? claim.scope.trim() : "";
-  return claim.artefact === "*" || scope === "*" || scope === "**" || /^\*+\/?\*+$/.test(scope);
+  return claim.artefact === "*" || scope === "*" || scope === "**" || /^\*(?:\*+(?:\/\*+)?|\/\*+)$/.test(scope);
 }
 
 /** A reason that starts "Rule 0031" cites a Rule by id. Anything else is free text, such as a CHANGELOG entry. */

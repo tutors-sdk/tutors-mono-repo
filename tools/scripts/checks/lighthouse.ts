@@ -3,9 +3,9 @@
  *
  *   pnpm --dir tests/performance/lighthouse install --ignore-workspace --frozen-lockfile
  *   pnpm exec playwright install chromium
- *   pnpm check:lighthouse --image tutors/reader:local
+ *   pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:local
  *   pnpm check:lighthouse --base-url http://localhost:3000 --record reports/lighthouse-samples.json
- *   pnpm check:lighthouse --image tutors/reader:local --baseline tests/performance/lighthouse-baseline.json
+ *   pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:local --baseline tests/performance/lighthouse-baseline.json
  *
  * Pages, run count and score floors live in tests/performance/lighthouse.json.
  * Each page is audited several times; scores are judged by their median
@@ -19,7 +19,7 @@
  *
  *   pnpm e2e:stack:fixture
  *   docker compose -f tests/e2e-stack/compose.yaml up -d --wait course
- *   LIGHTHOUSE_COURSE=localhost:8080 LIGHTHOUSE_LAB=unit-1/topic-01/book-lab-01  *     pnpm check:lighthouse --image tutors/reader:local
+ *   LIGHTHOUSE_COURSE=localhost:8080 LIGHTHOUSE_LAB=unit-1/topic-01/book-lab-01  *     pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:local
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -199,15 +199,15 @@ async function chromiumPath(): Promise<string> {
 
 function startImage(image: string): { baseUrl: string; stop: () => void } {
   const name = `tutors-lighthouse-${randomUUID().slice(0, 8)}`;
-  execFileSync("docker", [
+  execFileSync("docker", [ // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
     "run", "--detach", "--name", name, "--publish", "127.0.0.1::3000",
     "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
     "--env-file", join(REPO_ROOT, ".env.example"), "--env", "PUBLIC_ANON_MODE=TRUE", "--env", "LOG_LEVEL=warn", image
   ]);
-  const port = execFileSync("docker", ["port", name, "3000/tcp"], { encoding: "utf8" }).trim().split("\n")[0].split(":").pop();
+  const port = execFileSync("docker", ["port", name, "3000/tcp"], { encoding: "utf8" }).trim().split("\n")[0].split(":").pop(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
   const baseUrl = `http://127.0.0.1:${port}`;
   // Lighthouse only issues GETs; form-origin checks run in the container smoke.
-  return { baseUrl, stop: () => void spawnSync("docker", ["rm", "--force", name], { stdio: "ignore" }) };
+  return { baseUrl, stop: () => void spawnSync("docker", ["rm", "--force", name], { stdio: "ignore" }) }; // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
 }
 
 async function waitLive(baseUrl: string, budgetMs = 60_000) {
