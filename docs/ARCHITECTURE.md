@@ -109,9 +109,10 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 | `@tutors/tutors-types` | `src/course/types` | The vocabulary every area shares: learning-object kinds, icons, events, table rows, the `tutors.json` schema and three service ports. Imports nothing at all ([SHARED-TYPES.md](guides/SHARED-TYPES.md)) | No product code yet; the contract tests read its schema |
 | `@tutors/tutors-model-lib` | `src/course/model` | The course tree: learning-object types, tree building and traversal, search, markdown helpers | the generator library, course rules, runes, course, community, connect, rbac, themes, the three UI packages, reader, live |
 | `@tutors/course-rules` | `src/course/rules` | The course checks behind `tutors validate`, the validator app and the reader's create wizard. Reads a course only through its `FileSystemPort` | creation, quiz, course, ui-components, reader, validator |
-| `@tutors/tutors-gen-lib` | `src/course/generator` | Turns a course folder into a course: reads the folder, builds the tree, writes `tutors.json` or a static site | `@tutors/tutors`, `@tutors/tutors-lite` |
+| `@tutors/tutors-gen-lib` | `src/course/generator` | Turns a course folder into a course: reads the folder, builds the tree, writes `tutors.json` or a static site | `@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-scorm` |
 | `@tutors/tutors` | `src/course/generator/tutors` | The generator that writes `json/tutors.json` for the reader (`tutors build`) | the CLI |
 | `@tutors/tutors-lite` | `src/course/generator/tutors-lite` | The generator that writes `html/`, a website of its own (`tutors website`) | the CLI |
+| `@tutors/tutors-scorm` | `src/course/generator/tutors-scorm` | The generator that wraps the static site as SCORM 1.2 and 2004 packages under `scorm/`, for an LMS | Run from the repository; not yet a `tutors` command |
 | `@tutors/tutors-create` | `src/course/creation` | The course scaffolder and editor: `tutors create`, `import`, `rewire` and `validate` on a disk folder | the CLI, reader (the create wizard) |
 | `@tutors/quiz` | `src/course/quiz` | Scores quiz answers, and re-exports the quiz format `@tutors/course-rules` owns | ui-components |
 

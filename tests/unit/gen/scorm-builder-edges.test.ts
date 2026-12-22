@@ -85,12 +85,12 @@ describe("building a scorm learning object", () => {
 });
 
 describe("generating a dynamic course", () => {
-  it("writes tutors.json, a player beside each package and the netlify file, and says it did", () => {
+  it("writes tutors.json, a player beside each package and the netlify file, and says it did", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const source = folder({ "properties.yaml": "credits: Tutors\n", "topic-01/scorm-quiz/imsmanifest.xml": MANIFEST, "topic-01/scorm-quiz/index.html": "<html></html>" });
     const [course] = parseCourse(source, true);
     const out = join(dirname(source), "out");
-    expect(generateDynamicCourse(course, out)).toBe(true);
+    expect(await generateDynamicCourse(course, out)).toBe(true);
     expect(JSON.parse(readFileSync(join(out, "tutors.json"), "utf8")).title).toBe("Course");
     expect(existsSync(join(out, "topic-01/scorm-quiz/play.html"))).toBe(true);
     expect(existsSync(join(out, "netlify.toml"))).toBe(true);
