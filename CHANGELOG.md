@@ -30,6 +30,10 @@
 
 - **Contract step: only the reader's server may claim the Live budget.** `operate/supabase/migrations/20261216000100_revoke_anon_live_budget_claim.sql` revokes EXECUTE on `realtime_claim_live_publish` from anon, authenticated and PUBLIC and grants it to service_role. Every release that calls it (v17.1.0, v18.0.0) does so from the reader's server with the service_role key, so it contracts for v18.0.0 and can be applied before or after the deploy. `realtime_watch` stays callable with the anon key for Tutors Live (migration) (Rule 0892)
 
+#### Features
+
+- Language: Hindi (hi) joins the reader's language choices, with every message translated (i18n, dom) (PR #667)
+
 #### Fixes
 
 - Enrollment export: the reader's server reads course activity and student names with its service_role key instead of the public anon key, so the export keeps working once the anon access is revoked; without the key it answers 503, like the other data routes (Rule 0373) (none) (#321, PR #688)
