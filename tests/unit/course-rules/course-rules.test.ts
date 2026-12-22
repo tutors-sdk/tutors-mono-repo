@@ -12,7 +12,7 @@ import {
   validate,
   type Finding
 } from "../../../src/course/rules/src/mod.ts";
-import { joinPath, readText } from "../../../src/course/rules/src/ports.ts";
+import { byCodeUnit, joinPath, readText } from "../../../src/course/rules/src/ports.ts";
 import { extensionOf, holdsOnlyImages, isImage, isSkippedFolder } from "../../../src/course/rules/src/tree.ts";
 
 const course = (files: Record<string, string>) => new MemoryFileSystem({ "course.md": "# C\n", ...files });
@@ -73,6 +73,13 @@ describe("MemoryFileSystem", () => {
   it("joins path segments, dropping empty ones", () => {
     expect(joinPath("", "a", "", "b.md")).toBe("a/b.md");
     expect(joinPath("")).toBe("");
+  });
+
+  it("orders paths by UTF-16 code unit, as sort() with no compare function does", () => {
+    expect(byCodeUnit("a.md", "b.md")).toBe(-1);
+    expect(byCodeUnit("b.md", "a.md")).toBe(1);
+    expect(byCodeUnit("a.md", "a.md")).toBe(0);
+    expect(["topic-b", "Topic-z", "topic-a", "topic-é"].sort(byCodeUnit)).toEqual(["Topic-z", "topic-a", "topic-b", "topic-é"]);
   });
 });
 
@@ -208,14 +215,20 @@ describe("V001-V006 corners", () => {
     expect((await errorsOf(course({ "side/x.png": "" })))[0].message).toBe(messages.V003("side"));
   });
 
-  it("V004 talks: a videoid or a Marp deck stands in for a PDF; a talk with no .md is named", async () => {
+  it("V004 talks: a videoid or a Marp deck stands in for a PDF; a talk with no .md is named; no slides is a V023 warning", async () => {
     expect(await found({ "talk-1/t.md": "", "talk-1/videoid": "abc" })).toEqual([]);
     expect(await found({ "talk-1/t.md": "", "talk-1/deck.marp": "---\nmarp: true\n---\n" })).toEqual([]);
-    expect(await found({ "paneltalk-1/t.md": "" })).toEqual(["V004 paneltalk-1"]);
+    expect(await found({ "paneltalk-1/t.md": "" })).toEqual([]);
+    const warned = async (files: Record<string, string>) => (await validate(course(files))).filter((f) => f.rule === "V023").map((f) => `${f.severity} ${f.path}`);
+    expect(await warned({ "paneltalk-1/t.md": "" })).toEqual(["warn paneltalk-1"]);
+    expect(await warned({ "talk-1/t.md": "", "talk-1/videoid": "abc" })).toEqual([]);
+    expect(await warned({ "tutorial-1/t.md": "" })).toEqual(["warn tutorial-1"]);
+    expect(await warned({ "tutorial-1/t.md": "", "tutorial-1/sheet.pdf": "%PDF" })).toEqual([]);
+    expect((await validate(course({ "tutorial-1/t.md": "" }))).find((f) => f.rule === "V023")!.message).toBe(messages.tutorialNoPdf());
     expect(await found({ "talk-1/s.pdf": "" })).toEqual(["V004 talk-1"]);
     const two = await errorsOf(course({ "talk-1/t.md": "", "talk-1/a.pdf": "", "talk-1/b.pdf": "" }));
     expect(two.map((f) => f.message)).toEqual([messages.talkTwoPdfs(["a.pdf", "b.pdf"])]);
-    expect((await errorsOf(course({ "talk-1/t.md": "" })))[0].message).toBe(messages.talkNoSlides());
+    expect((await validate(course({ "talk-1/t.md": "" }))).find((f) => f.rule === "V023")!.message).toBe(messages.talkNoSlides());
     expect((await errorsOf(course({ "talk-1/s.pdf": "" })))[0].message).toBe(messages.talkMissingDescriptor());
   });
 
@@ -236,6 +249,23 @@ describe("V001-V006 corners", () => {
     expect(await errorsOf(course({ "lab-1/00.A.md": "", "lab-1/02.B.md": "" }))).toEqual([]);
     expect(await found({ "lab-1/1.Setup.md": "", "lab-1/01..md": "" })).toEqual(["V004 lab-1/01..md", "V004 lab-1/1.Setup.md"]);
     expect(await found({ "lab-1/01.Setup.md": "", "lab-1/01.Again.md": "" })).toEqual([]);
+  });
+
+  it("V004 labs: a misnamed step keeps a free number and loses the separators and dots around its title", async () => {
+    const strays = ["1-Setup.md", "02 . Deploy .md", "3__x..md", "notes. .md", "-_ .md", "12-.md", ".. a ..md", "4\tb\t.md", "123 c.md"];
+    const lab = Object.fromEntries([["lab-1/05.Last.md", ""], ...strays.map((file) => [`lab-1/${file}`, ""])]);
+    const offered = (await validate(course(lab))).filter((f) => f.rule === "V004").map((f) => [f.path.slice("lab-1/".length), f.fix?.op === "move" ? f.fix.to.slice("lab-1/".length) : undefined]);
+    expect(Object.fromEntries(offered)).toEqual({
+      "1-Setup.md": "01.Setup.md",
+      "02 . Deploy .md": "02.Deploy.md",
+      "3__x..md": "03.x.md",
+      "4\tb\t.md": "04.b.md",
+      "123 c.md": "07.123 c.md",
+      ".. a ..md": "06.a.md",
+      "notes. .md": "08.notes.md",
+      "-_ .md": undefined,
+      "12-.md": undefined
+    });
   });
 
   it("V005 accepts a web address and both GitHub forms, reads only the first line, and tolerates CRLF", async () => {
@@ -267,7 +297,7 @@ describe("V001-V006 corners", () => {
 
   it("V003 and V004 match extensions as the generator does, case and all", async () => {
     expect(await found({ "topic-1/topic.MD": "# T\n" })).toContain("V003 topic-1");
-    expect(await found({ "topic-1/topic.md": "# T\n", "topic-1/talk-1/talk.md": "# T\n", "topic-1/talk-1/slides.PDF": "%PDF" })).toContain("V004 topic-1/talk-1");
+    expect(await found({ "topic-1/topic.md": "# T\n", "topic-1/talk-1/talk.md": "# T\n", "topic-1/talk-1/slides.PDF": "%PDF" }).then(() => validate(course({ "topic-1/topic.md": "# T\n", "topic-1/talk-1/talk.md": "# T\n", "topic-1/talk-1/slides.PDF": "%PDF" }))).then((all) => all.map((f) => `${f.rule} ${f.path}`))).toContain("V023 topic-1/talk-1");
   });
 
   it("V006 accepts empty and comment-only files, names the line of a parse error, and checks the calendar has weeks", async () => {
@@ -299,9 +329,9 @@ describe("findings", () => {
     expect(checkTree(await buildCourseTree(new MemoryFileSystem({ "Week 3/a.pdf": "" }))).map((x) => x.rule)).toEqual(["V001", "V002"]);
   });
 
-  it("carry the catalogue's severity, and the catalogue lists V001-V022 once each, in id order", async () => {
-    expect(ruleCatalogue.map((r) => r.id)).toEqual(Array.from({ length: 22 }, (_, i) => `V${String(i + 1).padStart(3, "0")}`));
-    expect(ruleCatalogue.map((r) => r.severity)).toEqual([...Array(6).fill("error"), ...Array(5).fill("warn"), "info", "error", "warn", "error", "warn", "error", "warn", "warn", "error", "warn", "warn"]);
+  it("carry the catalogue's severity, and the catalogue lists V001-V023 once each, in id order", async () => {
+    expect(ruleCatalogue.map((r) => r.id)).toEqual(Array.from({ length: 23 }, (_, i) => `V${String(i + 1).padStart(3, "0")}`));
+    expect(ruleCatalogue.map((r) => r.severity)).toEqual([...Array(6).fill("error"), ...Array(5).fill("warn"), "info", "error", "warn", "error", "warn", "error", "warn", "warn", "error", "warn", "warn", "warn"]);
     expect((await errorsOf(new MemoryFileSystem({}))).map((x) => x.severity)).toEqual(["error"]);
   });
 

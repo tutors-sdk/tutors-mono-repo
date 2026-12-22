@@ -23,6 +23,7 @@
 |------|---------|-------------|
 | GitHub username, display name, avatar | Authentication and identification | Legitimate interest |
 | Course enrollment records | Course access management | Legitimate interest |
+| Real-time presence (online status, current page) | Live classroom collaboration | [Specify the applicable legal basis for your deployment] |
 
 ### Data collected with your consent
 
@@ -30,7 +31,6 @@
 |------|---------|-------------|
 | Learning activity (pages visited, time spent) | Engagement analytics for educators | Consent |
 | Daily activity summaries | Calendar heatmap visualisation | Consent |
-| Real-time presence (online status, current page) | Live classroom collaboration | Consent |
 
 ### Data you provide voluntarily
 
@@ -42,7 +42,7 @@
 
 - **Course delivery** — Displaying course content and managing access
 - **Learning analytics** — Helping educators understand student engagement (only with your consent)
-- **Live features** — Showing who is online and what they are viewing (only with your consent)
+- **Live features** — Presence sharing is on by default when you sign in. Tutors Live can show your name, avatar and current page. To stop sharing, turn off **Share Presence** in your profile menu. You can turn it back on there.
 
 We do not sell your data or use it for advertising.
 
@@ -65,7 +65,7 @@ Under the General Data Protection Regulation, you have the right to:
 - **Rectification** — Correct inaccurate data
 - **Erasure** — Request deletion of your data ("right to be forgotten")
 - **Portability** — Receive your data in a machine-readable format
-- **Withdraw consent** — Stop analytics and presence tracking at any time
+- **Withdraw consent** — Withdraw consent at any time for processing that relies on it, including learning analytics
 - **Object** — Object to processing based on legitimate interest
 - **Lodge a complaint** — Contact [your national data protection authority]
 
@@ -79,7 +79,8 @@ We will respond to all requests within 30 days.
 |-----------|-----------------|
 | User accounts | Until account deletion is requested |
 | Learning activity records | [Define: e.g., "2 years after last activity" or "end of academic year"] |
-| Presence data | Not retained — ephemeral, session-only |
+| Real-time presence messages | For the active session |
+| Latest shared activity shown in Tutors Live | [Specify how long the latest activity record is kept] |
 | Server logs | [Define: e.g., "90 days"] |
 
 ## 7. Data Security

@@ -143,6 +143,14 @@ describeFeature(feature, ({ Background, Rule }) => {
     });
   };
 
+  const askToBookmarkRoute = (_ctx: unknown, loRoute: string, courseId: string) => askToBookmark(courseId, { loRoute });
+  const answersWith = (_ctx: unknown, status: number) => {
+    expect(response.status).toBe(status);
+  };
+  const hasNoBookmarks = (_ctx: unknown, name: string) => {
+    expect(bookmarkRows(githubUser(name).login)).toEqual([]);
+  };
+
   Background(({ Given }) => {
     Given(
       "the course {string} is published with {number} labs",
@@ -512,9 +520,7 @@ describeFeature(feature, ({ Background, Rule }) => {
               ]);
             },
           );
-          And("{string} has no bookmarks", (_ctx, name: string) => {
-            expect(bookmarkRows(githubUser(name).login)).toEqual([]);
-          });
+          And("{string} has no bookmarks", hasNoBookmarks);
         },
       );
     },
@@ -529,16 +535,10 @@ describeFeature(feature, ({ Background, Rule }) => {
           Given("{string} is signed in", signedIn);
           When(
             "the browser asks to bookmark the route {string} of {string}",
-            async (_ctx, loRoute: string, courseId: string) => {
-              await askToBookmark(courseId, { loRoute });
-            },
+            askToBookmarkRoute,
           );
-          Then("the reader answers {number}", (_ctx, status: number) => {
-            expect(response.status).toBe(status);
-          });
-          And("{string} has no bookmarks", (_ctx, name: string) => {
-            expect(bookmarkRows(githubUser(name).login)).toEqual([]);
-          });
+          Then("the reader answers {number}", answersWith);
+          And("{string} has no bookmarks", hasNoBookmarks);
         },
       );
 
@@ -548,16 +548,10 @@ describeFeature(feature, ({ Background, Rule }) => {
           Given("{string} is signed in", signedIn);
           When(
             "the browser asks to bookmark the route {string} of {string}",
-            async (_ctx, loRoute: string, courseId: string) => {
-              await askToBookmark(courseId, { loRoute });
-            },
+            askToBookmarkRoute,
           );
-          Then("the reader answers {number}", (_ctx, status: number) => {
-            expect(response.status).toBe(status);
-          });
-          And("{string} has no bookmarks", (_ctx, name: string) => {
-            expect(bookmarkRows(githubUser(name).login)).toEqual([]);
-          });
+          Then("the reader answers {number}", answersWith);
+          And("{string} has no bookmarks", hasNoBookmarks);
         },
       );
 
@@ -577,16 +571,10 @@ describeFeature(feature, ({ Background, Rule }) => {
           );
           When(
             "the browser asks to bookmark the route {string} of {string}",
-            async (_ctx, loRoute: string, courseId: string) => {
-              await askToBookmark(courseId, { loRoute });
-            },
+            askToBookmarkRoute,
           );
-          Then("the reader answers {number}", (_ctx, status: number) => {
-            expect(response.status).toBe(status);
-          });
-          And("{string} has no bookmarks", (_ctx, name: string) => {
-            expect(bookmarkRows(githubUser(name).login)).toEqual([]);
-          });
+          Then("the reader answers {number}", answersWith);
+          And("{string} has no bookmarks", hasNoBookmarks);
         },
       );
 
@@ -602,12 +590,8 @@ describeFeature(feature, ({ Background, Rule }) => {
               });
             },
           );
-          Then("the reader answers {number}", (_ctx, status: number) => {
-            expect(response.status).toBe(status);
-          });
-          And("{string} has no bookmarks", (_ctx, name: string) => {
-            expect(bookmarkRows(githubUser(name).login)).toEqual([]);
-          });
+          Then("the reader answers {number}", answersWith);
+          And("{string} has no bookmarks", hasNoBookmarks);
         },
       );
     },

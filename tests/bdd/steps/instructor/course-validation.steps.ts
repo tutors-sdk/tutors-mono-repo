@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { fixCourse, MemoryFileSystem, validate, type Finding } from "../../../../src/course/rules/src/mod.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-validation.feature");
 
@@ -16,8 +17,8 @@ describeFeature(feature, ({ Rule }) => {
     findings = await validate(course);
   };
   const exactly = (_ctx: unknown, expected: string) => {
-    const actual = findings.map((f) => `${f.rule} ${f.severity} ${f.path === "" ? "<root>" : f.path}`).sort();
-    expect(actual).toEqual(expected.split("; ").sort());
+    const actual = findings.map((f) => `${f.rule} ${f.severity} ${f.path === "" ? "<root>" : f.path}`).sort(byCodeUnit);
+    expect(actual).toEqual(expected.split("; ").sort(byCodeUnit));
   };
   const none = () => expect(findings).toEqual([]);
   const findingFor = (path: string) => findings.find((f) => f.path === path)!;
@@ -69,9 +70,9 @@ describeFeature(feature, ({ Rule }) => {
   });
 
   Rule(
-    "If a talk lacks a .md or holds other than one deck, a note holds other than one .md, or a lab's steps are misnamed, then tutors shall report rule V004 against the folder or file at fault.",
+    "If a talk lacks a .md or holds more than one PDF, a note holds other than one .md, or a lab's steps are misnamed, then tutors shall report rule V004 against the folder or file at fault.",
     ({ RuleScenario }) => {
-      RuleScenario("Two PDFs, no slides, two notes and a misnamed step", ({ Given, When, Then, And }) => {
+      RuleScenario("Two PDFs, two notes and a misnamed step", ({ Given, When, Then, And }) => {
         Given("the {string} course of fixture {string}", givenFixture);
         When("the course is validated", whenValidated);
         Then("the findings shall be exactly {string}", exactly);
@@ -145,6 +146,24 @@ describeFeature(feature, ({ Rule }) => {
         Given("the {string} course of fixture {string}", givenFixture);
         When("the course is validated", whenValidated);
         Then("the folder {string} shall not be named", (_ctx: unknown, path: string) => expect(findings.filter((f) => f.path.startsWith(path))).toEqual([]));
+      });
+    }
+  );
+
+  Rule(
+    "If a talk holds no PDF, Marp deck or videoid, or a tutorial holds no PDF, then tutors shall report rule V023 as a warning, never an error, against that folder, saying students see its card with nothing behind it until the PDF is added.",
+    ({ RuleScenario }) => {
+      RuleScenario("A course built as a structure first, before its PDFs", ({ Given, When, Then, And }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("the findings shall be exactly {string}", exactly);
+        And("the finding for {string} shall say {string}", says);
+        And("the course shall have no errors", () => expect(findings.filter((f) => f.severity === "error")).toEqual([]));
+      });
+      RuleScenario("The same course once each PDF is in its folder", ({ Given, When, Then }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("there shall be no findings", none);
       });
     }
   );

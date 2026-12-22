@@ -415,6 +415,12 @@
           "message": "The topics here skip from topic-05-panel-talk to topic-07-reference, so the reader may show them in an order you don't expect. Number them in sequence with two digits: topic-01, topic-02 and so on."
         },
         {
+          "rule": "V023",
+          "severity": "warn",
+          "path": "topic-07-reference/tutorial-2",
+          "message": "This Tutorial has no PDF yet, so students see its card with nothing behind it. Drop one PDF in this folder. Tutors still builds and publishes the course until you do."
+        },
+        {
           "rule": "V010",
           "severity": "warn",
           "path": "topic-09-svg",

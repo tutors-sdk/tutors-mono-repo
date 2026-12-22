@@ -21,7 +21,14 @@ export const SPECIFIERS = [[/@tutors\/ui-components\/learning-objects\/(content|
 const IMPLIED = ["", ".ts", ".js", ".mjs", ".cjs", ".svelte", ".json", ".d.ts", "/index.ts", "/index.js", "/index.mjs"];
 
 /** Characters that may close a path in prose or code without being part of it. */
-const TRAILING = /[)\]}>.,:;'"`*!?]+$/;
+const TRAILING = /(?<![)\]}>.,:;'"`*!?])[)\]}>.,:;'"`*!?]+$/;
+
+/** `text` without what `/<stop>.*$/` removed: from the first match of `stop` on its last line (`.` stops at a line break). */
+function beforeOnLastLine(text, stop) {
+  const lastLine = Math.max(...["\n", "\r", "\u2028", "\u2029"].map((lineBreak) => text.lastIndexOf(lineBreak))) + 1;
+  const at = text.slice(lastLine).search(stop);
+  return at < 0 ? text : text.slice(0, lastLine + at);
+}
 
 /**
  * The trees a file is rewritten against.
@@ -56,7 +63,7 @@ function longestExisting(token, dir, tree) {
   const segments = token.split("/");
   for (let k = segments.length; k >= 1; k--) {
     const last = segments[k - 1];
-    const lastVariants = [last, last.replace(/[#?].*$/, ""), last.replace(TRAILING, "")].filter((v, i, all) => v && all.indexOf(v) === i);
+    const lastVariants = [last, beforeOnLastLine(last, /[#?]/), last.replace(TRAILING, "")].filter((v, i, all) => v && all.indexOf(v) === i);
     for (const variant of lastVariants) {
       const head = [...segments.slice(0, k - 1), variant];
       if (head.every((s) => s === "." || s === "..")) continue;
@@ -213,7 +220,7 @@ export function rewriteText(file, text, trees) {
       const before = text.slice(Math.max(0, m.index - 120), m.index);
       const after = text.slice(m.index + m[0].length, m.index + m[0].length + 40);
       const fromFile =
-        /(__dirname|__file__\)|import\.meta\.(?:url|dirname)|fileURLToPath\([^()]*(?:\([^()]*\))?[^()]*\))\)*\s*,\s*$/.test(before) || /^\s*,\s*import\.meta\.url/.test(after);
+        /(__dirname|__file__\)|import\.meta\.(?:url|dirname)|fileURLToPath\([^()]*(?:\([^()]*\)[^()]*)?\))\)*\s*,\s*$/.test(before) || /^\s*,\s*import\.meta\.url/.test(after);
       if (!fromFile) continue;
       const dots = m[2];
       const up = dots.split("/").filter((segment) => segment === "..").length;
@@ -262,7 +269,7 @@ export function rewriteText(file, text, trees) {
     }
     if (TOP_LEVEL.has(prefix) || prefix === "apps") {
       // A whole folder moved: only rewrite a path that named something in it (or a pattern over it).
-      const next = (tail.split("/")[1] ?? "").replace(/[\]()].*$/, "");
+      const next = beforeOnLastLine(tail.split("/")[1] ?? "", /[\]()]/);
       const named = next === "" || /^[*{$<[(]/.test(next) || (longestExisting(`${prefix}/${next}`, "", trees.oldTree)?.length ?? 0) > prefix.length + 1;
       if (!named) continue;
     }

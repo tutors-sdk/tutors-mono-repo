@@ -1,58 +1,64 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { materialiseCourse } from "../../../../../tests/support/arbitraries/course-tree";
 import { fitsViewport } from "./support";
+
+/** Serves a one-lab course and opens the lab, with the data API down; `modules` are the URLs the page has loaded. */
+async function openLab(page: Page, stepTitles: string[]) {
+  const common = {
+    summary: "",
+    contentMd: "",
+    hide: false,
+    hasImage: false,
+    steps: [],
+    children: [],
+  };
+  const course = materialiseCourse({
+    title: "Bookmark Preview",
+    summary: "",
+    contentMd: "",
+    children: [
+      {
+        ...common,
+        type: "topic",
+        title: "Topic",
+        children: [
+          {
+            ...common,
+            type: "lab",
+            title: "Lab",
+            steps: stepTitles.map((title) => ({ title, contentMd: `# ${title}` })),
+          },
+        ],
+      },
+    ],
+  });
+  // The reader recognises lab folders by their book prefix, as the generator emits them.
+  await page.route(
+    "https://bookmark-preview.netlify.app/tutors.json",
+    (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(course).replaceAll("lab-0", "book-0"),
+      }),
+  );
+  await page.route("**/api/**", (route) =>
+    route.fulfill({ status: 503, body: "" }),
+  );
+  const modules: string[] = [];
+  page.on("request", (request) => modules.push(request.url()));
+  const lab = "/lab/bookmark-preview/topic-0/book-0";
+  await page.goto(lab);
+  await expect(
+    page.getByRole("heading", { name: "Objectives", exact: true }),
+  ).toBeVisible();
+  return { modules, lab };
+}
 
 test(
   "Saved bookmarks update the button and appear as compact, removable tiles",
   { tag: "@rule-0155" },
   async ({ page }) => {
-    const common = {
-      summary: "",
-      contentMd: "",
-      hide: false,
-      hasImage: false,
-      steps: [],
-      children: [],
-    };
-    const course = materialiseCourse({
-      title: "Bookmark Preview",
-      summary: "",
-      contentMd: "",
-      children: [
-        {
-          ...common,
-          type: "topic",
-          title: "Topic",
-          children: [
-            {
-              ...common,
-              type: "lab",
-              title: "Lab",
-              steps: [{ title: "Objectives", contentMd: "# Objectives" }],
-            },
-          ],
-        },
-      ],
-    });
-    // The reader recognises lab folders by their book prefix, as the generator emits them.
-    await page.route(
-      "https://bookmark-preview.netlify.app/tutors.json",
-      (route) =>
-        route.fulfill({
-          contentType: "application/json",
-          body: JSON.stringify(course).replaceAll("lab-0", "book-0"),
-        }),
-    );
-    await page.route("**/api/**", (route) =>
-      route.fulfill({ status: 503, body: "" }),
-    );
-    const modules: string[] = [];
-    page.on("request", (request) => modules.push(request.url()));
-    const lab = "/lab/bookmark-preview/topic-0/book-0";
-    await page.goto(lab);
-    await expect(
-      page.getByRole("heading", { name: "Objectives", exact: true }),
-    ).toBeVisible();
+    const { modules, lab } = await openLab(page, ["Objectives"]);
 
     // Stand in only for the session and data API; exercise the real Svelte stores and components.
     await page.evaluate(
@@ -179,55 +185,7 @@ test(
   "A lab step is bookmarked as the step on screen and a stored route outside the reader is not a link",
   { tag: "@rule-0155" },
   async ({ page }) => {
-    const common = {
-      summary: "",
-      contentMd: "",
-      hide: false,
-      hasImage: false,
-      steps: [],
-      children: [],
-    };
-    const course = materialiseCourse({
-      title: "Bookmark Preview",
-      summary: "",
-      contentMd: "",
-      children: [
-        {
-          ...common,
-          type: "topic",
-          title: "Topic",
-          children: [
-            {
-              ...common,
-              type: "lab",
-              title: "Lab",
-              steps: [
-                { title: "Objectives", contentMd: "# Objectives" },
-                { title: "Build", contentMd: "# Build" },
-              ],
-            },
-          ],
-        },
-      ],
-    });
-    await page.route(
-      "https://bookmark-preview.netlify.app/tutors.json",
-      (route) =>
-        route.fulfill({
-          contentType: "application/json",
-          body: JSON.stringify(course).replaceAll("lab-0", "book-0"),
-        }),
-    );
-    await page.route("**/api/**", (route) =>
-      route.fulfill({ status: 503, body: "" }),
-    );
-    const modules: string[] = [];
-    page.on("request", (request) => modules.push(request.url()));
-    const lab = "/lab/bookmark-preview/topic-0/book-0";
-    await page.goto(lab);
-    await expect(
-      page.getByRole("heading", { name: "Objectives", exact: true }),
-    ).toBeVisible();
+    const { modules, lab } = await openLab(page, ["Objectives", "Build"]);
 
     await page.evaluate(async (urls) => {
       const { tutorsId } = await import(

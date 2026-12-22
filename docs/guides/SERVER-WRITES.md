@@ -118,8 +118,9 @@ next (Rule 0075). They follow neither row order nor alphabetical order, and a st
 "student-3" through a term to single a classmate out.
 
 The live dashboard reads `tutors-connect-latest`, and the catalogue reads `tutors-connect-courses`
-and the student count. These are public data: presence a student chose to share, and the course
-list. The anon key keeps reading them. The catalogue's student count now comes from
+and the student count. The anon key can read the course list and the latest shared activity.
+Presence sharing is on by default for signed-in students. They can turn it off in the profile menu.
+The catalogue's student count now comes from
 `get_student_count()`, which returns only the number (Rule 0070).
 
 ## The key, and the debt it carries

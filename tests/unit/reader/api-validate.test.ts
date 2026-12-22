@@ -73,9 +73,48 @@ describe("reader authorization", () => {
       educators: ["eve", "bob"],
       isPrivate: true,
       credits: "Staff",
-      learningObjects: []
+      learningObjects: [],
+      whitelist: null
     });
-    expect(courseFactsFrom("c", null)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, learningObjects: [] });
+    expect(courseFactsFrom("c", null)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, learningObjects: [], whitelist: null });
+  });
+
+  it("reads a whitelist only from a course that needs sign-in", () => {
+    const enrollment = { educators: ["eve"], whitelist: ["bob", 7] };
+    expect(courseFactsFrom("c", { properties: { auth: 1 }, enrollment }).whitelist).toEqual(["bob"]);
+    expect(courseFactsFrom("c", { properties: {}, enrollment }).whitelist).toBeNull();
+    expect(courseFactsFrom("c", { properties: { auth: 1 }, enrollment: { whitelist: [] } }).whitelist).toBeNull();
+  });
+
+  it("admits everyone to an open course, and only educators, admins and whitelisted logins to one with a whitelist", async () => {
+    const courses: Record<string, unknown> = {
+      open: { enrollment: { educators: ["eve"] } },
+      closed: { properties: { auth: 1 }, enrollment: { educators: ["eve"], whitelist: ["bob"] } }
+    };
+    const access = createAuthorization({
+      fetch: (async (url: string) => {
+        const id = new URL(url).hostname.split(".")[0];
+        return id in courses ? new Response(JSON.stringify(courses[id])) : new Response("", { status: 404 });
+      }) as unknown as typeof fetch,
+      admins: ["ops"]
+    });
+    expect(await access.admits(null, "open")).toBe(true);
+    expect(await access.admits({ login: "alice" }, "open")).toBe(true);
+    for (const login of ["eve", "bob", "ops"]) expect(await access.admits({ login }, "closed"), login).toBe(true);
+    expect(await access.admits({ login: "alice" }, "closed")).toBe(false);
+    expect(await access.admits(null, "closed")).toBe(false);
+    expect(await access.admits({ login: "eve" }, "missing")).toBeNull();
+  });
+
+  it("never stores two different shared whiteboards in one room", () => {
+    const rooms = [
+      ["web-dev", "/whiteboard/web-dev/t/a.b"],
+      ["web-dev", "/whiteboard/web-dev/t/a-b"],
+      ["web-dev", "/whiteboard/web-dev/t/a/b"],
+      ["web-dev", "101//whiteboard/x"],
+      ["web-dev-101", "/whiteboard/x"]
+    ].map(([courseId, route]) => whiteboardRoomId(courseId, route, null));
+    expect(new Set(rooms).size).toBe(rooms.length);
   });
 
   it("makes a login an educator from enrollment.yaml or the admin list, caching the course", async () => {
