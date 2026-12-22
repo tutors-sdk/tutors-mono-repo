@@ -18,15 +18,15 @@ Thank you for your interest in contributing to the Tutors project! We welcome co
 
 Contributions are not limited to code. Here are some ways you can help:
 
-| Type | Examples | Good for |
-|------|----------|----------|
-| **Code** | Bug fixes, features, refactoring | Developers familiar with Svelte/TypeScript |
-| **Documentation** | Guides, API docs, README improvements | Writers, new contributors learning the codebase |
-| **Translation** | Adding new locales to `src/platform/i18n` | Multilingual contributors |
-| **Testing** | Writing tests, improving coverage, E2E scenarios | QA-focused contributors |
-| **Accessibility** | Auditing and improving a11y in `src/ui/accessibility` | UX and accessibility specialists |
-| **Bug Reports** | Filing detailed, reproducible issues | Anyone using Tutors |
-| **Design** | UI/UX improvements, visual regression | Designers and frontend developers |
+| Type              | Examples                                              | Good for                                        |
+| ----------------- | ----------------------------------------------------- | ----------------------------------------------- |
+| **Code**          | Bug fixes, features, refactoring                      | Developers familiar with Svelte/TypeScript      |
+| **Documentation** | Guides, API docs, README improvements                 | Writers, new contributors learning the codebase |
+| **Translation**   | Adding new locales to `src/platform/i18n`             | Multilingual contributors                       |
+| **Testing**       | Writing tests, improving coverage, E2E scenarios      | QA-focused contributors                         |
+| **Accessibility** | Auditing and improving a11y in `src/ui/accessibility` | UX and accessibility specialists                |
+| **Bug Reports**   | Filing detailed, reproducible issues                  | Anyone using Tutors                             |
+| **Design**        | UI/UX improvements, visual regression                 | Designers and frontend developers               |
 
 ## Getting Started
 
@@ -91,12 +91,13 @@ If any step of this did not work as written, that is a bug in this document. Ple
 
 ### Running the other apps
 
-All four apps read the same root `.env`, so the copy above is the only one needed:
+All five apps read the same root `.env`, so the copy above is the only one needed:
 
 ```bash
 pnpm --filter tutors-catalogue dev   # http://localhost:5175
 pnpm --filter tutors-live dev        # http://localhost:5174
 pnpm --filter tutors-time dev        # http://localhost:5176
+pnpm dev:validator                   # http://localhost:5177
 ```
 
 Package names differ from folder names. The README in each area folder (`src/apps`, `src/course`, ...) lists both.
@@ -118,7 +119,7 @@ pnpm build
 
 Read [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) first. It follows one course page from the URL to the rendered cards and names every file on the way. Most changes people want to make (how a page looks, what a card shows, how navigation behaves) live on that path.
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the full reference: every package, service and data flow. Use it to look things up, not as a first read.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the full reference: the areas and what may depend on what, every package and who uses it, how data flows, and where each boundary is enforced. Use it to look things up, not as a first read.
 
 The [Documentation](README.md#documentation) table in the README indexes everything else.
 
@@ -141,8 +142,10 @@ The repository has several test tiers. You are expected to run three things befo
 ```bash
 pnpm lint                        # ESLint
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
-pnpm check                       # svelte-check on the reader, catalogue, live and time apps
+pnpm check                       # svelte-check on the reader, catalogue, live, time and validator apps
 ```
+
+The root `package.json` has many more scripts, most of them CI gates and release tooling. [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) groups them into families and says which ones you can ignore.
 
 The type check is clean on `main` and CI blocks on it, so any error it reports is one your change introduced. The same holds for lint errors. `pnpm lint` also prints several hundred warnings that predate you; CI does not fail on warnings, but please do not add new ones.
 
@@ -154,17 +157,19 @@ Those three catch most problems, but CI runs more on every pull request; the nex
 
 A pull request merges with one approving review and a green **CI success** check. CI success needs every job in `.github/workflows/ci.yml` to pass:
 
-| Job | What fails it | Run it locally |
-| --- | --- | --- |
-| Build & Test | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz` |
-| Platform conformance | a Kubernetes overlay that does not render or breaks policy | `pnpm check:k8s` (needs `kubectl` or `kustomize`) |
-| Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container | `docker build --build-arg APP_NAME=reader -t tutors/reader:ci . && pnpm check:container --image tutors/reader:ci --app reader` (any of the four apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
-| Dependency audit | a new advisory your dependency change introduces | `pnpm check:audit` |
-| Bundle budgets | an app bundle over its ceiling | `pnpm check:bundle` after a build |
-| Generator differential | a change in generated `tutors.json` that `tests/generator/claims.yaml` does not claim | `pnpm check:generator-diff` |
-| EARS audit | a malformed Rule in `tests/bdd/features` | `pnpm test:ears:audit` |
-| UI contract | the reader's Playwright suite | `pnpm exec playwright install chromium && pnpm test:e2e:reader --project=chromium` |
-| Mutation of changed modules | a library module you changed scoring under its nightly mutation floor, or a new module with no floor | `pnpm test:mutation:pr` (a few minutes per module) |
+| Job                                | What fails it                                                                                        | Run it locally                                                                                                                                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build & Test                       | build, API reports, type check, lint errors, knip, a failing test, coverage floors, fuzz             | `pnpm build`, `pnpm api-report:check`, `pnpm check`, `pnpm lint`, `pnpm check:knip`, `pnpm exec vitest run --coverage && pnpm check:coverage-floors coverage/coverage-summary.json`, `pnpm test:fuzz`                                                               |
+| Platform conformance               | a Kubernetes overlay that does not render or breaks policy                                           | `pnpm check:k8s` (needs `kubectl` or `kustomize`)                                                                                                                                                                                                                   |
+| Container smoke, negative fixtures | an image that does not build or start as a non-root, read-only container                             | `docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:ci . && pnpm check:container --image quay.io/tutors-sdk/tutors-reader:ci --app reader` (any of the five apps; needs Docker, see [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md)) |
+| Dependency audit                   | a new advisory your dependency change introduces                                                     | `pnpm check:audit`                                                                                                                                                                                                                                                  |
+| Bundle budgets                     | an app bundle over its ceiling                                                                       | `pnpm check:bundle` after a build                                                                                                                                                                                                                                   |
+| Generator differential             | a change in generated `tutors.json` that `tests/generator/claims.yaml` does not claim                | `pnpm check:generator-diff`                                                                                                                                                                                                                                         |
+| EARS audit                         | a malformed Rule in `tests/bdd/features`                                                             | `pnpm test:ears:audit`                                                                                                                                                                                                                                              |
+| UI contract                        | the reader's Playwright suite                                                                        | `pnpm exec playwright install chromium && pnpm test:e2e:reader --project=chromium`                                                                                                                                                                                  |
+| Mutation of changed modules        | a library module you changed scoring under its nightly mutation floor, or a new module with no floor | `pnpm test:mutation:pr` (a few minutes per module)                                                                                                                                                                                                                  |
+
+Beside CI success, every pull request to main gets four small checks of its own: **The title is a Conventional Commit** (`pr-title.yml`, [Pull request titles](#pull-request-titles)), **CHANGELOG.md has this pull request's line** (`changelog-entry.yml`, [Changelog Entries](#changelog-entries)), **Release gate**, which is green on every pull request but the release pull request ([docs/RELEASES.md](docs/RELEASES.md#the-release-gate)), and **The tutors program's version covers its changes** (`tutors-cli-version.yml`): a pull request that changes a file the `tutors` npm program compiles in, `src/course` included, bumps the version in `src/apps/cli/npm/tutors/package.json` and `src/apps/cli/package.json` above npm's latest (several pull requests can share one unpublished version), or a reviewer adds the `tutors-cli: no publish` label ([docs/RELEASES.md](docs/RELEASES.md#the-tutors-program)).
 
 Three of these surprise people:
 
@@ -202,11 +207,17 @@ type: short description
 Optional longer description explaining the change.
 ```
 
-Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `security`, `perf`
+Types: `feat`, `fix`, `perf`, `revert`, `security`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `deps`, `release`, `deploy`
+
+### Pull request titles
+
+Pull requests are squash-merged with their title as the commit, and [release-please](docs/RELEASES.md) reads those titles to choose the next version and write the release notes. So the title is a Conventional Commit: `type(scope)!: subject (artefact hints)`, with a type from the list above in lower case. `feat` asks for a minor release, `fix`, `perf`, `revert` and `security` for a patch, and a `!` after the type or scope (`feat(reader)!: ...`) for a major. The other types ship with the next release but do not make one, and are left out of the notes. `pr-title.yml` checks it (`PR_TITLE='...' pnpm check:pr-title` locally); edit the title and it runs again.
 
 ### Changelog Entries
 
-`CHANGELOG.md` is written by hand at release time from the merged PRs (see [docs/guides/Release-Strategy.md](docs/guides/Release-Strategy.md#changelog-discipline)). `pnpm release:changelog --from <production tag> --to <release ref>` drafts it: every merged PR, grouped by app and by its Conventional Commits type, with the EARS Rules it added or changed; the release author curates the draft into `CHANGELOG.md`. A PR title in Conventional Commits form with its artefact hint, `fix(reader): raise nav contrast (axe, dom)`, lands in the draft as `Raise nav contrast (axe, dom) (PR #301)` under Reader, Fixes. Each entry that changes something a student, lecturer or operator can observe **names the artefacts it expects to move**, in a trailing parenthesis, so the release author can turn the line into a claim for the [release harness](release/README.md) without guessing:
+**Every pull request to main adds its own line to `CHANGELOG.md`, under its section's `### Unreleased` heading** (Reader, Live, Catalogue, Time, Infrastructure, Development or Shared Packages; a `#### Fixes`-style sub-heading inside it is fine). `changelog-entry.yml` fails a pull request whose diff adds none (Rule 0923); `pnpm check:changelog-entry --base origin/main` runs it locally. A change nothing observable depends on still gets a line, with `(none)` as its hint. At release, release-please's release pull request puts the version heading over the lines (see [docs/RELEASES.md](docs/RELEASES.md#the-changelog)). Exempt, by head branch of this repository: the release pull request (`release-please--branches--main--components--tutors`), a `release/` branch, Dependabot (`dependabot/`) and the deploy pin (`deploy/pin-`).
+
+The line ends with the artefact hint and the PR number: `- Quiz wall: answers are shuffled (dom, screenshot) (PR #720)`. Open the pull request first if you need its number, then push the line. `pnpm release:changelog --from <production tag> --to <release ref>` drafts the release's notes from the merged PRs, grouped by app and by its Conventional Commits type, with the EARS Rules each added or changed; it is a check on the lines, not a replacement for them. A PR title in Conventional Commits form with its artefact hint, `fix(reader): raise nav contrast (axe, dom)`, lands in the draft as `Raise nav contrast (axe, dom) (PR #301)` under Reader, Fixes. Each entry that changes something a student, lecturer or operator can observe **names the artefacts it expects to move**, in a trailing parenthesis, so the release author can turn the line into a claim for the [release harness](release/README.md) without guessing:
 
 ```markdown
 - Nav bar: link contrast raised to 4.5:1 on the dark theme (axe, dom) (PR #301)
@@ -214,35 +225,35 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `security`, `perf`
 - Card summaries render markdown (dom, screenshot) (PR #263)
 ```
 
-| Hint | Use it when the change moves |
-| --- | --- |
-| `dom` | the page's markup or text (the accessibility-tree snapshot) |
-| `screenshot` | how the page looks |
-| `network` | requests a page makes, or their responses |
-| `console` | what the browser console reports |
-| `headers` | HTTP response headers (CSP, cookies, cache control) |
-| `axe` | accessibility findings, better or worse |
-| `focus` | keyboard order |
-| `metrics` | a series on `/metrics` |
-| `logs` | the shape or volume of the server's log lines |
-| `timing` | response or load-time distributions |
-| `persistence` | what a page writes to Supabase |
-| `bus` | messages on the live bus, per journey and topic |
-| `migration` | a contract migration, see [docs/guides/MIGRATIONS.md](docs/guides/MIGRATIONS.md) |
-| `upgrade` | what survives an upgrade from the production release (the upgrade rehearsal) |
-| `image-manifest` | an image's base, platform, user, ports, entrypoint, layers, size or labels |
-| `sbom` | the packages in an image: one added, removed or bumped |
-| `vulns` | the known vulnerabilities in an image, one per advisory |
-| `runtime` | how a container runs: user, privileges, read-only root filesystem, capabilities, writes outside `/tmp` |
-| `startup` | how a container starts: root, time to ready, boot |
-| `image-hardening` | a policy check on the candidate's image alone: root user, no `HEALTHCHECK`, a secret in its environment or layers |
-| `build-provenance` | a policy check: the candidate's image has no SLSA provenance from `image-build.yml` |
-| `vuln-ceiling` | a policy check: a critical or high advisory with a fix available in the candidate's image |
-| `timing-tolerance` | informing until harness 2.0: a page, journey or load p95 significantly slower on the candidate by 10% or more |
-| `asset-graph` | informing until harness 2.0: an app's build chunks under `/_app/immutable/` changed, one finding per app (scope `<app>`) |
-| `replay` | informing until harness 2.0: status, headers or network of a URL in the harness's replay set (scope `replay:<key>...`) |
-| `slo` | informing until harness 2.0: the candidate misses a service level objective (the stricter of `release/slo.yaml` and the harness's floors), or regressed against production (scope `<objective id>`, `<id>/load`, `<id>/regression`) |
-| `realtime` | informing until harness 2.0: a reader page opened a Realtime websocket on the candidate, or Realtime messages per reader page view rose against production (scope `<page>/websocket`, `<app>/messages`) |
+| Hint               | Use it when the change moves                                                                                                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dom`              | the page's markup or text (the accessibility-tree snapshot)                                                                                                                                                                         |
+| `screenshot`       | how the page looks                                                                                                                                                                                                                  |
+| `network`          | requests a page makes, or their responses                                                                                                                                                                                           |
+| `console`          | what the browser console reports                                                                                                                                                                                                    |
+| `headers`          | HTTP response headers (CSP, cookies, cache control)                                                                                                                                                                                 |
+| `axe`              | accessibility findings, better or worse                                                                                                                                                                                             |
+| `focus`            | keyboard order                                                                                                                                                                                                                      |
+| `metrics`          | a series on `/metrics`                                                                                                                                                                                                              |
+| `logs`             | the shape or volume of the server's log lines                                                                                                                                                                                       |
+| `timing`           | response or load-time distributions                                                                                                                                                                                                 |
+| `persistence`      | what a page writes to Supabase                                                                                                                                                                                                      |
+| `bus`              | messages on the live bus, per journey and topic                                                                                                                                                                                     |
+| `migration`        | a contract migration, see [docs/guides/MIGRATIONS.md](docs/guides/MIGRATIONS.md)                                                                                                                                                    |
+| `upgrade`          | what survives an upgrade from the production release (the upgrade rehearsal)                                                                                                                                                        |
+| `image-manifest`   | an image's base, platform, user, ports, entrypoint, layers, size or labels                                                                                                                                                          |
+| `sbom`             | the packages in an image: one added, removed or bumped                                                                                                                                                                              |
+| `vulns`            | the known vulnerabilities in an image, one per advisory                                                                                                                                                                             |
+| `runtime`          | how a container runs: user, privileges, read-only root filesystem, capabilities, writes outside `/tmp`                                                                                                                              |
+| `startup`          | how a container starts: root, time to ready, boot                                                                                                                                                                                   |
+| `image-hardening`  | a policy check on the candidate's image alone: root user, no `HEALTHCHECK`, a secret in its environment or layers                                                                                                                   |
+| `build-provenance` | a policy check: the candidate's image has no SLSA provenance from `image-build.yml`                                                                                                                                                 |
+| `vuln-ceiling`     | a policy check: a critical or high advisory with a fix available in the candidate's image                                                                                                                                           |
+| `timing-tolerance` | informing until harness 2.0: a page, journey or load p95 significantly slower on the candidate by 10% or more                                                                                                                       |
+| `asset-graph`      | informing until harness 2.0: an app's build chunks under `/_app/immutable/` changed, one finding per app (scope `<app>`)                                                                                                            |
+| `replay`           | informing until harness 2.0: status, headers or network of a URL in the harness's replay set (scope `replay:<key>...`)                                                                                                              |
+| `slo`              | informing until harness 2.0: the candidate misses a service level objective (the stricter of `release/slo.yaml` and the harness's floors), or regressed against production (scope `<objective id>`, `<id>/load`, `<id>/regression`) |
+| `realtime`         | informing until harness 2.0: a reader page opened a Realtime websocket on the candidate, or Realtime messages per reader page view rose against production (scope `<page>/websocket`, `<app>/messages`)                             |
 
 Rules of thumb:
 
@@ -302,23 +313,27 @@ src/ui/        primitives, navigation, components, themes, accessibility, tours
 tests/         test suites by kind: unit, bdd, contract, architecture, e2e-stack, release, ...
 tools/         scripts, shared configs (tools/config), patches, jsr-forward
 operate/       deploy, observability, supabase
+reports/       API reports for the libraries
+release/       release claims and the release harness inputs
 docs/          walkthrough, architecture, guides
 ```
 
 **Where does my code go?** Pick the leftmost area that can hold it: `course ← platform ← services ← ui ← apps`.
 Code imports from its own area or one to its left, never to its right; `pnpm test:runway` fails otherwise. A
-new package goes in its area's folder and in that area's README.
+new package goes in its area's folder, in that area's README and in the package tables of
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#every-package), which `tests/architecture/architecture-doc.test.ts` holds to the workspace.
+[Where to start](docs/ARCHITECTURE.md#where-to-start) there names the folder for the common tasks.
 
 ## Community Roles
 
 We recognise contributions at every level:
 
-| Role | Description |
-|------|-------------|
-| **User** | Uses Tutors and may file bug reports or feature requests |
+| Role            | Description                                                 |
+| --------------- | ----------------------------------------------------------- |
+| **User**        | Uses Tutors and may file bug reports or feature requests    |
 | **Contributor** | Has submitted at least one accepted PR or significant issue |
-| **Reviewer** | Regularly reviews PRs and helps maintain code quality |
-| **Maintainer** | Has merge authority and helps guide the project direction |
+| **Reviewer**    | Regularly reviews PRs and helps maintain code quality       |
+| **Maintainer**  | Has merge authority and helps guide the project direction   |
 
 ## Getting Help
 

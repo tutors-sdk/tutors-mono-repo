@@ -8,7 +8,20 @@
  */
 
 type Row = Record<string, unknown>;
-type Filter = { column: string; value: unknown; op: "eq" | "in" | "gte" | "lte" | "lt" };
+/** A SQL LIKE pattern as an anchored regular expression. */
+function likePattern(pattern: string): RegExp {
+  let source = "";
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\" && i + 1 < pattern.length) source += pattern[++i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    else if (c === "%") source += "[\\s\\S]*";
+    else if (c === "_") source += "[\\s\\S]";
+    else source += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${source}$`);
+}
+
+type Filter = { column: string; value: unknown; op: "eq" | "in" | "gte" | "lte" | "lt" | "like" };
 type DbError = { message: string; code?: string };
 type BroadcastMessage = { type: string; event: string; payload: unknown };
 type BroadcastHandler = (message: BroadcastMessage) => void;
@@ -27,10 +40,9 @@ export type TableCall = {
   returned?: number;
   order?: { column: string; ascending: boolean };
   limit?: number;
-  /** `.range(from, to)`: the rows from index `from` to `to`, both included. */
-  range?: { from: number; to: number };
   /** An insert or update followed by `.select()`: the written rows come back. */
   returning?: string;
+  /** `.range(from, to)`: the rows from index `from` to `to`, both included. */
   range?: [number, number];
 };
 
@@ -77,13 +89,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
     return this;
   }
 
-  range(from: number) {
-    this.from = from;
-    return this;
-  }
-
-  private from = 0;
-
   eq(column: string, value: unknown) {
     this.call.filters.push({ column, value, op: "eq" });
     return this;
@@ -95,6 +100,12 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
     return this;
   }
 
+  /** SQL LIKE: `%` any run, `_` any one character, a backslash escapes the next. */
+  like(column: string, value: string) {
+    this.call.filters.push({ column, value, op: "like" });
+    return this;
+  }
+
   lte(column: string, value: unknown) {
     this.call.filters.push({ column, value, op: "lte" });
     return this;
@@ -102,11 +113,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
 
   lt(column: string, value: unknown) {
     this.call.filters.push({ column, value, op: "lt" });
-    return this;
-  }
-
-  range(from: number, to: number) {
-    this.call.range = { from, to };
     return this;
   }
 
@@ -151,6 +157,7 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
       if (f.op === "gte") return String(row[f.column]) >= String(f.value);
       if (f.op === "lte") return String(row[f.column]) <= String(f.value);
       if (f.op === "lt") return String(row[f.column]) < String(f.value);
+      if (f.op === "like") return likePattern(String(f.value)).test(String(row[f.column]));
       return (f.value as unknown[]).includes(row[f.column]);
     });
   }
@@ -193,7 +200,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
       rows.splice(0, rows.length, ...kept);
       return { data: null, error: null };
     }
-    if (this.from > 0) return { data: [], error: null };
 
     const found = rows.filter((r) => this.matches(r));
     this.call.returned = found.length;
@@ -208,8 +214,6 @@ class RecordingQuery implements PromiseLike<{ data: unknown; error: DbError | nu
       const page = this.call.range ? found.slice(this.call.range[0], this.call.range[1] + 1) : found;
       return { data: this.call.limit === undefined ? page : page.slice(0, this.call.limit), error: null };
     }
-    const range = this.call.range;
-    if (range) return this.answer(found.slice(range.from, range.to + 1));
     return this.answer(this.call.limit === undefined ? found : found.slice(0, this.call.limit));
   }
 

@@ -47,6 +47,7 @@ The Playwright specs live in `tests/e2e/`. Run them from the root with `pnpm tes
 - `@tutors/feedback` keeps lecturer feedback on lab steps: the `/api/feedback` handler, its Supabase store and the feedback service
 - `@tutors/insights` answers Tutors Time's `GET /api/insights`: an educator's read-only numbers over the stored help requests and annotations
 - `@tutors/course-rules` checks a course on the /create check page, the same rules as `tutors validate` and Tutors Studio
+- `@tutors/tutors-create/starter` is the /create page: a starter course of topics, built by `POST /create/course.zip` on the server (in the browser where the reader has no server), with the folders waiting for PDFs listed and Tutors Studio linked
 - `@tutors/logger`, `@tutors/metrics`, `@tutors/runtime` provide logging, `/metrics`, `/version` and the server clock seam
 - `@tutors/app-config` provides the shared Vite-based SvelteKit configuration (build time only)
 

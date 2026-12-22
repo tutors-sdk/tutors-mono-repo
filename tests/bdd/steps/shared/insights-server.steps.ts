@@ -125,7 +125,7 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
       And("every insights query shall filter on the course and on the period from {string} to {string}", (_ctx, from: string, to: string) => {
         const calls = insightsQueries();
-        expect(calls.map((c) => c.table).sort()).toEqual([ANNOTATIONS_VIEW, HELP_VIEW]);
+        expect(calls.map((c) => c.table).sort((a, b) => a.localeCompare(b))).toEqual([ANNOTATIONS_VIEW, HELP_VIEW]);
         for (const call of calls) {
           const time = call.table === HELP_VIEW ? "requested_at" : "created_at";
           expect(call.filters).toEqual([

@@ -174,7 +174,7 @@ export function runPlan(plan: CandidatePlan, options: RunOptions): number {
 // ---- command line -------------------------------------------------------------------------------------
 
 function git(args: string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 const lines = (text: string): string[] => text.split(/\r?\n/).filter((line) => line !== "");
@@ -186,7 +186,7 @@ const systemExecutor: Executor = {
     return result.status ?? 1;
   },
   imageServed(image) {
-    return spawnSync("docker", ["buildx", "imagetools", "inspect", image], { stdio: "ignore" }).status === 0;
+    return spawnSync("docker", ["buildx", "imagetools", "inspect", image], { stdio: "ignore" }).status === 0; // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
   },
   sleep(ms) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);

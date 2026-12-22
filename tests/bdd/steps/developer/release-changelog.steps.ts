@@ -22,7 +22,7 @@ const rule = (id: string, title: string, then: string) =>
 /** The history the feature's description tells, in a throwaway repository. Built once. */
 function exampleHistory(): string {
   const dir = mkdtempSync(join(tmpdir(), "release-changelog-"));
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
   const write = (path: string, text: string) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), text);

@@ -5,3 +5,6 @@ FROM mcr.microsoft.com/devcontainers/typescript-node:5-26-bookworm@sha256:fc4b4d
 # The published devcontainer can lag behind the Node release pinned in .nvmrc.
 ENV NODE_VERSION=26.13.0
 RUN . "${NVM_DIR}/nvm.sh" && nvm install "${NODE_VERSION}" && nvm alias default "${NODE_VERSION}"
+
+# The image's own non-root user, the one devcontainer.json signs in as (remoteUser).
+USER node
