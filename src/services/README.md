@@ -4,7 +4,7 @@ Behaviour and integrations: loading a course, reaching data, time tracking, pres
 
 | Folder                        | Package                      | What it is                                                                                                      |
 | ----------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `course`                      | `@tutors/course`             | Loads `tutors.json`, builds the course tree and renders markdown                                                |
+| `course`                      | `@tutors/course`             | Loads `tutors.json`, builds the course tree and renders markdown; a learner's private notes per lab step, kept in the browser (`@tutors/course/notes`) |
 | `data`                        | `@tutors/data-api`           | The typed data API browser code uses for personal data ([SERVER-WRITES.md](../../docs/guides/SERVER-WRITES.md)) |
 | `time`                        | `@tutors/tutors-time-lib`    | Time-tracking utilities                                                                                         |
 | `community`                   | `@tutors/community`          | Presence and community features                                                                                 |

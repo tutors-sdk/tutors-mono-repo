@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./course": "./src/course/index.ts",
     "./markdown": "./src/markdown/index.ts",
+    "./notes": "./src/notes/index.ts",
     "./validation": "./src/validation/check.ts"
   },
   "dependencies": {

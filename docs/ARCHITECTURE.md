@@ -133,7 +133,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 
 | Package | Path | What it does | Used by |
 | --- | --- | --- | --- |
-| `@tutors/course` | `src/services/course` | Fetches `tutors.json` from a course host, decorates and caches the tree, loads labs and renders markdown | ui-navigators, ui-components, reader, live, validator |
+| `@tutors/course` | `src/services/course` | Fetches `tutors.json` from a course host, decorates and caches the tree, loads labs and renders markdown; `@tutors/course/notes` keeps a learner's private note per lab step in the browser's localStorage, never sent to a server (Rules 0380 to 0383) | ui-navigators, ui-components, reader, live, validator |
 | `@tutors/data-api` | `src/services/data` | The typed contract between browser code and the reader's `/api` routes, and its one client, `dataApi` ([SERVER-WRITES.md](guides/SERVER-WRITES.md)) | community, connect, rbac, ui-components, reader |
 | `@tutors/tutors-time-lib` | `src/services/time` | Time-tracking models and calendar and lab pivots, and the `TutorsTimeSource` that loads a course's time rows | data-api, ui-components, reader, time |
 | `@tutors/community` | `src/services/community` | Analytics, presence, the Live feed, the catalogue, the browser's anon Supabase client and the tab's Realtime gateway | connect, rbac, themes, ui-navigators, ui-components, reader, catalogue, live, time |
