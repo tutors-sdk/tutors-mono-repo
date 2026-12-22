@@ -50,12 +50,12 @@ Feature: Course validation
       Then there shall be no findings
 
   @rule-0698 @ears-unwanted
-  Rule: If a talk lacks a .md or holds other than one deck, a note holds other than one .md, or a lab's steps are misnamed, then tutors shall report rule V004 against the folder or file at fault.
+  Rule: If a talk lacks a .md or holds more than one PDF, a note holds other than one .md, or a lab's steps are misnamed, then tutors shall report rule V004 against the folder or file at fault.
 
-    Scenario: Two PDFs, no slides, two notes and a misnamed step
+    Scenario: Two PDFs, two notes and a misnamed step
       Given the "broken" course of fixture "V004"
       When the course is validated
-      Then the findings shall be exactly "V004 error topic-01/lab-01/notes.md; V004 error topic-01/note-01; V004 error topic-01/talk-01; V004 error topic-01/talk-02"
+      Then the findings shall be exactly "V004 error topic-01/lab-01/notes.md; V004 error topic-01/note-01; V004 error topic-01/talk-01"
       And the finding for "topic-01/lab-01/notes.md" shall say "isn't named as a step"
 
     Scenario: Each talk with one deck, each note with one file, contiguous steps
@@ -124,6 +124,21 @@ Feature: Course validation
 
     Scenario: Steps numbered from 00 or 01 with no gaps
       Given the "fixed" course of fixture "V019"
+      When the course is validated
+      Then there shall be no findings
+
+  @rule-0810 @ears-unwanted
+  Rule: If a talk holds no PDF, Marp deck or videoid, or a tutorial holds no PDF, then tutors shall report rule V023 as a warning, never an error, against that folder, saying students see its card with nothing behind it until the PDF is added.
+
+    Scenario: A course built as a structure first, before its PDFs
+      Given the "broken" course of fixture "V023"
+      When the course is validated
+      Then the findings shall be exactly "V023 warn topic-01-intro/talk-01-welcome; V023 warn topic-01-intro/tutorial-01-setup"
+      And the finding for "topic-01-intro/tutorial-01-setup" shall say "nothing behind it"
+      And the course shall have no errors
+
+    Scenario: The same course once each PDF is in its folder
+      Given the "fixed" course of fixture "V023"
       When the course is validated
       Then there shall be no findings
 

@@ -95,7 +95,7 @@ export class UsageError extends Error {}
 /** stdout of `git <args>` in `repo`, trimmed; undefined when git exits non-zero. */
 export function git(repo: string, args: string[]): string | undefined {
   try {
-    return execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 }).trim();
+    return execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
   } catch {
     return undefined;
   }
@@ -108,7 +108,7 @@ function refExists(repo: string, ref: string): boolean {
 /** File content at a ref, exactly as committed; undefined when the ref or the file is missing. */
 function showFile(repo: string, ref: string, path: string): string | undefined {
   try {
-    return execFileSync("git", ["show", `${ref}:${path}`], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 });
+    return execFileSync("git", ["show", `${ref}:${path}`], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
   } catch {
     return undefined;
   }
@@ -421,7 +421,7 @@ function runHarness(dir: string, invocation: HarnessInvocation): number {
   const options = { cwd: dir, stdio: "inherit" as const, env: { ...process.env, ...invocation.env } };
   const result = windows
     ? spawnSync(["pnpm", ...invocation.argv.map(quote)].join(" "), { ...options, shell: true })
-    : spawnSync("pnpm", invocation.argv, options);
+    : spawnSync("pnpm", invocation.argv, options); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own pnpm
   if (result.error) throw new ReleaseHarnessError(`Could not start pnpm in ${dir}: ${result.error.message}`);
   return result.status ?? 1;
 }

@@ -59,8 +59,8 @@ Most-recent learning object per (course, student). Composite key `course_id, stu
 | payload | jsonb | Yes | Learning-object snapshot; embeds `courseId` and `user.id` |
 | received_at | timestamp | No | When the snapshot was stored (ordering) |
 
-**Legal basis:** Consent (analytics tracking)
-**Consent required:** Yes
+**Legal basis:** To be specified by the deploying institution for presence sharing
+**Sharing default:** On for signed-in users. Turn off **Share Presence** in the profile menu to stop sharing new activity.
 **Deletion impact:** Removes "last visited" records
 
 ### `learning_records`
@@ -216,10 +216,10 @@ Help requests students raise on lab steps (I'm stuck, Need a hint, Request lectu
 ## Ephemeral Data (Not Persisted)
 
 ### Supabase Realtime Presence
-Real-time presence data (which users are online and what they are viewing) is transmitted via WebSocket through Supabase Realtime. This data is ephemeral and is not written to any database. It exists only for the duration of a user's active session.
+Real-time presence data (which users are online and what they are viewing) is transmitted via WebSocket through Supabase Realtime. These messages last for the active session. Separately, Tutors Live reads the latest shared activity stored in `tutors-connect-latest`.
 
 **PII involved:** User identity (name, avatar) and current page location
-**Consent required:** Yes (live collaboration features)
+**Sharing default:** On for signed-in users. Users can turn off **Share Presence** in the profile menu. The deploying institution should document the applicable legal basis in its privacy notice.
 
 ## Data Flow Summary
 

@@ -1,5 +1,6 @@
 import { parseCourse, readCourseTree, type CourseTree } from "../../../../src/course/generator/src/tutors.ts";
 import { imageTypes, type Lo } from "../../../../src/course/model/src/tutors.ts";
+import { byCodeUnit } from "../../lib/order.mjs";
 
 /**
  * The folders the generator leaves out of a course: what V002 and V018 must name exactly. Shared by the
@@ -27,5 +28,5 @@ export function droppedByGen(root: string): string[] {
     }
   };
   visit(tree, course);
-  return dropped.sort();
+  return dropped.sort(byCodeUnit);
 }

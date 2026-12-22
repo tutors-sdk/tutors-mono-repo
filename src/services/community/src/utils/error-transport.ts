@@ -81,7 +81,7 @@ function scheduleFlush(appName: string) {
   if (flushTimer) return;
   flushTimer = setTimeout(() => {
     flushTimer = null;
-    flush(appName);
+    void flush(appName);
   }, FLUSH_INTERVAL_MS);
 }
 
@@ -96,7 +96,7 @@ export function createSupabaseErrorTransport(appName: string): (entry: LogEntry)
 
     buffer.push(entry);
     if (buffer.length >= MAX_BUFFER_SIZE) {
-      flush(appName);
+      void flush(appName);
     } else {
       scheduleFlush(appName);
     }

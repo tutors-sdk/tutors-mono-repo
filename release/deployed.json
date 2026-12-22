@@ -1,11 +1,11 @@
 {
-  "tag": "18.0.0",
-  "deployedAt": "2026-12-12T20:20:58Z",
-  "commit": "0d83a7c25e592cbb37b24791f271304d3e18cb88",
+  "tag": "18.1.0",
+  "deployedAt": "2026-12-21T13:02:57Z",
+  "commit": "6fe4c94049a8689ccf1ecc5575b9a63c636de597",
   "digests": {
-    "catalogue": "sha256:53c906238539cea748c8d5030643cc30af8e6dc88904d1a8f093d37963e7b229",
-    "live": "sha256:819daf9a5fd6f5774d961709b9c23096b100fc658f91d4443c7dd7ec1febf207",
-    "reader": "sha256:8da4f2fa4a464c71a1577a80dd2f253f02f89f73eabaff8a81f1ff41dca6c5c3",
-    "time": "sha256:2822cfcb89c346cbf92464c0ec336f3aa72bf62da376f8651e46b4af709a81b9"
+    "catalogue": "sha256:56d1a1f56e702537bf60a56c97da24e5ea9ef189f4a9193b31ef3dfed7bd6670",
+    "live": "sha256:f6413c95268256a849c7623187b12ad12c99129aa8ebfddf1d11f7b15234ac72",
+    "reader": "sha256:dc1a87f887f56ab77ecfb447f9c76d815d71277603123b1dd44d9588e7aa5dd8",
+    "time": "sha256:3090d51571fdb05c2c37fae800514a6fbd57c3ed7f07f095e3efeacdd161e8c5"
   }
 }
