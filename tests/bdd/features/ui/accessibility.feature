@@ -72,6 +72,15 @@ Feature: Accessibility
       Then each unit's accessible name starts with its title and its count
       And axe finds no label-content-name-mismatch in the tree
 
+  @rule-0953 @ears-ubiquitous
+  Rule: The reader shall name the View Online button with the words and the count drawn on it.
+
+    Scenario: View Online button is named by what it shows
+      Given one student is online in the course
+      When a signed-in student opens the course
+      Then the button is named "View Online 1"
+      And axe finds no label-content-name-mismatch in the course navigation
+
   @rule-0862 @ears-ubiquitous
   Rule: The reader shall step the headings of the wall and Resources pages down one level at a time.
 
