@@ -36,6 +36,8 @@ course ← platform ← services ← ui ← apps
 and [Where to start](docs/ARCHITECTURE.md#where-to-start) names the folder for common tasks.
 [docs/PORTS-AND-ADAPTERS.md](docs/PORTS-AND-ADAPTERS.md) is the proposed design for putting Supabase behind
 ports on this layout; follow it for new seams, and do not assume a port it describes exists until it does.
+[docs/HEXAGONAL-ARCHITECTURE.md](docs/HEXAGONAL-ARCHITECTURE.md) is the proposed plan for the rest of a hexagonal
+architecture; nothing in it is built or enforced yet.
 `pnpm test:runway` fails on a broken boundary; `pnpm architecture-report` lists every violation.
 
 ## New behaviour needs an EARS Rule
