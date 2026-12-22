@@ -6,6 +6,9 @@
 missing-icon: EasterIcons: coursetree
 missing-icon: EasterIcons: podcast
 missing-icon: EasterIcons: tutorial
+missing-icon: FestiveIcons: coursetree
+missing-icon: FestiveIcons: podcast
+missing-icon: FestiveIcons: tutorial
 missing-icon: HeroIconLib: coursetree
 missing-icon: HeroIconLib: podcast
 missing-icon: HeroIconLib: tutorial

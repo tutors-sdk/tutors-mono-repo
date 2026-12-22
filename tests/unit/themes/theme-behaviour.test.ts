@@ -18,7 +18,7 @@ const shown = () => {
 beforeEach(() => startWithNoStoredPreferences(themeService));
 
 describe("the stored theme", () => {
-  it.each(["festive", ""])("a student whose browser holds a theme Tutors does not offer (%j) gets Tutors, stored in its place", (stored) => {
+  it.each(["retired-theme", ""])("a student whose browser holds a theme Tutors does not offer (%j) gets Tutors, stored in its place", (stored) => {
     localStorage.theme = stored;
     startLaterSession(themeService);
     expect(shown().theme).toBe("tutors");

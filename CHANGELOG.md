@@ -21,7 +21,7 @@
 
 ### Unreleased
 
-- The festive theme's snow and icons are removed, with the option to open an app in a forced theme: no page could reach either. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 86% on mutation testing (none) (PR #763)
+- The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
 
 ### v18.1.0 (2026-12)
 
