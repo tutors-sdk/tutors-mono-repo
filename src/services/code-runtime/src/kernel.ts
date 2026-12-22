@@ -164,7 +164,7 @@ export class Kernel {
     const payload = JSON.parse(JSON.stringify({ ns: RUNTIME_NAMESPACE, ...message }));
     // The frame's origin is opaque, so "*" is the only targetOrigin that can reach it.
     // The token is what makes the channel trustworthy in both directions.
-    this.frame?.contentWindow?.postMessage(payload, "*");
+    this.frame?.contentWindow?.postMessage(payload, "*"); // NOSONAR typescript:S2819 a sandboxed frame has an opaque origin, which only "*" can address
   }
 
   private handleMessage = (event: MessageEvent): void => {

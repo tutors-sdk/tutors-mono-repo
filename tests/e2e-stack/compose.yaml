@@ -5,8 +5,8 @@
 #   docker compose -f tests/e2e-stack/compose.yaml up -d --wait
 #   pnpm test:e2e:stack
 #
-# Images default to tutors/<app>:local (docker compose up --build at the repo
-# root, or `docker build --build-arg APP_NAME=<app> -t tutors/<app>:local .`).
+# Images default to quay.io/tutors-sdk/tutors-<app>:local (docker compose up --build at the repo
+# root, or `docker build --build-arg APP_NAME=<app> -t quay.io/tutors-sdk/tutors-<app>:local .`).
 # CI sets TUTORS_TAG=ci. The release harness will point two copies of this
 # stack at two tags.
 #
@@ -63,12 +63,16 @@ x-signed-in-hosts: &signed-in-hosts
   - "harness-public.netlify.app:172.30.0.10"
 
 x-stub: &stub
-  image: docker.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+  image: mirror.gcr.io/library/node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
   init: true
   read_only: true
   user: "1001:0"
 
 x-app: &app
+  # The app images are built locally under their published names with a local tag
+  # (quay.io/tutors-sdk/tutors-<app>:local or :ci); never pull, so the stack runs
+  # what this checkout built, never a registry copy.
+  pull_policy: never
   init: true
   read_only: true
   tmpfs:
@@ -92,7 +96,7 @@ x-app: &app
 
 services:
   proxy:
-    image: docker.io/library/caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    image: mirror.gcr.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     user: "1001:1001"
     read_only: true
     cap_drop: [ALL]
@@ -111,7 +115,7 @@ services:
       - "${READER_UNCONFIGURED_PORT:-3005}:3005"
 
   course: &course
-    image: docker.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+    image: mirror.gcr.io/library/node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
     init: true
     read_only: true
     user: "1001:0"
@@ -148,7 +152,7 @@ services:
 
   reader:
     <<: *app
-    image: tutors/reader:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-reader:${TUTORS_TAG:-local}
     environment:
       <<: *app-env
       PROTOCOL_HEADER: x-forwarded-proto
@@ -165,7 +169,7 @@ services:
   # mode and no auth configuration. Journeys expect this to serve the home page.
   reader-unconfigured:
     <<: *app
-    image: tutors/reader:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-reader:${TUTORS_TAG:-local}
     environment:
       <<: *app-env
       PROTOCOL_HEADER: x-forwarded-proto
@@ -173,7 +177,7 @@ services:
 
   catalogue:
     <<: *app
-    image: tutors/catalogue:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-catalogue:${TUTORS_TAG:-local}
     environment:
       <<: *app-env
       # The authorisation matrix's operator (Rule 0621): /metrics answers only this bearer token.
@@ -183,7 +187,7 @@ services:
 
   live:
     <<: *app
-    image: tutors/live:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-live:${TUTORS_TAG:-local}
     environment:
       <<: *app-env
       PROTOCOL_HEADER: x-forwarded-proto
@@ -191,7 +195,7 @@ services:
 
   validator:
     <<: *app
-    image: tutors/validator:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-validator:${TUTORS_TAG:-local}
     ports:
       - "${VALIDATOR_PORT:-3004}:3000"
     environment:
@@ -200,7 +204,7 @@ services:
 
   # ---- signed in ---------------------------------------------------------
   proxy-signed-in:
-    image: docker.io/library/caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    image: mirror.gcr.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     user: "1001:1001"
     read_only: true
     cap_drop: [ALL]
@@ -269,7 +273,7 @@ services:
 
   reader-signed-in:
     <<: *app
-    image: tutors/reader:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-reader:${TUTORS_TAG:-local}
     extra_hosts: *signed-in-hosts
     volumes:
       - ./fixtures/identity/certs/ca.pem:/e2e/ca.pem:ro
@@ -285,7 +289,7 @@ services:
 
   live-signed-in:
     <<: *app
-    image: tutors/live:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-live:${TUTORS_TAG:-local}
     extra_hosts: *signed-in-hosts
     volumes:
       - ./fixtures/identity/certs/ca.pem:/e2e/ca.pem:ro
@@ -297,7 +301,7 @@ services:
 
   time-signed-in:
     <<: *app
-    image: tutors/time:${TUTORS_TAG:-local}
+    image: quay.io/tutors-sdk/tutors-time:${TUTORS_TAG:-local}
     extra_hosts: *signed-in-hosts
     volumes:
       - ./fixtures/identity/certs/ca.pem:/e2e/ca.pem:ro

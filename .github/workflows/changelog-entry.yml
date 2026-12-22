@@ -1,0 +1,62 @@
+name: CHANGELOG Entry
+
+# Every pull request to main writes its own CHANGELOG.md line under its section's `### Unreleased` heading
+# (CONTRIBUTING.md#changelog-entries): release-please.yml stamps the version heading over those lines on the release
+# pull request, and check:migrations, the claims and the harness's `changes` read them. This fails a pull request
+# whose diff adds none (tools/scripts/checks/changelog-entry.ts, Rule 0923).
+#
+# Exempt by head branch of this repository, never by title (a title is anyone's to write):
+#
+#   release-please--branches--main--components--tutors  the release pull request: it stamps the lines the others wrote
+#   release/                         the rollback path's release branch (release/SOP.md), which does the same by hand
+#   dependabot/                      Dependabot's dependency updates
+#   deploy/pin-                      deploy-pin-pr.yml's pin pull request
+#
+# An exempt pull request's job is skipped, which a required check counts as passing.
+#
+# Permissions: contents: read. Values reach the shell only through env.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: changelog-entry-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  entry:
+    name: CHANGELOG.md has this pull request's line
+    if: >-
+      ${{ !(github.event.pull_request.head.repo.full_name == github.repository && (
+        github.head_ref == 'release-please--branches--main--components--tutors' ||
+        startsWith(github.head_ref, 'release/') ||
+        startsWith(github.head_ref, 'dependabot/') ||
+        startsWith(github.head_ref, 'deploy/pin-'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # The whole history: the check diffs from the merge base of the base and the head.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # The check imports Node built-ins only, so Node runs the TypeScript itself: no install.
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Look for this pull request's line under "### Unreleased"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node --no-warnings tools/scripts/checks/changelog-entry.ts --base "$BASE_SHA" --head "$HEAD_SHA"

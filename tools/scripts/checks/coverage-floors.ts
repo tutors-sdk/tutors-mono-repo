@@ -15,6 +15,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT, readText, toPosix } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const METRICS = ["statements", "branches", "functions", "lines"] as const;
 export type Metric = (typeof METRICS)[number];
@@ -87,7 +88,7 @@ export function coverageFloorFindings(summary: CoverageSummary, floors: Coverage
     if (!measured) findings.push(`empty-scope: ${scope} matches no measured file`);
     else findings.push(...compare(scope, scopeFloors, measured, floors.staleMargin));
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 function raise(floors: Floors, measured: Measured | null): Floors {

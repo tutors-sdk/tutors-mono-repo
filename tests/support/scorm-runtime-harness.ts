@@ -104,7 +104,7 @@ export function launchScormRuntime(options: HarnessOptions): ScormExportHarness 
 
   const fire = (name: string) => (listeners[name] ?? []).forEach((fn) => fn());
 
-  new Function("window", buildRuntimeScript(options))(win);
+  new Function("window", buildRuntimeScript(options))(win); // NOSONAR typescript:S1523 runs the script the exporter itself generates, never outside input
 
   const tutorsScorm = win.TutorsScorm as { visit(index: number, path?: string): void };
 

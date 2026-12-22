@@ -24,6 +24,7 @@ import { pathToFileURL } from "node:url";
 import { currentPath } from "../lib/layout.mjs";
 import { ARTEFACTS } from "./release-claims.ts";
 import { REPO_ROOT } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export interface FileChange {
   /** Repo-relative, forward slashes. */
@@ -54,7 +55,7 @@ const DOCKERFILE = /(^|\/)Dockerfile[^/]*$/;
 const SOURCE = /^src\/.+\/src\/.+\.(ts|js|svelte)$/;
 const TEST = /(\.(test|spec)\.[a-z]+$)|(\/(tests?|e2e|__tests__)\/)/;
 const LOG_CALL = /\blog(?:ger)?\.(?:error|warn)\s*\(/;
-const HINT = /\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
+const HINT = /(?<!\s)\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
 
 function dependencies(text: string | null): string {
   if (text === null) return "{}";
@@ -62,7 +63,7 @@ function dependencies(text: string | null): string {
     const deps = (JSON.parse(text) as { dependencies?: Record<string, string> }).dependencies ?? {};
     return JSON.stringify(
       Object.keys(deps)
-        .sort()
+        .sort(byCodeUnit)
         .map((name) => [name, deps[name]])
     );
   } catch {
@@ -132,7 +133,7 @@ function withoutComments(body: string): string {
 function changelogLine(body: string): string | undefined {
   for (const line of withoutComments(body).split(/\r?\n/)) {
     if (/^\s*[-*]\s*\[\s\]/.test(line)) continue;
-    const m = /\bCHANGELOG(?: line| entry| hint)?\s*:\s*(.+)$/.exec(line);
+    const m = /\bCHANGELOG(?: line| entry| hint)?\s*:\s*(\S.*|[^\S\n\r\u2028\u2029])$/.exec(line);
     if (!m) continue;
     const rest = m[1]!.trim();
     const ticked = /^`([^`]+)`/.exec(rest);
@@ -183,7 +184,7 @@ export function messageFor(action: Action, title: string, required: Requirement[
 }
 
 function git(...args: string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 const at = (ref: string, path: string): string | null => {
