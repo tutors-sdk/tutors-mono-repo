@@ -584,6 +584,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
+
 - TypeScript 7 is the compiler: `pnpm typecheck` runs its `tsc` over every web app in CI, and TypeScript 6 stays installed under the `typescript` name only for svelte-check, with a lint rule and an architecture test that stop code importing either (sbom) (PR #660)
 
 - Linting no longer loads the `typescript` package: oxlint runs the core and TypeScript rules, ESLint stays for the Svelte rules behind a type-stripping parser, and the repo checks that read source parse it with oxc-parser, so a TypeScript major no longer waits on typescript-eslint (sbom) (PR #656)
