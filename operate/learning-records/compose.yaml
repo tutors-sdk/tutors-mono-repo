@@ -17,7 +17,7 @@ name: tutors-learning-records
 
 services:
   lrs-db:
-    image: postgres:17-alpine
+    image: mirror.gcr.io/library/postgres:17-alpine
     environment:
       POSTGRES_DB: lrsql
       POSTGRES_USER: ${LRS_DB_USER:-lrsql}
@@ -33,7 +33,7 @@ services:
 
   lrs:
     # Yet Analytics SQL LRS, Apache-2.0. https://github.com/yetanalytics/lrsql
-    image: yetanalytics/lrsql:v0.9.8
+    image: mirror.gcr.io/yetanalytics/lrsql:v0.9.8
     command: /lrsql/bin/run_postgres.sh
     depends_on:
       lrs-db:
@@ -60,7 +60,7 @@ services:
     # seed (the same one its "testing" tenant uses), and verifiers mark the
     # result as a test credential. The service rejects an empty seed, so this
     # default must stay. See README for a real key.
-    image: digitalcredentials/signing-service:1.2.0
+    image: mirror.gcr.io/digitalcredentials/signing-service:1.2.0
     environment:
       TENANT_SEED_TUTORS: ${SIGNING_TENANT_SEED_TUTORS:-z1AeiPT496wWmo9BG2QYXeTusgFSZPNG3T9wNeTtjrQ3rCB}
       ENABLE_ACCESS_LOGGING: "true"

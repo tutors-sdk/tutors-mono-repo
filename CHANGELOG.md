@@ -21,7 +21,7 @@
 
 ### Unreleased
 
-- Badges: a course that lists badges in `badges.yaml` shows a student the badges they earned, as Open Badges 3.0 credentials they can share, and learning activity can be exported as xAPI statements (dom, sbom) (PR #341)
+- `@tutors/xapi` and `@tutors/badges`: building blocks for learning records and Open Badges 3.0, with a badge card in `@tutors/ui-components` and a local Learning Record Store and signing service in `operate/learning-records`. No page of the reader uses them yet (sbom) (PR #341)
 
 ### v18.1.0 (2026-12)
 
