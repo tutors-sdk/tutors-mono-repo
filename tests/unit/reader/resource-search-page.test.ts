@@ -5,7 +5,7 @@ import { highlightMatches, revealMatches } from "../../../src/ui/navigation/src/
 /** The text a student sees marked: every range handed to the browser's highlight registry under "search". */
 let highlights: Map<string, { ranges: Range[] }>;
 /** Where the page was scrolled to: the element, and how. */
-let scrolls: { text: string; options: ScrollIntoViewOptions }[];
+let scrolls: { text: string; options: { block?: string; behavior?: string } }[];
 /** How far down the screen a range is drawn, by its text; happy-dom lays nothing out. */
 let box: { top: number; bottom: number };
 
@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.stubGlobal("innerHeight", 800);
   vi.spyOn(Range.prototype, "getBoundingClientRect").mockImplementation(() => box as DOMRect);
   vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element, options) {
-    scrolls.push({ text: this.textContent ?? "", options: options as ScrollIntoViewOptions });
+    scrolls.push({ text: this.textContent ?? "", options: options as { block?: string; behavior?: string } });
   });
 });
 afterEach(() => {
