@@ -501,7 +501,15 @@ Tutors एक ओपन सोर्स ऐप्लिकेशन है - ड
   "shell.wallTip.web": "कोर्स के सभी वेब लिंक",
   "shell.wallTip.archive": "कोर्स के सभी आर्काइव",
   "shell.wallTip.github": "कोर्स के सभी GitHub रिपॉज़िटरी",
-  "shell.wallTip.quiz": "कोर्स की सभी क्विज़"
+  "shell.wallTip.quiz": "कोर्स की सभी क्विज़",
+
+  "badges.badge": "बैज",
+  "badges.awarded": "मिलने की तिथि",
+  "badges.shareGroup": "यह बैज साझा करें",
+  "badges.share": "साझा करें",
+  "badges.addToLinkedIn": "LinkedIn प्रोफ़ाइल में जोड़ें",
+  "badges.copyLink": "लिंक कॉपी करें",
+  "badges.linkCopied": "लिंक कॉपी हो गया"
 };
 
 export default hi;
