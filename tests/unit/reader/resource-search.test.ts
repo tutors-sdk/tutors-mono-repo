@@ -67,4 +67,62 @@ describe('resource discovery', () => {
     expect(withHighlight('https://example.org', 'x')).toBe('https://example.org');
     expect(withHighlight('/note/a', '  ')).toBe('/note/a');
   });
+
+  it('finds a lab by the words of a step heading, below a lab named for them, and opens the step that matches best', () => {
+    const step = (route: string, title: string, contentMd = '') => lo('step', route, title, { contentMd });
+    const course = [
+      lo('lab', '/lab/sql', 'Databases', { los: [step('/lab/sql/0', 'Setup', 'a word on joins'), step('/lab/sql/1', 'Joins'), step('/lab/sql/2', 'More', 'joins again')] }),
+      lo('lab', '/lab/joins', 'Joins in depth', { los: [step('/lab/joins/0', 'Start')] })
+    ];
+    const results = findResources(course, 'joins', '', () => true);
+    expect(results.map(r => [r.lo.route, r.score])).toEqual([['/lab/joins', 100], ['/lab/sql', 10]]);
+    expect(results[1].href).toBe('/lab/sql/1');
+  });
+
+  it('a note that only sits beside a lab is a result of its own, not a part of the lab', () => {
+    const course = [lo('topic', '/topic/a', 'Week one', { los: [lo('step', '/step/loose', 'Loose array'), lo('note', '/note/a', 'Array notes')] })];
+    expect(findResources(course, 'array', '', () => true).map(r => r.lo.route)).toEqual(['/step/loose', '/note/a']);
+  });
+
+  it('scores each word by its best place and adds the phrase bonus only for a phrase', () => {
+    const score = (item: Lo, query: string) => findResources([item], query, '', () => true)[0]?.score;
+    expect(score(lo('note', '/n', 'Array'), 'array')).toBe(100);
+    expect(score(lo('note', '/n', 'N', { summary: 'array' }), 'array')).toBe(10);
+    expect(score(lo('note', '/n', 'N', { contentMd: 'array' }), 'array')).toBe(1);
+    expect(score(lo('note', '/n', 'Array basics'), 'array basics')).toBe(250);
+    expect(score(lo('note', '/n', 'Basics of an array'), 'array basics')).toBe(200);
+    expect(score(lo('note', '/n', 'N', { summary: 'array basics' }), 'array basics')).toBe(25);
+    expect(score(lo('note', '/n', 'N', { contentMd: 'array basics' }), 'array basics')).toBe(3);
+  });
+
+  it('shows the best line without its Markdown, and nothing when the match is not in the text', () => {
+    const excerpt = (contentMd: string, query = 'array') => findResources([lo('note', '/n', 'Array', { contentMd })], query, '', () => true)[0].excerpt;
+    expect(excerpt('- An array')).toBe('An array');
+    expect(excerpt('  * An array')).toBe('An array');
+    expect(excerpt('12. An array')).toBe('An array');
+    expect(excerpt('> **An** `array`')).toBe('An array');
+    expect(excerpt('###   An array')).toBe('An array');
+    // Only a marker at the start of the line goes: a sum or a sentence keeps its own.
+    expect(excerpt('An array - or 2. a list')).toBe('An array - or 2. a list');
+    expect(excerpt('e.g. an array')).toBe('e.g. an array');
+    expect(excerpt('No match here')).toBe('');
+    expect(excerpt('Some text', '')).toBe('');
+    expect(excerpt(`array ${'x'.repeat(400)}`)).toHaveLength(280);
+    // The first line with the whole phrase wins over a later one, and over an earlier one with the words apart.
+    expect(excerpt('an array of basics\nfirst array basics\nsecond array basics', 'array basics')).toBe('first array basics');
+  });
+
+  it('marks the longest word it can, and reads a word with regular expression signs as it is typed', () => {
+    const matches = (text: string, query: string) => highlightParts(text, query).filter(p => p.match).map(p => p.text);
+    expect(matches('Many arrays', 'array arrays')).toEqual(['arrays']);
+    expect(matches('C++ and C', 'c++')).toEqual(['C++']);
+    expect(matches('a.b axb', 'a.b')).toEqual(['a.b']);
+    expect(highlightParts('An array', 'array')).toEqual([{ text: 'An ', match: false }, { text: 'array', match: true }]);
+    expect(searchTerms('one   two')).toEqual(['one', 'two']);
+  });
+
+  it('carries the query on a local link whose own query holds an address', () => {
+    expect(withHighlight('/web/a?from=https://example.org', 'x')).toBe('/web/a?from=https://example.org&highlight=x');
+    expect(withHighlight('HTTPS://example.org', 'x')).toBe('HTTPS://example.org');
+  });
 });
