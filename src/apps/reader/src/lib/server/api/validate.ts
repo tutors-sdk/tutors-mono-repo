@@ -64,3 +64,22 @@ export function calendarDay(value: unknown, now: Date): string | null {
   const today = new Date(`${ymd(now)}T00:00:00Z`).getTime();
   return Math.abs(day.getTime() - today) <= 86_400_000 ? value : null;
 }
+
+/** A whiteboard save's elements: a list in which every element has a string id. */
+export function whiteboardElements(value: unknown): { id: string; fileId?: string | null }[] | null {
+  return Array.isArray(value) && value.every((el) => typeof el === "object" && el !== null && typeof (el as { id?: unknown }).id === "string") ? value : null;
+}
+
+/**
+ * A whiteboard save's image files: Excalidraw's BinaryFileData by id, each with a matching id, a
+ * mimeType and a data: URL (Rule 0654). An absent map is an empty one.
+ */
+export function whiteboardFiles(value: unknown): Record<string, { id: string; mimeType: string; dataURL: string }> | null {
+  if (value === undefined) return {};
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  for (const [id, file] of Object.entries(value)) {
+    const f = file as { id?: unknown; mimeType?: unknown; dataURL?: unknown } | null;
+    if (typeof f !== "object" || f === null || f.id !== id || typeof f.mimeType !== "string" || typeof f.dataURL !== "string" || !f.dataURL.startsWith("data:")) return null;
+  }
+  return value as Record<string, { id: string; mimeType: string; dataURL: string }>;
+}
