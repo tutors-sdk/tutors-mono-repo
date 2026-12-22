@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+- Themes: Festive joins the theme menu, with an evergreen palette in light and dark, Christmas icons and snow that falls behind the page's content; a student whose device asks for reduced motion gets the colours without the snow (Rules 0956, 0957) (dom, screenshot) (PR #767)
+
 ### v18.1.0 (2026-12)
 
 - Code blocks: a fenced block can number its lines, highlight the lines listed in braces, mark lines as highlighted, focused, added or removed, and show a title as its caption; copying a diff copies the code after the change. The code style menu offers every bundled style, grouped light and dark, after Match light/dark, which a student who never chose a style now gets: GitHub Light on a light page and Ayu Dark on a dark one, so a notebook's code cells are light on a light page (Rules 0824-0831) (dom, screenshot, sbom) (PR #654)
