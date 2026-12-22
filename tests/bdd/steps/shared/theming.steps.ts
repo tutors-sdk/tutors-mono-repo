@@ -37,7 +37,7 @@ describeFeature(feature, ({ Rule }) => {
     });
   });
 
-  Rule("When a user selects one of the 8 themes, tutors shall set it on the document and store it as the theme preference.", ({ RuleScenario }) => {
+  Rule("When a user selects one of the 9 themes, tutors shall set it on the document and store it as the theme preference.", ({ RuleScenario }) => {
     RuleScenario("Apply a Skeleton theme", ({ Given, When, Then, And }) => {
       Given("the platform offers the themes {string}", (_ctx, names: string) => {
         startWithNoStoredPreferences(themeService);

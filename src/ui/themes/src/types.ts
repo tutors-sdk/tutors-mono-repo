@@ -55,8 +55,6 @@ export interface ThemeService {
   cardStyle: { value: CardStyleType };
   /** Lab and note text fills the reading panel instead of keeping a comfortable line length */
   fullWidthReading: { value: boolean };
-  /** Tracks if festive snow animation is active */
-  isSnowing: boolean;
 
   initDisplay(forceTheme?: string, forceMode?: string): void;
   setDisplayMode(mode: string): void;

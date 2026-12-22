@@ -9,7 +9,7 @@ import { FluentIconLib } from "../icons/fluent-icons.ts";
 import { HeroIconLib } from "../icons/hero-icons.ts";
 import { EasterIcons } from "../icons/easter-icons.ts";
 import { FestiveIcons } from "../icons/festive-icons.ts";
-import { makeItSnow, makeItStopSnowing } from "../events/festive.svelte.ts";
+import { startSnow, stopSnow } from "../events/snow.ts";
 
 import { rune } from "@tutors/runes";
 import type { IconType } from "@tutors/tutors-model-lib";
@@ -35,7 +35,8 @@ export const themeService: ThemeService = {
     { name: "terminus", icons: FluentIconLib },
     { name: "rose", icons: FluentIconLib },
     { name: "cerberus", icons: FluentIconLib },
-    { name: "easter", icons: EasterIcons }
+    { name: "easter", icons: EasterIcons },
+    { name: "festive", icons: FestiveIcons }
   ] as Theme[],
 
   /** Current card style */
@@ -49,9 +50,6 @@ export const themeService: ThemeService = {
 
   /** Current theme */
   currentTheme: rune<string>("tutors"),
-
-  /** State tracker for festive theme snow animation */
-  isSnowing: false,
 
   /**
    * Initializes theme display settings on application start
@@ -183,18 +181,13 @@ export const themeService: ThemeService = {
   },
 
   /**
-   * Triggers theme-specific events
-   * Currently handles festive theme snow animation
+   * Triggers theme-specific events: snow falls while the festive theme is chosen
    */
   eventTrigger(): void {
     if (this.currentTheme.value === "festive") {
-      void makeItSnow();
-      this.isSnowing = true;
+      startSnow();
     } else {
-      if (this.isSnowing) {
-        this.isSnowing = false;
-        void makeItStopSnowing();
-      }
+      stopSnow();
     }
   }
 };

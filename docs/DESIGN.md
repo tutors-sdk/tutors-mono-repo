@@ -301,8 +301,8 @@ thing on screen, not the chrome around it.
 - **Accessible by default.** WCAG 2.1 AA in every theme and both appearances, 44px touch
   targets, a visible 3px focus ring, and no motion when the reader asks for reduced motion.
 - **Themes are palettes, not layouts.** Tutors Paper is the default (`tutors`) theme. The other
-  themes (Classic, Dyslexia, Terminus, Rose, Cerberus, Easter) keep this layout and swap the
-  palette. Dyslexia also switches to OpenDyslexic with looser spacing.
+  themes (Classic, Dyslexia, Terminus, Rose, Cerberus, Easter, Festive) keep this layout and swap the
+  palette. Festive also lets snow fall behind the content, never over it. Dyslexia also switches to OpenDyslexic with looser spacing.
 
 The audience is students on laptops and phones, often mid-lab with a terminal open beside the
 browser, and lecturers checking what students see. The UI should earn trust by staying out of
@@ -501,7 +501,7 @@ Resource cards add one distinctive edge: an 8px band of the type colour at the t
 
 ## Motion
 
-Motion confirms, never decorates. Colour changes on buttons and links take 150ms. Cards scale
+Motion confirms, never decorates; the one exception is the snow a student asks for by choosing the Festive theme. Colour changes on buttons and links take 150ms. Cards scale
 to 102% over 180ms ease-out. Popovers fade in. Drawers slide in from the edge they belong to
 (the course navigation from the left) over 220ms; centred dialogs fade up 8px. With `prefers-reduced-motion: reduce`, all of
 these switch off.

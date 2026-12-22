@@ -12,7 +12,7 @@ Feature: Preferences and themes
 
     Scenario: Preferences menu offers its choices above the page
       When a student opens Preferences
-      Then it offers 8 themes, Light and Dark and 7 languages, and no density or card style
+      Then it offers 9 themes, Light and Dark and 7 languages, and no density or card style
       And on a phone its first row is not covered by the header
 
   @rule-0038 @ears-event-driven
@@ -30,6 +30,23 @@ Feature: Preferences and themes
       Given a student has chosen the Dyslexia theme
       When the student reloads a note
       Then the page uses OpenDyslexic at 20 pixels with 37 pixel lines
+
+  @rule-0956 @ears-event-driven
+  Rule: When a student chooses the Festive theme, the reader shall let snow fall behind the page's content until the student chooses another theme.
+
+    Scenario: Snow falls behind the page in the Festive theme
+      Given a student has chosen the Festive theme
+      Then snow falls down the page behind its text and links
+      And it still falls after a reload
+      And it is gone once the student chooses another theme
+
+  @rule-0957 @ears-event-driven
+  Rule: When a student whose device asks for reduced motion chooses the Festive theme, the reader shall apply its colours without snow.
+
+    Scenario: No snow for a student who asks for reduced motion
+      Given a student's device asks for reduced motion
+      When the student chooses the Festive theme
+      Then the page takes the Festive colours and no snow is shown
 
   @rule-0864 @ears-event-driven
   Rule: When a student chooses French, the reader shall show the skip link, the course tree, the wall links on the Resources page, a note's contents heading and the error page in French.

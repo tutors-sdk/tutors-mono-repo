@@ -1,54 +1,34 @@
-export const snow = {
-  // The background color is for making the particles visible since they're white. Remove this section if not needed
-  background: {
-    color: "#000000"
-  },
-  // The particles options
-  particles: {
-    // The color of the particles/snowflakes
-    color: {
-      value: "#ffffff"
-    },
-    // Move the snow flakes to bottom for a realistic effect, "out" in outModes is for making them reappear on top once exited at the bottom of the page, the speed should be slow for a realistic effect
-    move: {
-      direction: "bottom",
-      enable: true,
-      outModes: "out",
-      speed: 2
-    },
-    // How many particles/snowflakes will be created when starting the effect, density is a good option to enable since it calculates the particles number based on the screen size (mobile users will be happy)
-    number: {
-      density: {
-        enable: true,
-        area: 800
-      },
-      value: 400
-    },
-    // The opacity of the particles/snowflakes
-    opacity: {
-      value: 1.0
-    },
-    // The shape of the particles/snowflakes, also custom shapes can be used, this will be discussed at the end
-    shape: {
-      type: "circle"
-    },
-    // The size of the particles/snowflakes
-    size: {
-      value: 10
-    },
-    // A nice wobble movement
-    wobble: {
-      enable: true,
-      distance: 10,
-      speed: 10
-    },
-    // Some depth to the effect, (the layers count by default is 100, changing max here is not affecting that count)
-    // The zIndex will affect speed, size and opacity of the particles/snowflakes, the smaller the zIndex the smaller/more transparent/slower the particles/snowflakes will be
-    zIndex: {
-      value: {
-        min: 0,
-        max: 100
-      }
-    }
+/**
+ * The festive theme's snow: plain elements that styles/festive.css draws and animates, behind the page's content and
+ * not at all for a student whose device asks for reduced motion.
+ */
+
+const FLAKES = 70;
+
+/** Spreads the flakes evenly but without a visible pattern, and the same way on every visit. */
+const scatter = (index: number, step: number) => (index * step) % 1;
+
+export function startSnow(): void {
+  if (document.querySelector(".festive-snow")) return;
+  const snow = document.createElement("div");
+  snow.className = "festive-snow";
+  snow.setAttribute("aria-hidden", "true");
+  for (let i = 1; i <= FLAKES; i++) {
+    const flake = document.createElement("span");
+    const near = scatter(i, 0.7549);
+    const duration = 22 - near * 10;
+    flake.style.setProperty("--flake-left", `${(scatter(i, 0.618) * 100).toFixed(1)}%`);
+    flake.style.setProperty("--flake-size", `${(4 + near * 7).toFixed(1)}px`);
+    flake.style.setProperty("--flake-opacity", (0.45 + near * 0.45).toFixed(2));
+    flake.style.setProperty("--flake-duration", `${duration.toFixed(1)}s`);
+    // A negative delay starts each flake part of the way down, so the snow is already falling when it appears.
+    flake.style.setProperty("--flake-delay", `-${(scatter(i, 0.5698) * duration).toFixed(1)}s`);
+    flake.style.setProperty("--flake-drift", `${(scatter(i, 0.4142) * 60 - 30).toFixed(0)}px`);
+    snow.append(flake);
   }
-};
+  document.body.append(snow);
+}
+
+export function stopSnow(): void {
+  document.querySelector(".festive-snow")?.remove();
+}

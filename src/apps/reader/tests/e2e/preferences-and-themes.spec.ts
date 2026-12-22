@@ -11,7 +11,7 @@ test("Preferences menu offers its choices above the page", { tag: "@rule-0037" }
   await page.getByRole("button", { name: "Preferences", exact: true }).click();
   const preferences = page.getByRole("dialog", { name: "Preferences", exact: true });
   await expect(preferences.getByRole("heading", { name: "Preferences", exact: true })).toBeVisible();
-  await expect(preferences.getByRole("combobox", { name: "Theme", exact: true }).locator("option")).toHaveCount(8);
+  await expect(preferences.getByRole("combobox", { name: "Theme", exact: true }).locator("option")).toHaveCount(9);
   await expect(preferences.getByRole("button", { name: "Light", exact: true })).toBeVisible();
   await expect(preferences.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
   await expect(preferences.getByRole("combobox", { name: "Language" }).locator("option")).toHaveCount(7);
@@ -86,6 +86,49 @@ test("Dyslexia theme survives a reload", { tag: "@rule-0039" }, async ({ page })
   await expect(prose).toHaveCSS("line-height", "37px");
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("OpenDyslexic");
   expect(await page.evaluate(async () => (await document.fonts.load("20px OpenDyslexic")).length)).toBeGreaterThan(0);
+});
+
+async function chooseTheme(page: Page, name: string) {
+  await page.getByRole("button", { name: "Preferences", exact: true }).click();
+  await page.getByRole("combobox", { name: "Theme", exact: true }).selectOption(name);
+  await page.keyboard.press("Escape");
+}
+
+test("Snow falls behind the page in the Festive theme", { tag: "@rule-0956" }, async ({ page }) => {
+  await page.goto("/");
+  const flakes = page.locator(".festive-snow > span");
+  await expect(page.getByRole("button", { name: "Preferences", exact: true })).toBeVisible();
+  await expect(flakes).toHaveCount(0);
+  await chooseTheme(page, "festive");
+  const top = () => flakes.first().evaluate(el => el.getBoundingClientRect().top);
+  const before = await top();
+  await expect.poll(async () => Math.abs((await top()) - before)).toBeGreaterThan(5);
+  // A wrapper that paints its own background hides the snow, so compare what is drawn with and without it.
+  await page.evaluate(() => document.getAnimations().forEach(animation => animation.pause()));
+  const drawn = async (visibility: string) => {
+    await page.locator(".festive-snow").evaluate((el: HTMLElement, value) => { el.style.visibility = value; }, visibility);
+    return (await page.screenshot()).toString("base64");
+  };
+  // Icons load after the page does, so wait for a moment when nothing but the snow changes between the pictures.
+  await expect.poll(async () => {
+    const [snowing, bare, snowingAgain] = [await drawn("visible"), await drawn("hidden"), await drawn("visible")];
+    return snowing === snowingAgain && snowing !== bare;
+  }, { message: "the page should look different without its snow" }).toBe(true);
+  expect(await page.locator(".festive-snow").evaluate(el => Number(getComputedStyle(el).zIndex))).toBeLessThan(0);
+  await expect(page.locator(".festive-snow")).toHaveAttribute("aria-hidden", "true");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "festive");
+  await expect(flakes.first()).toBeVisible();
+  await chooseTheme(page, "tutors");
+  await expect(flakes).toHaveCount(0);
+});
+
+test("No snow for a student who asks for reduced motion", { tag: "@rule-0957" }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await chooseTheme(page, "festive");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "festive");
+  await expect(page.locator(".festive-snow")).toBeHidden();
 });
 
 /** French, chosen the way the language menu stores it: a cookie the server reads on every request. */
