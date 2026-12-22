@@ -109,9 +109,11 @@ test("Snow falls behind the page in the Festive theme", { tag: "@rule-0956" }, a
     await page.locator(".festive-snow").evaluate((el: HTMLElement, value) => { el.style.visibility = value; }, visibility);
     return (await page.screenshot()).toString("base64");
   };
-  const snowing = await drawn("visible");
-  expect(await drawn("hidden") === snowing, "the page looks the same without its snow").toBe(false);
-  expect(await drawn("visible") === snowing, "nothing but the snow changed").toBe(true);
+  // Icons load after the page does, so wait for a moment when nothing but the snow changes between the pictures.
+  await expect.poll(async () => {
+    const [snowing, bare, snowingAgain] = [await drawn("visible"), await drawn("hidden"), await drawn("visible")];
+    return snowing === snowingAgain && snowing !== bare;
+  }, { message: "the page should look different without its snow" }).toBe(true);
   expect(await page.locator(".festive-snow").evaluate(el => Number(getComputedStyle(el).zIndex))).toBeLessThan(0);
   await expect(page.locator(".festive-snow")).toHaveAttribute("aria-hidden", "true");
   await page.reload();
