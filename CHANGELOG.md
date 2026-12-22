@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+- Help requests: a signed-in student can ask for help from a lab step, and Tutors Live shows the course's educators the queue, where they acknowledge, send a hint or resolve (Rules 0393, 0395 to 0399) (dom, screenshot, network) (PR #498)
+
 - Help requests: the reader's server keeps a signed-in student's request for help on a lab step in `assistance_requests`, and lets the course's educators read the queue, acknowledge, answer with a hint or resolve. Only a content-free notice reaches Tutors Live. Without `PRIVATE_SUPABASE_SERVICE_ROLE_KEY` the routes answer 503 (migration, logs) (PR #495)
 
 ### v18.1.0 (2026-12)
