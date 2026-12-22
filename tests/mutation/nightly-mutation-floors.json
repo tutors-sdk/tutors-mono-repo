@@ -158,6 +158,8 @@
     "src/services/community/src/services/live-activity.server.ts": 95,
     "src/ui/components/src/time/heatmap-layout.ts": 50,
     "src/services/course/src/validation/check.ts": 82,
+    "src/services/community/src/services/course-signals.ts": 94,
+    "src/services/community/src/services/course-signals.server.ts": 85,
     "src/apps/cli/src/run.ts": 0
   }
 }

@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+- Snippets: a signed-in student can share code or an error message with the lecturers of their course for 48 hours, and a lecturer can send a notice to everyone reading the course. The reader's server stores snippets in `course_gists` and publishes the notices, for educators only (dom, network, migration, logs) (PR #186)
+
 ### v18.1.0 (2026-12)
 
 - Code blocks: a fenced block can number its lines, highlight the lines listed in braces, mark lines as highlighted, focused, added or removed, and show a title as its caption; copying a diff copies the code after the change. The code style menu offers every bundled style, grouped light and dark, after Match light/dark, which a student who never chose a style now gets: GitHub Light on a light page and Ayu Dark on a dark one, so a notebook's code cells are light on a light page (Rules 0824-0831) (dom, screenshot, sbom) (PR #654)
@@ -583,6 +585,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+- parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
 
 ### v18.1.0 (2026-12)
 

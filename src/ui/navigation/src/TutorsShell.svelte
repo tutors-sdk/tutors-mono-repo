@@ -8,6 +8,7 @@
   import { t } from "@tutors/i18n";
   import TourOverlay from "@tutors/ui-primitives/components/TourOverlay.svelte";
   import ToastProvider from "@tutors/ui-primitives/components/ToastProvider.svelte";
+  import BroadcastListener from "./BroadcastListener.svelte";
 
   let { children, hideNavigator = false, showConnect = true, title, titleHref, navigation, current = "" }: { children: Snippet; hideNavigator?: boolean; showConnect?: boolean; title?: string; titleHref?: string; navigation?: Snippet; current?: string } = $props();
 
@@ -34,6 +35,7 @@
 </script>
 
 <ToastProvider />
+<BroadcastListener />
 <div class="tutors-shell" class:without-navigation={hideNavigator} style:--header-height={`${headerHeight}px`}>
   <a href="#main-content" class="skip-link">{t("a11y.skipToContent")}</a>
   {#if !hideNavigator}
