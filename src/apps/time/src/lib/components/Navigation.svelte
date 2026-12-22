@@ -21,6 +21,12 @@
     { label: "classTime.learningRecords", path: "lab/learning-records", icon: "lucide:notebook-tabs" },
     { label: "classTime.assignments", path: "assignments", icon: "lucide:clipboard-list" }
   ];
+
+  /** The Insights section: read-only views of the course's help requests and feedback (Rules 0412, 0413). */
+  const insightLinks: { label: MessageKey; path: string; icon: string }[] = [
+    { label: "insights.steps", path: "insights/steps", icon: "lucide:mountain" },
+    { label: "insights.response", path: "insights/response", icon: "lucide:timer" }
+  ];
 </script>
 
 {#if !courseId}
@@ -31,6 +37,11 @@
   {#each navLinks as item (item.path)}
     {@const path = `/${courseId}/${item.path}`}
     <a class="nav-row" href={withDateRange(path, page.url.search)} aria-current={page.url.pathname === path ? "page" : undefined}><Icon icon={item.icon} height="24" /><span>{t(item.label)}</span></a>
+  {/each}
+  <p class="nav-section">{t("insights.eyebrow")}</p>
+  {#each insightLinks as item (item.path)}
+    {@const href = `/${courseId}/${item.path}`}
+    <a class="nav-row" {href} aria-current={page.url.pathname === href ? "page" : undefined}><Icon icon={item.icon} height="24" /><span>{t(item.label)}</span></a>
   {/each}
   <p class="nav-section">{t("classTime.course")}</p>
   <a class="nav-row" href="/"><Icon icon="lucide:arrow-left-right" height="24" /><span>{t("classTime.changeCourse")}</span></a>
