@@ -23,7 +23,7 @@
 
 #### Fixes
 
-- Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #PRNUM)
+- Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 
 ### v18.1.0 (2026-12)
 
