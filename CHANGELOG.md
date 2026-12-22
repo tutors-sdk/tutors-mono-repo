@@ -584,7 +584,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
-- The Nightly job that mutates every library module may run for 180 minutes, up from 90: it needs about 80 and was cut off on 16, 18 and 21 December, which left those nights' quality records without mutation scores (none) (PR #PRNUM)
+- The Nightly job that mutates every library module may run for 180 minutes, up from 90: it needs about 80 and was cut off on 16, 18 and 21 December, which left those nights' quality records without mutation scores (none) (PR #753)
 
 ### v18.1.0 (2026-12)
 
