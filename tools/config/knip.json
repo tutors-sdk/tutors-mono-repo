@@ -32,6 +32,7 @@
       ],
       "project": [
         "tools/scripts/**/*.ts",
+        "tools/scripts/lint/*.mjs",
         "tests/**/*.ts"
       ],
       "ignoreDependencies": [
