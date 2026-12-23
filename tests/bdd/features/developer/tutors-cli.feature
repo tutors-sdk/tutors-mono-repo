@@ -5,9 +5,8 @@ Feature: One tutors program
   So that Studio ships one tools file per platform and a course builds the same way from the file or from npx
 
   Issue #603 (M6 of #599), issue #640. src/apps/cli is a thin front door: each command imports the
-  package that does the work. The npm package (Rule 0804), the release's single executables and the JSR
-  forwarding packages (Rule 0807) all run it, so `npx tutors build`, `tutors build` and
-  `deno run jsr:@tutors/tutors` run the same code.
+  package that does the work. The npm package (Rule 0804) and the release's single executables both run
+  it, so `npx tutors build` and `tutors build` run the same code.
 
   @rule-0777 @ears-ubiquitous
   Rule: Tutors shall run the generator for tutors build, tutors-lite for tutors website, and tutors-create for tutors validate, tutors import and tutors create, passing every later argument to the command.

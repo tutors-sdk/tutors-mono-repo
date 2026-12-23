@@ -142,11 +142,10 @@ describeFeature(feature, ({ Rule }) => {
         });
         And("it checks out that tag, never the branch the run was started from", () => {
           expect(workflow).toContain("ref: refs/tags/${{ steps.tag.outputs.tag }}");
-          expect(workflow).toContain("ref: refs/tags/${{ needs.publish.outputs.tag }}");
-          expect(workflow.match(/uses: actions\/checkout@/g)?.length).toBe(2);
+          expect(workflow.match(/uses: actions\/checkout@/g)?.length).toBe(1);
         });
         And("the publish job runs in the {string} environment, where maintainers can require an approval", (_ctx, name: string) => {
-          expect(workflow.match(new RegExp(`\\n {4}environment: ${name}\\n`, "g"))?.length).toBe(2);
+          expect(workflow.match(new RegExp(`\\n {4}environment: ${name}\\n`, "g"))?.length).toBe(1);
         });
       });
       RuleScenario("No npm token is stored", ({ Given, Then, And }) => {
@@ -170,15 +169,15 @@ describeFeature(feature, ({ Rule }) => {
     }
   );
   Rule(
-    "Tutors shall build, test and release its course tools with Node alone, with no Deno configuration, no npm: or jsr: import in their sources, and Deno set up only to publish the JSR forwarding packages.",
+    "Tutors shall build, test and release its course tools with Node alone, with no Deno configuration, no npm: or jsr: import in their sources, and no Deno in any workflow.",
     ({ RuleScenario }) => {
       let files: string[] = [];
       RuleScenario("No Deno configuration is left", ({ Given, Then }) => {
         Given("the repository's tracked files", () => {
           files = trackedFiles();
         });
-        Then("none is a deno.json, deno.lock or .dvmrc outside tools/jsr-forward", () => {
-          const deno = files.filter((file) => /(^|\/)(deno\.jsonc?|deno\.lock|\.dvmrc)$/.test(file) && !file.startsWith("tools/jsr-forward/"));
+        Then("none is a deno.json, deno.lock or .dvmrc", () => {
+          const deno = files.filter((file) => /(^|\/)(deno\.jsonc?|deno\.lock|\.dvmrc)$/.test(file));
           expect(deno).toEqual([]);
         });
       });
@@ -192,20 +191,20 @@ describeFeature(feature, ({ Rule }) => {
           expect(offenders).toEqual([]);
         });
       });
-      RuleScenario("Only the JSR forwarding job sets up Deno", ({ Given, Then }) => {
+      RuleScenario("No workflow sets up Deno", ({ Given, Then }) => {
         let texts: Record<string, string> = {};
         Given("every workflow and action in the repository", () => {
           const workflows = readdirSync(".github/workflows").map((name) => `.github/workflows/${name}`);
-          const actions = readdirSync(".github/actions").map((name) => `.github/actions/${name}/action.yml`).filter((file) => existsSync(file));
+          const actions = readdirSync(".github/actions")
+            .map((name) => `.github/actions/${name}/action.yml`)
+            .filter((file) => existsSync(file));
           texts = Object.fromEntries([...workflows, ...actions].map((file) => [file, readFileSync(file, "utf8")]));
         });
-        Then("only the npm publish workflow's JSR job sets up Deno", () => {
+        Then("none sets up Deno", () => {
           const using = Object.entries(texts)
             .filter(([, text]) => text.includes("denoland/setup-deno"))
             .map(([file]) => file);
-          expect(using).toEqual([".github/workflows/npm-publish.yml"]);
-          const npm = texts[".github/workflows/npm-publish.yml"]!;
-          expect(npm.indexOf("denoland/setup-deno")).toBeGreaterThan(npm.indexOf("\n  jsr-forward:\n"));
+          expect(using).toEqual([]);
         });
       });
     }

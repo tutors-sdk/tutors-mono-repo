@@ -7,7 +7,7 @@ import { runTutors } from "../../../src/apps/cli/src/run.ts";
 import { usage } from "../../../src/apps/cli/src/commands.ts";
 import config from "../../../src/apps/cli/package.json" with { type: "json" };
 
-// The one function the npm package, the release programs and the JSR forwarders all call (Rules 0777, 0804, 0807).
+// The one function the npm package and the release programs both call (Rules 0777, 0804).
 // The scenarios run the built program in a process of its own; these run the function in this one.
 describe("runTutors", () => {
   let out = "";
