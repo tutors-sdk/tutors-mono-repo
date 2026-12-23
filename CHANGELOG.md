@@ -586,6 +586,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The release docs describe how releases are made now: `docs/RELEASES.md` has the release-please route, its automation, what to do when a step fails and then the manual route, `release/SOP.md` follows the release pull request, and the release pull request's header names "Release gate" as the status to wait for (none) (PR #771)
 - `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
 
 - TypeScript 7.1 is the only TypeScript: svelte-check 4.8 checks the five web apps on it through `@sveltejs/ts-content-mapper`, the TypeScript 6 copy and the `@typescript/native` alias are gone, `pnpm typecheck` keeps `tools/scripts`, dependency-cruiser 18.9 reads TypeScript 7.1, the lockfile holds one copy of Svelte, and the type errors TypeScript 7.1 finds in fourteen shared UI components are fixed (sbom) (PR #765)
