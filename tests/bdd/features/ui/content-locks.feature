@@ -63,3 +63,16 @@ Feature: Content locks
       Given the lecturer has locked a topic and left "Show locked content to students" off
       When a student opens the course
       Then that topic has no card
+
+  @rule-0952 @ears-ubiquitous
+  Rule: The reader shall draw the title and summary of a locked card at a contrast of at least 4.5:1.
+
+    Scenario: Locked card stays readable for a student
+      Given the lecturer has locked a topic and turned on "Show locked content to students"
+      When a student opens the course
+      Then axe finds no color-contrast violation on that card
+
+    Scenario: Locked card stays readable for a lecturer
+      Given the lecturer has locked a topic
+      When the lecturer opens the course
+      Then axe finds no color-contrast violation on that card
