@@ -5,7 +5,7 @@
   const choices = [
     { full: false, icon: "lucide:fold-horizontal", label: "shell.standardWidth" },
     { full: true, icon: "lucide:unfold-horizontal", label: "shell.fullWidth" }
-  ];
+  ] as const;
 </script>
 <!-- Lets the reader drop the comfortable line length; only shown when the panel is wider than that length.
      Styled like the light/dark switch in Preferences. -->

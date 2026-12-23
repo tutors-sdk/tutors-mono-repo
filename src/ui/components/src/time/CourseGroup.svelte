@@ -3,7 +3,7 @@
   import CourseGroupHeader from "./CourseGroupHeader.svelte";
   import StudentCard from "@tutors/ui-primitives/components/StudentCard.svelte";
 
-  let { courseId, courseTitle } = $props<{ courseId: string; courseTitle: string }>();
+  let { courseId, courseTitle }: { courseId: string; courseTitle: string } = $props();
 
   let students = $derived(liveService.studentsOnline.value.filter((lo: LoRecord) => lo.courseId === courseId && lo?.user?.fullName !== "Anon"));
 </script>

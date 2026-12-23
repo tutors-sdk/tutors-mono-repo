@@ -3,6 +3,10 @@
   import Icon from "@iconify/svelte";
   import { Portal, Tooltip } from "@skeletonlabs/skeleton-svelte";
   import "../_safelist.svelte";
+  import type { ComponentProps } from "svelte";
+
+  /** What Skeleton hands the snippet that draws a tooltip's trigger. */
+  type TriggerAttributes = Parameters<NonNullable<ComponentProps<typeof Tooltip.Trigger>["element"]>>[0];
 
   interface Props {
     type?: string;
@@ -58,8 +62,9 @@
   {/if}
 {/snippet}
 
-{#snippet tooltipTrigger(attrs)}
-  <span {...attrs}>
+{#snippet tooltipTrigger(attrs: TriggerAttributes)}
+  <!-- Skeleton types these for its default <button>; the trigger here is a <span>, which takes the same attributes at run time. -->
+  <span {...attrs as Record<string, unknown>}>
     {@render displayIcon()}
   </span>
 {/snippet}

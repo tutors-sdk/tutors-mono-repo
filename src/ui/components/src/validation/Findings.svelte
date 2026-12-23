@@ -12,7 +12,7 @@
     warn: findings.filter((f) => f.severity === "warn").length,
     info: findings.filter((f) => f.severity === "info").length
   });
-  const state = $derived(counts.error ? "error" : counts.warn ? "warn" : "success");
+  const outcome = $derived(counts.error ? "error" : counts.warn ? "warn" : "success");
   const headline = $derived(
     counts.error
       ? `${counts.error} error${counts.error === 1 ? "" : "s"} need${counts.error === 1 ? "s" : ""} attention`
@@ -34,20 +34,20 @@
     return [...grouped].map(([path, items]) => ({ path, items, errors: items.filter((f) => f.severity === "error").length }));
   });
   $effect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions -- track replacement reports to reset their filter.
+    // eslint-disable-next-line no-unused-expressions -- track replacement reports to reset their filter.
     findings;
     filter = "all";
   });
 </script>
 
 <section class="findings" aria-label="Course check">
-  <div class="result-banner" data-state={state} role="status" aria-labelledby={headingId}>
-    <span class="result-icon"><Icon icon={state === "success" ? "lucide:circle-check" : state === "error" ? "lucide:circle-x" : "lucide:triangle-alert"} height="32" /></span>
+  <div class="result-banner" data-state={outcome} role="status" aria-labelledby={headingId}>
+    <span class="result-icon"><Icon icon={outcome === "success" ? "lucide:circle-check" : outcome === "error" ? "lucide:circle-x" : "lucide:triangle-alert"} height="32" /></span>
     <div>
-      <p class="ui-eyebrow">{state === "success" ? "Passed" : state === "error" ? "Action needed" : "Review recommended"}</p>
+      <p class="ui-eyebrow">{outcome === "success" ? "Passed" : outcome === "error" ? "Action needed" : "Review recommended"}</p>
       <h2 id={headingId} class="ui-section-title">{headline}</h2>
       <p class="result-description" data-testid="findings-headline">{findingsHeadline(findings)}</p>
-      {#if state === "success"}<p class="ui-muted">
+      {#if outcome === "success"}<p class="ui-muted">
           {scope === "published"
             ? "The published course data and quiz checks found no errors or warnings. Source-file checks require a course ZIP."
             : "The source checks found no errors or warnings. Your course is ready for a final review in the reader."}

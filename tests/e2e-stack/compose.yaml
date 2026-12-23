@@ -63,7 +63,7 @@ x-signed-in-hosts: &signed-in-hosts
   - "harness-public.netlify.app:172.30.0.10"
 
 x-stub: &stub
-  image: mirror.gcr.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+  image: mirror.gcr.io/library/node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
   init: true
   read_only: true
   user: "1001:0"
@@ -96,7 +96,7 @@ x-app: &app
 
 services:
   proxy:
-    image: mirror.gcr.io/library/caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    image: mirror.gcr.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     user: "1001:1001"
     read_only: true
     cap_drop: [ALL]
@@ -115,7 +115,7 @@ services:
       - "${READER_UNCONFIGURED_PORT:-3005}:3005"
 
   course: &course
-    image: mirror.gcr.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+    image: mirror.gcr.io/library/node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
     init: true
     read_only: true
     user: "1001:0"
@@ -204,7 +204,7 @@ services:
 
   # ---- signed in ---------------------------------------------------------
   proxy-signed-in:
-    image: mirror.gcr.io/library/caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    image: mirror.gcr.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     user: "1001:1001"
     read_only: true
     cap_drop: [ALL]
