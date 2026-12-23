@@ -589,6 +589,7 @@ Rules can be traced to the work that introduced them.
 - TypeScript 7 is the compiler: `pnpm typecheck` runs its `tsc` over every web app in CI, and TypeScript 6 stays installed under the `typescript` name only for svelte-check, with a lint rule and an architecture test that stop code importing either (sbom) (PR #660)
 
 - Linting no longer loads the `typescript` package: oxlint runs the core and TypeScript rules, ESLint stays for the Svelte rules behind a type-stripping parser, and the repo checks that read source parse it with oxc-parser, so a TypeScript major no longer waits on typescript-eslint (sbom) (PR #656)
+- parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
 
 ### v18.1.0 (2026-12)
 
