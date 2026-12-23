@@ -131,6 +131,7 @@
     "src/platform/i18n/src/messages/de.ts": 100,
     "src/platform/i18n/src/messages/es.ts": 100,
     "src/platform/i18n/src/messages/fr.ts": 100,
+    "src/platform/i18n/src/messages/hi.ts": 100,
     "src/platform/i18n/src/messages/it.ts": 100,
     "src/platform/logger/src/context.ts": 71,
     "src/platform/logger/src/contract.ts": 88,

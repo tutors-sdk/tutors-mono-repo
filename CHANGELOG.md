@@ -30,6 +30,10 @@
 
 - **Contract step: only the reader's server may claim the Live budget.** `operate/supabase/migrations/20261216000100_revoke_anon_live_budget_claim.sql` revokes EXECUTE on `realtime_claim_live_publish` from anon, authenticated and PUBLIC and grants it to service_role. Every release that calls it (v17.1.0, v18.0.0) does so from the reader's server with the service_role key, so it contracts for v18.0.0 and can be applied before or after the deploy. `realtime_watch` stays callable with the anon key for Tutors Live (migration) (Rule 0892)
 
+#### Features
+
+- Language: Hindi (hi) joins the reader's language choices, with every message translated (i18n, dom) (PR #667)
+
 #### Fixes
 
 - Enrollment export: the reader's server reads course activity and student names with its service_role key instead of the public anon key, so the export keeps working once the anon access is revoked; without the key it answers 503, like the other data routes (Rule 0373) (none) (#321, PR #688)
@@ -486,6 +490,8 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
+
 ### v18.1.0 (2026-12)
 
 - Grafana 13.3.2 to 13.4.0 in both observability stacks (`/observability` and `/observability/grafana`), from `mirror.gcr.io`, and Dependabot groups the compose images into one pull request a week instead of one per folder (none) (PR #676)
@@ -581,6 +587,13 @@ Rules can be traced to the work that introduced them.
 ### Unreleased
 
 - The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
+- `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
+
+- TypeScript 7.1 is the only TypeScript: svelte-check 4.8 checks the five web apps on it through `@sveltejs/ts-content-mapper`, the TypeScript 6 copy and the `@typescript/native` alias are gone, `pnpm typecheck` keeps `tools/scripts`, dependency-cruiser 18.9 reads TypeScript 7.1, the lockfile holds one copy of Svelte, and the type errors TypeScript 7.1 finds in fourteen shared UI components are fixed (sbom) (PR #765)
+- TypeScript 7 is the compiler: `pnpm typecheck` runs its `tsc` over every web app in CI, and TypeScript 6 stays installed under the `typescript` name only for svelte-check, with a lint rule and an architecture test that stop code importing either (sbom) (PR #660)
+
+- Linting no longer loads the `typescript` package: oxlint runs the core and TypeScript rules, ESLint stays for the Svelte rules behind a type-stripping parser, and the repo checks that read source parse it with oxc-parser, so a TypeScript major no longer waits on typescript-eslint (sbom) (PR #656)
+- parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
 
 ### v18.1.0 (2026-12)
 

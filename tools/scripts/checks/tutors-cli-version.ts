@@ -28,7 +28,7 @@
  * LABELS environment variable, a JSON array of names. Exit 0 pass, 1 needs a bump, 2 npm could not be read, 3 the check
  * itself broke.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -157,7 +157,7 @@ function parseLabels(json: string | undefined): string[] {
 }
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../..");
-const GIT_OPTIONS = { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] } as const;
+const GIT_OPTIONS: ExecFileSyncOptionsWithStringEncoding = { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] };
 // git from the PATH is the point: the check runs on the CI runner's own git, or a developer's.
 const git = (...args: string[]) => execFileSync("git", args, GIT_OPTIONS); // NOSONAR typescript:S4036
 const show = (ref: string, path: string): string | null => {
