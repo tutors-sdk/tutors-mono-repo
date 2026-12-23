@@ -201,7 +201,11 @@ jobs:
             exit 1
           fi
           branch="release/${TAG#v}"
-          existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2>/dev/null || true)"
+          # gh prints a 404's body to stdout even with --jq, so whether the branch exists is gh's exit status, not
+          # its output. Any other failure falls through to the create, which then fails on its own.
+          if ! existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2>/dev/null)"; then
+            existing=""
+          fi
           if [ -z "$existing" ]; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/heads/$branch" -f "sha=$commit" --silent
             echo "Created \`$branch\` at \`$commit\`, the commit $TAG names." | tee -a "$GITHUB_STEP_SUMMARY"

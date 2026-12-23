@@ -586,6 +586,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
 - `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
 
 - TypeScript 7.1 is the only TypeScript: svelte-check 4.8 checks the five web apps on it through `@sveltejs/ts-content-mapper`, the TypeScript 6 copy and the `@typescript/native` alias are gone, `pnpm typecheck` keeps `tools/scripts`, dependency-cruiser 18.9 reads TypeScript 7.1, the lockfile holds one copy of Svelte, and the type errors TypeScript 7.1 finds in fourteen shared UI components are fixed (sbom) (PR #765)
