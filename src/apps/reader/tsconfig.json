@@ -6,6 +6,6 @@
     "sourceMap": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests/**/*.ts", "*.ts", "*.js"],
+  "include": ["../../../tools/config/svelte-modules.d.ts", "src", "tests/**/*.ts", "*.ts", "*.js"],
   "exclude": ["src/service-worker", "node_modules"]
 }
