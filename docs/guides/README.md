@@ -29,8 +29,8 @@ changed from June 2026 on, with its charts and the scripts that measure them.
 
 | Guide | Read it to |
 |---|---|
-| [Release-Strategy.md](Release-Strategy.md) | Cut, harden and ship a release through a release candidate |
-| [../RELEASES.md](../RELEASES.md) | The release-please path from main to production: the release pull request, its candidate, and what merging it starts |
+| [Release-Strategy.md](Release-Strategy.md) | Know the release policy, and how the harness, image promotion and the deploy work |
+| [../RELEASES.md](../RELEASES.md) | Make a release: with release-please and its automation, or by hand when that is switched off |
 | [MIGRATIONS.md](MIGRATIONS.md) | Write a schema change a rolling release can survive |
 
 ## Features
