@@ -14,14 +14,14 @@ Feature: Validating a course in GitHub Actions
     Scenario: A course with errors fails the job and its findings are uploaded
       Given tutors validate will exit 1
       When the action runs on "courses/web" with strict "false"
-      Then npx shall have run "tutors@5 validate courses/web" and then the same with "--format sarif"
+      Then npx shall have run "tutors validate courses/web" and then the same with "--format sarif"
       And the action shall upload the SARIF file
       And the job shall fail with status 1
 
     Scenario: Strict checking is passed on
       Given tutors validate will exit 2
       When the action runs on "." with strict "true"
-      Then npx shall have run "tutors@5 validate . --strict" and then the same with "--format sarif"
+      Then npx shall have run "tutors validate . --strict" and then the same with "--format sarif"
       And the job shall fail with status 2
 
     Scenario: A clean course passes
@@ -34,6 +34,12 @@ Feature: Validating a course in GitHub Actions
       When the action runs on "missing" with strict "false"
       Then the action shall not upload a SARIF file
       And the job shall fail with status 3
+
+    Scenario: A version that is given is the one npx runs
+      Given tutors validate will exit 0
+      When the action runs with version "5.4.0"
+      Then npx shall have run "tutors@5.4.0 validate ." and then the same with "--format sarif"
+      And the job shall pass
 
     Scenario: A version that is not a version never reaches npx
       Given tutors validate will exit 0

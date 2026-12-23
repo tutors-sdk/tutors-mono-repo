@@ -48,7 +48,7 @@ describe("release-please configuration", () => {
       return file.path;
     });
     expect(bumped.sort(byName)).toEqual(carried);
-    // The tutors program keeps its own semver line: courses run `npx tutors@5`.
+    // The tutors program keeps its own semver line.
     expect(bumped).not.toContain("src/apps/cli/package.json");
   });
 

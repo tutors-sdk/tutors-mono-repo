@@ -17,7 +17,7 @@ Feature: Keeping the JSR names working after the move to npm
 
     Scenario: Only the versions JSR lacks are published
       Given the forwarding packages in the repository
-      And JSR serves every version except "@tutors/tutors@5.5.0" and "@tutors/tutors-create@5.5.0"
+      And JSR serves every version except "@tutors/tutors@5.5.1" and "@tutors/tutors-create@5.5.1"
       When the publish is planned
       Then the plan is "tools/jsr-forward/tutors, tools/jsr-forward/tutors-create"
 
