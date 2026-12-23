@@ -24,6 +24,9 @@ peerDependencyRules:
   allowedVersions:
     "better-auth@1.7.7>@sveltejs/kit": "3.5.3"
 overrides:
+  # One copy of Svelte: the libraries ask for ^5.0.0 and the lockfile had settled them on 5.56.8 and 5.57.0 beside the
+  # apps' 5.57.2. Two copies give two unrelated Snippet types, which TypeScript 7.1 reports where a snippet crosses packages.
+  svelte@>=5.0.0 <5.57.2: "5.57.2"
   cookie@<0.7.0: ">=0.7.0 <1.0.0"
   # Security advisory remediation. Ranges are bounded to the same major so
   # consumers pinned to a major (e.g. src/course/generator -> npm:js-yaml@^4.1.1)

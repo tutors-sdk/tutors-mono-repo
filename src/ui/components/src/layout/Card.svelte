@@ -14,7 +14,7 @@
    * `locked` greys the card out. A student gets no link and a "Locked" label; a `lecturer` keeps the link and,
    * when `onUnlock` is given (the lock is on this resource, not inherited), an Unlock button.
    */
-  let { cardDetails, cardLayout, children, locked = false, lecturer = false, onUnlock } = $props<{ cardDetails: CardDetails; cardLayout?: CardConfig; children?: Snippet; locked?: boolean; lecturer?: boolean; onUnlock?: () => void }>();
+  let { cardDetails, cardLayout, children, locked = false, lecturer = false, onUnlock }: { cardDetails: CardDetails; cardLayout?: CardConfig; children?: Snippet; locked?: boolean; lecturer?: boolean; onUnlock?: () => void } = $props();
 
   function plainFromSummary(html: string | undefined): string {
     if (!html) return "";
@@ -45,7 +45,7 @@
 </script>
 
 {#if cardDetails.student}
-  <StudentCard lo={studentLoFromCard} {cardLayout} />
+  <StudentCard lo={studentLoFromCard} />
 {:else}
   {@const openable = !locked || lecturer}
   <!-- data-lo-type is what the guided tour reads: it walks the distinct types on the canvas and explains

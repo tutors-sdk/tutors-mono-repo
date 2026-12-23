@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript"],
+  "plugins": [
+    "eslint",
+    "typescript"
+  ],
   "categories": {},
   "env": {
     "browser": true,
@@ -98,11 +101,27 @@
     "preserve-caught-error": "warn",
     "require-yield": "error",
     "use-isnan": "error",
-    "valid-typeof": "error"
+    "valid-typeof": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "typescript",
+            "message": "Nothing loads TypeScript as a library (#655). Parse code with tools/scripts/checks/lib/syntax.ts, or run `tsc`."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
-      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+      "files": [
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.mts",
+        "**/*.cts"
+      ],
       "rules": {
         "constructor-super": "off",
         "no-class-assign": "off",
@@ -124,7 +143,9 @@
       }
     },
     {
-      "files": ["**/*.svelte"],
+      "files": [
+        "**/*.svelte"
+      ],
       "rules": {
         "constructor-super": "off",
         "for-direction": "off",
@@ -194,7 +215,10 @@
       }
     },
     {
-      "files": ["**/*.svelte.ts", "**/*.svelte.js"],
+      "files": [
+        "**/*.svelte.ts",
+        "**/*.svelte.js"
+      ],
       "globals": {
         "$state": "readonly",
         "$derived": "readonly",
@@ -206,19 +230,25 @@
       }
     },
     {
-      "files": ["src/platform/logger/**"],
+      "files": [
+        "src/platform/logger/**"
+      ],
       "rules": {
         "no-console": "off"
       }
     },
     {
-      "files": ["src/apps/**"],
+      "files": [
+        "src/apps/**"
+      ],
       "globals": {
         "APP_VERSION": "readonly"
       }
     },
     {
-      "files": ["tests/performance/k6/**"],
+      "files": [
+        "tests/performance/k6/**"
+      ],
       "globals": {
         "__ENV": "readonly"
       }

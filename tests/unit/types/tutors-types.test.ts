@@ -81,8 +81,7 @@ describe("@tutors/tutors-types presence sharing", () => {
 
 describe("@tutors/tutors-types type checks", () => {
   it("compiles strictly, without DOM types, and matches the shapes model-lib, time-lib and connect use today", () => {
-    // Run the installed `tsc` on a throwaway project rather than calling the compiler's JS API, which
-    // TypeScript 7 does not have: the check then holds on whichever TypeScript the repository installs.
+    // Run `tsc` on a throwaway project: nothing in the repository loads TypeScript as a library (#655).
     const dir = mkdtempSync(join(tmpdir(), "tutors-types-"));
     try {
       const tsconfig = join(dir, "tsconfig.json");
