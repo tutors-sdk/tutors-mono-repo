@@ -73,6 +73,8 @@ overrides:
   katex@>=0.11.0 <0.18.2: ">=0.18.2 <0.19"
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (eslint, stryker > execa > cross-spawn; dev only).
   cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1 <8"
+  # CVE-2026-133245 (denial of service via malformed surrogate input; isomorphic-dompurify > jsdom > parse5).
+  parse5@>=8.0.0 <8.1.1: ">=8.1.1 <9"
   # GHSA-37g9-w4hg-h9qr (test runner > happy-dom > ws; dev only).
   ws@>=8.0.0 <8.23.0: ">=8.23.0 <9"
   # GHSA-rj75-hqrm-r3gf (eslint-plugin-svelte, @marp-team/marpit > postcss-selector-parser).
