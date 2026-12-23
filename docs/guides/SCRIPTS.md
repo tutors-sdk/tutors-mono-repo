@@ -124,7 +124,7 @@ Most ratchet against a baseline that may only shrink
 
 ## 7. Release and deploy
 
-Maintainers run these, mostly through workflows; [Release-Strategy.md](Release-Strategy.md) and
+Maintainers run these, mostly through workflows; [docs/RELEASES.md](../RELEASES.md) and
 [release/SOP.md](../../release/SOP.md) are the procedure. Two are called by name from the
 [release harness](https://github.com/tutors-sdk/tutors-release-harness) (`release:rules`,
 `release:changelog`), and several from workflows, so none of these names may change without

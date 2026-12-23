@@ -152,7 +152,7 @@ Docs live in five places. This is the index.
 | [docs/guides/testing/TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md) | See the test tiers on one page; [docs/guides/testing/TESTING.md](docs/guides/testing/TESTING.md) is the long form and [tests/TESTING.md](tests/TESTING.md) the per-directory reference |
 | [docs/guides/testing/EARS-METHODOLOGY.md](docs/guides/testing/EARS-METHODOLOGY.md), [docs/guides/testing/MUTATION-TESTING.md](docs/guides/testing/MUTATION-TESTING.md) | Write BDD specs or run the mutation suite; start with `pnpm ears:dashboard` to browse every requirement |
 | [docs/guides/RBAC.md](docs/guides/RBAC.md), [docs/guides/WHITEBOARD.md](docs/guides/WHITEBOARD.md), [docs/guides/PERSONAS.md](docs/guides/PERSONAS.md) | Work on a specific feature area |
-| [docs/guides/Release-Strategy.md](docs/guides/Release-Strategy.md), [tests/release/RELEASE-TESTING.md](tests/release/RELEASE-TESTING.md) | Cut or validate a release |
+| [docs/RELEASES.md](docs/RELEASES.md), [release/SOP.md](release/SOP.md), [tests/release/RELEASE-TESTING.md](tests/release/RELEASE-TESTING.md) | Cut or validate a release |
 | [docs/LOCAL-CONTAINERS.md](docs/LOCAL-CONTAINERS.md), [operate/deploy/README.md](operate/deploy/README.md) | Run in containers or deploy to a cluster |
 | [docs/DATA-INVENTORY.md](docs/DATA-INVENTORY.md), [docs/PRIVACY-POLICY-TEMPLATE.md](docs/PRIVACY-POLICY-TEMPLATE.md), [.github/SECURITY.md](.github/SECURITY.md) | Privacy, data and security posture |
 | [docs/okf-guide.md](docs/okf-guide.md) | Generate the Open Knowledge Framework export |

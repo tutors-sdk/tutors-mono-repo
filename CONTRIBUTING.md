@@ -212,7 +212,7 @@ Types: `feat`, `fix`, `perf`, `revert`, `security`, `refactor`, `docs`, `test`, 
 
 ### Pull request titles
 
-Pull requests are squash-merged with their title as the commit, and [release-please](docs/RELEASES.md) reads those titles to choose the next version and write the release notes. So the title is a Conventional Commit: `type(scope)!: subject (artefact hints)`, with a type from the list above in lower case. `feat` asks for a minor release, `fix`, `perf`, `revert` and `security` for a patch, and a `!` after the type or scope (`feat(reader)!: ...`) for a major. The other types ship with the next release but do not make one, and are left out of the notes. `pr-title.yml` checks it (`PR_TITLE='...' pnpm check:pr-title` locally); edit the title and it runs again.
+Pull requests are squash-merged with their title as the commit, and [release-please](docs/RELEASES.md) reads those titles to choose the next version and write the release notes. So the title is a Conventional Commit: `type(scope)!: subject (artefact hints)`, with a type from the list above in lower case. `feat` asks for a minor release, `fix`, `perf`, `revert` and `security` for a patch, and a `!` after the type or scope (`feat(reader)!: ...`) for a major. The other types ship with the next release but do not make one; the notes list every type. `pr-title.yml` checks it (`PR_TITLE='...' pnpm check:pr-title` locally); edit the title and it runs again.
 
 ### Changelog Entries
 
