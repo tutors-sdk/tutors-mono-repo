@@ -145,6 +145,7 @@ RBAC content-lock state. Composite key `course_id, lo_route`.
 | locked | boolean | No | Whether the object is locked |
 | locked_by | string | Yes | GitHub login of the user who set the lock (typically an instructor) |
 | locked_at | timestamp | No | When the lock was set |
+| release_at | timestamp | No | When the lock opens by itself, in UTC; empty when only an educator can open it |
 
 **Legal basis:** Legitimate interest (course administration)
 **Consent required:** No

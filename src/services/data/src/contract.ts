@@ -48,6 +48,8 @@ export interface LockChange {
   courseId: string;
   loRoute: string;
   locked: boolean;
+  /** When the lock opens by itself, a UTC instant (`2027-01-11T09:00:00.000Z`). Left out, the lock has no schedule. */
+  releaseAt?: string;
 }
 
 /** DELETE /api/locks (educators only). */

@@ -117,6 +117,7 @@
     "src/ui/components/src/content/talk/marp-slides.ts": 97,
     "src/ui/components/src/content/quiz/quiz-text.ts": 100,
     "src/ui/navigation/src/buttons/lock-change.ts": 100,
+    "src/ui/navigation/src/buttons/release-time.ts": 80,
     "src/ui/navigation/src/search/resource-search.ts": 55,
     "src/ui/primitives/src/utils/animations.ts": 0,
     "src/ui/primitives/src/utils/sanitize.ts": 45,

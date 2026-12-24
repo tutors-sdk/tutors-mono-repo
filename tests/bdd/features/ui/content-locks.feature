@@ -63,3 +63,43 @@ Feature: Content locks
       Given the lecturer has locked a topic and left "Show locked content to students" off
       When a student opens the course
       Then that topic has no card
+
+  @rule-0963 @ears-state-driven
+  Rule: While an educator is choosing a release time in Educator Control, the reader shall label the time as UTC and show the same moment in the educator's own time zone.
+
+    @active
+    Scenario: The release form converts UTC to the lecturer's time
+      Given a lecturer whose computer is set to New York time
+      When the lecturer opens "Schedule release" for a topic and enters 5 July 2027 at 09:00
+      Then the field is labelled as UTC
+      And the form shows 05:00 on 5 July 2027 as the time in New York
+
+    @inactive
+    Scenario: No release form until the lecturer asks for one
+      Given a lecturer has opened the Content Locks tab
+      Then no release time is asked for
+
+  @rule-0964 @ears-unwanted
+  Rule: If the release time an educator enters is missing or has already passed, then the reader shall say so and leave the lock unchanged.
+
+    Scenario: A release time in the past is refused
+      Given a lecturer has opened "Schedule release" for a topic
+      When the lecturer enters a time that has passed and saves it
+      Then the form says the time has already passed in UTC
+      And the topic is still unlocked
+
+  @rule-0965 @ears-state-driven
+  Rule: While a resource has a scheduled release, the reader shall show an educator when it opens in UTC and offer to change or remove the schedule.
+
+    @active
+    Scenario: A scheduled topic says when it opens
+      Given a lecturer has scheduled a topic for 5 July 2027 at 09:00 UTC
+      Then the topic is locked and its row says it opens at 09:00 UTC on 5 July 2027
+      And the lecturer can change the time
+
+    @inactive
+    Scenario: Removing the schedule keeps the topic locked
+      Given a lecturer has scheduled a topic
+      When the lecturer selects "Remove schedule"
+      Then the row no longer says when the topic opens
+      And the topic is still locked
