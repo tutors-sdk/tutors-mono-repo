@@ -2,6 +2,6 @@
 // SvelteKit generates $app/env/public per app; this file gives `tsc -p src` the same view.
 declare namespace App {
   interface Locals {
-    actor: import("@tutors/identity").Actor | null;
+    actor: import("./platform/identity/src/index.ts").Actor | null;
   }
 }
