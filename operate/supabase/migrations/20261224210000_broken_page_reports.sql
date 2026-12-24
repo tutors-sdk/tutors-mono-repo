@@ -26,6 +26,8 @@ SECURITY INVOKER
 SET search_path = ''
 AS $$
 BEGIN
+  -- One report per course at a time, so that two new addresses cannot both be counted as the 200th.
+  PERFORM pg_advisory_xact_lock(hashtextextended('broken_page_reports:' || p_course_id, 0));
   IF NOT EXISTS (SELECT 1 FROM public.broken_page_reports WHERE course_id = p_course_id AND route = p_route)
     AND (SELECT count(*) FROM public.broken_page_reports WHERE course_id = p_course_id) >= 200 THEN
     RETURN false;
