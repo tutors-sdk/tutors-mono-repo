@@ -48,7 +48,7 @@ Every command below exists in the root `package.json`; [../SCRIPTS.md](../SCRIPT
 
 | Command | What it runs |
 |---|---|
-| `pnpm lint` | oxlint over the repo (core and TypeScript rules), then ESLint for the Svelte rules; neither loads the `typescript` package |
+| `pnpm lint` | oxlint over the repo (core and TypeScript rules), then ESLint for the Svelte rules; neither loads the `typescript` package. oxlint is type-aware (`options.typeAware` in `.oxlintrc.json`, checked by `oxlint-tsgolint` on TypeScript 7): an unawaited promise, an `await` of something that is not one, a sort with no comparator and an object printed as `[object Object]` are errors in `.ts` files. It reads each folder's `tsconfig.json` and cannot run a content mapper, so the Svelte mapper lives in each app's `tsconfig.check.json`, which svelte-check reads |
 | `pnpm typecheck` | `tsc -b` over the projects the root `tsconfig.json` references: `tools/scripts/`, the libraries and the `tutors` program under `src/` (`src/tsconfig.json`) and `tests/` (`tests/tsconfig.json`). The tests project reads each app's generated route types, so run `svelte-kit sync` in the apps first (`pnpm check` does). `pnpm check` runs svelte-check over every web app's `.ts` and `.svelte` files; both use the one TypeScript the repository installs, 7.1 (#764) |
 | `pnpm test` | `vitest run` — everything under `tests/` except `e2e`, `e2e-stack`, `release` and `fuzz` |
 | `pnpm test:coverage` | The same run with v8 coverage over every source file, against the floors in `tests/suite-health/coverage-floors.json` |

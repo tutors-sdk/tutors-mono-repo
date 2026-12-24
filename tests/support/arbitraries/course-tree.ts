@@ -11,6 +11,7 @@
  * take a `structuredClone` before handing one to the code under test.
  */
 import fc from "fast-check";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 /* ---------------- shapes ---------------- */
 
@@ -235,12 +236,12 @@ function materialiseLo(shape: LoShape, path: string): RawLo {
     case "talk":
     case "paneltalk":
     case "tutorial":
-      lo.pdf = `https://{{COURSEURL}}${path}/${lo.id}.pdf`;
-      lo.pdfFile = `${lo.id}.pdf`;
+      lo.pdf = `https://{{COURSEURL}}${path}/${shown(lo.id)}.pdf`;
+      lo.pdfFile = `${shown(lo.id)}.pdf`;
       break;
     case "archive":
       lo.contentMd = "";
-      lo.archiveFile = `${lo.id}.zip`;
+      lo.archiveFile = `${shown(lo.id)}.zip`;
       break;
     case "web":
       lo.contentMd = "";
@@ -252,7 +253,7 @@ function materialiseLo(shape: LoShape, path: string): RawLo {
       break;
     case "panelvideo":
       // The generator routes a panel video to its video.
-      if (!shape.videoId) lo.video = `/video/{{COURSEURL}}${path}/${lo.id}`;
+      if (!shape.videoId) lo.video = `/video/{{COURSEURL}}${path}/${shown(lo.id)}`;
       lo.route = lo.video as string;
       break;
     case "podcast":
@@ -264,8 +265,8 @@ function materialiseLo(shape: LoShape, path: string): RawLo {
       lo.kernelName = "Python 3";
       break;
     case "whiteboard":
-      lo.excalidraw = `https://{{COURSEURL}}${path}/${lo.id}.excalidraw`;
-      lo.excalidrawFile = `${lo.id}.excalidraw`;
+      lo.excalidraw = `https://{{COURSEURL}}${path}/${shown(lo.id)}.excalidraw`;
+      lo.excalidrawFile = `${shown(lo.id)}.excalidraw`;
       break;
   }
   return lo;

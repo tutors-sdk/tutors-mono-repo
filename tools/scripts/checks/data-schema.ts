@@ -23,6 +23,7 @@ import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { MIGRATIONS_DIR } from "./migrations.ts";
 import { identifierName, memberName, parseModule, propertyKeyName, stringValue, walk as walkSyntax, type Node } from "./lib/syntax.ts";
 import { byCodeUnit } from "../lib/order.mjs";
+import { shown } from "../lib/shown.ts";
 
 export const SCHEMA_FIXTURES_DIR = "tests/data/schema";
 export const SCHEMA_GAPS_PATH = `${SCHEMA_FIXTURES_DIR}/known-gaps.txt`;
@@ -229,7 +230,7 @@ export async function preservationFindings(db: PGlite, migrations: Migration[]):
       Object.fromEntries(Object.entries(tables).filter(([table]) => before[table].length > 0))
     ).catch((cause: Error) => ({ error: cause.message }) as const);
     if ("error" in after) {
-      findings.push(`${migration.file}: the rows held before can no longer be read (${after.error})`);
+      findings.push(`${migration.file}: the rows held before can no longer be read (${shown(after.error)})`);
       continue;
     }
     for (const table of Object.keys(after)) {

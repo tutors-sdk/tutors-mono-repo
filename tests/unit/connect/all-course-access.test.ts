@@ -9,6 +9,7 @@ import type { Course } from "@tutors/tutors-model-lib";
 import { updateCourseList } from "../../../src/services/identity/connect/src/utils/allCourseAccess";
 import { POST } from "../../../src/apps/reader/src/routes/api/courses/visit/+server.ts";
 import { recorder } from "../../bdd/support/supabase-recorder.ts";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 function createMockCourse(overrides: Partial<Course> = {}): Course {
   return {
@@ -30,7 +31,7 @@ const published = new Map<string, unknown>([
 ]);
 
 function courseHost(input: RequestInfo | URL): Response {
-  const url = new URL(String(input));
+  const url = new URL(shown(input));
   const id = url.hostname.replace(/\.netlify\.app$/, "");
   const json = published.get(id);
   return json ? new Response(JSON.stringify(json), { status: 200 }) : new Response("Not Found", { status: 404 });
@@ -52,8 +53,8 @@ beforeEach(() => {
   recorder.reset();
   sent = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (String(input) === "/api/courses/visit") {
-      sent.push(JSON.parse(String(init?.body)));
+    if (shown(input) === "/api/courses/visit") {
+      sent.push(JSON.parse(shown(init?.body)));
       return new Response(null, { status: 204 });
     }
     return courseHost(input);

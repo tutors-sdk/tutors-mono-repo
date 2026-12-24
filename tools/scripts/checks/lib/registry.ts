@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { shown } from "../../lib/shown.ts";
 
 /**
  * Registry reads for the deploy path: what digest a tag resolves to, and whether
@@ -21,7 +22,7 @@ export type VerifySignature = (imageAtDigest: string) => string | undefined;
 
 /** The last line of what a failed tool printed: docker and cosign put the reason there. */
 function reason(error: unknown): string {
-  const lines = String((error as { stderr?: unknown }).stderr ?? "")
+  const lines = shown((error as { stderr?: unknown }).stderr ?? "")
     .trim()
     .split("\n");
   return lines[lines.length - 1] || (error as Error).message.split("\n")[0];
@@ -48,7 +49,7 @@ export const verifySignature: VerifySignature = (imageAtDigest) => {
     });
     return undefined;
   } catch (error) {
-    const stderr = String((error as { stderr?: unknown }).stderr ?? (error as Error).message);
+    const stderr = shown((error as { stderr?: unknown }).stderr ?? (error as Error).message);
     return stderr.trim().split("\n")[0] || "cosign verify failed";
   }
 };

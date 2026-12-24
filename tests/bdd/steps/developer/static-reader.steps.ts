@@ -8,6 +8,7 @@ import { versionInfo } from "../../../../src/platform/runtime/src/version.ts";
 import { rootData, type RootData } from "../../../../src/apps/reader/src/lib/root-data.ts";
 import { actorData } from "../../../../src/apps/reader/src/lib/actor-data.ts";
 import { pack, verify } from "../../../../tools/scripts/release/static-reader-asset.mjs";
+import { shown } from "../../../../tools/scripts/lib/shown.ts";
 
 // `rune()` needs the Svelte compiler; @tutors/i18n holds the locale in one. See the stub.
 vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => import("../../support/runes-stub.ts"));
@@ -35,8 +36,8 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   });
 
   const fetcher = (async (input: string | URL | Request) => {
-    requests.push(String(input));
-    if (!answer) throw new Error(`no server: ${String(input)}`);
+    requests.push(shown(input));
+    if (!answer) throw new Error(`no server: ${shown(input)}`);
     return answer;
   }) as typeof fetch;
 

@@ -25,6 +25,7 @@ import { overlayDirs } from "./conformance.ts";
 import { DIGEST_PATTERN, resolveDigest, verifySignature, type ResolveDigest, type VerifySignature } from "./lib/registry.ts";
 import { REPO_ROOT, readText, toPosix } from "./lib/repo.ts";
 import { byCodeUnit } from "../lib/order.mjs";
+import { shown } from "../lib/shown.ts";
 
 /** A release: X.Y.Z. Not a prerelease, `latest`, a branch or `sha-<short>`: production runs releases. */
 const RELEASE_TAG = /^\d+\.\d+\.\d+$/;
@@ -111,7 +112,7 @@ export function overlayPinFindings(overlays: Overlay[], options: { packageVersio
     if (digest === undefined) {
       findings.push(`missing-digest: ${where}: digest (a tag can move; pin with pnpm deploy:pin <version>)`);
     } else if (typeof digest !== "string" || !DIGEST_PATTERN.test(digest)) {
-      findings.push(`malformed-digest: ${where}: ${String(digest)} (expected sha256: and 64 lowercase hex characters)`);
+      findings.push(`malformed-digest: ${where}: ${shown(digest)} (expected sha256: and 64 lowercase hex characters)`);
     }
 
     if (findings.length === before) pins.push({ app, image: newName as string, tag: newTag as string, digest: digest as string });

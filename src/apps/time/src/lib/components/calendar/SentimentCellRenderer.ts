@@ -8,7 +8,7 @@ const SENTIMENTS = ["neutral", "fine", "delighted", "confident", "overwhelmed", 
 
 function parseSentiment(raw: unknown): string | null {
   if (raw == null) return null;
-  const s = String(raw).trim().toLowerCase();
+  const s = String(raw as string | number).trim().toLowerCase();
   return SENTIMENTS.includes(s) ? s : null;
 }
 
@@ -25,7 +25,7 @@ export class SentimentCellRenderer implements ICellRendererComp<ConnectUserField
 
   private render(params: ICellRendererParams<ConnectUserFieldsRow, string>): void {
     if (this.instance) {
-      unmount(this.instance);
+      void unmount(this.instance);
       this.instance = null;
     }
     this.eGui.replaceChildren();
@@ -54,7 +54,7 @@ export class SentimentCellRenderer implements ICellRendererComp<ConnectUserField
 
   destroy(): void {
     if (this.instance) {
-      unmount(this.instance);
+      void unmount(this.instance);
       this.instance = null;
     }
   }

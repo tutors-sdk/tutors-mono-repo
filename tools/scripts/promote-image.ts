@@ -39,6 +39,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { COSIGN_IDENTITY, COSIGN_ISSUER } from "./checks/lib/registry.ts";
+import { shown } from "./lib/shown.ts";
 
 const out = (line: string): void => void process.stdout.write(`${line}\n`);
 const err = (line: string): void => void process.stderr.write(`${line}\n`);
@@ -267,7 +268,7 @@ function run(command: string, args: string[], options: { discardStdout?: boolean
     const stdio: ["ignore", "pipe" | "ignore", "pipe"] = ["ignore", options.discardStdout ? "ignore" : "pipe", "pipe"];
     return (execFileSync(command, args, { encoding: "utf8", stdio, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }) ?? "").trim();
   } catch (error) {
-    const lines = String((error as { stderr?: unknown }).stderr ?? "")
+    const lines = shown((error as { stderr?: unknown }).stderr ?? "")
       .trim()
       .split("\n");
     throw new Error(`${command} ${args[0] ?? ""}: ${lines[lines.length - 1] || (error as Error).message.split("\n")[0]}`, { cause: error });
@@ -349,7 +350,7 @@ export const realPublisher: Publisher = {
     if (tags.length === 0) return;
     run("docker", ["buildx", "imagetools", "create", ...tags.flatMap((tag) => ["--tag", `${image}:${tag}`]), `${image}@${digest}`]);
   },
-  digestOf: realRegistry.digestOf,
+  digestOf: (reference) => realRegistry.digestOf(reference),
   verifySignature: (reference) => cosign(["verify", "--certificate-identity-regexp", COSIGN_IDENTITY_REGEXP, ...issuer(), reference]),
   verifyAttestation: (reference) => cosign(["verify-attestation", "--type", "spdxjson", "--certificate-identity-regexp", COSIGN_IDENTITY_REGEXP, ...issuer(), reference])
 };

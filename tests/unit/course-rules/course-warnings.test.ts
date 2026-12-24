@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { byCodeUnit } from "../../../tools/scripts/lib/order.mjs";
 import {
   applyFixes,
   fileSlug,
@@ -342,13 +343,13 @@ describe("tutors validate --fix", () => {
     const page = '# Reading\n\nThe [worksheet][sheet] and <a href="../../handout.pdf">the handout</a>.\n\n[sheet]: ../../sheet.pdf\n';
     const fs = new MemoryFileSystem({ "course.md": "# Course\n", "sheet.pdf": "%PDF", "handout.pdf": "%PDF", "topic-01/topic.md": "# Week\n", "topic-01/note-01/note.md": page });
     const v021 = (await validate(fs)).filter((f) => f.rule === "V021");
-    expect(v021.map((f) => f.message.match(/"([^"]+)"/)?.[1]).sort()).toEqual(["../../handout.pdf", "../../sheet.pdf"]);
+    expect((v021.map((f) => f.message.match(/"([^"]+)"/)?.[1]) as string[]).sort(byCodeUnit)).toEqual(["../../handout.pdf", "../../sheet.pdf"]);
   });
 
   it("V021 reads an inline link after stray brackets, and not an image's", async () => {
     const page = "# Reading\n\n[a [b](../../one.pdf) [[c](../../two.pdf) ![d[e](../../three.pdf) ![pic](../../pic.png) [no link] [f]\n(../../not.pdf) [g](<../../four five.pdf> \"t\") [h](  ../../six.pdf  ) [open\n";
     const files = { "course.md": "# Course\n", "topic-01/topic.md": "# Week\n", "topic-01/note-01/note.md": page };
     const v021 = (await validate(new MemoryFileSystem(files))).filter((f) => f.rule === "V021");
-    expect(v021.map((f) => f.message.match(/"([^"]+)"/)?.[1]).sort()).toEqual(["../../four five.pdf", "../../one.pdf", "../../pic.png", "../../six.pdf", "../../three.pdf", "../../two.pdf"]);
+    expect((v021.map((f) => f.message.match(/"([^"]+)"/)?.[1]) as string[]).sort(byCodeUnit)).toEqual(["../../four five.pdf", "../../one.pdf", "../../pic.png", "../../six.pdf", "../../three.pdf", "../../two.pdf"]);
   });
 });

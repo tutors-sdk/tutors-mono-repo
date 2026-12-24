@@ -99,7 +99,7 @@ describe("release-report-comment: text is data", () => {
 
   it("is one line, without control characters, capped", () => {
     expect(text("a\nb\r\nc\u0000d\u001b[31m")).not.toMatch(/[\n\r]/);
-    expect([...text("a\u0000b\u001bc")].every((ch) => (ch.codePointAt(0) ?? 0) >= 0x20)).toBe(true);
+    expect(Array.from(text("a\u0000b\u001bc")).every((ch) => (ch.codePointAt(0) ?? 0) >= 0x20)).toBe(true);
     expect(text("x".repeat(500), 50)).toHaveLength(50);
     expect(text("x".repeat(500), 50).endsWith(String.fromCharCode(0x2026))).toBe(true);
     expect(text(undefined)).toBe("");

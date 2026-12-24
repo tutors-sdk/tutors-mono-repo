@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { byCodeUnit } from "../../tools/scripts/lib/order.mjs";
 import { requiredHints } from "../../tools/scripts/checks/changelog-hint.ts";
 import { trackedFiles } from "../../tools/scripts/checks/completeness.ts";
 import { sectionOf } from "../../tools/scripts/release-changelog.ts";
@@ -115,8 +116,8 @@ describe("building a generator from a tree", () => {
     const now = librariesIn(
       tree({ "src/course/model/package.json": manifest("@tutors/tutors-model-lib"), "src/course/generator/package.json": manifest("@tutors/tutors-gen-lib") })
     );
-    expect([...old.keys()].sort()).toEqual(["@tutors/tutors-gen-lib", "@tutors/tutors-model-lib"]);
-    expect([...now.keys()].sort()).toEqual([...old.keys()].sort());
+    expect([...old.keys()].sort(byCodeUnit)).toEqual(["@tutors/tutors-gen-lib", "@tutors/tutors-model-lib"]);
+    expect([...now.keys()].sort(byCodeUnit)).toEqual([...old.keys()].sort(byCodeUnit));
     expect(now.get("@tutors/tutors-model-lib")!.dir.replaceAll("\\", "/")).toMatch(/\/src\/course\/model$/);
   });
 });

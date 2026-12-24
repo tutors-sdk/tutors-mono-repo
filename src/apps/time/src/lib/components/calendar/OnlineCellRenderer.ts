@@ -20,7 +20,7 @@ export class OnlineCellRenderer implements ICellRendererComp<ConnectUserFieldsRo
 
   private render(params: ICellRendererParams<ConnectUserFieldsRow, string>): void {
     if (this.instance) {
-      unmount(this.instance);
+      void unmount(this.instance);
       this.instance = null;
     }
     this.eGui.replaceChildren();
@@ -47,7 +47,7 @@ export class OnlineCellRenderer implements ICellRendererComp<ConnectUserFieldsRo
 
   destroy(): void {
     if (this.instance) {
-      unmount(this.instance);
+      void unmount(this.instance);
       this.instance = null;
     }
   }

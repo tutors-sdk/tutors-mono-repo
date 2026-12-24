@@ -36,7 +36,8 @@
         "tests/**/*.ts"
       ],
       "ignoreDependencies": [
-        "archiver"
+        "archiver",
+        "@sveltejs/ts-content-mapper"
       ]
     },
     "src/apps/{reader,catalogue,live,time,validator}": {

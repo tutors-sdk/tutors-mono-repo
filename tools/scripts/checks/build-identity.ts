@@ -31,6 +31,7 @@ import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
+import { shown } from "../lib/shown.ts";
 
 /** The apps that ship as images, and so must each answer `GET /version`. */
 export const APPS = ["reader", "catalogue", "live", "time", "validator"] as const;
@@ -173,9 +174,9 @@ export function versionFindings(sample: Sample | undefined, expected?: Partial<B
     return ["version: GET /version did not answer JSON"];
   }
   const findings: string[] = [];
-  if (expected?.revision !== undefined && body.revision !== expected.revision) findings.push(`version: revision is "${body.revision}", expected "${expected.revision}"`);
-  if (expected?.built !== undefined && body.built !== expected.built) findings.push(`version: built is "${body.built}", expected "${expected.built}"`);
-  if (expected?.version !== undefined && body.version !== expected.version) findings.push(`version: version is "${body.version}", expected "${expected.version}"`);
+  if (expected?.revision !== undefined && body.revision !== expected.revision) findings.push(`version: revision is "${shown(body.revision)}", expected "${expected.revision}"`);
+  if (expected?.built !== undefined && body.built !== expected.built) findings.push(`version: built is "${shown(body.built)}", expected "${expected.built}"`);
+  if (expected?.version !== undefined && body.version !== expected.version) findings.push(`version: version is "${shown(body.version)}", expected "${expected.version}"`);
   return findings;
 }
 
