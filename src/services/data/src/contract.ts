@@ -56,6 +56,22 @@ export interface LockRemoval {
   loRoute: string;
 }
 
+/** POST /api/courses/:courseId/broken-links: a page the course does not have, and the page that linked to it. */
+export interface BrokenPageReport {
+  courseId: string;
+  route: string;
+  from: string | null;
+}
+
+/** GET /api/courses/:courseId/broken-links answers `{ brokenPages }` (educators only), the latest reported first. */
+export interface BrokenPage {
+  route: string;
+  from: string | null;
+  reports: number;
+  firstReportedAt: string;
+  lastReportedAt: string;
+}
+
 /** Which whiteboard: a learning object's shared board, or the signed-in student's own. */
 export interface WhiteboardRoom {
   courseId: string;

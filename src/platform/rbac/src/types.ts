@@ -4,7 +4,8 @@ export type Permission =
   | "broadcast"
   | "quiz:manage"
   | "analytics:view"
-  | "content:lock";
+  | "content:lock"
+  | "broken-links:manage";
 
 export interface ContentLock {
   id?: string;
