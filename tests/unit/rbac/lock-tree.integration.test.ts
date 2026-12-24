@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { Composite, Course, Lo } from "@tutors/tutors-model-lib";
+import type { Composite as ModelComposite, Course, Lo as ModelLo } from "@tutors/tutors-model-lib";
+
+// The fixtures give only the fields the lock tree reads.
+type Lo = Partial<ModelLo>;
+type Composite = Partial<ModelComposite> & { los: ModelLo[] };
 
 vi.mock("../../../src/platform/rbac/src/lock-store.ts", () => ({
   getLocksForCourse: vi.fn(),
@@ -41,16 +45,16 @@ function buildCourse(): Course {
             title: "Lab 01",
             route: "/lab/{{COURSEURL}}/week-01/lab-01",
             los: [],
-          } as unknown as Lo,
+          } as Lo,
           {
             type: "talk",
             id: "talk-01",
             title: "Talk 01",
             route: "/talk/{{COURSEURL}}/week-01/talk-01",
             los: [],
-          } as unknown as Lo,
+          } as Lo,
         ],
-      } as unknown as Composite,
+      } as Composite,
       {
         type: "topic",
         id: "week-02",
@@ -63,9 +67,9 @@ function buildCourse(): Course {
             title: "Lab 02",
             route: "/lab/{{COURSEURL}}/week-02/lab-02",
             los: [],
-          } as unknown as Lo,
+          } as Lo,
         ],
-      } as unknown as Composite,
+      } as Composite,
     ],
   } as unknown as Course;
 }
@@ -127,18 +131,18 @@ function buildCourseWithUnits(): Course {
                 title: "Lab 01",
                 route: "/lab/{{COURSEURL}}/semester-1/week-01/lab-01",
                 los: [],
-              } as unknown as Lo,
+              } as Lo,
             ],
-          } as unknown as Composite,
+          } as Composite,
           {
             type: "topic",
             id: "week-02",
             title: "Week 02",
             route: "/topic/{{COURSEURL}}/semester-1/week-02",
             los: [],
-          } as unknown as Composite,
+          } as Composite,
         ],
-      } as unknown as Composite,
+      } as Composite,
       {
         type: "unit",
         id: "semester-2",
@@ -151,9 +155,9 @@ function buildCourseWithUnits(): Course {
             title: "Week 03",
             route: "/topic/{{COURSEURL}}/semester-2/week-03",
             los: [],
-          } as unknown as Composite,
+          } as Composite,
         ],
-      } as unknown as Composite,
+      } as Composite,
     ],
   } as unknown as Course;
 }
@@ -228,27 +232,27 @@ function buildCourseWithTopicUnits(): Course {
                     title: "Lab 01",
                     route: "/lab/{{COURSEURL}}/module-1/week-1/day-1/lab-01",
                     los: [],
-                  } as unknown as Lo,
+                  } as Lo,
                 ],
-              } as unknown as Composite,
+              } as Composite,
               {
                 type: "topic",
                 id: "day-2",
                 title: "Day 2",
                 route: "/topic/{{COURSEURL}}/module-1/week-1/day-2",
                 los: [],
-              } as unknown as Composite,
+              } as Composite,
             ],
-          } as unknown as Composite,
+          } as Composite,
         ],
-      } as unknown as Composite,
+      } as Composite,
       {
         type: "topic",
         id: "module-2",
         title: "Module 2",
         route: "/topic/{{COURSEURL}}/module-2",
         los: [],
-      } as unknown as Composite,
+      } as Composite,
     ],
   } as unknown as Course;
 }

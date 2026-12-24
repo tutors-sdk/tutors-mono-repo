@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import type { Course, Lo } from "@tutors/tutors-model-lib";
+import type { Course, Lo as ModelLo } from "@tutors/tutors-model-lib";
+
+// The fixtures give only the fields the export reads.
+type Lo = Partial<ModelLo>;
 import { generateLlms } from "../../../src/apps/reader/src/routes/(course-reader)/llm/[courseid]/llms";
 
 function buildCourse(): Course {
@@ -21,25 +24,25 @@ function buildCourse(): Course {
             route: "/video/test-course/week-01/intro",
             video: "youtube=abc123",
             los: []
-          } as unknown as Lo
+          } as Lo
         ]
-      } as unknown as Lo,
+      } as Lo,
       {
         type: "topic",
         id: "week-02",
         title: "Week 02",
         route: "/topic/test-course/week-02",
         los: []
-      } as unknown as Lo,
+      } as Lo,
       {
         type: "talk",
         id: "talk-01",
         title: "Talk 01",
         route: "/talk/test-course/talk-01",
         los: []
-      } as unknown as Lo
+      } as Lo
     ]
-  } as unknown as Course;
+  } as Course;
 }
 
 describe("reader generateLlms RBAC filtering", () => {
