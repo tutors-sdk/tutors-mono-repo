@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { Composite, Course, Lo } from "@tutors/tutors-model-lib";
+import type { Composite as ModelComposite, Course, Lo as ModelLo } from "@tutors/tutors-model-lib";
+
+// The fixtures give only the fields the lock tree reads.
+type Lo = Partial<ModelLo>;
+type Composite = Partial<ModelComposite> & { los: ModelLo[] };
 
 vi.mock("../../../src/platform/rbac/src/lock-store.ts", () => ({
   getLocksForCourse: vi.fn(),
@@ -67,7 +71,7 @@ function buildCourse(): Course {
         ],
       } as Composite,
     ],
-  } as Course;
+  } as unknown as Course;
 }
 
 describe("isLoLocked with decorated course tree", () => {
@@ -155,7 +159,7 @@ function buildCourseWithUnits(): Course {
         ],
       } as Composite,
     ],
-  } as Course;
+  } as unknown as Course;
 }
 
 describe("isLoLocked with units containing topics", () => {
@@ -250,7 +254,7 @@ function buildCourseWithTopicUnits(): Course {
         los: [],
       } as Composite,
     ],
-  } as Course;
+  } as unknown as Course;
 }
 
 describe("isLoLocked with topics containing units", () => {

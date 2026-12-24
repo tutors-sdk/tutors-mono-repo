@@ -35,7 +35,7 @@ describe("courseService.refreshAllLabs", () => {
     const cell = (notebook as unknown as { cells: { sourceHtml: string }[] }).cells[0];
     expect(cell.sourceHtml).toContain('src="https://example.invalid/nb/img/diagram.png"');
 
-    courseService.refreshAllLabs();
+    courseService.refreshAllLabs("ayu-dark");
 
     expect(lab.los[0].contentHtml).toContain('src="https://example.invalid/topic/book-1/img/diagram.png"');
     expect(note.contentHtml).toContain('src="https://example.invalid/topic/note-1/img/diagram.png"');
@@ -52,7 +52,7 @@ describe("courseService.refreshAllLabs", () => {
     await courseService.readNotebook(courseA.courseId, notebook.route, unreachable);
     currentCourse.value = courseB;
 
-    courseService.refreshAllLabs();
+    courseService.refreshAllLabs("ayu-dark");
 
     const cell = (notebook as unknown as { cells: { sourceHtml: string }[] }).cells[0];
     expect(cell.sourceHtml).toContain('src="https://course-a.example.invalid/nb/img/diagram.png"');

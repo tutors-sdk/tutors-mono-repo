@@ -35,6 +35,7 @@ import {
   signInThroughGithub,
   signOut,
   startSignIn,
+  type PageData,
   type ReaderResponse,
   type SetCookie
 } from "../../support/reader-auth.ts";
@@ -49,7 +50,7 @@ const cookieExpiry = (cookie: SetCookie, issuedAt: number) =>
 describe("reader identity", () => {
   describeFeature(feature, ({ Background, Rule }) => {
     let browser: Browser;
-    let last: ReaderResponse;
+    let last: ReaderResponse & { page?: PageData };
     let sessionCookie: SetCookie | undefined;
 
     afterAll(() => {

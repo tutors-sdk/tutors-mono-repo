@@ -36,7 +36,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   const publish = (count: number) => {
     for (let i = 0; i < count; i++) gateway.publish(topics.platformActivity(), "lo-event", { i });
   };
-  const jitter = (_ctx: unknown, draw: number) => vi.spyOn(Math, "random").mockReturnValue(draw);
+  const jitter = (_ctx: unknown, draw: number) => void vi.spyOn(Math, "random").mockReturnValue(draw);
   const joinOne = (_ctx: unknown, name: string) => {
     subscription = join(name);
     joined = recorder.joined(name)[0];
@@ -88,7 +88,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     });
     RuleScenario("The budget refills after a second", ({ Given, When, And, Then }) => {
       Given("{number} activity events have been published within one second", (_ctx, count: number) => publish(count));
-      When("{number} second passes", (_ctx, seconds: number) => vi.advanceTimersByTime(seconds * 1000));
+      When("{number} second passes", (_ctx, seconds: number) => void vi.advanceTimersByTime(seconds * 1000));
       And("{number} activity event is published", (_ctx, count: number) => publish(count));
       Then("{number} broadcasts have been sent", sent);
     });
@@ -184,14 +184,14 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   Rule("If a tab requests more than 3 Realtime channels, then tutors shall refuse the extra channel and count it as refused.", ({ RuleScenario }) => {
     RuleScenario("A fourth channel is refused", ({ Given, When, Then, And }) => {
       Given("the gateway has joined {string}, {string} and {string}", joinThree);
-      When("{string} is requested", (_ctx, name: string) => join(name));
+      When("{string} is requested", (_ctx, name: string) => void join(name));
       Then("{string} is not joined", (_ctx, name: string) => expect(recorder.joined(name)).toHaveLength(0));
       And("the {string} subscription is {string}", (_ctx, name: string, expected: string) => expect(subscriptions.get(name)![0].state()).toBe(expected));
       And("{number} channel is counted as refused on {string}", (_ctx, count: number, name: string) => expect(gateway.counts()[topic(name)].refused).toBe(count));
     });
     RuleScenario("Requesting a joined topic again shares its channel", ({ Given, When, Then, And }) => {
       Given("the gateway has joined {string}, {string} and {string}", joinThree);
-      When("{string} is requested again", (_ctx, name: string) => join(name));
+      When("{string} is requested again", (_ctx, name: string) => void join(name));
       Then("{number} channels are joined", (_ctx, count: number) => expect(recorder.channels.filter((channel) => channel.subscribed)).toHaveLength(count));
       And("both {string} subscriptions receive a message sent to it", (_ctx, name: string) => {
         recorder.relay(name, { type: "broadcast", event: "lo-event", payload: {} });

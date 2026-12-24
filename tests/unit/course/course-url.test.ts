@@ -6,6 +6,7 @@ import { courseProtocolOf, determineCourseUrl } from "../../../src/services/cour
 import { markdownService } from "../../../src/services/course/src/markdown/index.ts";
 import { labShape, shape } from "../../bdd/support/course.ts";
 import { publishedCourseJson } from "../../bdd/support/reader-loading.ts";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 // `rune()` wraps a value in `$state`, which needs the Svelte compiler; the service only reads and writes `.value`.
 vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
@@ -54,7 +55,7 @@ function host() {
   const requested: string[] = [];
   const json = publishedCourseJson("Web Development 101", [shape("topic", "Topic 1", [labShape("Lab 1.1", [{ title: "Setup", contentMd: "![diagram](img/diagram.png)" }])])]);
   const fetch = vi.fn(async (input: Parameters<typeof globalThis.fetch>[0]) => {
-    requested.push(String(input));
+    requested.push(shown(input));
     return new Response(json);
   }) as unknown as typeof globalThis.fetch;
   return { fetch, requested };
@@ -113,7 +114,7 @@ describe("courseService: course address and protocol", () => {
     const json = publishedCourseJson("Overlap", [shape("topic", "Topic 1", [labShape("Lab 1.1", [{ title: "Setup", contentMd: "![diagram](img/diagram.png)" }])])]);
     const pending = new Map<string, () => void>();
     const fetch = ((input: Parameters<typeof globalThis.fetch>[0]) =>
-      new Promise<Response>((resolve) => pending.set(String(input), () => resolve(new Response(json))))) as typeof globalThis.fetch;
+      new Promise<Response>((resolve) => pending.set(shown(input), () => resolve(new Response(json))))) as typeof globalThis.fetch;
 
     const localLoad = courseService.getOrLoadCourse("localhost:3000", fetch);
     const hostedLoad = courseService.getOrLoadCourse("web-dev-101", fetch);

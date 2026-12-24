@@ -5,6 +5,7 @@ import yaml from "js-yaml";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { SVELTE_ROOTS, inSveltePackage, isWebApp } from "../lib/layout.mjs";
 import { byCodeUnit } from "../lib/order.mjs";
+import { shown } from "../lib/shown.ts";
 
 /**
  * Container and platform conformance (runway tier J): configuration the code
@@ -311,7 +312,7 @@ export function manifestPolicyFindings(docs: Obj[], options: PolicyOptions = {})
   const findings: string[] = [];
   for (const doc of docs) {
     if (!doc || !WORKLOAD_KINDS.has(doc.kind as string)) continue;
-    const name = `${doc.kind}/${(doc.metadata as Obj | undefined)?.name ?? "?"}`;
+    const name = `${shown(doc.kind)}/${shown((doc.metadata as Obj | undefined)?.name ?? "?")}`;
     const pod = podSpecOf(doc);
     if (!pod) {
       findings.push(`no-pod-spec: ${name}`);
@@ -322,23 +323,23 @@ export function manifestPolicyFindings(docs: Obj[], options: PolicyOptions = {})
       if (pod[flag] === true) findings.push(`host-namespace: ${name}: ${flag}`);
     }
     for (const volume of (pod.volumes as Obj[] | undefined) ?? []) {
-      if (volume.hostPath) findings.push(`host-path-volume: ${name}: ${volume.name}`);
+      if (volume.hostPath) findings.push(`host-path-volume: ${name}: ${shown(volume.name)}`);
     }
     if (pod.automountServiceAccountToken !== false) findings.push(`service-account-token-mounted: ${name}`);
 
     const containers = [...((pod.initContainers as Obj[] | undefined) ?? []), ...((pod.containers as Obj[] | undefined) ?? [])];
     const initNames = new Set(((pod.initContainers as Obj[] | undefined) ?? []).map((c) => c.name));
     for (const container of containers) {
-      const where = `${name}/${container.name}`;
-      const image = parseImage(String(container.image ?? ""));
+      const where = `${name}/${shown(container.name)}`;
+      const image = parseImage(shown(container.image ?? ""));
       const repositoryFinding = imageRepositoryFinding(image.repository);
-      if (repositoryFinding) findings.push(`${repositoryFinding}: ${where}: ${container.image}`);
+      if (repositoryFinding) findings.push(`${repositoryFinding}: ${where}: ${shown(container.image)}`);
       if (!image.digest && (!image.tag || image.tag === "latest")) {
-        findings.push(`unpinned-image: ${where}: ${container.image}`);
+        findings.push(`unpinned-image: ${where}: ${shown(container.image)}`);
       } else if (options.expectedTag && !image.digest && image.tag !== options.expectedTag) {
-        findings.push(`image-tag-not-release: ${where}: ${container.image} (expected tag ${options.expectedTag})`);
+        findings.push(`image-tag-not-release: ${where}: ${shown(container.image)} (expected tag ${options.expectedTag})`);
       }
-      if (options.requireDigest && !image.digest) findings.push(`image-not-digest-pinned: ${where}: ${container.image}`);
+      if (options.requireDigest && !image.digest) findings.push(`image-not-digest-pinned: ${where}: ${shown(container.image)}`);
 
       const resources = (container.resources as Obj | undefined) ?? {};
       const requests = (resources.requests as Obj | undefined) ?? {};
@@ -360,7 +361,7 @@ export function manifestPolicyFindings(docs: Obj[], options: PolicyOptions = {})
       if (!drop.includes("ALL")) findings.push(`capabilities-not-dropped: ${where}`);
       if (effective("runAsNonRoot") !== true) findings.push(`may-run-as-root: ${where}`);
       // restricted-v2 assigns a UID from the namespace range; a fixed UID outside it is rejected.
-      if (effective("runAsUser") !== undefined) findings.push(`fixed-run-as-user: ${where}: ${effective("runAsUser")}`);
+      if (effective("runAsUser") !== undefined) findings.push(`fixed-run-as-user: ${where}: ${shown(effective("runAsUser"))}`);
       const seccomp = (effective("seccompProfile") as Obj | undefined)?.type;
       if (seccomp !== "RuntimeDefault" && seccomp !== "Localhost") findings.push(`missing-seccomp-profile: ${where}`);
     }
@@ -400,23 +401,23 @@ export function entryPointPolicyFindings(docs: Obj[]): string[] {
   };
   const checkBackend = (name: string, service: unknown, port: unknown) => {
     const ports = servicePorts.get(String(service));
-    if (!ports) findings.push(`backend-service-not-rendered: ${name}: ${service}`);
-    else if (port === undefined || !ports.has(String(port))) findings.push(`backend-port-not-on-service: ${name}: ${service}:${port}`);
+    if (!ports) findings.push(`backend-service-not-rendered: ${name}: ${shown(service)}`);
+    else if (port === undefined || !ports.has(shown(port))) findings.push(`backend-port-not-on-service: ${name}: ${shown(service)}:${shown(port)}`);
   };
 
   for (const doc of objects) {
-    const name = `${doc.kind}/${(doc.metadata as Obj | undefined)?.name ?? "?"}`;
+    const name = `${shown(doc.kind)}/${shown((doc.metadata as Obj | undefined)?.name ?? "?")}`;
     const spec = (doc.spec as Obj | undefined) ?? {};
     if (doc.kind === "Route" && String(doc.apiVersion).startsWith("route.openshift.io/")) {
       checkHost(name, spec.host);
       const to = (spec.to as Obj | undefined) ?? {};
-      if (to.kind !== "Service") findings.push(`backend-service-not-rendered: ${name}: ${to.kind}/${to.name}`);
+      if (to.kind !== "Service") findings.push(`backend-service-not-rendered: ${name}: ${shown(to.kind)}/${shown(to.name)}`);
       else checkBackend(name, to.name, (spec.port as Obj | undefined)?.targetPort);
       const tls = spec.tls as Obj | undefined;
       if (!tls?.termination) findings.push(`route-without-tls: ${name}`);
       // Passthrough routes carry no plain-HTTP listener to redirect.
       else if (tls.termination !== "passthrough" && tls.insecureEdgeTerminationPolicy !== "Redirect") {
-        findings.push(`route-insecure-not-redirected: ${name}: ${tls.insecureEdgeTerminationPolicy ?? "unset"}`);
+        findings.push(`route-insecure-not-redirected: ${name}: ${shown(tls.insecureEdgeTerminationPolicy ?? "unset")}`);
       }
     }
     if (doc.kind === "Ingress" && String(doc.apiVersion).startsWith("networking.k8s.io/")) {
@@ -436,7 +437,7 @@ export function entryPointPolicyFindings(docs: Obj[]): string[] {
       for (const tls of asList(spec.tls)) {
         const hosts = (tls.hosts as string[] | undefined) ?? [];
         if (!tls.secretName) findings.push(`ingress-tls-without-secret: ${name}`);
-        for (const host of ruleHosts) if (!hosts.includes(host as string)) findings.push(`ingress-tls-host-mismatch: ${name}: ${host} not in tls hosts`);
+        for (const host of ruleHosts) if (!hosts.includes(host as string)) findings.push(`ingress-tls-host-mismatch: ${name}: ${shown(host)} not in tls hosts`);
       }
     }
   }

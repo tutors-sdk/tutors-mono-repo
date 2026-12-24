@@ -1,4 +1,4 @@
 {
   "files": [],
-  "references": [{ "path": "tools/scripts" }]
+  "references": [{ "path": "tools/scripts" }, { "path": "src" }, { "path": "tests" }]
 }

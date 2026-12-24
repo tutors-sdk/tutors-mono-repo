@@ -4,6 +4,7 @@ import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { identifierName, parseModule, plainStringValue, propertyKeyName, type Node, type Program } from "./lib/syntax.ts";
 import { isWebApp } from "../lib/layout.mjs";
 import { byCodeUnit } from "../lib/order.mjs";
+import { shown } from "../lib/shown.ts";
 
 /**
  * Security contracts (runway tier M): response headers, cookie flags, CSRF
@@ -274,7 +275,7 @@ export function parseAudit(json: string): Advisory[] {
       module: String(a.module_name),
       severity: String(a.severity),
       title: String(a.title),
-      url: String(a.url ?? "")
+      url: shown(a.url ?? "")
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
 }

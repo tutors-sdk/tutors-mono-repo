@@ -1,6 +1,7 @@
 import { addTransport, removeTransport, type LogEntry } from "../../../src/platform/logger/src/index.ts";
 import { materialiseCourse, type LoShape } from "../../support/arbitraries/course-tree.ts";
 import { labShape, shape } from "./course.ts";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 /**
  * Helpers for features that drive the reader's course service
@@ -30,7 +31,7 @@ export function courseHost(): CourseHost {
   return {
     requested,
     fetch: (async (input: Parameters<typeof fetch>[0]) => {
-      const url = String(input);
+      const url = shown(input);
       requested.push(url);
       // What browsers and Node both throw when a request cannot leave the machine.
       if (offline) throw new TypeError("Failed to fetch");

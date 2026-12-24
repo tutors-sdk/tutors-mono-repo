@@ -92,7 +92,7 @@ test("Phone tables keep words whole and scroll when too wide", { tag: "@rule-006
     return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
   }));
   expect(lines.length).toBeGreaterThan(0);
-  expect(lines.every(count => count === 1), `lines per heading: ${lines}`).toBe(true);
+  expect(lines.every(count => count === 1), `lines per heading: ${lines.join(",")}`).toBe(true);
   // The reference tables fit a phone, so add one that cannot, as an author with many columns would.
   const scroll = await page.locator(".reading-panel .prose").evaluate(prose => {
     const table = document.createElement("table");

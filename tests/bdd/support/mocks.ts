@@ -1,3 +1,4 @@
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 type QueryFilter = { column: string; op: string; value: unknown };
 
 export class MockSupabaseClient {
@@ -162,8 +163,8 @@ class MockQueryBuilder {
         switch (filter.op) {
           case "eq": return row[filter.column] === filter.value;
           case "neq": return row[filter.column] !== filter.value;
-          case "gte": return row[filter.column] >= filter.value;
-          case "lte": return row[filter.column] <= filter.value;
+          case "gte": return row[filter.column] >= (filter.value as number);
+          case "lte": return row[filter.column] <= (filter.value as number);
           case "in": return (filter.value as unknown[]).includes(row[filter.column]);
           default: return true;
         }
@@ -281,7 +282,7 @@ type FetchHandler = (url: string, init?: RequestInit) => Promise<Response>;
 
 export function createMockFetch(handlers: Record<string, FetchHandler | object>): typeof fetch {
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url = typeof input === "string" ? input : input.toString();
+    const url = typeof input === "string" ? input : shown(input).toString();
 
     for (const [pattern, handler] of Object.entries(handlers)) {
       if (url.includes(pattern)) {

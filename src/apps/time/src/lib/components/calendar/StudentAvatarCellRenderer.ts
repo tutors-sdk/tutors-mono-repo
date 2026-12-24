@@ -21,7 +21,7 @@ export class StudentAvatarCellRenderer implements ICellRendererComp<ConnectUserF
 
   private render(params: ICellRendererParams<ConnectUserFieldsRow, string>): void {
     if (this.instance) {
-      unmount(this.instance);
+      void unmount(this.instance);
       this.instance = null;
     }
     this.eGui.replaceChildren();
@@ -54,7 +54,7 @@ export class StudentAvatarCellRenderer implements ICellRendererComp<ConnectUserF
 
   destroy(): void {
     if (this.instance) {
-      unmount(this.instance);
+      void unmount(this.instance);
       this.instance = null;
     }
   }

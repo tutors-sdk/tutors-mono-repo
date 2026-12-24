@@ -67,8 +67,9 @@ jobs:
         run: pnpm --filter tutors-validator check
 
       # svelte-check above checks every app's .ts and .svelte files on TypeScript 7.1 (#764); tsc build mode checks
-      # tools/scripts/, which no app's tsconfig.json includes.
-      - name: Type check (scripts)
+      # tools/scripts/, the libraries under src/ and tests/, which no app's tsconfig.json includes. tests/tsconfig.json
+      # reads the route types the sync step above generates.
+      - name: Type check (scripts, libraries, tests)
         run: pnpm typecheck
 
       - name: Build validator

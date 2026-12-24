@@ -8,7 +8,7 @@ import { browser } from "$app/env";
 import type { Course, IconType } from "@tutors/tutors-model-lib";
 import type { CourseVisit, ProfileStore } from "../types.ts";
 
-export const localStorageProfile: ProfileStore = {
+const profile = {
   courseVisits: [] as CourseVisit[],
 
   /**
@@ -104,3 +104,5 @@ export const localStorageProfile: ProfileStore = {
     this.save();
   }
 };
+
+export const localStorageProfile = profile satisfies ProfileStore;

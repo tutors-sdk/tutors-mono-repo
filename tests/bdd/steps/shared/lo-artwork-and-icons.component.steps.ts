@@ -1,6 +1,6 @@
 import { addIcon } from "@iconify/svelte";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
-import { flushSync, mount, unmount } from "svelte";
+import { flushSync, mount, unmount, type Component } from "svelte";
 import { expect } from "vitest";
 import Icon from "../../../../src/ui/primitives/src/components/Icon.svelte";
 import Image from "../../../../src/ui/primitives/src/components/Image.svelte";
@@ -23,7 +23,7 @@ const typeIcon = (type: string) => register(themeService.getIcon(type).type);
 describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
   let target: HTMLElement;
   let component: ReturnType<typeof mount> | undefined;
-  const show = (Component: typeof Image | typeof Icon, props: Record<string, unknown>) => {
+  const show = (Component: Component<Record<string, unknown>>, props: Record<string, unknown>) => {
     component = mount(Component, { target, props });
     flushSync();
   };
@@ -34,7 +34,7 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     document.body.append(target);
   });
   AfterEachScenario(() => {
-    if (component) unmount(component);
+    if (component) void unmount(component);
     component = undefined;
     target.remove();
   });

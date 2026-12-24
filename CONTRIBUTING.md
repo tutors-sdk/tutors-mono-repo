@@ -143,7 +143,7 @@ The repository has several test tiers. You are expected to run three things befo
 pnpm lint                        # oxlint, then ESLint for the Svelte rules
 pnpm test                        # vitest: unit, BDD steps, component, contract and the repo-level checks
 pnpm check                       # svelte-check on the reader, catalogue, live, time and validator apps
-pnpm typecheck                   # tsc -b over tools/scripts/
+pnpm typecheck                   # tsc -b over tools/scripts/, the libraries under src/ and tests/ (after pnpm check)
 ```
 
 The root `package.json` has many more scripts, most of them CI gates and release tooling. [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) groups them into families and says which ones you can ignore.
