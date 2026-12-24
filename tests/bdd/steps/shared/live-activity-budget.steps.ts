@@ -244,9 +244,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       And("the stored activity has been read {number} times", readTimes);
     });
     RuleScenario("A failed watcher report shows activity from the database", ({ Given, And, When, Then }) => {
-      Given("the watcher report is not available", () => {
-        recorder.missingFunctions.add("realtime_watch");
-      });
+      Given("the watcher report is not available", () => void recorder.missingFunctions.add("realtime_watch"));
       And("the live dashboard shows the course {string}", showsCourse);
       And("{string} was active in the course {number} minutes ago", wasActive);
       When("{number} seconds pass", secondsPass);
@@ -288,9 +286,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   Rule("If the reader's server cannot claim the day's Live budget, then the reader shall publish nothing for the learning event.", ({ RuleScenario }) => {
     RuleScenario("The budget function is missing", ({ Given, And, When, Then }) => {
       Given("a live dashboard is watching the course feed", watching(() => course.courseId));
-      And("the Live budget claim is not available", () => {
-        recorder.missingFunctions.add("realtime_claim_live_publish");
-      });
+      And("the Live budget claim is not available", () => void recorder.missingFunctions.add("realtime_claim_live_publish"));
       And("{string} is signed in with sharing {word}", signedIn);
       When("the student opens lab {number}", opensLab);
       Then("the course feed has {number} broadcasts for {string}", courseFeedHas);

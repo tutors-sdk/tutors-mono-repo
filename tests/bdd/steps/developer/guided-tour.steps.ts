@@ -25,9 +25,7 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
       return new DOMRect(0, 0, this.closest("[data-hidden]") ? 0 : 100, this.id === "flat" ? 0 : 40);
     });
   });
-  AfterEachScenario(() => {
-    vi.restoreAllMocks();
-  });
+  AfterEachScenario(() => void vi.restoreAllMocks());
 
   const startMobileTour = () => {
     currentCourse.value = {};
