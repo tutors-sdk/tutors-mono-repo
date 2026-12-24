@@ -1,0 +1,109 @@
+name: tutors Program Version
+
+# The `tutors` npm package keeps its own version line (5.x), and npm-publish.yml skips a version npm
+# already has. A change to what the package ships with no version bump would therefore never reach npm. This checks
+# (tools/scripts/checks/tutors-cli-version.ts, docs/RELEASES.md#the-tutors-program):
+#
+#   pr       every pull request to main but the release pull request (Rules 0932-0934): when the diff touches a
+#            file the npm bundle compiles in (esbuild's input graph, from src/apps/cli and the Tutors libraries under
+#            src/course and elsewhere) or the package's manifest, the version in src/apps/cli/npm/tutors/package.json
+#            must be above every version npm has, or the pull request carries the label "tutors-cli: no publish".
+#            Several pull requests can share a planned version npm does not have yet.
+#   release  the release pull request (Rule 0935), the last check before the Release gate's merge: everything the
+#            bundle compiles in that changed since the last release's tag, against npm, with the same label as the
+#            recorded, deliberate skip.
+#
+# A label needs triage or write access to add, so it is a reviewer's decision, and adding or removing one re-runs
+# the check. When npm cannot be read the job fails with "npm could not be read" (exit 2), never a pass.
+#
+# Permissions: contents: read. pull_request, so a fork's code runs with a read-only token and no secrets. Values reach
+# the shell only through env. npm-publish.yml, its environment approval and trusted publishing are untouched.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: tutors-cli-version-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr:
+    name: The tutors program's version covers its changes
+    if: ${{ !(github.head_ref == 'release-please--branches--main--components--tutors' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The whole history: the check diffs from the merge base of the base and the head.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # The npm package and the workspace packages it compiles in, so esbuild resolves the same graph it bundles.
+      - name: Install the tutors program's packages
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter "tutors..." --filter "@tutors/tutors-cli..."
+
+      - name: Compare the bundle's changed inputs with the version on npm
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node --no-warnings tools/scripts/checks/tutors-cli-version.ts --mode pr --base "$BASE_SHA" --head "$HEAD_SHA"
+
+  release:
+    name: The release's tutors version is not already on npm
+    if: github.head_ref == 'release-please--branches--main--components--tutors' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The whole history and the tags: the check diffs from the last release's tag.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install the tutors program's packages
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter "tutors..." --filter "@tutors/tutors-cli..."
+
+      # The last release is the version main's release-please manifest records; the release pull request's own
+      # manifest already names the next one.
+      - name: Compare what changed since the last release with the version on npm
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          last="v$(git show "$BASE_SHA:.github/release-please/manifest.json" | jq -r '.["."]')"
+          if ! git rev-parse --verify --quiet "refs/tags/$last" > /dev/null; then
+            echo "::error title=tutors version::The last release, $last, has no tag here; cannot tell what changed since it."
+            exit 1
+          fi
+          node --no-warnings tools/scripts/checks/tutors-cli-version.ts --mode release --base "$last" --head "$HEAD_SHA"

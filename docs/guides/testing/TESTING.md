@@ -40,7 +40,7 @@ listed with a reason in `NETWORK_ALLOWED_FILES`.
 
 The root `check` script type-checks all five apps
 (`pnpm --filter tutors-reader --filter tutors-catalogue --filter tutors-live --filter tutors-time --filter tutors-validator check`).
-`rc-validation.yml` Gate 1 runs the same command; `ci.yml` runs it one app per step.
+`ci.yml` runs it one app per step.
 
 ## Tier A — structure
 
@@ -550,7 +550,7 @@ repo, so `pnpm test:e2e` chains the per-app configs instead.
 
 ## Release testing
 
-Push to an `rc/**` branch and two workflows compare the candidate against what is published:
+Run `release-testing.yml` by hand on the release pull request's branch (`gh workflow run release-testing.yml --ref release-please--branches--main--components--tutors`) and it compares the candidate against what is published:
 the CLI's output for the reference course, a reader build comparison, benchmarks and smoke tests
 against a deployed preview. The scripts run under Node with tsx and live in `tests/release/scripts/`.
 
@@ -594,7 +594,45 @@ lands.
 | `CI success` | Needs every job above; a skipped or cancelled job counts as a failure. The one required check |
 
 `codeql.yml` and `zizmor.yml` also run on every PR (CodeQL for JavaScript/TypeScript, zizmor over
-the workflows). `scorecard.yml` runs weekly and on pushes to `main`.
+the workflows). `scorecard.yml` runs weekly and on pushes to `main`. `sonarcloud.yml` runs on every
+push to `main`, every PR to `main` and every Saturday ([SonarCloud](#sonarcloud)).
+
+### `sonarcloud.yml` — push to `main`, every PR to `main`, Saturdays 04:43 UTC, or `workflow_dispatch`
+
+#### SonarCloud
+
+[SonarCloud](https://sonarcloud.io/project/overview?id=tutors-sdk_tutors-mono-repo) analyses the
+repository from CI (Rule 0941), not with its automatic analysis: automatic analysis runs only on
+pushes and PRs, cannot be scheduled and imports no coverage.
+
+| Job | What it does |
+|---|---|
+| `token` | Checks that `SONAR_TOKEN` is available. Without it (a PR from a fork or Dependabot, or before the secret exists) it leaves a notice and the analysis is skipped; nothing fails |
+| `analyse` | Install, `svelte-kit sync`, `pnpm build`, then `vitest run --coverage`, which writes `coverage/lcov.info`, then `SonarSource/sonarqube-scan-action` (pinned by SHA; it downloads the scanner from binaries.sonarsource.com, not a container image). A failed scan only warns on a PR and fails on `main` |
+
+`sonar-project.properties` holds the settings: the project key and organisation, `tests/`, the
+Playwright suites under `src/apps/*/tests/` and any `*.test.*` or `*.spec.*` file classified as tests
+(the production security and bug rules do not apply to them), the deliberately broken fixtures
+excluded, `sonar.javascript.lcov.reportPaths=coverage/lcov.info`, and coverage counted over what
+Vitest measures (Rule 0110), so `tools/`, configuration files and vendored static assets are not
+counted as uncovered.
+
+The workflow runs the unit tests itself rather than taking `ci.yml`'s coverage as an artifact: the
+Saturday run has no `ci.yml` run to take it from (scheduling `ci.yml` would rerun its whole matrix,
+and `mutation-pr` and `generator-diff` read a push's or PR's diff), and reading another workflow's
+artifact needs `workflow_run`, which would hand the secret to a fork's code. The cost is about a
+minute of tests. `ci.yml` stays the gate for failing tests and coverage floors; `CI success` does not
+need the SonarCloud job, so a SonarCloud outage never blocks a merge.
+
+What a maintainer does once, in this order:
+
+1. In SonarCloud, turn **off** Automatic Analysis (Administration > Analysis Method). A CI analysis
+   fails while it is on.
+2. In SonarCloud, create a token (My Account > Security) and add it to the repository as the
+   `SONAR_TOKEN` Actions secret.
+
+Until both are done the job is skipped with a notice. Run the workflow by hand (`workflow_dispatch`)
+to see the first analysis.
 
 ### `nightly.yml` — 03:00 UTC, or `workflow_dispatch`
 
@@ -611,22 +649,14 @@ the workflows). `scorecard.yml` runs weekly and on pushes to `main`.
 | `generator-corpus` | Regenerate the pinned public courses at upstream HEAD and diff against last night's cached snapshot |
 | `report` | Writes the job table into the run summary and fails if any job failed |
 
-### `rc-validation.yml` — push to `rc/**`
+`rc-validation.yml`, which ran on pushes to `rc/**` branches, is gone: releases stopped using `rc/**` after 16.2.0, one of its gates could not pass as written, and the rest duplicated `ci.yml`, which runs on the release pull request like any other ([docs/RELEASES.md](../../RELEASES.md)).
 
-Gate 1 lint and type check, 2a unit and BDD with a coverage upload, 2b contract, 2c fuzz at
-`FUZZ_RUNS=1000`, 3a build verification, 3b dependency
-audit, 4 the reader's `@ui` Rules in Chromium and Firefox (`pnpm test:e2e:reader`), 6 artifact regression, then an `RC Readiness Report`
-that fails if any gate failed.
-
-This workflow has not kept pace with the runway: most of its gates duplicate work `ci.yml` now does better. Reconciling it
-is open work; do not read it as the authority on what a release is checked against.
-
-### `release-testing.yml` — push to `rc/**`, or `workflow_dispatch` with a baseline version
+### `release-testing.yml` — `workflow_dispatch`, with a baseline version
 
 Gate 6a artifact regression, 6b performance benchmark, 6c smoke tests against the deployed
 preview, then a report that blocks on 6a and 6c and warns on 6b.
 
-### `release-claims.yml` — push to `release/**`, and PRs from a `release/` branch
+### `release-claims.yml` — push to `release/**`, and every PR to `main`
 
 `pnpm check:release-claims`: `release/claims.yaml` exists and is a claims file the release harness
 would accept. The same validator runs over the committed file in every PR through
@@ -637,7 +667,7 @@ since `main` may not be destructive unless a `migration` claim covers them, and 
 (names, order, merged files immutable) hold. Rules and rationale: [MIGRATIONS.md](../MIGRATIONS.md).
 The rules are unit-tested in `tests/conformance/migrations.test.ts`.
 
-### `release-dispatch.yml` — push to `release/**`
+### `release-dispatch.yml` — push to `release/**`, and the release pull request's branch
 
 Not a test tier: it tags the pushed commit `vX.Y.Z-rc.N`, publishes that tag's images and
 dispatches the separate release harness, which compares the candidate with production. See
@@ -690,7 +720,7 @@ G, and in `src/apps/<app>/playwright-report/` for the smoke configs. CI uploads 
   contract in a real browser instead.
 - Specified scenarios that only a browser can check are prose: [specifications/](../specifications/README.md).
 - Only the twelve targeted modules are held to 90% mutation; the comprehensive nightly run holds every other module at its measured floor, 58.5% overall.
-- Reconcile the remaining release gates in `rc-validation.yml` with `ci.yml`.
+- The root `pnpm check` script needs the fixes described above.
 - The schema carries known gaps (`tests/data/schema/known-gaps.txt`): tables and functions no migration creates. The
   authorisation matrix's known-gaps file is empty. Both files may only shrink.
 - No Playwright configuration retries (Rule 0620), so a flaky journey fails the night; that is the point.

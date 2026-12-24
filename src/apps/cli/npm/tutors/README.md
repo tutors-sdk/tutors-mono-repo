@@ -13,13 +13,11 @@ npx tutors create       # make a new course
 npx tutors --version
 ```
 
-Pin the major in a build command so a later major never surprises a course: `npx tutors@5 build`.
-
 A Netlify site built by the generator:
 
 ```toml
 [build]
-  command = "npx --yes tutors@5 validate && npx --yes tutors@5 build"
+  command = "npx --yes tutors validate && npx --yes tutors build"
   publish = "json"
 ```
 

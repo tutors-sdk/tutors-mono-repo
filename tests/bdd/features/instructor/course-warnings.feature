@@ -123,7 +123,7 @@ Feature: Course warnings and safe fixes
 
     Scenario: The build checks the course before generating it
       Given the netlify.toml that tutors writes
-      Then its build command shall run "npx --yes tutors@5 validate" and then "npx --yes tutors@5 build"
+      Then its build command shall run "npx --yes tutors validate" and then "npx --yes tutors build"
       And the build command shall stop at the first command that fails
 
     Scenario: A course with errors fails the check that gates the deploy

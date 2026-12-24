@@ -262,3 +262,43 @@ Feature: Student data goes through the reader's server
       When a visitor opens the catalogue
       Then the catalogue shows 3 students
       And no student's profile was read
+
+  @rule-0917 @ears-unwanted
+  Rule: If a request to save a personal whiteboard names a course that is not published, or one whose whitelist does not admit the signed-in user, then the reader shall answer 404 or 403 and store no scene.
+
+    Scenario: A personal board of a course that is not published is not saved
+      Given "Alice" is signed in to the reader
+      When the browser saves a personal drawing on the whiteboard of the first lab of "not-a-published-course"
+      Then the reader answers 404
+      And no whiteboard scene is stored
+
+    Scenario: A student the whitelist leaves out cannot save a personal board of the course
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "Alice" is signed in to the reader
+      When the browser saves a personal drawing on the whiteboard of the first lab of "closed-course"
+      Then the reader answers 403
+      And no whiteboard scene is stored
+
+  @rule-0918 @ears-unwanted
+  Rule: If a signed-in student who holds 50 personal whiteboards saves a personal whiteboard they do not yet hold, then the reader shall answer 409 and store no scene.
+
+    Scenario: A 51st personal board is not saved
+      Given "Alice" is signed in to the reader
+      And "alice" holds 50 personal whiteboards
+      When the browser saves a personal drawing on the whiteboard of the first lab of "web-dev-101"
+      Then the reader answers 409
+      And "alice" has 50 personal whiteboards stored
+
+    Scenario: A board already held is still saved at the limit
+      Given "Alice" is signed in to the reader
+      And "alice" holds 50 personal whiteboards, one of them on the first lab of "web-dev-101"
+      When the browser saves a personal drawing on the whiteboard of the first lab of "web-dev-101"
+      Then the reader answers 204
+      And "alice" has 50 personal whiteboards stored
+
+    Scenario: Another student's boards do not count
+      Given "Bob" is signed in to the reader
+      And "alice" holds 50 personal whiteboards
+      When the browser saves a personal drawing on the whiteboard of the first lab of "web-dev-101"
+      Then the reader answers 204
+      And "bob" has 1 personal whiteboards stored

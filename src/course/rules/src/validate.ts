@@ -3,7 +3,7 @@ import type { FileOp, Finding, RuleId } from "./finding.ts";
 import { severityOf } from "./finding.ts";
 import { messages } from "./messages.ts";
 import type { FileSystemPort, ValidateOptions } from "./ports.ts";
-import { joinPath, readText } from "./ports.ts";
+import { byCodeUnit, joinPath, readText } from "./ports.ts";
 import { checkDiagrams, checkMarp, checkQuizzes } from "./rich.ts";
 import type { CourseNode, CourseTree } from "./tree.ts";
 import { buildCourseTree, extensionOf, holdsCourseMaterial, holdsOnlyImages, kindOf } from "./tree.ts";
@@ -158,10 +158,10 @@ function stepNames(strays: readonly string[], numbers: readonly number[]): [stri
   const named: [string, string | undefined][] = [];
   const pad = (n: number) => String(n).padStart(2, "0");
   const later: [string, string][] = [];
-  for (const file of [...strays].sort()) {
+  for (const file of [...strays].sort(byCodeUnit)) {
     const base = file.slice(0, -".md".length);
-    const numbered = /^(\d{1,2})[\s._-]+(.*)$/.exec(base);
-    const title = (numbered ? numbered[2] : base).replace(/^[\s._-]+|[\s.]+$/g, "");
+    const numbered = /^(\d{1,2})[\s._-]+([^\s._-].*|)$/.exec(base);
+    const title = (numbered ? numbered[2] : base).replace(/^[\s._-]+|(?<![\s.])[\s.]+$/g, "");
     if (title === "") named.push([file, undefined]);
     else if (numbered && !taken.has(Number(numbered[1]))) {
       taken.add(Number(numbered[1]));

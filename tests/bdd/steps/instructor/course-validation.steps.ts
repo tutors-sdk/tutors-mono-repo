@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { fixCourse, MemoryFileSystem, validate, type Finding } from "../../../../src/course/rules/src/mod.ts";
 import { validateFixture, type FixtureForm } from "../../../support/validate-fixtures.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/instructor/course-validation.feature");
 
@@ -16,8 +17,8 @@ describeFeature(feature, ({ Rule }) => {
     findings = await validate(course);
   };
   const exactly = (_ctx: unknown, expected: string) => {
-    const actual = findings.map((f) => `${f.rule} ${f.severity} ${f.path === "" ? "<root>" : f.path}`).sort();
-    expect(actual).toEqual(expected.split("; ").sort());
+    const actual = findings.map((f) => `${f.rule} ${f.severity} ${f.path === "" ? "<root>" : f.path}`).sort(byCodeUnit);
+    expect(actual).toEqual(expected.split("; ").sort(byCodeUnit));
   };
   const none = () => expect(findings).toEqual([]);
   const findingFor = (path: string) => findings.find((f) => f.path === path)!;

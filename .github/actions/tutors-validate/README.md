@@ -25,7 +25,7 @@ jobs:
 | `path`         | `.`     | The course folder                                                                                                     |
 | `strict`       | `false` | Fail on warnings too                                                                                                  |
 | `upload-sarif` | `true`  | Upload findings to code scanning (needs `security-events: write`; private repositories need GitHub Advanced Security) |
-| `version`      | `5`     | The `tutors` npm package version range to run                                                                         |
+| `version`      | (empty) | The `tutors` npm package version range to run, like `5` or `5.4.0`; empty runs npm's latest `tutors`                  |
 
 The output `exit-code` is `tutors validate`'s status: 0 clean, 1 errors, 2 warnings under strict, 3 the folder could not be read.
 

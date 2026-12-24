@@ -38,7 +38,7 @@ const feature = await loadFeature("tests/bdd/features/shared/live-activity-budge
 
 describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   let course: Course;
-  let answer: { status: number; answer: unknown } | undefined;
+  let answer: { status: number; answer: unknown; retryAfter?: string | null } | undefined;
   /** Which page of Tutors Live the scenario has open: the platform feed (home) or a course page. */
   let shown: "platform" | "course" = "platform";
   let watchers = 0;
@@ -343,6 +343,48 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           expect(sent).toHaveLength(count);
           expect((sent[0].payload as LoRecord).user).toEqual({ id: user.login, fullName: user.name, avatar: user.image, sentiment: "neutral" });
         });
+      });
+    }
+  );
+  Rule(
+    "If a signed-in student sends the reader's server more than 60 learning events within a minute, then the reader shall reject the rest of that minute's events with status 429 and publish none of them.",
+    ({ RuleScenario }) => {
+      const sendsMany = async (_ctx: unknown, name: string, count: number) => {
+        for (let i = 0; i < count; i++) answer = await postToReaderServer(JSON.stringify(learningEvent(name)), githubUser(name));
+      };
+      const sendsOne = async (_ctx: unknown, sender: string, named: string) => {
+        answer = await postToReaderServer(JSON.stringify(learningEvent(named)), githubUser(sender));
+      };
+
+      RuleScenario("The 61st event within a minute is refused", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        When("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        Then("the reader's server answers with status {number} and asks to retry after at most {number} seconds", (_ctx, status: number, seconds: number) => {
+          expect(answer?.status).toBe(status);
+          const retry = Number(answer?.retryAfter);
+          expect(retry).toBeGreaterThan(0);
+          expect(retry).toBeLessThanOrEqual(seconds);
+        });
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+
+      RuleScenario("Another student is not held back by the first", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        And("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        When("{string} sends the reader's server a learning event for {string}", sendsOne);
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
+      });
+
+      RuleScenario("Events are accepted again once the minute has passed", ({ Given, When, Then, And }) => {
+        Given("a live dashboard is watching the course feed", watching(() => course.courseId));
+        And("{string} sends the reader's server {number} learning events within a minute", sendsMany);
+        When("{number} seconds pass", async (_ctx, seconds: number) => {
+          await vi.advanceTimersByTimeAsync(seconds * 1000);
+        });
+        And("{string} sends the reader's server a learning event for {string}", sendsOne);
+        Then("the reader's server answers with status {number}", answers);
+        And("the course feed has {number} broadcasts for {string}", courseFeedHas);
       });
     }
   );

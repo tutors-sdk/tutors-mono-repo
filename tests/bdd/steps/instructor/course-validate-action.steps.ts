@@ -28,7 +28,7 @@ const uploadStep = steps.find((step) => step.uses?.startsWith("github/codeql-act
 function runScript(script: string, env: Record<string, string>, work: string) {
   const output = join(work, "github-output");
   writeFileSync(output, "");
-  const result = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
+  const result = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], { // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own bash
     env: { PATH: `${work}:${process.env.PATH}`, GITHUB_OUTPUT: output, ...env },
     encoding: "utf-8"
   });
@@ -110,6 +110,12 @@ describeFeature(feature, ({ Rule }) => {
           expect(calls()).toHaveLength(1);
         });
         And("the job shall fail with status {int}", failsWith);
+      });
+      RuleScenario("A version that is given is the one npx runs", ({ Given, When, Then, And }) => {
+        Given("tutors validate will exit {int}", stubNpx);
+        When("the action runs with version {string}", (_ctx, version: string) => runAction({ version }));
+        Then("npx shall have run {string} and then the same with {string}", ranThen);
+        And("the job shall pass", () => expect(jobStatus).toBe(0));
       });
       RuleScenario("A version that is not a version never reaches npx", ({ Given, When, Then, And }) => {
         Given("tutors validate will exit {int}", stubNpx);

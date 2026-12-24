@@ -193,7 +193,7 @@ describeFeature(feature, ({ Rule }) => {
     RuleScenario("Every app's Netlify build checks its environment before it compiles", ({ Given, Then }) => {
       const commands: Partial<Record<App, string>> = {};
       Given("each app's netlify.toml", () => {
-        for (const a of Object.values(APP_NAMES)) commands[a] = /^\s*command\s*=\s*"(.*)"\s*$/m.exec(readText(join(REPO_ROOT, "src/apps", a, "netlify.toml")))?.[1];
+        for (const a of Object.values(APP_NAMES)) commands[a] = /^[^\S\n\r\u2028\u2029]*command\s*=\s*"(.*)"\s*$/m.exec(readText(join(REPO_ROOT, "src/apps", a, "netlify.toml")))?.[1];
       });
       Then("its build command runs {string} after installing and before building", (_ctx, template: string) => {
         for (const [a, command] of Object.entries(commands)) {

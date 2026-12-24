@@ -40,7 +40,7 @@ Three tiers predate the runway letters and still carry weight:
 |---|---|---|
 | Contract / API surface | Public exports of the three JSR packages, Supabase row and RPC shapes, realtime message shapes, generated course JSON | PR: `pnpm api-report:check` in `build-and-test`. Nightly: `contract-snapshots`. RC: Gate 2b |
 | Mutation | Whether the tests actually detect a change: the twelve targeted model, time and gen modules at 90%, and every library module at its own floor | Nightly `mutation` job, then `pnpm check:mutation-floors` per module (Rules 0113, 0114); nightly `mutation-nightly` over every library module against its own floors (Rules 0116 to 0119); locally `pnpm test:mutation` and `pnpm test:mutation:nightly` |
-| Release artifact | The CLI's output for the reference course against the last published CLI | Push to `rc/**`: `rc-validation.yml` Gate 6, `release-testing.yml` Gates 6a–6c |
+| Release artifact | The CLI's output for the reference course against the last published CLI | `release-testing.yml` Gates 6a–6c, run by hand on the release pull request |
 
 ## Commands
 
@@ -48,7 +48,8 @@ Every command below exists in the root `package.json`; [../SCRIPTS.md](../SCRIPT
 
 | Command | What it runs |
 |---|---|
-| `pnpm lint` | ESLint over the repo |
+| `pnpm lint` | oxlint over the repo (core and TypeScript rules), then ESLint for the Svelte rules; neither loads the `typescript` package |
+| `pnpm typecheck` | `tsc -b` over the projects the root `tsconfig.json` references: `tools/scripts/`. `pnpm check` runs svelte-check over every web app's `.ts` and `.svelte` files; both use the one TypeScript the repository installs, 7.1 (#764) |
 | `pnpm test` | `vitest run` — everything under `tests/` except `e2e`, `e2e-stack`, `release` and `fuzz` |
 | `pnpm test:coverage` | The same run with v8 coverage over every source file, against the floors in `tests/suite-health/coverage-floors.json` |
 | `pnpm test:bdd` | The executable features: `tests/bdd/steps/` bound to `tests/bdd/features/` |
@@ -144,7 +145,7 @@ Only what CI enforces today.
 | Stage | Blocks on |
 |---|---|
 | PR to `main` | `CI success`. That includes coverage below a floor in `tests/suite-health/coverage-floors.json` or 2+ points above one (`pnpm check:coverage-floors`, Rules 0111 and 0112), a new baseline entry, a stale baseline line, an unclaimed generator difference, a bundle over its ceiling, and a new dependency advisory the PR introduces. The tier G journeys run nightly, not on the PR |
-| Push to `rc/**` | `rc-validation.yml` — its `RC Readiness Report` fails if any gate failed — and `release-testing.yml`, whose report blocks on artifact regression and smoke tests and only warns on the performance benchmark |
+| Release pull request | `CI success`, like any PR, and the release candidate's harness verdict. `release-testing.yml`, run by hand, blocks on artifact regression and smoke tests and only warns on the performance benchmark |
 | Nightly | Nothing. A red nightly is a bug to chase, not a merge block |
 
 Type checking **is** a blocker: the four `check` steps in `build-and-test` (`svelte-check` on the

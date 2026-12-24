@@ -21,21 +21,30 @@
 
 ### Unreleased
 
-#### Removed
+- Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
 
-- Removed Moodle sync from Educator Control and the Reader API. Enrollment export and Moodle companion links remain available. Existing database records are unchanged (dom, network, persistence, logs)
+### v18.1.0 (2026-12)
 
+- Code blocks: a fenced block can number its lines, highlight the lines listed in braces, mark lines as highlighted, focused, added or removed, and show a title as its caption; copying a diff copies the code after the change. The code style menu offers every bundled style, grouped light and dark, after Match light/dark, which a student who never chose a style now gets: GitHub Light on a light page and Ayu Dark on a dark one, so a notebook's code cells are light on a light page (Rules 0824-0831) (dom, screenshot, sbom) (PR #654)
 #### Database
 
 - **Contract step: the anon access to student data is revoked by a migration.** `supabase/migrations/20261216000000_revoke_anon_student_data.sql`, written for PR #320 as `supabase/contracts/revoke_anon_student_data.sql`, removes what the anon key could still do in the database although no browser of v17.1.0 or later uses it: read or write `tutors-connect-users`, `tutors-connect-profiles`, `learning_records`, `calendar`, `assignments`, `assignments_submissions` and `whiteboard_scenes`; write `tutors-connect-latest`, `tutors-connect-courses` and `tutors_content_locks`; and call `get_count_learning_records`, `increment_calendar`, `record_page_view` and `record_heartbeat`. It drops every policy that lets anon, authenticated or PUBLIC in, whatever its name, revokes the table and function grants from all three, keeps the public reads of the catalogue, shared presence and content locks, and refuses to finish, changing nothing, if a privilege it removes is still there afterwards. It contracts for v18.0.0. **Apply it after this release's reader pods are serving**, not before the deploy like the other migrations: v18.0.0's enrollment export still read with the anon key on the server. Browser tabs opened before v17.1.0 stop saving until reloaded. Until it has run on a database, that database still allows the old access; the rehearsal and post-run checks are in guides/SERVER-WRITES.md, "Rehearsal and rollout" (migration) (#321, PR #688)
 
 - **Contract step: only the reader's server may claim the Live budget.** `operate/supabase/migrations/20261216000100_revoke_anon_live_budget_claim.sql` revokes EXECUTE on `realtime_claim_live_publish` from anon, authenticated and PUBLIC and grants it to service_role. Every release that calls it (v17.1.0, v18.0.0) does so from the reader's server with the service_role key, so it contracts for v18.0.0 and can be applied before or after the deploy. `realtime_watch` stays callable with the anon key for Tutors Live (migration) (Rule 0892)
 
+#### Features
+
+- Language: Hindi (hi) joins the reader's language choices, with every message translated (i18n, dom) (PR #667)
+
 #### Fixes
 
 - Enrollment export: the reader's server reads course activity and student names with its service_role key instead of the public anon key, so the export keeps working once the anon access is revoked; without the key it answers 503, like the other data routes (Rule 0373) (none) (#321, PR #688)
 
 #### Security
+
+- Whiteboards: a personal whiteboard is saved only for a published course that admits the student, as a shared one is, and a student holds at most 50 personal whiteboards. A new one past that is answered 409 and not saved; boards already held keep saving (Rules 0917, 0918) (network, persistence) (PR #711)
+- Tutors Live: the reader's server accepts at most 60 learning events a minute from one signed-in student and answers 429 with `Retry-After` beyond that, publishing none of the excess. The count is kept per reader process (Rule 0899) (network) (PR #706)
+- Whiteboard editor: the pinned Excalidraw stylesheet it loads from esm.sh is checked with subresource integrity (sha384, `crossorigin="anonymous"`) (network) (PR #727)
 
 - Tutors Live: `POST /api/live/activity` accepts a learning event only from a signed-in session (401 otherwise) and publishes it under the session's login, name and avatar, whatever the body names (Rules 0890, 0891) (network, realtime)
 
@@ -419,9 +428,7 @@
 
 ### Unreleased
 
-#### Removed
-
-- Removed the Assignments report. Existing bookmarks redirect to course medians and the Reader no longer queries assignment or submission tables (dom, network, persistence)
+- Time's Assignments report is retired. Existing bookmarks open the course medians, and the Reader no longer queries the assignment or submission tables (dom, network, persistence) (PR #721)
 
 ### v18.0.0 (2026-12)
 
@@ -487,6 +494,11 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
+
+### v18.1.0 (2026-12)
+
+- Grafana 13.3.2 to 13.4.0 in both observability stacks (`/observability` and `/observability/grafana`), from `mirror.gcr.io`, and Dependabot groups the compose images into one pull request a week instead of one per folder (none) (PR #676)
 - Nothing is pulled from Docker Hub: the Node, Caddy and Grafana images come from `mirror.gcr.io` (Google's mirror of Docker Hub, the same digests), Prometheus from `quay.io/prometheus`, and CI's BuildKit, QEMU binfmt and k6 images from `mirror.gcr.io` pinned by digest; the Dockerfiles drop the `# syntax=docker/dockerfile:1` line. Docker Hub's anonymous limits and token errors failed "Build and scan" and "Container smoke" at random. `tests/conformance/no-docker-hub.test.ts` refuses a new explicit or implicit Docker Hub reference in a Dockerfile, compose file or workflow. Images are still published only to `quay.io/tutors-sdk`; the image layers are unchanged (image-manifest)
 
 ### v18.0.0 (2026-12)
@@ -577,6 +589,31 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+- The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
+- `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
+
+- TypeScript 7.1 is the only TypeScript: svelte-check 4.8 checks the five web apps on it through `@sveltejs/ts-content-mapper`, the TypeScript 6 copy and the `@typescript/native` alias are gone, `pnpm typecheck` keeps `tools/scripts`, dependency-cruiser 18.9 reads TypeScript 7.1, the lockfile holds one copy of Svelte, and the type errors TypeScript 7.1 finds in fourteen shared UI components are fixed (sbom) (PR #765)
+- TypeScript 7 is the compiler: `pnpm typecheck` runs its `tsc` over every web app in CI, and TypeScript 6 stays installed under the `typescript` name only for svelte-check, with a lint rule and an architecture test that stop code importing either (sbom) (PR #660)
+
+- Linting no longer loads the `typescript` package: oxlint runs the core and TypeScript rules, ESLint stays for the Svelte rules behind a type-stripping parser, and the repo checks that read source parse it with oxc-parser, so a TypeScript major no longer waits on typescript-eslint (sbom) (PR #656)
+- parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
+
+### v18.1.0 (2026-12)
+
+- `release/claims.yaml` carries the 18.1.0 claims on main: the six the Main to RC forecast `sha-1a72ad5` traced to #654, #652, #681, #646 and #697, the release cut's version bump (each image's package and the footer's version strip, which the forecast cannot see), and hand-traced claims for the notebook code cell, the Code Style menu and the calendar's filter arrow under Rules 0829, 0830 and 0863, so the release pull request no longer depends on the claims job re-applying them (none) (PR #741)
+- The release pull request shows its notes open, grouped Added, Fixed, Security, Reverts, Changed, Documentation and Testing with no commit type hidden, from `release-please--branches--main--components--tutors`; with the old `separate-pull-requests: false` release-please would not have tagged the merged release pull request (Rule 0951) (none) (PR #736)
+- SonarCloud's maintainability findings are cleared: regular expressions that could backtrack in super-linear time are rewritten to match exactly the same strings (each fuzzed against the old one, with tests added where a module holds a mutation floor), `Number.parseInt`, `Number.parseFloat`, `Number.isNaN` and `Number.NaN` replace the globals, two object-literal default parameters and two exported `let` bindings go, and the dev container scripts test with `[[` (none) (PR #732)
+- SonarCloud analyses from CI instead of its automatic analysis: a new `sonarcloud.yml` runs `SonarSource/sonarqube-scan-action` (pinned by SHA) on pushes to main, pull requests to main, every Saturday at 04:43 UTC and by hand, after `vitest run --coverage`, so SonarCloud imports `coverage/lcov.info`. `sonar-project.properties` replaces `.sonarcloud.properties` and classifies `tests/`, the Playwright suites and `*.test.*`/`*.spec.*` files as tests. Without `SONAR_TOKEN` (forks, Dependabot, before setup) the run leaves a notice and skips; `CI success` does not need it. Setup in docs/guides/testing/TESTING.md#sonarcloud (Rule 0941) (none) (PR #728)
+- `AGENTS.md` gives coding agents the repository's rules in short form (issue first, protected branches, the area direction, EARS Rule ids, the checks and per-PR gates, test hazards), pointing to the documents that own each; `CLAUDE.md` imports it (none) (PR #726)
+- Release automation reads the changelog and release claims from disk so large files no longer exceed the shell argument limit. (none)
+
+- Releases can be cut by release-please, switched off until the repository variable `RELEASE_PLEASE` is `true`: it keeps one release pull request with the next semver version and its notes from the Conventional Commit titles, `release-please.yml` stamps that pull request's CHANGELOG.md, `release-dispatch.yml` cuts the release candidate from its head, and merging it tags `vX.Y.Z`, creates the GitHub release, promotes the judged images (`require_promotion`) and starts the assets and the npm publish. A new `pr-title.yml` checks that pull request titles are Conventional Commits; `release-claims.yml` runs on every pull request; `rc-validation.yml` and the `rc/**` triggers are gone. Merging the release pull request needs the new required "Release gate" commit status, which `release-harness-report.yml` turns green only when the harness passed a candidate of the release pull request's exact head (`release-gate.yml` passes every other pull request, and `release-please.yml` checks the gate again before it promotes anything); hotfixes go through the release pull request too, and `release-dispatch.yml` refuses `release/X.Y.Z` while the switch is on. A new `changelog-entry.yml` (`pnpm check:changelog-entry`) fails a pull request to main that adds no CHANGELOG.md line under `### Unreleased`, except the release pull request, `release/`, Dependabot and the deploy pin. With the switch on, `release-please.yml`'s new `claims` job applies the release harness's Main to RC forecast's proposed claims to `release/claims.yaml` on the release pull request after every rewrite and at 06:23 and 17:23 UTC (`pnpm release:claims:proposal`, from #680, Rules 0841-0844), and keeps one comment there with what it added, took out and still needs a person. After the gate and the image promotion, `release-please.yml` also keeps a read-only `release/X.Y.Z` branch at the `vX.Y.Z` tag's commit for Netlify's branch selector, and `release-dispatch.yml` skips such a snapshot push. A new `tutors-cli-version.yml` fails a pull request that changes what the `tutors` npm bundle compiles in (esbuild's input graph, `src/course` included) without a version npm does not have yet, unless a reviewer adds the `tutors-cli: no publish` label, and checks the release pull request against npm the same way. Design, counts and setup in docs/RELEASES.md; replaces #472 (Rules 0841-0844, 0906-0911, 0923-0935) (none) (PR #709)
+- SonarCloud's vulnerability findings cleared: repo scripts hold the paths named on their command lines to the repository or the temporary folder (`tools/scripts/lib/confine.mjs`); the fixture file servers and the built-reader proxy stay inside their roots and pass on only known redirects; `mutation-pr.ts` starts Stryker without a PATH lookup; `scorecard-local.sh` downloads over HTTPS only; the devcontainer runs as `node`; `measure.py` takes only dates. Deliberate PATH lookups by repo tooling and the SHA-1 uses fixed by outside formats carry a NOSONAR note with the reason (none) (PR #727)
+
+- The `tutors` npm package moves to 5.5.0, so the next release publishes what main has added to the program since 5.4.0 (the V022 and V023 validator warnings and the model, generator and starter fixes). npm already has 5.4.0, and `npm-publish.yml` skips a version npm already has (none)
+
+- SonarCloud's reliability findings: every flagged `sort()` names a compare function, `byCodeUnit` (the order it already gave, so no golden, baseline or generated file moves), the BDD steps hold no object with a `then` property, each app's `app.html` has a fallback `<title>` after `%sveltekit.head%`, and two small rewrites in the checks. The 47 `css:S8778` findings in the apps' `app.css` are Tailwind v4 placing `@import` where it inlines it, not a defect, and are left to a SonarCloud exclusion (none) (PR #731)
 
 ### v18.0.0 (2026-12)
 
@@ -672,9 +709,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
-#### Removed
-
-- `tutors import` now accepts folders only. Moodle backup (.mbz) and Common Cartridge (.imscc) imports have been removed (none)
+- `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
+- `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
 
 ### v18.0.0 (2026-12)
 

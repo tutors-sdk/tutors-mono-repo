@@ -2,7 +2,7 @@
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tutors-sdk/tutors-mono-repo/badge)](https://scorecard.dev/viewer/?uri=github.com/tutors-sdk/tutors-mono-repo) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15165/baseline)](https://www.bestpractices.dev/projects/15165) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo) [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=bugs)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo) [![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo) [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=tutors-sdk_tutors-mono-repo&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=tutors-sdk_tutors-mono-repo)
 
-Static analysis of main runs on [SonarCloud](https://sonarcloud.io/project/overview?id=tutors-sdk_tutors-mono-repo); `.sonarcloud.properties` holds its settings.
+Static analysis runs on [SonarCloud](https://sonarcloud.io/project/overview?id=tutors-sdk_tutors-mono-repo) from CI (`.github/workflows/sonarcloud.yml`: pushes to main, pull requests and every Saturday, with the unit tests' coverage); `sonar-project.properties` holds its settings. See [TESTING.md](docs/guides/testing/TESTING.md#sonarcloud).
 
 A modern monorepo for the Tutors educational platform - an open-source course reader and learning management system built with Svelte 5, SvelteKit, and TypeScript.
 
@@ -146,6 +146,7 @@ Docs live in five places. This is the index.
 |---|---|
 | [docs/COURSE-PAGE-WALKTHROUGH.md](docs/COURSE-PAGE-WALKTHROUGH.md) | Understand how one course page gets from URL to pixels. **Start here.** |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Set up, find an issue, and know what a PR needs |
+| [AGENTS.md](AGENTS.md) | Give a coding agent the repository's rules in short form (`CLAUDE.md` imports it) |
 | [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) | Find the right root `pnpm` script: what each one does, when to run it, and whether CI does |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Look something up: every package, service and data flow, in depth |
 | [docs/guides/testing/TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md) | See the test tiers on one page; [docs/guides/testing/TESTING.md](docs/guides/testing/TESTING.md) is the long form and [tests/TESTING.md](tests/TESTING.md) the per-directory reference |

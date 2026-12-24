@@ -437,11 +437,11 @@
       "expect": {
         "anonymous": 401,
         "operator": 401,
-        "student": 204,
+        "student": 403,
         "enrolled": 204,
         "lecturer": 204
       },
-      "why": "Every signed-in role can save its own personal scene."
+      "why": "A signed-in user saves their own personal scene, for a published course that admits them: harness-rules's whitelist leaves the student out (Rules 0068, 0917, 0918)."
     },
     {
       "key": "reader GET /api/time/[courseId]",

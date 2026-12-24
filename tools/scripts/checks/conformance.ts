@@ -4,6 +4,7 @@ import { join } from "node:path";
 import yaml from "js-yaml";
 import { REPO_ROOT, readText, toPosix, walk } from "./lib/repo.ts";
 import { SVELTE_ROOTS, inSveltePackage, isWebApp } from "../lib/layout.mjs";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Container and platform conformance (runway tier J): configuration the code
@@ -41,7 +42,7 @@ export function envVarsRead(text: string): string[] {
   const names = new Set<string>();
   for (const pattern of ENV_READ_PATTERNS) for (const match of text.matchAll(pattern)) names.add(match[1]);
   for (const match of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']\$env\/static\/(?:public|private)["']/g)) {
-    for (const name of match[1].split(",").map((part) => part.trim().split(/\s+as\s+/)[0])) {
+    for (const name of match[1].split(",").map((part) => part.trim().split(/(?<!\s)\s+as\s+/)[0])) {
       if (/^[A-Z][A-Z0-9_]+$/.test(name)) names.add(name);
     }
   }
@@ -50,7 +51,7 @@ export function envVarsRead(text: string): string[] {
 
 /** Keys in a dotenv file, whether or not they have a value. */
 export function dotenvKeys(text: string): Set<string> {
-  return new Set([...text.matchAll(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => m[1]));
+  return new Set([...text.matchAll(/^[^\S\n\r\u2028\u2029]*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => m[1]));
 }
 
 /** Keys a set of Kubernetes YAML files would put into a container's environment. */
@@ -85,7 +86,7 @@ export function configCompletenessFindings(
   }
   const findings: string[] = [];
   for (const [name, files] of [...readers].sort(([a], [b]) => a.localeCompare(b))) {
-    const where = [...files].sort()[0];
+    const where = [...files].sort(byCodeUnit)[0];
     if (!documented.envExample.has(name)) findings.push(`undocumented-env: .env.example: ${name} (read in ${where})`);
     if (!documented.k8s.has(name)) findings.push(`undocumented-env: operate/deploy/k8s: ${name} (read in ${where})`);
   }
@@ -161,8 +162,8 @@ export function runtimeStageEnv(dockerfile: string): Record<string, string> {
   const next = rest.slice(1).search(/^FROM\s/im);
   const stage = next < 0 ? rest : rest.slice(0, next + 1);
   const env: Record<string, string> = {};
-  for (const line of stage.matchAll(/^ENV\s+(.*)$/gim)) {
-    for (const pair of line[1]!.matchAll(/([A-Za-z_][A-Za-z0-9_]*)=("[^"]*"|\S*)/g)) env[pair[1]!] = pair[2]!.replace(/^"(.*)"$/, "$1");
+  for (const line of stage.matchAll(/^ENV\s+((?:\S.*)?)$/gim)) {
+    for (const pair of line[1]!.matchAll(/(?<![A-Za-z0-9_])[0-9]*([A-Za-z_][A-Za-z0-9_]*)=("[^"]*"|\S*)/g)) env[pair[1]!] = pair[2]!.replace(/^"(.*)"$/, "$1");
   }
   return env;
 }
@@ -185,21 +186,28 @@ function bytesOf(expression: string, text: string): number | undefined {
   return declared ? product(declared[1]!.trim()) : undefined;
 }
 
+/** An argument as `\s*([^,()]+?)\s*\)` captured it: trimmed, or its last character when it is all whitespace. */
+const argument = (raw: string) => raw.trim() || raw.slice(-1);
+
 /**
  * The body limits an app's server code passes to `readJson(request, maxBytes)`; a call without a limit takes the
  * default its definition declares (`maxBytes = 64 * 1024`).
  */
 export function routeBodyLimits(app: string, files: { file: string; text: string }[]): RouteBodyLimit[] {
   const definition = files
-    .map(({ file, text }) => ({ file, text, match: /\bfunction\s+readJson\s*\([^,()]*,\s*maxBytes\s*=\s*([^,()]+?)\s*\)/.exec(text) }))
+    .map(({ file, text }) => ({ file, text, match: /\bfunction\s+readJson\s*\([^,()]*,\s*maxBytes\s*=([^,()]+)\)/.exec(text) }))
     .find((d) => d.match);
   const limits: RouteBodyLimit[] = [];
   for (const { file, text } of files) {
-    for (const call of text.matchAll(/(?<!function\s+)\breadJson\s*\(\s*[^,()]+?\s*(?:,\s*([^()]+?)\s*)?\)/g)) {
+    for (const call of text.matchAll(/\breadJson\s*\([^,()]+(?:,([^()]+))?\)/g)) {
+      const before = text.slice(0, call.index);
+      if (before.trimEnd() !== before && before.trimEnd().endsWith("function")) continue; // the definition, not a call
       if (call[1] !== undefined) {
-        limits.push({ app, file, expression: call[1], bytes: bytesOf(call[1], text) });
+        const limit = argument(call[1]);
+        limits.push({ app, file, expression: limit, bytes: bytesOf(limit, text) });
       } else if (definition) {
-        limits.push({ app, file, expression: definition.match![1]!, bytes: bytesOf(definition.match![1]!, definition.text) });
+        const limit = argument(definition.match![1]!);
+        limits.push({ app, file, expression: limit, bytes: bytesOf(limit, definition.text) });
       } else {
         limits.push({ app, file, expression: "the default of a readJson this app does not define" });
       }
@@ -357,7 +365,7 @@ export function manifestPolicyFindings(docs: Obj[], options: PolicyOptions = {})
       if (seccomp !== "RuntimeDefault" && seccomp !== "Localhost") findings.push(`missing-seccomp-profile: ${where}`);
     }
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 /* ---------------- entry point policy ---------------- */
@@ -432,7 +440,7 @@ export function entryPointPolicyFindings(docs: Obj[]): string[] {
       }
     }
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 /* ---------------- rendering ---------------- */

@@ -107,15 +107,15 @@ export interface UserStatus {
 }
 
 export async function upsertUser(db: SupabaseClient, user: SessionUser, status: Partial<UserStatus>): Promise<void> {
-  const row: Record<string, string | null> = {
+  const row = {
     github_id: user.login,
     avatar_url: user.image,
     full_name: user.name?.trim() || user.login,
     email: user.email,
-    date_last_accessed: now().toISOString()
+    date_last_accessed: now().toISOString(),
+    ...(status.sentiment ? { sentiment: status.sentiment } : {}),
+    ...(status.online_status ? { online_status: status.online_status } : {})
   };
-  if (status.sentiment) row.sentiment = status.sentiment;
-  if (status.online_status) row.online_status = status.online_status;
   const { error } = await db.from("tutors-connect-users").upsert(row);
   if (error) fail("tutors-connect-users upsert", error);
 }
@@ -186,6 +186,25 @@ export function whiteboardRoomId(courseId: string, route: string, owner: string 
   // personal and shared namespaces never meet.
   const room = `${encodeURIComponent(courseId)}:${encodeURIComponent(route)}`;
   return owner ? `wb-personal:${room}:${encodeURIComponent(owner)}` : `wb-shared:${room}`;
+}
+
+/**
+ * The personal whiteboards one login may hold. A personal board is one per whiteboard learning object, and a
+ * course has a handful, so 50 covers many courses; with the 4 MiB save limit a login holds at most 200 MiB.
+ */
+export const MAX_PERSONAL_WHITEBOARDS = 50;
+
+/** Whether `owner` may save the personal room `roomId`: always when it exists, and a new one below the cap. */
+export async function personalWhiteboardAllowed(db: SupabaseClient, roomId: string, owner: string): Promise<boolean> {
+  const suffix = `:${encodeURIComponent(owner)}`.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data, error } = await db
+    .from("whiteboard_scenes")
+    .select("room_id")
+    .like("room_id", `wb-personal:%${suffix}`)
+    .limit(MAX_PERSONAL_WHITEBOARDS + 1);
+  if (error) fail("whiteboard_scenes count", error);
+  const rooms = ((data ?? []) as { room_id: string }[]).map((row) => row.room_id);
+  return rooms.includes(roomId) || rooms.length < MAX_PERSONAL_WHITEBOARDS;
 }
 
 export interface WhiteboardScene {

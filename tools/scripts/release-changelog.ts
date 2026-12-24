@@ -35,6 +35,7 @@ import { pathToFileURL } from "node:url";
 import { ARTEFACTS } from "./checks/release-claims.ts";
 import { FEATURES_PATH, diffRules, gitIn, rulesAtRef, type GitRunner, type IndexedRule } from "./checks/lib/rules-index.ts";
 import { currentPath } from "./lib/layout.mjs";
+import { byCodeUnit } from "./lib/order.mjs";
 
 export const CHANGELOG_JSON_VERSION = 1;
 
@@ -95,7 +96,11 @@ export interface ReleaseChangelog {
 const MERGE = /^Merge pull request #(\d+) from (\S+)/;
 const SQUASH = /\(#(\d+)\)\s*$/;
 const CONVENTIONAL = /^(\w+)(?:\(([^)]*)\))?(!)?:\s*/;
-const HINTS = /\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
+const HINTS = /(?<!\s)\s*\(([a-z-]+(?:\s*,\s*[a-z-]+)*)\)\s*$/;
+/** The branch release-please keeps the release pull request on (docs/RELEASES.md). */
+const RELEASE_PLEASE_BRANCH = /(^|\/)release-please--/;
+/** release-please's commits on that branch and the squash of its pull request: `chore(release): 18.1.0`, `chore(release): stamp CHANGELOG.md for v18.1.0`. */
+const RELEASE_COMMIT = /^chore\(release\): (v?\d+\.\d+\.\d+\b|stamp CHANGELOG\.md for v?\d+\.\d+\.\d+)/;
 
 export interface Commit {
   sha: string;
@@ -103,16 +108,22 @@ export interface Commit {
   body: string;
 }
 
-/** The pull request number, its title and whether it is a release branch coming back, from a first-parent commit. */
+/**
+ * The pull request number, its title and whether it is release bookkeeping, from a first-parent commit: a release branch
+ * coming back, or the release pull request release-please keeps (its merge, its squash, or a commit of its branch).
+ */
 export function pullRequestOf(commit: Commit): { pr: number | null; title: string; release: boolean } {
   const merge = MERGE.exec(commit.subject);
   if (merge) {
     const title = commit.body.split(/\r?\n/).find((line) => line.trim() !== "")?.trim() ?? titleFromBranch(merge[2]!);
-    return { pr: Number(merge[1]), title, release: /(^|\/)release\//.test(merge[2]!) };
+    return { pr: Number(merge[1]), title, release: /(^|\/)release\//.test(merge[2]!) || RELEASE_PLEASE_BRANCH.test(merge[2]!) };
   }
   const squash = SQUASH.exec(commit.subject);
-  if (squash) return { pr: Number(squash[1]), title: commit.subject.replace(SQUASH, "").trim(), release: false };
-  return { pr: null, title: commit.subject.trim(), release: false };
+  if (squash) {
+    const title = commit.subject.replace(SQUASH, "").trim();
+    return { pr: Number(squash[1]), title, release: RELEASE_COMMIT.test(title) };
+  }
+  return { pr: null, title: commit.subject.trim(), release: RELEASE_COMMIT.test(commit.subject.trim()) };
 }
 
 const BRANCH_TYPES: Record<string, string> = { feat: "feat", feature: "feat", fix: "fix", bugfix: "fix", hotfix: "fix", perf: "perf" };
@@ -228,10 +239,10 @@ export function buildChangelog(from: string, to: string, git: GitRunner = gitIn(
 
 /** Code-unit order, as release:rules sorts: an object lists integer-like keys first whatever order they were added in, so sort once here for the Markdown. */
 function sortedById<T>(record: Record<string, T>): Record<string, T> {
-  return Object.fromEntries(Object.keys(record).sort().map((id) => [id, record[id]!]));
+  return Object.fromEntries(Object.keys(record).sort(byCodeUnit).map((id) => [id, record[id]!]));
 }
 
-const ruleIds = (entry: Entry): string[] => [...entry.rules.added, ...entry.rules.changed].map((rule) => rule.id).sort();
+const ruleIds = (entry: Entry): string[] => [...entry.rules.added, ...entry.rules.changed].map((rule) => rule.id).sort(byCodeUnit);
 
 /** "0019, 0020, 0021, 0031" as "0019-0021, 0031": a pull request can add forty Rules. */
 export function ruleRanges(ids: string[]): string {

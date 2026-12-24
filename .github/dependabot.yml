@@ -24,11 +24,6 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-patch"
-      # TypeScript 7 (the native compiler) has no JS API yet: svelte2tsx refuses it
-      # ("emitDts is not compatible with TypeScript 7"), so svelte-package and svelte-check
-      # cannot run. Lift this once the Svelte tooling supports 7.
-      - dependency-name: "typescript"
-        versions: [">=7.0.0"]
     groups:
       # Security updates are grouped per ecosystem, outside the weekly batch.
       npm-security:
@@ -91,6 +86,13 @@ updates:
     labels:
       - "dependencies"
       - "docker"
+    # One image is often pinned in several of these folders (Grafana in both
+    # observability stacks, caddy in three), and Dependabot opens a pull request
+    # per folder. The group makes one pull request for the whole week's bumps.
+    groups:
+      compose-images:
+        patterns:
+          - "*"
 
   # The images CI runs as tools (BuildKit for buildx, binfmt for QEMU, k6), pinned
   # in a Dockerfile that is never built so this ecosystem can see them. A bump
