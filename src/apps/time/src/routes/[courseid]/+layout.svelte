@@ -16,7 +16,6 @@
     "classTime.labsByStep": "classTime.labsByStepSummary",
     "classTime.rawCalendar": "classTime.rawCalendarSummary",
     "classTime.learningRecords": "classTime.learningRecordsSummary",
-    "classTime.assignments": "classTime.assignmentsSummary"
   };
 
   const courseId = $derived(page.params.courseid ?? "");

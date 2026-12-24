@@ -56,11 +56,6 @@ export const ENV_CONTRACT = {
   PRIVATE_TUTORS_ADMINS: { apps: { reader: 'optional' } },
   // Defaults to https://tutors.dev (src/apps/time/src/lib/time-source.ts).
   PUBLIC_READER_URL: { public: true, apps: { time: 'optional', validator: 'optional' } },
-  // The educator Moodle sync is off without a URL and token.
-  MOODLE_WS_URL: { apps: { reader: 'optional' } },
-  MOODLE_WS_TOKEN: { secret: true, apps: { reader: 'optional' } },
-  MOODLE_WS_REST_FORMAT: { apps: { reader: 'optional' } },
-  SYNC_INTERVAL_MINUTES: { apps: { reader: 'optional' } }
 };
 
 /**

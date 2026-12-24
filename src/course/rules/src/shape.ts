@@ -5,8 +5,8 @@ import { byCodeUnit } from "./ports.ts";
 const extensionOf = (path: string) => writtenExtension(path).toLowerCase();
 
 /**
- * Shape from content: given a folder of a lecturer's existing material (a semester of PDFs, a Moodle
- * export, a Dropbox folder), propose the course it becomes, one topic per week. Pure: it sees paths and,
+ * Shape from content: given a folder of a lecturer's existing material (a semester of PDFs,
+ * a Dropbox folder), propose the course it becomes, one topic per week. Pure: it sees paths and,
  * for link files, their text; it never reads or writes a disk. A file it cannot place with confidence
  * goes to the tray for the lecturer to place: it never guesses.
  */

@@ -34,9 +34,9 @@ Ports in use locally? Every published port has an override
 | `ratchet.mjs` | Stale-line check after a run; `--write` records a new project's findings |
 | `fixture-course/build-signed-in.mts` | The signed-in course (the release harness's Rule journeys' course): private, an enrollment list, a quiz, a talk, a notebook, a calendar, a whiteboard, PIN 4321 |
 | `fixtures/identity/` | The release harness's GitHub OAuth stub (HTTPS on 443, test CA in `certs/`); `POST /_harness/fault {"mode":"down"}` fails the token exchange; it also answers `https://harness-rules.netlify.app/tutors.json` from the signed-in course |
-| `fixtures/persistence/` | The harness's Supabase REST and Realtime stub; `/_harness/reset`, `writes`, `seed`, `relay`, and `fault` (`down` answers 503, `hang` never answers); `/moodle/webservice/rest/server.php` is the Moodle web service the reader syncs from (course 1234) |
+| `fixtures/persistence/` | The harness's Supabase REST and Realtime stub; `/_harness/reset`, `writes`, `seed`, `relay`, and `fault` (`down` answers 503, `hang` never answers) |
 | `journeys/signed-in.ts` | Signing in per role through the stubs, paced under Better Auth's limit, and the stubs' control routes |
-| `journeys/signed-in.journey.spec.ts` | `@journey` Rules 0606-0613 and 0635-0640 (tests/bdd/features/journeys/signed-in.feature) |
+| `journeys/signed-in.journey.spec.ts` | `@journey` Rules 0606-0613 and 0635-0639 (tests/bdd/features/journeys/signed-in.feature) |
 | `journeys/resilience.journey.spec.ts` | `@journey` Rules 0614-0617: a stalled course host, a data API down or hanging, GitHub failing sign-in |
 | `journeys/authorisation.journey.spec.ts` | `@journey` Rule 0621: every route in `authorisation/matrix.json` asked as every role |
 | `authorisation/matrix.json`, `authorisation/known-gaps.txt` | Tier F: the status each role gets from each route, and the cells that differ today (shrink-only) |
@@ -56,7 +56,7 @@ network that reaches it.
 
 Signed-in journeys use the Netlify names `harness-public` and `harness-rules`: authenticated data routes
 validate course IDs and the reader fetches published facts from `https://<name>.netlify.app` (the identity stub answers it inside the stack,
-`contextFor` routes it in the browser). The reader writes locks and Moodle rows with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`,
+`contextFor` routes it in the browser). The reader writes locks with `PRIVATE_SUPABASE_SERVICE_ROLE_KEY`,
 which the stack sets; the persistence stub takes any key. Time journeys first sign in to the reader;
 `PUBLIC_READER_URL` and `PRIVATE_API_ALLOWED_ORIGINS` connect the two local origins.
 
@@ -64,7 +64,7 @@ which the stack sets; the persistence stub takes any key. Time journeys first si
 
 Measured 19 October 2026 on the built images, one at a time on one machine. Steps are the scenario's Given, When and
 Then lines; actions are what the test does in the browser (clicks, typing, navigation, sign-in, injected faults);
-checks are the `expect` calls in the test body. The 20 signed-in tests take about two and a half minutes together,
+checks are the `expect` calls in the test body. The original 20 signed-in tests take about two and a half minutes together,
 most of it sign-in, which is paced under Better Auth's limit.
 
 | Journey | Rule | Steps | Actions | Checks | Time (s) |
@@ -82,7 +82,6 @@ most of it sign-in, which is paced under Better Auth's limit.
 | A student filters the calendar to assessments and finds the course for LLMs | 0637 | 5 | 4 | 6 | 3.8 |
 | A lecturer opens the time dashboard's lab views and a student's page | 0638 | 4 | 7 | 9 | 5.9 |
 | One stroke drawn alone on a whiteboard is saved | 0639 | 4 | 5 | 4 | CI only |
-| A lecturer syncs Moodle from Educator Control | 0640 | 4 | 5 | 3 | 3.4 |
 | A course whose host never answers shows Course Unavailable | 0614 | 3 | 4 | 2 | 16.9 |
 | A signed-in student reads a lab while the data API answers 503 | 0615 | 4 | 3 | 1 | 4.6 |
 | A signed-in student reads a lab while the data API never answers | 0615 | 4 | 3 | 1 | 4.7 |
@@ -91,7 +90,7 @@ most of it sign-in, which is paced under Better Auth's limit.
 | Every server route answers each role with the status the matrix commits to | 0621 | 4 | 175 requests | 175 cells | 19.2 |
 
 The whiteboard journey loads Excalidraw from esm.sh, which the machine these were measured on cannot reach, so its
-time comes from CI. The authorisation journey is one test: 35 endpoints asked as 5 roles, 175 cells held to the
+time comes from CI. The authorisation journey is one test: each endpoint is checked against five roles in the
 matrix. The 8 anonymous journeys (`student.journey.spec.ts`) run nightly on chromium, webkit,
 firefox and mobile.
 
