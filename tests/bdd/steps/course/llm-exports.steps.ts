@@ -58,7 +58,7 @@ describeFeature(feature, ({ Background, Rule }) => {
       servedFrom = undefined;
       title = courseTitle;
     });
-    And("the course has the topics {string}, {string} and {string}, each holding one talk", (_ctx, ...names: string[]) => {
+    And("the course has the topics {string}, {string} and {string}, each holding one talk", (_ctx: unknown, ...names: string[]) => {
       topics = names.map((name) => shape("topic", name, [shape("talk", talkOf[name])]));
     });
   });

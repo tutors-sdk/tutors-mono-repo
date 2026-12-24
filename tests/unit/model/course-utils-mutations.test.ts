@@ -201,7 +201,7 @@ describe("createWalls — mutation killing", () => {
     createWalls(course);
     expect(course.walls).toEqual([]);
     expect(course.wallBar).toEqual({ show: true, bar: [] });
-    expect(course.wallMap.size).toBe(0);
+    expect(course.wallMap?.size).toBe(0);
   });
 });
 

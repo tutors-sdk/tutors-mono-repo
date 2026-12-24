@@ -135,7 +135,7 @@ describeFeature(feature, ({ Rule, BeforeEachScenario }) => {
         expect(BURN_RATES.map((b) => b.name)).toEqual(["page-fast", "page-slow", "ticket"]);
         for (const o of slo.objectives) {
           const mine = rules().filter((r) => r.labels?.slo === o.id);
-          expect(mine.map((r) => r.uid).sort(byCodeUnit), o.id).toEqual(BURN_RATES.map((b) => `slo-${o.id}-${b.name}`).sort(byCodeUnit));
+          expect((mine.map((r) => r.uid) as string[]).sort(byCodeUnit), o.id).toEqual(BURN_RATES.map((b) => `slo-${o.id}-${b.name}`).sort(byCodeUnit));
           expect(mine.every((r) => r.labels?.app === o.app)).toBe(true);
         }
       });

@@ -106,7 +106,7 @@ describeFeature(feature, ({ Rule }) => {
       });
       RuleScenario("tutors-create keeps its subcommands", ({ Given, Then }) => {
         Given("the forwarding package {string}", theForwarder);
-        Then("{string}, {string} and {string} pass through to the tutors command of the same name", (_ctx, ...names: string[]) => {
+        Then("{string}, {string} and {string} pass through to the tutors command of the same name", (_ctx: unknown, ...names: string[]) => {
           for (const name of names) expect(source).toContain(`first === "${name}"`);
           expect(source).toMatch(/\? Deno\.args :/);
         });

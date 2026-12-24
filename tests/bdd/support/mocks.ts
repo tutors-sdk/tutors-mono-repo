@@ -162,8 +162,8 @@ class MockQueryBuilder {
         switch (filter.op) {
           case "eq": return row[filter.column] === filter.value;
           case "neq": return row[filter.column] !== filter.value;
-          case "gte": return row[filter.column] >= filter.value;
-          case "lte": return row[filter.column] <= filter.value;
+          case "gte": return row[filter.column] >= (filter.value as number);
+          case "lte": return row[filter.column] <= (filter.value as number);
           case "in": return (filter.value as unknown[]).includes(row[filter.column]);
           default: return true;
         }

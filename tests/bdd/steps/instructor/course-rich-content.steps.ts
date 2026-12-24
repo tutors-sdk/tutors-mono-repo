@@ -48,12 +48,8 @@ describeFeature(feature, ({ Rule }) => {
   type CheckScenario = { name: string; outcome: "exactly" | "none"; says?: number; anySays?: boolean; mermaid?: boolean };
   /** The scenarios of a check Rule: a fixture course validated, then its findings compared. */
   const checkScenarios =
-    (scenarios: CheckScenario[]) =>
-    ({
-      RuleScenario
-    }: {
-      RuleScenario: (name: string, body: (steps: Record<"Given" | "When" | "Then" | "And", (text: string, fn: (...args: never[]) => unknown) => void>) => void) => void;
-    }) => {
+    (scenarios: CheckScenario[]): Parameters<typeof Rule>[1] =>
+    ({ RuleScenario }) => {
       for (const scenario of scenarios) {
         RuleScenario(scenario.name, ({ Given, When, Then, And }) => {
           Given("the {string} course of fixture {string}", givenFixture);

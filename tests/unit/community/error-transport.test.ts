@@ -59,7 +59,7 @@ describe("error transport: flush on unload", () => {
     expect(fetch).toHaveBeenCalledOnce();
     const [url, init] = fetch.mock.calls[0] as unknown as [
       string,
-      NonNullable<Parameters<typeof fetch>[1]> & {
+      RequestInit & {
         headers: Record<string, string>;
       },
     ];

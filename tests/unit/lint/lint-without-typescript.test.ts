@@ -1,5 +1,6 @@
 // The lint pass parses TypeScript without the `typescript` package
 // (tools/scripts/lint), so a TypeScript major does not wait on typescript-eslint.
+import type { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 import { parse } from "svelte/compiler";
 import { keepTypeImports, parseForESLint, typescript } from "../../../tools/scripts/lint/strip-types-parser.mjs";
@@ -8,7 +9,8 @@ import plugin, { typeReferences } from "../../../tools/scripts/lint/svelte-types
 describe("strip-types parser", () => {
   it("keeps every offset when it strips types", () => {
     const code = "const a: Map<string, number> = new Map();\nexport const b = a as unknown as number;\n";
-    const { ast } = parseForESLint(code, { filePath: "x.ts" });
+    // oxlint-disable-next-line typescript/no-explicit-any
+    const ast: any = parseForESLint(code, { filePath: "x.ts" }).ast;
     const b = ast.body[1].declaration.declarations[0];
     expect(code.slice(b.id.range[0], b.id.range[1])).toBe("b");
     expect(ast.body[0].declarations[0].init.range[0]).toBe(code.indexOf("new Map"));
@@ -34,7 +36,8 @@ describe("strip-types parser", () => {
   });
 
   it("parses Svelte script blocks with their type imports kept as bindings", () => {
-    const { ast } = typescript.parseForESLint('import type { Lo } from "m";\nlet x: Lo | undefined = $state();', {});
+    // oxlint-disable-next-line typescript/no-explicit-any
+    const ast: any = typescript.parseForESLint('import type { Lo } from "m";\nlet x: Lo | undefined = $state();', {}).ast;
     expect(ast.body[0].type).toBe("ImportDeclaration");
     expect(ast.body[0].specifiers[0].local.name).toBe("Lo");
   });
@@ -67,7 +70,7 @@ describe("svelte-typescript plugin", () => {
       [
         {
           files: ["**/*.svelte"],
-          plugins: { "tutors-ts": plugin },
+          plugins: { "tutors-ts": plugin as ESLint.Plugin },
           languageOptions: { parser: svelteParser, parserOptions: { parser: { ts: typescript } } },
           rules: {
             "no-unused-vars": "warn",

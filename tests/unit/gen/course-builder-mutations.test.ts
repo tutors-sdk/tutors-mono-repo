@@ -224,7 +224,7 @@ describe("buildTree: what the generator reads", () => {
     const [course, lr] = parseCourse(root, true);
     const json = JSON.parse(JSON.stringify(course)) as TutorsJsonCourse;
     expect(json.los[0].los!.map((lo) => lo.id)).toEqual(["unit-1"]);
-    expect(json.los[0].los![0].los!.map((lo) => lo.id)).toEqual(["lab-1", "note-1"]);
+    expect((json.los[0].los![0] as TutorsJsonLo).los!.map((lo) => lo.id)).toEqual(["lab-1", "note-1"]);
     const out = join(root, "json");
     copyAssets(lr, out);
     expect(existsSync(join(out, "topic-1/drafts/sketch.png"))).toBe(true);

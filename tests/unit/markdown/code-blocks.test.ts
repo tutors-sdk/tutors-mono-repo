@@ -160,7 +160,7 @@ describe("the reader's markdown", async () => {
       ]
     };
     markdownService.convertNotebookToHtml(course as never, notebook as never);
-    const [md, code, empty, raw, bare] = notebook.cells as { sourceHtml: string; outputsHtml?: string }[];
+    const [md, code, empty, raw, bare] = notebook.cells as unknown as { sourceHtml: string; outputsHtml?: string }[];
     expect(md.sourceHtml).toContain('src="https://c.example/t/nb/img/a.png"');
     expect(code.sourceHtml).toMatch(/^<pre class="shiki ayu-dark"/);
     expect(code.sourceHtml).toContain(">x </span>");
@@ -172,12 +172,12 @@ describe("the reader's markdown", async () => {
     // A refresh converts again without rewriting links a second time.
     (notebook.cells[0] as { source: string }).source = "![x](img/b.png)";
     markdownService.convertNotebookToHtml(course as never, notebook as never, true);
-    expect((notebook.cells[0] as { sourceHtml: string }).sourceHtml).toContain('src="img/b.png"');
+    expect((notebook.cells[0] as unknown as { sourceHtml: string }).sourceHtml).toContain('src="img/b.png"');
     // Python unless the notebook names its kernel's language.
     expect(code.sourceHtml).toContain('<span style="color:#F29668">=</span>');
     const kotlin = { kernelLanguage: "kotlin", cells: [{ cellType: "code", source: "val x = 1" }] };
     markdownService.convertNotebookToHtml(course as never, kotlin as never);
-    expect((kotlin.cells[0] as { sourceHtml: string }).sourceHtml).toContain(">val</span>");
+    expect((kotlin.cells[0] as unknown as { sourceHtml: string }).sourceHtml).toContain(">val</span>");
     expect(markdownService.convertNotebookToHtml(course as never, {} as never)).toBeUndefined();
   });
 

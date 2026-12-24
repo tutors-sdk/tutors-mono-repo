@@ -6,7 +6,7 @@ vi.mock("../../../src/services/community/src/index.ts", () => ({ catalogueServic
 
 import { load } from "../../../src/apps/catalogue/src/routes/+page.ts";
 
-const loadPage = async () => ((await load({} as Parameters<typeof load>[0])) as { courseRecords: { id: string; title: string }[] }).courseRecords;
+const loadPage = async () => ((await load()) as { courseRecords: { id: string; title: string }[] }).courseRecords;
 
 describe("catalogue page load", () => {
   it("names each course by its row's course_id when a legacy course_record has no id", async () => {

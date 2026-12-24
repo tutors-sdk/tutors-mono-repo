@@ -81,7 +81,7 @@ export function githubKnows(account: GithubAccount | null, { refuses = false } =
 }
 
 type Handle = (input: { event: unknown; resolve: (event: unknown) => Promise<Response> }) => Promise<Response>;
-type LayoutLoad = (input: { locals: Record<string, unknown> }) => Promise<{ loggedIn: boolean; user?: Record<string, unknown> }>;
+type LayoutLoad = (input: { locals: Record<string, unknown> }) => Promise<PageData>;
 
 async function reader(): Promise<{ handle: Handle; load: LayoutLoad }> {
   const hooks = await import("../../../src/apps/reader/src/hooks.server.ts");

@@ -87,7 +87,7 @@ export const LoRecordSchema = z.object({
   user: LoRecordUserSchema,
   type: z.string(),
   isPrivate: z.boolean(),
-  icon: z.record(z.string()).optional(),
+  icon: z.record(z.string(), z.string()).optional(),
 });
 
 export const RealtimeChannelSchema = z.object({

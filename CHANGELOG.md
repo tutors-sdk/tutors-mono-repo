@@ -590,6 +590,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- `pnpm typecheck` also checks the libraries and the `tutors` program under `src/` and everything under `tests/`, which nothing type-checked before; the 207 type errors it found are fixed, and `@types/archiver` is installed so the generator can be checked (sbom) (PR #775)
 - The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
 - `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
 

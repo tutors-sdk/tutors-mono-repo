@@ -51,7 +51,7 @@ describeFeature(feature, ({ Background, BeforeEachScenario, Rule }) => {
   const labImagesServedFrom = (_ctx: unknown, prefix: string) => {
     const lab = firstTopic().los.find((lo) => lo.type === "lab") as Lab;
     markdownService.convertLabToHtml(course as never, lab as never);
-    const sources = lab.los.flatMap((step) => [...step.contentHtml.matchAll(/src="([^"]+)"/g)].map((match) => match[1]));
+    const sources = lab.los.flatMap((step) => [...(step.contentHtml ?? "").matchAll(/src="([^"]+)"/g)].map((match) => match[1]));
     expect(sources).not.toHaveLength(0);
     for (const source of sources) expect(source.startsWith(prefix), source).toBe(true);
   };
@@ -173,7 +173,7 @@ describeFeature(feature, ({ Background, BeforeEachScenario, Rule }) => {
 
   Rule("When a student opens a course by its id, its host name or its full URL, the reader shall fetch that course's tutors.json once, from the one URL the address names.", ({ RuleScenarioOutline }) => {
     RuleScenarioOutline("Each form of a course address names one tutors.json", ({ When, Then, And }, variables) => {
-      When("a student opens the course at \"<address>\" twice", async (ctx) => {
+      When("a student opens the course at \"<address>\" twice", async (ctx: unknown) => {
         await open(ctx, variables.address);
         await open(ctx, variables.address);
       });
@@ -184,7 +184,7 @@ describeFeature(feature, ({ Background, BeforeEachScenario, Rule }) => {
         expect(course.courseId).toBe(variables.id);
         expect(courseService.courses.get(variables.id)).toBe(course);
       });
-      And("the course image shall be \"<image>\"", (ctx) => courseImage(ctx, variables.image));
+      And("the course image shall be \"<image>\"", (ctx: unknown) => courseImage(ctx, variables.image));
     });
   });
 
