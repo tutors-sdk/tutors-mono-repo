@@ -13,6 +13,12 @@ import { getLocksForCourse, upsertLock } from "./lock-store.ts";
  */
 export const SHOW_LOCKED_KEY = "@settings/show-locked";
 
+/** The longest wait before looking at the clock again: a timer set for next week does not count the hours a laptop sleeps. */
+const RELEASE_CHECK_MS = 60_000;
+
+/** A lock and, when it is scheduled, the UTC instant it opens by itself. */
+type LockState = { locked: boolean | undefined; releaseAt?: string };
+
 /**
  * What a lock change from Educator Control came to (Rules 0657-0658): saved by the server; kept in this
  * browser only, because the server has no lock database; or not saved, so the previous setting is back.
@@ -71,6 +77,10 @@ function createRbacService() {
   const pendingLocks = rune<Set<string>>(new Set());
   // Set once the server answers that it has no lock database, so Educator Control says changes stay in this browser.
   const savedLocally = rune(false);
+  // When each scheduled lock opens, as UTC instants. contentLocks holds what is locked now, so once a release
+  // time passes the lock leaves both maps and every card, tree and search result follows (Rule 0962).
+  const releaseTimes = rune<Map<string, string>>(new Map());
+  let releaseTimer: ReturnType<typeof setTimeout> | undefined;
   let loadedLocksCourseId = "";
 
   function loadRole(userId: string, courseId: string, course?: { enrollment?: { educators?: string[] } }): void {
@@ -112,33 +122,79 @@ function createRbacService() {
 
     try {
       const locks = await getLocksForCourse(courseId);
-      const lockMap = new Map<string, boolean>();
-
       if (locks.length > 0) {
-        locks.forEach((lock) => lockMap.set(lock.lo_route, lock.locked));
-      } else if (typeof window !== "undefined") {
-        const stored = localStorage.getItem(`tutors-locks-${courseId}`);
-        if (stored) {
-          try {
-            const parsed = JSON.parse(stored) as Record<string, boolean>;
-            Object.entries(parsed).forEach(([route, locked]) => lockMap.set(route, locked));
-          } catch { /* ignore parse errors */ }
-        }
+        showLocks(
+          new Map(locks.map((lock) => [lock.lo_route, lock.locked])),
+          new Map(locks.flatMap((lock) => (lock.locked && lock.release_at ? [[lock.lo_route, lock.release_at] as const] : [])))
+        );
+      } else {
+        showLocks(stored<boolean>(locksKey(courseId)), stored<string>(releasesKey(courseId)));
       }
-
-      contentLocks.value = lockMap;
     } catch (error) {
       // Never reject: callers fire this without awaiting, and an unhandled
       // rejection here would surface as a console error on every course visit.
       log.error("loadContentLocks failed:", error);
-      contentLocks.value = new Map();
+      showLocks(new Map(), new Map());
     } finally {
       locksLoaded.value = true;
       loadedLocksCourseId = courseId;
     }
   }
 
-  async function toggleContentLock(loRoute: string, locked: boolean): Promise<LockChangeResult> {
+  /**
+   * Shows a course's locks, leaving out any whose release time has passed, and looks again when the next one is
+   * due. A release time that is not a date is dropped and its lock stays, so a bad value never opens anything.
+   */
+  function showLocks(locks: Map<string, boolean>, releases: Map<string, string>) {
+    clearTimeout(releaseTimer);
+    releaseTimer = undefined;
+    const now = Date.now();
+    let next = Infinity;
+    const waiting = new Map<string, string>();
+    for (const [route, releaseAt] of releases) {
+      const due = Date.parse(releaseAt);
+      if (due <= now) locks.set(route, false);
+      else if (due > now) {
+        waiting.set(route, new Date(due).toISOString());
+        next = Math.min(next, due);
+      }
+    }
+    contentLocks.value = locks;
+    releaseTimes.value = waiting;
+    if (typeof window !== "undefined" && waiting.size > 0) waitForRelease(next);
+  }
+
+  function waitForRelease(next: number) {
+    releaseTimer = setTimeout(
+      () => {
+        if (Date.now() < next) waitForRelease(next);
+        else showLocks(new Map(contentLocks.value), releaseTimes.value);
+      },
+      Math.min(next - Date.now(), RELEASE_CHECK_MS)
+    );
+  }
+
+  /** Locks or unlocks one resource by hand, which removes any scheduled release it had. */
+  function toggleContentLock(loRoute: string, locked: boolean): Promise<LockChangeResult> {
+    return changeLock(loRoute, { locked });
+  }
+
+  /** Locks one resource until `releaseAt`, a UTC instant, when it opens for students by itself (Rule 0960). */
+  function scheduleRelease(loRoute: string, releaseAt: string): Promise<LockChangeResult> {
+    return changeLock(loRoute, { locked: true, releaseAt });
+  }
+
+  /** The UTC instant a locked resource opens by itself, if it has one still to come. */
+  function releaseTime(loRoute: string): string | undefined {
+    return releaseTimes.value.get(loRoute);
+  }
+
+  /** Every release still to come in the course on screen, as UTC instants. */
+  function scheduledReleases(): string[] {
+    return [...releaseTimes.value.values()];
+  }
+
+  async function changeLock(loRoute: string, change: LockState & { locked: boolean }): Promise<LockChangeResult> {
     const courseId = resolvedCourseId();
     const pendingKey = `${courseId}|${loRoute}`;
     // One change per lock at a time, so a late answer can never undo a newer change.
@@ -148,11 +204,11 @@ function createRbacService() {
     // course must not touch that course's locks or the local-only notice.
     const shownCourseId = loadedLocksCourseId;
     const stillShown = () => loadedLocksCourseId === shownCourseId;
-    const previous = contentLocks.value.get(loRoute);
+    const previous: LockState = { locked: contentLocks.value.get(loRoute), releaseAt: releaseTime(loRoute) };
     setPending(pendingKey, true);
-    applyLock(courseId, loRoute, locked);
+    applyLock(courseId, loRoute, change);
     try {
-      const result = await upsertLock(courseId, loRoute, locked);
+      const result = await upsertLock(courseId, loRoute, change.locked, change.releaseAt);
       if (result === "saved") {
         if (stillShown()) savedLocally.value = false;
         return "saved";
@@ -180,22 +236,30 @@ function createRbacService() {
     return pendingLocks.value.has(`${resolvedCourseId()}|${loRoute}`);
   }
 
-  /** Sets one lock in the course's localStorage copy and, when that course is on screen, in contentLocks too. */
-  function applyLock(courseId: string, loRoute: string, locked: boolean | undefined, onScreen = true) {
-    const updated = new Map(onScreen ? contentLocks.value : storedLocks(courseId));
-    if (locked === undefined) updated.delete(loRoute);
-    else updated.set(loRoute, locked);
-    if (onScreen) contentLocks.value = updated;
+  /** Sets one lock in the course's localStorage copy and, when that course is on screen, in what is shown too. */
+  function applyLock(courseId: string, loRoute: string, { locked, releaseAt }: LockState, onScreen = true) {
+    const locks = new Map(onScreen ? contentLocks.value : stored<boolean>(locksKey(courseId)));
+    const releases = new Map(onScreen ? releaseTimes.value : stored<string>(releasesKey(courseId)));
+    if (locked === undefined) locks.delete(loRoute);
+    else locks.set(loRoute, locked);
+    if (releaseAt === undefined) releases.delete(loRoute);
+    else releases.set(loRoute, releaseAt);
 
     if (typeof window !== "undefined") {
-      localStorage.setItem(`tutors-locks-${courseId}`, JSON.stringify(Object.fromEntries(updated)));
+      localStorage.setItem(locksKey(courseId), JSON.stringify(Object.fromEntries(locks)));
+      localStorage.setItem(releasesKey(courseId), JSON.stringify(Object.fromEntries(releases)));
     }
+    if (onScreen) showLocks(locks, releases);
   }
 
-  function storedLocks(courseId: string): Map<string, boolean> {
+  const locksKey = (courseId: string) => `tutors-locks-${courseId}`;
+  const releasesKey = (courseId: string) => `tutors-lock-releases-${courseId}`;
+
+  /** One of the browser's own copies, or nothing when there is none or it cannot be read. */
+  function stored<Value>(key: string): Map<string, Value> {
     if (typeof window === "undefined") return new Map();
     try {
-      return new Map(Object.entries(JSON.parse(localStorage.getItem(`tutors-locks-${courseId}`) ?? "{}") as Record<string, boolean>));
+      return new Map(Object.entries(JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, Value>));
     } catch {
       return new Map();
     }
@@ -262,7 +326,7 @@ function createRbacService() {
     currentRole.value = "student";
     currentUserId.value = "";
     currentCourseId.value = "";
-    contentLocks.value = new Map();
+    showLocks(new Map(), new Map());
     pendingLocks.value = new Set();
     savedLocally.value = false;
     isEducator.value = false;
@@ -291,6 +355,9 @@ function createRbacService() {
     hasPermission,
     loadContentLocks,
     toggleContentLock,
+    scheduleRelease,
+    releaseTime,
+    scheduledReleases,
     isLockPending,
     isLocked,
     isLoLocked,

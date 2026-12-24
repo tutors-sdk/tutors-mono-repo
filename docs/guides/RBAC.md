@@ -85,6 +85,16 @@ Educators can lock and unlock top-level learning objects (topics, units) to hide
 4. Locked content is **completely hidden** from students — not blurred or greyed out.
 5. A `locksLoaded` rune prevents locked content from flashing briefly before the lock state is fetched.
 
+### Scheduled Release
+
+**Schedule** beside a topic's switch locks it until a date and time the educator chooses (Rules 0960-0965).
+
+- The time is **UTC** where it is typed, sent (`releaseAt` on `PUT /api/courses/:courseid/locks`) and stored (`release_at`). Educator Control shows the same moment in the computer's own time zone beside it.
+- Nothing runs on a server at the release time. `rbacService` compares `release_at` with the browser's clock when it loads the locks and once a minute while a release is pending, and then drops the lock from `contentLocks`, so a page already open updates too. A computer with a wrong clock opens the topic early or late.
+- Locking or unlocking by hand clears the schedule.
+- Like any lock, a schedule hides content in the reader; the published course files stay public.
+- It needs the `release_at` column (`20261224200000_add_content_lock_release_at.sql`). Before that migration has run, locks work as before and a schedule is reported as not saved.
+
 ### Descendant Route Filtering
 
 Locks are stored by **topic or unit route** (e.g. `/course/cs101/topic-01`). Filtering uses **ancestor matching**: a learning object is hidden if its route includes any locked route. This matches the navigation guard in `+layout.svelte`, which blocks direct access to locked routes and their descendants.

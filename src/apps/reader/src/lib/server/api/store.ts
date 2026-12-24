@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { now } from "@tutors/runtime";
 import type { SessionUser } from "./http.ts";
 
@@ -168,10 +168,28 @@ export async function upsertLatest(db: SupabaseClient, login: string, courseId: 
 }
 
 
+/** What PostgREST answers when a write names a column the table does not have. */
+const UNKNOWN_COLUMN = "PGRST204";
+
+/**
+ * Save one content lock, with the UTC instant it opens by itself or null. The release time is always written,
+ * so locking or unlocking by hand clears an old schedule. On a database that does not have the column yet
+ * (operate/supabase/migrations/20261224200000_add_content_lock_release_at.sql) there is no schedule to clear,
+ * so a lock without one is saved without the column; a lock with one fails rather than lose its release time.
+ */
+export async function writeLock(
+  db: SupabaseClient,
+  { login, courseId, loRoute, locked, releaseAt }: { login: string; courseId: string; loRoute: string; locked: boolean; releaseAt: string | null }
+): Promise<PostgrestError | null> {
+  const row = { course_id: courseId, lo_route: loRoute, locked, locked_by: login, locked_at: now().toISOString() };
+  const upsert = async (values: typeof row & { release_at?: string | null }) =>
+    (await db.from("tutors_content_locks").upsert(values, { onConflict: "course_id,lo_route" })).error;
+  const error = await upsert({ ...row, release_at: releaseAt });
+  return error?.code === UNKNOWN_COLUMN && releaseAt === null ? upsert(row) : error;
+}
+
 export async function setLock(db: SupabaseClient, login: string, courseId: string, loRoute: string, locked: boolean): Promise<void> {
-  const { error } = await db
-    .from("tutors_content_locks")
-    .upsert({ course_id: courseId, lo_route: loRoute, locked, locked_by: login, locked_at: now().toISOString() }, { onConflict: "course_id,lo_route" });
+  const error = await writeLock(db, { login, courseId, loRoute, locked, releaseAt: null });
   if (error) fail("tutors_content_locks upsert", error);
 }
 

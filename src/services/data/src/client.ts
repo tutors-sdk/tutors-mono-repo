@@ -56,7 +56,8 @@ export const dataApi = {
   saveProfile: <Visit>(profile: Profile<Visit>) => send("PUT", "/api/profile", profile),
   reportCourseVisit: (visit: CourseVisitReport) => send("POST", "/api/courses/visit", visit),
   reportPresence: (report: PresenceReport) => send("POST", "/api/presence", report),
-  setLock: ({ courseId, loRoute, locked }: LockChange) => send("PUT", `/api/courses/${encodeURIComponent(courseId)}/locks`, { loRoute, locked }),
+  setLock: ({ courseId, loRoute, locked, releaseAt }: LockChange) =>
+    send("PUT", `/api/courses/${encodeURIComponent(courseId)}/locks`, { loRoute, locked, releaseAt }),
   removeLock: (removal: LockRemoval) => send("DELETE", "/api/locks", removal),
   getWhiteboard: (room: WhiteboardRoom) =>
     getJson<{ scene: WhiteboardScene | null }>(`/api/whiteboard?${new URLSearchParams({ courseId: room.courseId, route: room.route, shared: String(room.shared) })}`),
