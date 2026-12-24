@@ -1,7 +1,7 @@
 /**
  * Browser hooks for the reader app, loaded by SvelteKit once per page load.
  * Uses the authenticated reader API for @tutors/tutors-time-lib, makes a missing or
- * unreachable course a 404 page and a course host that does not answer in time a 504. Warn and error log lines are batched to the Supabase app_errors table
+ * unreachable course, or a page its course does not have, a 404 page and a course host that does not answer in time a 504. Warn and error log lines are batched to the Supabase app_errors table
  * (skipped when Supabase is not configured), unhandled promise rejections are logged, and unexpected
  * errors show a generic 500 message.
  */
@@ -11,7 +11,7 @@ import log, { addTransport, setAppName } from "@tutors/logger";
 import { createSupabaseErrorTransport } from "@tutors/community/utils/error-transport";
 
 import { readerTimeSource, setTutorsTimeSource } from "@tutors/tutors-time-lib";
-import { setCourseNotFoundHandler, setCourseTimedOutHandler, setCourseUnreachableHandler } from "@tutors/course/course";
+import { setCourseNotFoundHandler, setCourseTimedOutHandler, setCourseUnreachableHandler, setPageNotFoundHandler } from "@tutors/course/course";
 
 setTutorsTimeSource(readerTimeSource(""));
 
@@ -19,6 +19,8 @@ setTutorsTimeSource(readerTimeSource(""));
 // an unknown course site from being offline, so an unreachable host is a 404 page as well.
 setCourseNotFoundHandler((notFound) => error(404, `Course ${notFound.courseId} not found at https://${notFound.courseUrl}/tutors.json`));
 setCourseUnreachableHandler(() => error(404, "Course not found"));
+// The course is named so the error page can offer to tell its lecturer (Rules 0970, 0971).
+setPageNotFoundHandler(({ courseId }) => error(404, { message: "Page not found", courseId }));
 setCourseTimedOutHandler(() => error(504, "The course host did not answer in time"));
 
 setAppName("tutors-reader");

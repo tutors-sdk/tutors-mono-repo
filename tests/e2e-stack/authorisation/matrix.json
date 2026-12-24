@@ -95,6 +95,55 @@
       "why": "Better Auth answers everyone: a session for a signed-in browser, null otherwise"
     },
     {
+      "key": "reader POST /api/courses/[courseid]/broken-links",
+      "request": {
+        "path": "/api/courses/harness-rules/broken-links",
+        "body": {
+          "route": "/note/harness-rules/unit-1/topic-01/renamed",
+          "from": "/note/harness-rules/unit-1/topic-01/note-1"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 403,
+        "enrolled": 204,
+        "lecturer": 204
+      },
+      "why": "a signed-in user reports a broken page of a published course that admits them: harness-rules's whitelist leaves the student out (Rules 0972, 0973)"
+    },
+    {
+      "key": "reader GET /api/courses/[courseid]/broken-links",
+      "request": {
+        "path": "/api/courses/harness-rules/broken-links"
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 403,
+        "enrolled": 403,
+        "lecturer": 200
+      },
+      "why": "only the course's educators read its broken pages (Rule 0974)"
+    },
+    {
+      "key": "reader DELETE /api/courses/[courseid]/broken-links",
+      "request": {
+        "path": "/api/courses/harness-rules/broken-links",
+        "body": {
+          "route": "/note/harness-rules/unit-1/topic-01/renamed"
+        }
+      },
+      "expect": {
+        "anonymous": 401,
+        "operator": 401,
+        "student": 403,
+        "enrolled": 403,
+        "lecturer": 204
+      },
+      "why": "only the course's educators mark a broken page as fixed (Rules 0974, 0975)"
+    },
+    {
       "key": "reader GET /api/courses/[courseid]/enrollment",
       "request": {
         "path": "/api/courses/harness-rules/enrollment"

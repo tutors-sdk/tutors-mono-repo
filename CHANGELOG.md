@@ -22,6 +22,7 @@
 ### Unreleased
 
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
+- A course address that does not exist is now a "Page Not Found" page, where a signed-in student can choose to notify the lecturer; educators see the reported addresses in Educator Control's Broken Links tab (dom, network, persistence, logs, migration, sbom) (PR #783)
 
 ### v18.1.0 (2026-12)
 

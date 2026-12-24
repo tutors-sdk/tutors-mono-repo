@@ -52,6 +52,8 @@ All in the reader for now, under `src/apps/reader/src/routes/api/`. The helpers 
 | `POST /api/courses/visit` | anyone viewing a course | counts a visit in the public catalogue; the course must be published, and its title, credits and privacy come from its tutors.json |
 | `POST /api/presence` | a signed-in student who shares presence | the latest learning object in `tutors-connect-latest`; the user in the payload is replaced with the session's |
 | `PUT`, `DELETE /api/locks` | an educator of the course | lock, unlock or remove a lock in `tutors_content_locks` |
+| `POST /api/courses/:courseid/broken-links` | a signed-in user the course admits | counts a report of a page the course does not have, with the page that linked to it; the reporter's login is not stored |
+| `GET`, `DELETE /api/courses/:courseid/broken-links` | an educator of the course | read the reported pages; remove one that is fixed |
 | `GET`, `PUT /api/whiteboard` | reading a shared board: anyone; a personal board or saving: a signed-in user | a whiteboard learning object's saved scene; personal rooms have a separate namespace derived from the session |
 | `GET /api/time/[courseId]` | a signed-in user; the time dashboard's origin with the reader's cookie | a course's time rows (`start` / `end` optionally bound calendar reads): all of them for an educator, otherwise the viewer's own and classmates pseudonymised |
 

@@ -2,7 +2,7 @@
 
 This document catalogues the data — including personally identifiable information (PII) — stored by the Tutors platform. It is intended for deploying institutions to support their GDPR compliance obligations.
 
-> **Source of truth & caveat.** Except for `app_errors`, none of these tables has a schema-defining migration in this repository. The columns below are therefore derived from how the application code actually reads and writes each table (via the Supabase client). Column sets are accurate for the fields the code touches but may not be exhaustive — a deployment's live database could contain additional columns (e.g. an internal `id`/`created_at`) not visible from the code. Verify against your Supabase instance. Note also the inconsistent naming conventions in the live schema: some tables are hyphenated (and must be double-quoted in SQL), `learning_records` uses `snake_case`, and `calendar`/`assignments` use `nounderscore`.
+> **Source of truth & caveat.** Except for `app_errors` and `broken_page_reports`, none of these tables has a schema-defining migration in this repository. The columns below are therefore derived from how the application code actually reads and writes each table (via the Supabase client). Column sets are accurate for the fields the code touches but may not be exhaustive — a deployment's live database could contain additional columns (e.g. an internal `id`/`created_at`) not visible from the code. Verify against your Supabase instance. Note also the inconsistent naming conventions in the live schema: some tables are hyphenated (and must be double-quoted in SQL), `learning_records` uses `snake_case`, and `calendar`/`assignments` use `nounderscore`.
 
 ## Supabase Tables
 
@@ -150,6 +150,22 @@ RBAC content-lock state. Composite key `course_id, lo_route`.
 **Consent required:** No
 **Deletion impact:** Minimal — clearing `locked_by` (rather than deleting locks) preserves course state
 
+### `broken_page_reports`
+Course pages that did not exist when a student opened them, which the student chose to report. Composite key `course_id, route`. Columns from `operate/supabase/migrations/20261224210000_broken_page_reports.sql`.
+
+| Field | Type | PII | Description |
+|-------|------|-----|-------------|
+| course_id | string | No | Course identifier |
+| route | string | No | The address that did not open |
+| from_route | string | No | The course page the student came from, when known |
+| reports | number | No | How many times it was reported |
+| first_reported_at | timestamp | No | First report |
+| last_reported_at | timestamp | No | Latest report |
+
+**Legal basis:** Legitimate interest (course administration)
+**Consent required:** No: nothing is sent until the student selects "Notify lecturer", and the student is not identified in the row
+**Deletion impact:** None per-user. An educator removes a row with "Mark as fixed"
+
 ### `whiteboard_scenes`
 Excalidraw whiteboard persistence. Keyed on `room_id`.
 
@@ -214,6 +230,7 @@ User browses course → learning_records          (per-LO activity)
 
 Errors             → app_errors                  (observability)
 Instructor action  → tutors_content_locks        (RBAC locks)
+Student report     → broken_page_reports         (pages a course does not have, no PII)
 Course catalogue   → "tutors-connect-courses"    (aggregate visits, no PII)
 ```
 

@@ -22,5 +22,7 @@ reader POST /api/auth/sign-out | hook | who: session holder; Better Auth verifie
 reader POST /api/auth/get-session | hook | who: session holder; Better Auth verifies cookies and renews the session
 reader POST /api/auth/update-user | hook | who: session holder; Better Auth verifies origin, adapter rejects githubId/login changes including null
 reader PUT /api/courses/[courseid]/locks | who: signed-in educators of the published course (requireEducator; Rules 0630-0632); locked_by comes from the session
+reader POST /api/courses/[courseid]/broken-links | who: a signed-in user the published course admits, else 401, 404 or 403 (Rules 0972, 0973); at most 10 a minute per login and reader process, else 429 (Rule 0977), and 200 addresses per course, else 409 (Rule 0978); no login is stored
+reader DELETE /api/courses/[courseid]/broken-links | who: a signed-in educator of the course, else 403 (Rules 0974, 0975)
 reader POST /api/live/activity | who: a signed-in student (verified identity (locals.actor), else 401; Rule 0890); published under the session's login, name and avatar (Rule 0891); at most 60 a minute per login and reader process, else 429 with Retry-After (Rule 0899); the body is validated (4 KB, LoRecord shape) and published only to watched topics within the day's Live budget
 reader POST /create/course.zip | who: anyone; words only (64 KB of JSON answers), checked and size-limited, nothing stored; answers a starter course .zip (Rules 0813, 0814)

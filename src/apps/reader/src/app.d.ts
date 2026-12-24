@@ -5,7 +5,10 @@ import type { Actor } from "@tutors/identity";
 declare global {
   const APP_VERSION: string;
   namespace App {
-    // interface Error {}
+    interface Error {
+      /** The course a missing page belongs to, when the course itself exists. */
+      courseId?: string;
+    }
     interface Locals {
       locale: string;
       /** Verified identity for this request, resolved by the server adapter. */
