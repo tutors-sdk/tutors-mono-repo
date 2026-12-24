@@ -21,11 +21,13 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     document.body.innerHTML = "";
     document.body.style.visibility = "visible";
     // happy-dom has no layout; hidden desktop navigation has no box, as in the browser.
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       return new DOMRect(0, 0, this.closest("[data-hidden]") ? 0 : 100, this.id === "flat" ? 0 : 40);
     });
   });
-  AfterEachScenario(() => vi.restoreAllMocks());
+  AfterEachScenario(() => {
+    vi.restoreAllMocks();
+  });
 
   const startMobileTour = () => {
     currentCourse.value = {};

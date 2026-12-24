@@ -42,7 +42,7 @@ async function visit(courseId: string, courseRecord: Record<string, unknown> = {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ courseId, courseRecord })
   });
-  return POST({ request } as Parameters<typeof POST>[0]).catch((e: { status?: number }) => {
+  return Promise.resolve(POST({ request } as Parameters<typeof POST>[0])).catch((e: { status?: number }) => {
     if (typeof e.status !== "number") throw e;
     return new Response(null, { status: e.status });
   });

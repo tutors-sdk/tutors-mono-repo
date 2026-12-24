@@ -21,25 +21,25 @@ function buildCourse(): Course {
             route: "/video/test-course/week-01/intro",
             video: "youtube=abc123",
             los: []
-          } as Lo
+          } as unknown as Lo
         ]
-      } as Lo,
+      } as unknown as Lo,
       {
         type: "topic",
         id: "week-02",
         title: "Week 02",
         route: "/topic/test-course/week-02",
         los: []
-      } as Lo,
+      } as unknown as Lo,
       {
         type: "talk",
         id: "talk-01",
         title: "Talk 01",
         route: "/talk/test-course/talk-01",
         los: []
-      } as Lo
+      } as unknown as Lo
     ]
-  } as Course;
+  } as unknown as Course;
 }
 
 describe("reader generateLlms RBAC filtering", () => {

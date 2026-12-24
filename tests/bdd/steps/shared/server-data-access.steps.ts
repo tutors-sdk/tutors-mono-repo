@@ -327,7 +327,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         And("the time data holds the rows of {string}, {string} and {string} with their names and avatars", (_ctx, a: string, b: string, c: string) => {
           // Older Time clients still expect an empty list during rollout.
           expect(timeData()).toMatchObject({ assignments: [] });
-          expect([...idsIn(timeData())].sort(byCodeUnit)).toEqual([a, b, c]);
+          expect(([...idsIn(timeData())] as string[]).sort(byCodeUnit)).toEqual([a, b, c]);
           for (const login of [a, b, c]) {
             expect(timeData().users.find((u) => u.github_id === login)).toMatchObject({ full_name: capitalised(login), avatar_url: `https://avatars.example/${login}.png` });
           }
@@ -353,7 +353,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         for (const data of answers) {
           const inCalendar = new Set(data.calendar.map((r) => r.studentid).filter((id) => id !== tutorsId.value?.login));
           const inRecords = new Set(data.learningRecords.map((r) => r.student_id).filter((id) => id !== tutorsId.value?.login));
-          expect([...inCalendar].sort(byCodeUnit)).toEqual([...inRecords].sort(byCodeUnit));
+          expect(([...inCalendar] as string[]).sort(byCodeUnit)).toEqual(([...inRecords] as string[]).sort(byCodeUnit));
           expect(inCalendar.size).toBe(2);
         }
       });

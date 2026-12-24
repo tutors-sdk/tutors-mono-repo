@@ -1,5 +1,5 @@
 import frontMatterModule from "front-matter";
-const frontMatter = frontMatterModule.default || frontMatterModule;
+const frontMatter = (frontMatterModule as typeof frontMatterModule & { default?: typeof frontMatterModule }).default || frontMatterModule;
 
 import {
   getArchiveFile,

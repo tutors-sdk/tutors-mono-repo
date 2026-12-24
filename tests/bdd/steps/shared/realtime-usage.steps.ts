@@ -77,7 +77,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         })
     );
   };
-  const onlineNames = () => presenceService.studentsOnline.value.map((lo) => lo.user?.fullName).sort(byCodeUnit);
+  const onlineNames = () => (presenceService.studentsOnline.value.map((lo) => lo.user?.fullName) as string[]).sort(byCodeUnit);
   const onlineListIs = (_ctx: unknown, list: string) => expect(onlineNames()).toEqual(list.split(", ").sort(byCodeUnit));
   const wasActive = (_ctx: unknown, name: string, minutesAgo: number) => storedActivity(name, course, labsOf(course)[0], minutesAgo);
   const secondsPass = async (_ctx: unknown, seconds: number) => {
@@ -348,7 +348,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       whiteboard!.editor.onChange([{ id: "shape-1", version: 1 }]);
       cursor(1);
     };
-    const elapse = (_ctx: unknown, duration: number) => vi.advanceTimersByTime(duration);
+    const elapse = (_ctx: unknown, duration: number) => {
+      vi.advanceTimersByTime(duration);
+    };
     const saves = () =>
       expect(whiteboard!.postMessage).toHaveBeenCalledWith(
         {
@@ -471,7 +473,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           cursor(1);
           whiteboard!.participants(count);
         });
-        And("{number} milliseconds elapse", (_ctx, duration: number) => vi.advanceTimersByTime(duration));
+        And("{number} milliseconds elapse", (_ctx, duration: number) => {
+        vi.advanceTimersByTime(duration);
+      });
         Then("no cursor broadcast has been sent", () => expect(sent("cursor-update")).toHaveLength(0));
         And("at {number} milliseconds one broadcast carries the final position", () => {
           vi.advanceTimersByTime(1);
@@ -503,7 +507,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         whiteboard!.editor.onChange([{ id: "shape-1", version: 1 }]);
         cursor(1);
       });
-      And("{number} milliseconds elapse", (_ctx, duration: number) => vi.advanceTimersByTime(duration));
+      And("{number} milliseconds elapse", (_ctx, duration: number) => {
+        vi.advanceTimersByTime(duration);
+      });
       Then("only a scene broadcast is sent", () => {
         expect(whiteboard!.channel.send.mock.calls.map(([message]) => message.event)).toEqual(["scene-update"]);
       });
@@ -559,7 +565,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     RuleScenario("A single edit is sent after 250 milliseconds", ({ Given, When, And, Then }) => {
       Given("a subscribed whiteboard editor", () => mountEditor(true));
       When("a scene change is made", () => whiteboard!.editor.onChange([{ id: "shape-1", version: 1 }]));
-      And("{number} milliseconds elapse", (_ctx, duration: number) => vi.advanceTimersByTime(duration));
+      And("{number} milliseconds elapse", (_ctx, duration: number) => {
+        vi.advanceTimersByTime(duration);
+      });
       Then("no collaboration broadcast is sent", () => expect(whiteboard!.channel.send).not.toHaveBeenCalled());
       And("at {number} milliseconds one scene broadcast carries the edit", () => {
         vi.advanceTimersByTime(1);
@@ -622,7 +630,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     RuleScenario("A hidden tab does not refresh the online list", ({ Given, And, When, Then }) => {
       Given("{string} is signed in with sharing {word}", signInWithSharing);
       And("the student has entered the course", enterCourse);
-      And("the course tab is hidden", () => vi.stubGlobal("document", { hidden: true }));
+      And("the course tab is hidden", () => {
+        vi.stubGlobal("document", { hidden: true });
+      });
       And("{string} was active in the course {number} minutes ago", wasActive);
       When("{number} seconds pass", secondsPass);
       Then("the online list is {string}", onlineListIs);
@@ -652,7 +662,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       Given("{string} was active in the course {number} minutes ago", wasActive);
       And("{string} is signed in with sharing {word}", signInWithSharing);
       And("the student has entered the course", enterCourse);
-      And("the stored activity cannot be read", () => recorder.tableErrors.set("tutors-connect-latest", { message: "connection reset" }));
+      And("the stored activity cannot be read", () => {
+        recorder.tableErrors.set("tutors-connect-latest", { message: "connection reset" });
+      });
       When("{number} seconds pass", secondsPass);
       Then("the online list is {string}", onlineListIs);
     });

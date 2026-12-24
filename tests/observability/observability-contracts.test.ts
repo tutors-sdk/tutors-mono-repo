@@ -132,7 +132,7 @@ describe("observability contracts (runway tier K)", () => {
       const withoutSlow = Object.fromEntries(Object.entries(completed).filter(([key]) => key !== "slow"));
       const findings = containerLogFindings([
         withoutRequestId,
-        { level: "info", ...core },
+        Object.assign({ level: "info" }, core),
         { ...core, event: "cache.evicted" },
         withoutSlow,
         { ...completed, userAgent: "curl" },

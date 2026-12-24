@@ -1,4 +1,4 @@
-// TypeScript 7.1 is the only TypeScript: `tsc` checks tools/scripts/ and svelte-check checks the apps through
+// TypeScript 7.1 is the only TypeScript: `tsc` checks tools/scripts/, the libraries under src/ and tests/, and svelte-check checks the apps through
 // @sveltejs/ts-content-mapper (#764). Nothing loads it as a library (#655). These checks keep a second
 // TypeScript from coming back under an alias.
 import { execFileSync } from "node:child_process";
@@ -47,9 +47,9 @@ describe("TypeScript versions", () => {
     expect(missing).toEqual([]);
   });
 
-  it("type-checks tools/scripts/ through the root tsconfig.json", () => {
+  it("type-checks tools/scripts/, the libraries under src/ and tests/ through the root tsconfig.json", () => {
     const solution = JSON.parse(readFileSync(join(REPO_ROOT, "tsconfig.json"), "utf8"));
-    expect((solution.references as { path: string }[]).map((ref) => ref.path)).toEqual(["tools/scripts"]);
+    expect((solution.references as { path: string }[]).map((ref) => ref.path)).toEqual(["tools/scripts", "src", "tests"]);
   });
 
   it("has no code that loads TypeScript as a library", () => {

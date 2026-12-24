@@ -95,7 +95,7 @@ describeFeature(feature, ({ Rule }) => {
       Given("the example repository", exampleRepository);
       When("the EARS dashboard is built", () => build());
       Then("it lists Rules {string}", (_ctx, ids: string) => {
-        expect(data.features.flatMap((f) => f.rules.map((r) => r.id)).sort(byCodeUnit)).toEqual(ids.split(/,\s*/));
+        expect((data.features.flatMap((f) => f.rules.map((r) => r.id)) as string[]).sort(byCodeUnit)).toEqual(ids.split(/,\s*/));
       });
       And("Rule {string} is {string} in {string}", (_ctx, id: string, pattern: string, file: string) => {
         expect(ruleById(id).pattern).toBe(pattern);

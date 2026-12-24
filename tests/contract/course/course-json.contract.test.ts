@@ -34,7 +34,7 @@ describe("tutors.json contract", () => {
 
   describe("refuses what the reader cannot rely on", () => {
     const course = () => syntheticTutorsJson().json;
-    const find = (json: ReturnType<typeof course>, id: string) => json.los.flatMap((topic) => [topic, ...(topic.los ?? [])]).find((lo) => lo.id === id)!;
+    const find = (json: ReturnType<typeof course>, id: string) => json.los.flatMap((topic) => [topic, ...(topic.los ?? [])]).find((lo) => lo.id === id) as TutorsJsonLo;
 
     it("a course whose root is not a course at route /", () => {
       const json = course() as Record<string, unknown>;
@@ -69,7 +69,7 @@ describe("tutors.json contract", () => {
 
     it("a lab step with a field of its own", () => {
       const json = course();
-      const lab = find(json, "unit-1").los!.find((lo) => lo.id === "book-a")!;
+      const lab = find(json, "unit-1").los!.find((lo) => lo.id === "book-a") as TutorsJsonLo;
       (lab.los![0] as Record<string, unknown>).order = 1;
       expect(tutorsJsonErrors(json)).toEqual(["/los/[topic-01-typical]/los/[unit-1]/los/[book-a]/los/[Lab-1] has a field the schema does not allow: order"]);
     });

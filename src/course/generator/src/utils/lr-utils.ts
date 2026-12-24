@@ -1,6 +1,6 @@
 import path from "node:path";
 import frontMatterModule from "front-matter";
-const frontMatter = frontMatterModule.default || frontMatterModule;
+const frontMatter = (frontMatterModule as typeof frontMatterModule & { default?: typeof frontMatterModule }).default || frontMatterModule;
 import * as fs from "node:fs";
 import * as yaml from "js-yaml";
 import { imageTypes, PodcastEpisodeIdentifier, type VideoIdentifier, type VideoIdentifiers } from "@tutors/tutors-model-lib";

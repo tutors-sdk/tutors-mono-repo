@@ -41,16 +41,16 @@ function buildCourse(): Course {
             title: "Lab 01",
             route: "/lab/{{COURSEURL}}/week-01/lab-01",
             los: [],
-          } as Lo,
+          } as unknown as Lo,
           {
             type: "talk",
             id: "talk-01",
             title: "Talk 01",
             route: "/talk/{{COURSEURL}}/week-01/talk-01",
             los: [],
-          } as Lo,
+          } as unknown as Lo,
         ],
-      } as Composite,
+      } as unknown as Composite,
       {
         type: "topic",
         id: "week-02",
@@ -63,11 +63,11 @@ function buildCourse(): Course {
             title: "Lab 02",
             route: "/lab/{{COURSEURL}}/week-02/lab-02",
             los: [],
-          } as Lo,
+          } as unknown as Lo,
         ],
-      } as Composite,
+      } as unknown as Composite,
     ],
-  } as Course;
+  } as unknown as Course;
 }
 
 describe("isLoLocked with decorated course tree", () => {
@@ -127,18 +127,18 @@ function buildCourseWithUnits(): Course {
                 title: "Lab 01",
                 route: "/lab/{{COURSEURL}}/semester-1/week-01/lab-01",
                 los: [],
-              } as Lo,
+              } as unknown as Lo,
             ],
-          } as Composite,
+          } as unknown as Composite,
           {
             type: "topic",
             id: "week-02",
             title: "Week 02",
             route: "/topic/{{COURSEURL}}/semester-1/week-02",
             los: [],
-          } as Composite,
+          } as unknown as Composite,
         ],
-      } as Composite,
+      } as unknown as Composite,
       {
         type: "unit",
         id: "semester-2",
@@ -151,11 +151,11 @@ function buildCourseWithUnits(): Course {
             title: "Week 03",
             route: "/topic/{{COURSEURL}}/semester-2/week-03",
             los: [],
-          } as Composite,
+          } as unknown as Composite,
         ],
-      } as Composite,
+      } as unknown as Composite,
     ],
-  } as Course;
+  } as unknown as Course;
 }
 
 describe("isLoLocked with units containing topics", () => {
@@ -228,29 +228,29 @@ function buildCourseWithTopicUnits(): Course {
                     title: "Lab 01",
                     route: "/lab/{{COURSEURL}}/module-1/week-1/day-1/lab-01",
                     los: [],
-                  } as Lo,
+                  } as unknown as Lo,
                 ],
-              } as Composite,
+              } as unknown as Composite,
               {
                 type: "topic",
                 id: "day-2",
                 title: "Day 2",
                 route: "/topic/{{COURSEURL}}/module-1/week-1/day-2",
                 los: [],
-              } as Composite,
+              } as unknown as Composite,
             ],
-          } as Composite,
+          } as unknown as Composite,
         ],
-      } as Composite,
+      } as unknown as Composite,
       {
         type: "topic",
         id: "module-2",
         title: "Module 2",
         route: "/topic/{{COURSEURL}}/module-2",
         los: [],
-      } as Composite,
+      } as unknown as Composite,
     ],
-  } as Course;
+  } as unknown as Course;
 }
 
 describe("isLoLocked with topics containing units", () => {

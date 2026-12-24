@@ -132,7 +132,7 @@ describe("writeQuizBlock", () => {
   it("reads back whatever text a lecturer types, line breaks and symbols included", () => {
     const line = fc.string({ minLength: 1, maxLength: 30, unit: "binary-ascii" }).filter((text) => text.trim() !== "" && !/^\s*options:/im.test(text));
     const question = fc.oneof(
-      fc.record({ type: fc.constant("true-false" as const), text: line, options: fc.constant([]), correctIndex: fc.integer({ min: 0, max: 1 }) }),
+      fc.record({ type: fc.constant("true-false" as const), text: line, options: fc.constant<string[]>([]), correctIndex: fc.integer({ min: 0, max: 1 }) }),
       fc
         .array(line, { minLength: 2, maxLength: 5 })
         .chain((options) =>

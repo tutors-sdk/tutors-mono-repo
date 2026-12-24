@@ -198,7 +198,7 @@ describeFeature(feature, ({ Rule }) => {
       RuleScenario("Public reads and the server's key survive the revocation", ({ Given, When, Then, And }) => {
         Given("an upgraded database holding the old anon access and every migration before the revocation", upgraded);
         When("the revocation migration is applied", () => revoke());
-        Then("anon can read {string}, {string} and {string}", async (_ctx, ...tables: string[]) => {
+        Then("anon can read {string}, {string} and {string}", async (_ctx: unknown, ...tables: string[]) => {
           expect(failure).toBeUndefined();
           const rows = await probes(db);
           for (const table of tables) expect(outcome(rows, "anon", table, "select"), table).toBe("allowed");
