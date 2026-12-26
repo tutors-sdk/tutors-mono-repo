@@ -10,8 +10,7 @@ import config from "../package.json" with { type: "json" };
 /**
  * Runs one tutors command and returns its exit status (Rule 0777). The generator and tutors-lite build the course in
  * the current folder when their main module is loaded, so they are imported only when asked for. The bin
- * (main.ts) passes the command line; the JSR forwarding packages (jsr-forward/) pass the command their old name
- * stood for, so `deno run jsr:@tutors/tutors` and `npx tutors build` run the same code (Rule 0807).
+ * (main.ts) passes the command line.
  */
 export async function runTutors(args: readonly string[]): Promise<number> {
   const io = { out: (text: string) => process.stdout.write(text), err: (text: string) => process.stderr.write(text) };

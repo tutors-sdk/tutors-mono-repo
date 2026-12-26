@@ -127,7 +127,7 @@ When the RC is validated and stable:
    - `tutors-<target>` for each target in `src/apps/cli/targets.json` (`tutors-x86_64-pc-windows-msvc.exe` and so on), the `tutors` program as a Node single executable, with `tutors-X.Y.Z.SHA256SUMS`;
    - `tutors-release.json`, the one file an installer reads: the version, tag and commit, the `tutors` npm package and the Node the release was made with (schema 2; schema 1 named JSR packages and Deno), and each part with its download address and SHA-256.
 
-   Publishing it also starts `npm-publish.yml` (Rules 0805, 0775), which publishes the `tutors` npm package with provenance. The JSR forwarding packages in `tools/jsr-forward` follow only when `PUBLISH_JSR_FORWARDERS` is set, so by default `npx tutors` reaches this release and the old `deno run -A jsr:@tutors/...` commands go on running the JSR versions already published. See [Publishing the tutors program](#publishing-the-tutors-program-npm-and-jsr) for the one-time setup and the approval.
+   Publishing it also starts `npm-publish.yml` (Rule 0805), which publishes the `tutors` npm package with provenance. Nothing is published to JSR (issue #772); the old `deno run -A jsr:@tutors/...` commands go on running the JSR versions already published. See [Publishing the tutors program](#publishing-the-tutors-program-npm) for the one-time setup and the approval.
 
    Tutors Studio reads `tutors-release.json` to carry the release inside its installer. When the `STUDIO_DISPATCH_TOKEN` secret holds a fine-grained token with Contents: write on tutors-sdk/tutors-studio, the workflow also sends Studio a `tutors-release` repository dispatch, which starts its manifest bot; without it, the bot finds the release on its daily run. A candidate's prerelease gets the same assets from `release-dispatch.yml`, but Studio is told only about final releases. To rebuild a release's assets, run `gh workflow run release-assets.yml -f tag=vX.Y.Z`.
 4. **Deploy to production.** Merge the `deploy/pin-X.Y.Z` pull request, which pins the overlays to the release's images by digest and writes `release/deployed.json`; roll them out, and tell the release harness what is now deployed: [Deploy and post-deploy](#deploy-and-post-deploy). The Netlify sites (tutors.dev and its subdomains) are deployed by hand from the Netlify UI, outside this pipeline: deploy them only from the commit `vX.Y.Z` points at, and only after the tag is pushed. The release harness asks production's reader which commit it serves and warns ("Production is not the pin") when that is not the pinned release; that warning means the commit production serves is not the pinned release. If production serves a release candidate whose final tag or pin pull request is missing, push the tag and merge the pin pull request; if the tag and pin are in place, production was deployed from the wrong commit, so redeploy Netlify from the commit `vX.Y.Z` points at.
@@ -196,7 +196,7 @@ lists every PR merged on main's first-parent history since production, under the
 - Production deployment: `deploy.yml` verifies the digest pins, then updates the harness's production tag and starts its post-deploy comparison
 - Post-deploy smoke test
 
-### Publishing the tutors program (npm and JSR)
+### Publishing the tutors program (npm)
 
 Courses build with `npx --yes tutors` (issue #640), so a release reaches lecturers only once `tutors` is on npm. `npm-publish.yml` does it, from the release's tag and nothing else.
 
@@ -205,7 +205,6 @@ Courses build with `npx --yes tutors` (issue #640), so a release reaches lecture
 **What it does.**
 
 1. `publish` (environment `npm`): builds `src/apps/cli/npm/tutors` from the tag, runs `npm publish --dry-run`, then `npm publish --provenance` through npm trusted publishing (no npm token is stored), then installs `tutors@X` back from the registry and runs it.
-2. `jsr-forward` (environment `npm`, after `publish`): publishes the forwarders in `tools/jsr-forward` (`@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-create`) that JSR does not have yet, so `deno run -A jsr:@tutors/...` in existing courses runs the same npm package. This is the only job in the repository that uses Deno. **It is held back by the repository variable `PUBLISH_JSR_FORWARDERS`, unset until `npx tutors` has settled (issue #640), so a release publishes to npm and leaves JSR untouched.** Existing courses keep building with the JSR versions already published; educators are asked to move to `npx --yes tutors` to get what is new. A JSR version can be yanked but not withdrawn, and an unpinned course would adopt a forwarder as soon as it appeared, so this is deliberately the last step of the move rather than part of it. To publish them, check each forwarder's `deno.json` version against what npm now serves, set the variable to `true` under Settings, Secrets and variables, Actions, Variables, and cut a release.
 
 **One-time setup.**
 
@@ -213,7 +212,6 @@ Courses build with `npx --yes tutors` (issue #640), so a release reaches lecture
 | --- | --- | --- |
 | npm trusted publisher | npmjs.com, package `tutors`, Settings, Trusted publishing (an owner of the package does this; today `edeleastar`) | Publisher GitHub Actions; organisation `tutors-sdk`; repository `tutors-mono-repo`; workflow `npm-publish.yml`; environment `npm`. Until it exists the `publish` job fails with an authentication error and nothing is published |
 | Environment `npm` | this repository, Settings, Environments | Created by the first run. Optional but recommended: add required reviewers (and restrict it to tags `v*`), so every publish waits for a maintainer's approval as well as a release |
-| JSR packages | jsr.io, `@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-create`, Settings | Each linked to `tutors-sdk/tutors-mono-repo` (already done for the earlier JSR publish), so `deno publish` authenticates with the workflow's OIDC token |
 
 **On release day.** Publish the GitHub Release; if the `npm` environment requires a reviewer, approve the waiting `npm-publish.yml` run. Check its summary names `tutors@X.Y.Z` with provenance, then `npx --yes tutors@X.Y.Z --version` from any machine. If the release was published before the trusted publisher existed, run the workflow by hand with that release's tag once it does.
 
