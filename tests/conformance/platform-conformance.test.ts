@@ -251,19 +251,19 @@ describe("platform conformance (runway tier J)", () => {
         const a = env.PUBLIC_SUPABASE_URL;
         const b = process.env.LOG_LEVEL;
         const c = (options.env ?? serverEnv()).METRICS_TOKEN;
-        const d = env?.MOODLE_WS_URL;
-        const e = env["SYNC_INTERVAL_MINUTES"];
+        const d = env?.OPTIONAL_ENDPOINT;
+        const e = env["TIMEOUT_MINUTES"];
         import { PUBLIC_PDF_KEY, PRIVATE_X as renamed } from "$env/static/private";
         const notEnv = config.TIMEOUT;
       `;
       expect(envVarsRead(source).sort()).toEqual([
         "LOG_LEVEL",
         "METRICS_TOKEN",
-        "MOODLE_WS_URL",
+        "OPTIONAL_ENDPOINT",
         "PRIVATE_X",
         "PUBLIC_PDF_KEY",
         "PUBLIC_SUPABASE_URL",
-        "SYNC_INTERVAL_MINUTES"
+        "TIMEOUT_MINUTES"
       ]);
     });
 

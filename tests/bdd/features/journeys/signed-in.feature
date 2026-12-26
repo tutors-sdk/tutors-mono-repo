@@ -129,12 +129,3 @@ Feature: Signed-in journeys across the built apps
       When they open Whiteboard 1 in Edit mode and draw one stroke
       Then the whiteboard says the drawing changes are saved
       And the data API recorded one write of the whiteboard's scene
-
-  @rule-0640 @ears-event-driven
-  Rule: When a lecturer syncs a Moodle course from Educator Control, the reader shall say the assignments synced once the data API holds the assignments and submissions.
-
-    Scenario: A lecturer syncs Moodle from Educator Control (exercises Rules 0633, 0634)
-      Given the lecturer has signed in from the signed-in course
-      When they enter Moodle course 1234 in Educator Control and press Sync Moodle
-      Then Educator Control says the Moodle assignments synced
-      And the data API recorded writes of the assignments and their submissions
