@@ -42,4 +42,12 @@
 # migration also drops policies on tables the harness does not build (tutors-connect-profiles, assignments,
 # assignments_submissions, tutors_content_locks, whiteboard_scenes); tests/conformance/shipped-contract-migrations.txt
 # records all of them.
-claims: []
+claims:
+  # Proposed by the release harness from Main to RC sha-aef5b94 (2026-12-23): declared by #757, 8 differences.
+  - artefact: "sbom"
+    scope: "*/{entities,parse5}"
+    reason: "CHANGELOG: build(deps): SvelteKit 3.1.1 to 3.5.3 (none) (#757)"
+  # Proposed by the release harness from Main to RC sha-aef5b94 (2026-12-23): traced to #757, 1 difference.
+  - artefact: "dom"
+    scope: "reader-auth:rule-0585-preferences-after-reload"
+    reason: "PR #757 (build(deps): SvelteKit 3.1.1 to 3.5.3 (none) (sbom)) made it, traced by the code: dom: semantic DOM differs (+# −# lines at line #)"
