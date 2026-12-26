@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+### v18.2.0 (2026-12)
+
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
 
 ### v18.1.0 (2026-12)
@@ -428,6 +430,8 @@
 
 ### Unreleased
 
+### v18.2.0 (2026-12)
+
 - Time's Assignments report is retired. Existing bookmarks open the course medians, and the Reader no longer queries the assignment or submission tables (dom, network, persistence) (PR #721)
 
 ### v18.0.0 (2026-12)
@@ -493,6 +497,8 @@ Cross-cutting changes that land in every application at once, rather than in
 any single one. Versioned with the monorepo.
 
 ### Unreleased
+
+### v18.2.0 (2026-12)
 
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
 
@@ -589,6 +595,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+### v18.2.0 (2026-12)
 
 - The JSR forwarding packages are withdrawn: `tools/jsr-forward`, its publish script and the `jsr-forward` job in `npm-publish.yml` are removed, and Rules 0775 and 0807 retired. None was ever published, so JSR keeps serving the versions it already has, and no workflow sets up Deno (none) (PR #773)
 - The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
@@ -709,6 +717,8 @@ Rules can be traced to the work that introduced them.
 - Vitest 5, vitest-cucumber 8 and markdown-it-deflist 4; TypeScript held at 6 (PR #479)
 
 ### Unreleased
+
+### v18.2.0 (2026-12)
 
 - `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
 - `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
