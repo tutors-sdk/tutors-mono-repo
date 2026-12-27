@@ -22,6 +22,11 @@
 ### Unreleased
 
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
+- The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
+
+#### Fixes
+
+- Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 
 ### v18.1.0 (2026-12)
 
@@ -590,6 +595,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The JSR forwarding packages are withdrawn: `tools/jsr-forward`, its publish script and the `jsr-forward` job in `npm-publish.yml` are removed, and Rules 0775 and 0807 retired. None was ever published, so JSR keeps serving the versions it already has, and no workflow sets up Deno (none) (PR #773)
 - `pnpm typecheck` also checks the libraries and the `tutors` program under `src/` and everything under `tests/`, which nothing type-checked before; the 207 type errors it found are fixed, and `@types/archiver` is installed so the generator can be checked (sbom) (PR #775)
 - The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
 - `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
@@ -599,6 +605,10 @@ Rules can be traced to the work that introduced them.
 
 - Linting no longer loads the `typescript` package: oxlint runs the core and TypeScript rules, ESLint stays for the Svelte rules behind a type-stripping parser, and the repo checks that read source parse it with oxc-parser, so a TypeScript major no longer waits on typescript-eslint (sbom) (PR #656)
 - parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
+- The Nightly job that mutates every library module may run for 180 minutes, up from 90: it needs about 80 and was cut off on 16, 18 and 21 December, which left those nights' quality records without mutation scores (none) (PR #753)
+- The course HTML sanitizer, the links between the Tutors sites and the reduced-motion settings have tests of what they do: embeds from look-alike video hosts lose their address, links follow the operator's addresses, and nothing moves for a student who asked for that. `@tutors/ui-primitives` goes from 28% to 97% on mutation testing (none) (PR #759)
+- Course search has tests of what a student sees after opening a result: the words marked, the scroll to the match in the text, following it while the page settles, and stopping once the student scrolls. `@tutors/ui-navigators` goes from 57% to 93% on mutation testing (none) (PR #761)
+- Each release is signed: `release-assets.yml` attests every part, sums file and `tutors-release.json` with Sigstore build provenance, records it for `gh attestation verify` and attaches it as `tutors-X.Y.Z.sigstore.json` (Rule 0898) (none) (PR #704)
 
 ### v18.1.0 (2026-12)
 

@@ -25,6 +25,5 @@ Needs Node 22 or later. The program is `src/apps/cli` in
 [tutors-sdk/tutors-mono-repo](https://github.com/tutors-sdk/tutors-mono-repo), bundled with the Tutors libraries it
 is made of (`src/apps/cli/npm/tutors/build.mjs`). Each release is published from GitHub Actions with npm provenance.
 
-The `deno run -A jsr:@tutors/tutors` (and `tutors-lite`, `tutors-create`) commands in existing courses keep working:
-those JSR names now forward to this package (`tools/jsr-forward`). Each release also carries the program as a
+Each release also carries the program as a
 single executable for Windows, macOS and Linux, for computers without Node.

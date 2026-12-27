@@ -312,7 +312,7 @@ src/platform/  app-config, identity, i18n, logger, metrics, privacy, rbac, runes
 src/services/  course, data, time, community (and realtime), identity (connect, sveltekit)
 src/ui/        primitives, navigation, components, themes, accessibility, tours
 tests/         test suites by kind: unit, bdd, contract, architecture, e2e-stack, release, ...
-tools/         scripts, shared configs (tools/config), patches, jsr-forward
+tools/         scripts, shared configs (tools/config), patches
 operate/       deploy, observability, supabase
 reports/       API reports for the libraries
 release/       release claims and the release harness inputs
