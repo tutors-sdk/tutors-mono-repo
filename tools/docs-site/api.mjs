@@ -1,12 +1,12 @@
 // Runs TypeDoc over the entry points `pnpm docs:site` found, and writes a markdown page for every exported name and
 // one list of them all. The only file that loads TypeDoc, whose TypeScript 6 is installed in this folder alone.
 //
-//   node api.mjs <plan.json>     { root, entries: [{ file, specifier, module }], sourceUrl, out, symbols }
+//   node api.mjs < plan.json     { root, entries: [{ file, specifier, module }], sourceUrl, out, symbols }
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Application, Comment, ReflectionKind, TypeScript as ts } from "typedoc";
 
-const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const plan = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
 const app = await Application.bootstrapWithPlugins({
   tsconfig: join(import.meta.dirname, "tsconfig.json"),
   basePath: plan.root,

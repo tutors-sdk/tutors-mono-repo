@@ -91,8 +91,7 @@ function main(args: string[]): void {
   const work = mkdtempSync(join(tmpdir(), "tutors-docs-"));
   const symbols = join(work, "symbols.json");
   const plan = { root: REPO_ROOT, entries: packages.flatMap((pkg) => pkg.entryPoints), sourceUrl: `${REPOSITORY}/blob/${commit}`, out: join(dir, "content/api"), symbols };
-  writeFileSync(join(work, "plan.json"), JSON.stringify(plan));
-  execFileSync(process.execPath, ["api.mjs", join(work, "plan.json")], { cwd: dir, stdio: "inherit" });
+  execFileSync(process.execPath, ["api.mjs"], { cwd: dir, input: JSON.stringify(plan), stdio: ["pipe", "inherit", "inherit"] });
   const modules = JSON.parse(readFileSync(symbols, "utf8")) as ApiModule[];
   rmSync(work, { recursive: true, force: true });
 

@@ -74,7 +74,11 @@ const code = (text: string) => {
   return longest ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
 };
 /** `{@link Name}` and `{@link Name | words}`, which only TypeDoc's own pages resolve. */
-const plain = (text: string) => text.replace(/\{@link(?:code|plain)?\s+([^}|\s]+)(?:\s*\|?\s*([^}]*))?\}/g, (_, target: string, words: string) => words?.trim() || target);
+const plain = (text: string) =>
+  text.replace(/\{@link(?:code|plain)?\s([^}]*)\}/g, (_, inside: string) => {
+    const [target, ...words] = inside.trim().split(/[\s|]+/);
+    return words.join(" ") || target;
+  });
 /** The whole sentences of a summary that fit in a table; the name's own page has the rest. */
 export function brief(summary: string): string {
   const text = plain(summary);
@@ -95,12 +99,9 @@ const componentPage = (component: Pick<ComponentFile, "specifier">) => `api/${co
 /** A name in TypeDoc's `default` page stands for the module's default export. */
 export function importOf(specifier: string, { name, kind }: Pick<ApiExport, "name" | "kind">): string {
   const type = kind === "interface" || kind === "type alias" ? "type " : "";
-  return name === "default"
-    ? `import ${specifier
-        .split("/")
-        .at(-1)
-        ?.replace(/\W+(\w)/g, (_, letter: string) => letter.toUpperCase())} from "${specifier}"`
-    : `import ${type}{ ${name} } from "${specifier}"`;
+  if (name !== "default") return `import ${type}{ ${name} } from "${specifier}"`;
+  const [first, ...rest] = (specifier.split("/").at(-1) ?? "").split(/\W/).filter(Boolean);
+  return `import ${first}${rest.map((word) => word[0].toUpperCase() + word.slice(1)).join("")} from "${specifier}"`;
 }
 
 const sourceLink = (site: Site, source: string) => {
