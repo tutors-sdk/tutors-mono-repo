@@ -111,6 +111,12 @@ describeFeature(feature, ({ Rule }) => {
         });
         And("the job shall fail with status {int}", failsWith);
       });
+      RuleScenario("A version that is given is the one npx runs", ({ Given, When, Then, And }) => {
+        Given("tutors validate will exit {int}", stubNpx);
+        When("the action runs with version {string}", (_ctx, version: string) => runAction({ version }));
+        Then("npx shall have run {string} and then the same with {string}", ranThen);
+        And("the job shall pass", () => expect(jobStatus).toBe(0));
+      });
       RuleScenario("A version that is not a version never reaches npx", ({ Given, When, Then, And }) => {
         Given("tutors validate will exit {int}", stubNpx);
         When("the action runs with version {string}", (_ctx, version: string) => runAction({ version }));

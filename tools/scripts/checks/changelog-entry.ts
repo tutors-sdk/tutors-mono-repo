@@ -18,7 +18,7 @@
  *
  * Imports Node built-ins only, so the workflow runs it with Node and no install.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const CHANGELOG = "CHANGELOG.md";
@@ -88,7 +88,7 @@ export function addedEntries(changelog: string, diff: string): Entry[] {
 /** One line of output; the scripts here write through process.stdout, not console. */
 const say = (line: string) => process.stdout.write(`${line}\n`);
 
-const GIT_OPTIONS = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] } as const;
+const GIT_OPTIONS: ExecFileSyncOptionsWithStringEncoding = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] };
 // git from the PATH is the point: the check runs on the CI runner's own git, or a developer's.
 const git = (...args: string[]) => execFileSync("git", args, GIT_OPTIONS); // NOSONAR typescript:S4036
 

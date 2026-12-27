@@ -5,7 +5,7 @@ import { useReaderTimeSource } from "#lib/time-source.ts";
 
 export const ssr = false;
 
-const VIEWS = ["calendar", "lab", "medians", "assignments"];
+const VIEWS = ["calendar", "lab", "medians"];
 
 /** Derive a human-readable view type from the current pathname. */
 function getViewType(pathname: string): MessageKey | "" {
@@ -13,7 +13,6 @@ function getViewType(pathname: string): MessageKey | "" {
   if (segments.length < 1) return "";
   if (segments.length === 2 && !VIEWS.includes(segments[1])) return "classTime.student"; // /courseid/studentid
   if (segments[1] === "medians") return "classTime.medians";
-  if (segments[1] === "assignments") return "classTime.assignments";
   // /courseid redirects to medians, so this is rarely seen
   if (segments.length === 1) return "classTime.medians";
   if (segments[1] === "calendar") {

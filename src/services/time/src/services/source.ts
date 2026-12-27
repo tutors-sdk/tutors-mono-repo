@@ -8,7 +8,6 @@ export interface TutorsTimeRows {
   calendar: Record<string, unknown>[];
   learningRecords: Record<string, unknown>[];
   users: Omit<TutorsConnectUser, "email">[];
-  assignments: { id: number; name: string | null; url: string | null; due_date: string | null; opened_date: string | null; submissionCount: number }[];
 }
 
 export interface TutorsTimeSource {
@@ -56,7 +55,7 @@ export function supabaseTimeSource(): TutorsTimeSource {
         const { data } = await db.from("tutors-connect-users").select(USER_COLUMNS).in("github_id", ids.slice(i, i + 200));
         users.push(...((data ?? []) as TutorsTimeRows["users"]));
       }
-      return { courseId, role: "educator", course, calendar, learningRecords, users, assignments: [] };
+      return { courseId, role: "educator", course, calendar, learningRecords, users };
     },
     async courseRecord(courseId) {
       const { data, error } = await getSupabase().from("tutors-connect-courses").select("course_id, course_record").eq("course_id", courseId).maybeSingle();

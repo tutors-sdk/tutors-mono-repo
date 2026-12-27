@@ -75,8 +75,8 @@ The data routes above use one question, `can(actor, action, resource)`, in
 (`src/platform/rbac/src/permissions.ts`), the same one the browser uses. A login's role in a
 course is `educator` when the course's `enrollment.yaml` lists it under `educators` (read from the
 course's published `tutors.json`) or when it is in `PRIVATE_TUTORS_ADMINS`; otherwise `student`.
-The course-scoped enrollment, lock and Moodle routes already on main retain their shared
-`requireEducator()` check against the published enrollment (Rules 0372, 0631 and 0634).
+The course-scoped enrollment and lock routes retain their shared
+`requireEducator()` check against the published enrollment (Rules 0372 and 0631).
 Content-lock controls use `PUT /api/courses/:courseid/locks`; the legacy `/api/locks` routes remain
 protected by `can()` for compatibility.
 
@@ -146,10 +146,6 @@ of:
 - If it equals the anon key, the reader logs an error and does not use it (the routes answer 503).
 
 ## Alignment with main
-
-Moodle sync lives in the reader at `POST /api/courses/:courseid/moodle-sync`, behind its
-educator check. The Time app has no sync endpoint or Moodle/service-role secrets; the operator
-token proposed in #329 is superseded by this authenticated flow.
 
 The routes use `locals.actor` from the Better Auth identity adapter and Kit 3's declared
 `$app/env` variables. Analytics use `record_page_view` and `record_heartbeat` with the service
