@@ -9,7 +9,6 @@ function rows(courseId: string): TutorsTimeRows {
     calendar: [],
     learningRecords: [],
     users: [{ github_id: "alice", full_name: "Alice" } as TutorsTimeRows["users"][number]],
-    assignments: []
   };
 }
 

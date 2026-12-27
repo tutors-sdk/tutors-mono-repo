@@ -5,7 +5,7 @@ Class activity for lecturers: how long students spend in a course, day by day, w
 ## Features
 
 - Open a course by URL, optionally for a date range
-- Medians, calendar and lab views, a student drill-down, raw records and Moodle assignments
+- Medians, calendar and lab views, a student drill-down and raw records
 - Heatmaps and heat-tinted tables on the Paper tokens, shared with the reader's My time page
 - Uses `TutorsShell` with its own Class activity sidebar
 - A course PIN gate (`ignorepin` in the course's `tutors.json`)
@@ -16,7 +16,7 @@ Class activity for lecturers: how long students spend in a course, day by day, w
 - `/[courseid]/medians` - Course medians (`/[courseid]` redirects here)
 - `/[courseid]/calendar/byweek`, `/byday`, `/raw` - Calendar views
 - `/[courseid]/lab/bylab`, `/bystep`, `/learning-records` - Lab views
-- `/[courseid]/assignments` - Moodle assignments and submission counts, synced by an educator from Educator Control in the reader
+- `/[courseid]/assignments` - legacy bookmarks redirect to the medians view
 - `/[courseid]/[studentid]` - One student beside the course median
 
 ## Development

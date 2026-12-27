@@ -1,4 +1,4 @@
-description: A Moodle-style export with one folder per week, a lab of numbered steps, starter code and links
+description: A weekly folder layout with one folder per week, a lab of numbered steps, starter code and links
 files:
   - Week 1/slides.pdf
   - Week 1/Lab/01 Setup.md

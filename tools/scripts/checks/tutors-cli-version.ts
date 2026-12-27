@@ -1,7 +1,7 @@
 /**
  * The tutors program's version covers its changes (Rules 0932-0935; docs/RELEASES.md#the-tutors-program).
  *
- * The `tutors` npm package keeps its own version line (5.x: courses run `npx tutors@5`), and npm-publish.yml skips a
+ * The `tutors` npm package keeps its own version line (5.x), and npm-publish.yml skips a
  * version npm already has. So a change to what the package ships, with no version bump, would never reach npm. This
  * check decides whether a pull request changes the shipped program and, when it does, that its version will publish.
  *
@@ -28,7 +28,7 @@
  * LABELS environment variable, a JSON array of names. Exit 0 pass, 1 needs a bump, 2 npm could not be read, 3 the check
  * itself broke.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -157,7 +157,7 @@ function parseLabels(json: string | undefined): string[] {
 }
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../..");
-const GIT_OPTIONS = { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] } as const;
+const GIT_OPTIONS: ExecFileSyncOptionsWithStringEncoding = { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] };
 // git from the PATH is the point: the check runs on the CI runner's own git, or a developer's.
 const git = (...args: string[]) => execFileSync("git", args, GIT_OPTIONS); // NOSONAR typescript:S4036
 const show = (ref: string, path: string): string | null => {

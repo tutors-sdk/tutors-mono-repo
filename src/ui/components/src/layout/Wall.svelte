@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Lo } from "@tutors/tutors-model-lib";
+  import type { Lo, Podcast as PodcastLo } from "@tutors/tutors-model-lib";
   import Cards from "../layout/Cards.svelte";
   import Video from "../content/Video.svelte";
   import { currentCourse, isEducator, locksLoaded } from "@tutors/runes";
@@ -36,7 +36,7 @@
     {:else if locksReady}
       {#if type === "podcast"}
         <div class="ui-grid">
-          {#each visibleLos as lo}<Podcast {lo} hideSummary={true} />{/each}
+          {#each visibleLos as lo}<Podcast lo={lo as PodcastLo} hideSummary={true} />{/each}
         </div>
       {:else}
         <div class="flex flex-wrap justify-center">

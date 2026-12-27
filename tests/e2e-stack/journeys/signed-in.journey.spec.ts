@@ -242,18 +242,3 @@ test("One stroke drawn alone on a whiteboard is saved (exercises Rules 0275, 027
   expect(written(await persistence.writes()).filter((w) => w.endsWith(" whiteboard_scenes"))).toHaveLength(1);
   await page.context().close();
 });
-
-test("A lecturer syncs Moodle from Educator Control (exercises Rules 0633, 0634)", { tag: "@rule-0640" }, async ({ browser }) => {
-  await persistence.reset();
-  const page = await (await contextFor(browser, "lecturer")).newPage();
-  await signInToCourse(page, signedInCourse.timeId, signedInCourse.title);
-  await page.getByRole("button", { name: "Open Educator Control", exact: true }).filter({ visible: true }).first().click();
-  const control = page.getByRole("dialog", { name: "Educator Control" });
-  await expect(control).toBeVisible(VISIBLE);
-  await control.getByRole("tab", { name: "Enrollment", exact: true }).click();
-  await control.getByRole("textbox", { name: "Moodle course ID", exact: true }).fill("1234");
-  await control.getByRole("button", { name: "Sync Moodle", exact: true }).click();
-  await expect(control.getByRole("status").filter({ hasText: "Moodle assignments synced." })).toBeVisible(VISIBLE);
-  expect(written(await persistence.writes())).toEqual(expect.arrayContaining(["POST assignments", "POST assignments_submissions"]));
-  await page.context().close();
-});
