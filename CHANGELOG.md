@@ -21,7 +21,7 @@
 
 ### Unreleased
 
-- Second screen: a student with two monitors can open a second reader window from a lab, talk, note or video, and it follows the lab they are on. It shows what the lecturer paired with the lab or step (`secondScreen:` in the lab's first step), or the only talk beside the lab, or a list of the topic's talks, notes and videos. Chrome and Edge place it on the other monitor if the student allows it. With both windows in view, time is recorded and presence sent from the first alone. A talk opens on a slide with `#slide-12` in its address, and `tutors validate` reports a pairing it cannot find as V024 (Rules 0980-0991, 0993) (dom, axe, screenshot, network, persistence) (PR #TBD)
+- Second screen: a student with two monitors can open a second reader window from a lab, talk, note or video, and it follows the lab they are on. It shows what the lecturer paired with the lab or step (`secondScreen:` in the lab's first step), or the only talk beside the lab, or a list of the topic's talks, notes and videos. Chrome and Edge place it on the other monitor if the student allows it. With both windows in view, time is recorded and presence sent from the first alone. A talk opens on a slide with `#slide-12` in its address, and `tutors validate` reports a pairing it cannot find as V024 (Rules 0980-0991, 0993) (dom, axe, screenshot, network, persistence) (PR #794)
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
 
 #### Fixes
