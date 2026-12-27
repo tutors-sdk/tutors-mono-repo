@@ -25,12 +25,12 @@ export interface ProfileStore {
   /** List of courses visited by user */
   courseVisits: CourseVisit[];
 
-  reload(): void;
-  save(): void;
-  logCourseVisit(course: Course): void;
-  favouriteCourse(courseId: string): void;
-  unfavouriteCourse(courseId: string): void;
-  deleteCourseVisit(courseId: string): void;
+  reload(): void | Promise<void>;
+  save(): void | Promise<void>;
+  logCourseVisit(course: Course): void | Promise<void>;
+  favouriteCourse(courseId: string): void | Promise<void>;
+  unfavouriteCourse(courseId: string): void | Promise<void>;
+  deleteCourseVisit(courseId: string): void | Promise<void>;
   getCourseVisits(): Promise<CourseVisit[]>;
 }
 
@@ -51,10 +51,10 @@ export interface TutorsConnectService {
   updateSentiment(sentiment: string): Promise<void>;
 
   courseVisit(course: Course): void;
-  deleteCourseVisit(courseId: string): void;
+  deleteCourseVisit(courseId: string): Promise<void>;
   getCourseVisits(): Promise<CourseVisit[]>;
-  favouriteCourse(courseId: string): void;
-  unfavouriteCourse(courseId: string): void;
+  favouriteCourse(courseId: string): Promise<void>;
+  unfavouriteCourse(courseId: string): Promise<void>;
 
   /** Last page and learner, independent of sharing and sentiment. */
   lastPageView: string;

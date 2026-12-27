@@ -41,10 +41,20 @@ describe("TypeScript versions", () => {
   it("gives every web app the Svelte content mapper, which svelte-check needs on TypeScript 7", () => {
     const root = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
     expect(root.devDependencies["@sveltejs/ts-content-mapper"]).toBeDefined();
+    // The mapper is in tsconfig.check.json, which svelte-check reads; type-aware oxlint reads tsconfig.json and cannot run one.
     const apps = tracked(["src/apps/*/tsconfig.json"]);
     expect(apps.length).toBeGreaterThan(0);
-    const missing = apps.filter((file) => !/"contentMappers":\s*\[\s*\{\s*"package":\s*"@sveltejs\/ts-content-mapper"/.test(readFileSync(join(REPO_ROOT, file), "utf8")));
-    expect(missing).toEqual([]);
+    const mapper = /"contentMappers":\s*\[\s*\{\s*"package":\s*"@sveltejs\/ts-content-mapper"/;
+    const text = (file: string) => readFileSync(join(REPO_ROOT, file), "utf8");
+    expect(apps.filter((file) => !mapper.test(text(file.replace("tsconfig.json", "tsconfig.check.json"))))).toEqual([]);
+    expect(apps.filter((file) => mapper.test(text(file)))).toEqual([]);
+    expect(apps.filter((file) => !text(file.replace("tsconfig.json", "package.json")).includes("svelte-check --tsconfig ./tsconfig.check.json"))).toEqual([]);
+  });
+
+  it("lints with types: oxlint has typeAware on and its type checker installed", () => {
+    const root = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
+    expect(root.devDependencies["oxlint-tsgolint"]).toBeDefined();
+    expect(JSON.parse(readFileSync(join(REPO_ROOT, ".oxlintrc.json"), "utf8")).options).toMatchObject({ typeAware: true });
   });
 
   it("type-checks tools/scripts/, the libraries under src/ and tests/ through the root tsconfig.json", () => {

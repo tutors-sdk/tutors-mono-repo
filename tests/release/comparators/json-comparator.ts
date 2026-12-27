@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { byCodeUnit } from "../../../tools/scripts/lib/order.mjs";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 /**
  * Deep semantic JSON comparator for artifact regression testing.
  * Normalises keys, ignores timestamps, and classifies differences by severity.
@@ -119,7 +120,7 @@ export async function compareDirectoryContents(baselineDir: string, candidateDir
 
       diffObjects(normBaseline, normCandidate, file, results);
     } catch (e) {
-      results.push({ path: file, severity: "error", message: `Parse error: ${e}` });
+      results.push({ path: file, severity: "error", message: `Parse error: ${shown(e)}` });
     }
   }
 

@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { describe, it, expect, beforeEach } from "vitest";
 import { recordTick, recordingFunctions } from "../../../src/apps/reader/src/lib/server/api/store.ts";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 
 const net = { rpcBody: undefined as unknown, updates: [] as unknown[], calendarIncrements: [] as unknown[] };
@@ -11,11 +12,11 @@ const stubFetch = (async (...[input, init]: Parameters<typeof fetch>) => {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   if (url.includes("/rest/v1/rpc/get_count_learning_records")) return json(net.rpcBody);
   if (url.includes("/rest/v1/rpc/increment_calendar")) {
-    net.calendarIncrements.push(JSON.parse(String(init?.body)));
+    net.calendarIncrements.push(JSON.parse(shown(init?.body)));
     return new Response(null, { status: 204 });
   }
   if (url.includes("/rest/v1/learning_records") && init?.method === "PATCH") {
-    net.updates.push(JSON.parse(String(init.body)));
+    net.updates.push(JSON.parse(shown(init.body)));
     return new Response(null, { status: 204 });
   }
   return json({ message: `unexpected ${init?.method ?? "GET"} ${url}` }, 500);

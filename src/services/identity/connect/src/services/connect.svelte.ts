@@ -81,7 +81,7 @@ export const tutorsConnectService: TutorsConnectService = {
         if (localStorage.loginCourse) {
           const courseId = localStorage.loginCourse;
           localStorage.removeItem("loginCourse");
-          goto(`/course/${courseId}`);
+          void goto(`/course/${courseId}`);
         }
         if (currentCourse.value && tutorsId.value.share === "true") {
           void presenceService.startCourseRoster(currentCourse.value.courseId);
@@ -155,7 +155,7 @@ export const tutorsConnectService: TutorsConnectService = {
     // A course that turns the person away is not one they visited, so it stays out of their Recently accessed.
     if (analyticsEnabled && !turnsAway(course)) {
       updateCourseList(course).catch((error: unknown) => log.error("Could not record course visit:", error));
-      this.profile.logCourseVisit(course);
+      void this.profile.logCourseVisit(course);
     }
     if (tutorsId.value?.login && tutorsId.value.share === "true") {
       void presenceService.startCourseRoster(course.courseId);
@@ -164,7 +164,7 @@ export const tutorsConnectService: TutorsConnectService = {
     }
     if (course.authLevel! > 0 && !tutorsId.value?.login) {
       localStorage.loginCourse = course.courseId;
-      goto(`/auth`);
+      void goto(`/auth`);
     }
     if (course.hasEnrollment && tutorsId.value?.login) {
       rbacService.loadRole(tutorsId.value.login, course.courseId, course);
@@ -292,7 +292,7 @@ export const tutorsConnectService: TutorsConnectService = {
 
   checkWhiteList(): void {
     const course = currentCourse.value;
-    if (course && turnsAway(course)) goto(`/`);
+    if (course && turnsAway(course)) void goto(`/`);
   }
 };
 

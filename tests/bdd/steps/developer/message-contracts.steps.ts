@@ -32,6 +32,7 @@ import {
 import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
 import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
+import { shown as asText } from "../../../../tools/scripts/lib/shown.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/message-contracts.feature");
 
@@ -209,7 +210,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
               // The editor runs in its own realm (node:vm), so its Map is not this realm's Map.
               .filter((value) => Object.prototype.toString.call(value) === "[object Map]");
             const collaborator = shown.map((collabs) => (collabs as Map<string, { pointer: unknown }>).get(payload.userId as string)).find(Boolean);
-            expect(collaborator?.pointer, `cursor of ${payload.userId}`).toEqual(payload.pointer);
+            expect(collaborator?.pointer, `cursor of ${asText(payload.userId)}`).toEqual(payload.pointer);
           }
         });
       });

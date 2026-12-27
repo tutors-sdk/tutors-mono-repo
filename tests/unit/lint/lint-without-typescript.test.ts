@@ -2,6 +2,7 @@
 // (tools/scripts/lint), so a TypeScript major does not wait on typescript-eslint.
 import type { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
+import { byCodeUnit } from "../../../tools/scripts/lib/order.mjs";
 import { parse } from "svelte/compiler";
 import { keepTypeImports, parseForESLint, typescript } from "../../../tools/scripts/lint/strip-types-parser.mjs";
 import plugin, { typeReferences } from "../../../tools/scripts/lint/svelte-typescript-plugin.mjs";
@@ -57,7 +58,7 @@ describe("svelte-typescript plugin", () => {
 
   it("finds the names used in type positions", () => {
     const names = typeReferences(parse(component, { modern: true }));
-    expect([...names].sort()).toEqual(["Array", "Lo", "Worker", "w"]);
+    expect(([...names] as string[]).sort(byCodeUnit)).toEqual(["Array", "Lo", "Worker", "w"]);
   });
 
   it("reports non-null assertions on optional chains and any in template expressions", async () => {

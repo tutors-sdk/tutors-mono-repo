@@ -15,6 +15,7 @@ vi.mock("$app/env/public", () => ({
 }));
 
 import { createSupabaseErrorTransport } from "../../../src/services/community/src/utils/error-transport.ts";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 // The flush on page unload: tutors.dev answered it with 400 because the URL carried `Prefer=return=none`,
 // which PostgREST parses as a filter (release harness rollback report, tutors-release-harness#38).
@@ -72,7 +73,7 @@ describe("error transport: flush on unload", () => {
     expect(init.headers["Content-Type"]).toBe("application/json");
     expect(init.keepalive).toBe(true);
     expect(init.credentials).toBe("omit");
-    expect(JSON.parse(String(init.body))).toEqual([
+    expect(JSON.parse(shown(init.body))).toEqual([
       expect.objectContaining({ app: "reader", level: "error", message: "boom" }),
     ]);
   });

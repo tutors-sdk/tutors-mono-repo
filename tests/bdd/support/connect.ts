@@ -16,6 +16,7 @@ import { labShape, shape } from "./course.ts";
 import { installReaderFetch, readerLocals, resetReaderApi, serveCourseJson, setReaderSession } from "./reader-api.ts";
 import { browserStorage, recorder, settle } from "./supabase-recorder.ts";
 import { POST as postLiveActivity } from "../../../src/apps/reader/src/routes/api/live/activity/+server.ts";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 /**
  * Drives the reader's connect, analytics, presence and live services the way
@@ -36,13 +37,13 @@ export const readerServer = { posts: [] as LiveActivityPost[] };
  * handler, the way SvelteKit would. Anything else is a 404, so a scenario never reaches the network.
  */
 async function readerFetch(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> {
-  const url = String(input);
+  const url = shown(input);
   if (url !== "/api/live/activity" || init?.method !== "POST") return new Response(null, { status: 404 });
   const request = new Request(`https://reader.invalid${url}`, { method: "POST", headers: init.headers, body: init.body });
   // The reader's own pages post with the student's session cookie.
   const response = await postLiveActivity({ request, locals: readerLocals() } as Parameters<typeof postLiveActivity>[0]);
   const text = await response.clone().text();
-  readerServer.posts.push({ body: JSON.parse(String(init.body)), status: response.status, answer: text ? JSON.parse(text) : null });
+  readerServer.posts.push({ body: JSON.parse(shown(init.body)), status: response.status, answer: text ? JSON.parse(text) : null });
   return response;
 }
 

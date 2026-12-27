@@ -15,6 +15,7 @@ import {
   type EnvRead
 } from "../../../../tools/scripts/checks/env-contract.ts";
 import { requiredVariables } from "../../../../src/platform/app-config/src/env-contract.js";
+import { shown } from "../../../../tools/scripts/lib/shown.ts";
 
 type App = "reader" | "catalogue" | "live" | "time";
 
@@ -71,7 +72,7 @@ function supabaseAnswers(status: number | "unreachable") {
 // Vitest runs each step as its own test, so the stub is installed once for the feature, not per step.
 beforeAll(() =>
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
-    if (supabaseAnswer === "unreachable" || !String(input).includes("/rest/v1/")) throw new TypeError("fetch failed");
+    if (supabaseAnswer === "unreachable" || !shown(input).includes("/rest/v1/")) throw new TypeError("fetch failed");
     return new Response(null, { status: supabaseAnswer });
   })
 );
