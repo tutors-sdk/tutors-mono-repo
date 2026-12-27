@@ -42,7 +42,8 @@ it("shows the next talk's slides, from its first, when the reader goes from one 
   flushSync();
   decks.get("Two")!(deck("Two"));
   await shows("Two 1");
-  await shows("1 of 3");
+  expect(target.textContent).toContain("1 of 3");
+  expect(target.textContent).not.toContain("One 1");
 });
 
 it("ignores a deck that arrives after the student has gone on to another", async () => {
@@ -53,5 +54,7 @@ it("ignores a deck that arrives after the student has gone on to another", async
   await shows("Quick 1");
   decks.get("Slow")!(deck("Slow"));
   await new Promise((resolve) => setTimeout(resolve));
-  await shows("Quick 1");
+  flushSync();
+  expect(target.textContent).toContain("Quick 1");
+  expect(target.textContent).not.toContain("Slow 1");
 });
