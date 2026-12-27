@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "commit": "cb544604502cc0cfb4e33e3f16c0a736f911712d",
+  "base": "6fe4c94049a8689ccf1ecc5575b9a63c636de597",
+  "generatedAt": "2026-12-27T11:39:02Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/52091751933",
+  "nightly": {
+    "result": "failure",
+    "jobs": {
+      "contract-snapshots": "success",
+      "mutation": "failure",
+      "mutation-nightly": "cancelled",
+      "suite-health": "success",
+      "e2e-stack-nightly": "success",
+      "timezone-matrix": "success",
+      "lighthouse": "success",
+      "load": "success",
+      "generator-corpus": "success"
+    }
+  }
+}
