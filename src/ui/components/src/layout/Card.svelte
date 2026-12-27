@@ -86,10 +86,11 @@
      title, summary and the bottom padding always fit, and nothing is clipped against the colour band. */
   .resource-card { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; min-width: 0; padding: var(--space-5); background: color-mix(in srgb, var(--resource-background) 72%, var(--ui-surface)); border: 1px solid var(--resource-accent); border-block-width: 8px; border-radius: var(--radius-panel); transition: background-color 150ms, border-color 150ms, transform 180ms ease-out; }
   .resource-body { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; }
-  /* Locked: the whole card greys out (bands and icon too) and its content fades; the badge sits over the
-     artwork, neutral so the greyscale leaves it legible. */
+  /* Locked: the whole card greys out (bands and icon too) and its artwork and type icon fade; the title and
+     summary keep their full contrast, because they are still read. The badge sits over the artwork, neutral
+     so the greyscale leaves it legible. */
   .locked { filter: grayscale(1); }
-  .locked .resource-body { opacity: 0.5; }
+  .locked .resource-type, .locked :global(.lo-artwork) { opacity: 0.5; }
   .lock-badge { position: absolute; top: 50%; left: 50%; z-index: 2; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: var(--space-1) var(--space-4); transform: translate(-50%, -50%); border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-surface); color: var(--ui-ink); font-size: var(--font-label); font-weight: var(--weight-medium); white-space: nowrap; box-shadow: 0 4px 12px #0000001a; }
   button.lock-badge { min-height: 44px; }
   button.lock-badge:hover { background: var(--ui-selected); }

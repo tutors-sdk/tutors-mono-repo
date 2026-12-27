@@ -453,7 +453,9 @@ jobs:
   mutation-nightly:
     name: Mutation Testing (every library module)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # 80 minutes in December 2026 and growing with the modules. A run cut off here leaves the night's quality
+    # record without mutation scores, and the release harness then cannot measure Test signal.
+    timeout-minutes: 180
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -36,7 +36,7 @@ Each module has its own floor in `tests/mutation/mutation-floors.json`, checked 
 The nightly `mutation-nightly` job mutates every TypeScript source file under `packages/*/*/src` and `packages/*/*/*/src` (the same files the coverage run measures) and runs the unit, BDD and contract suites against each mutant (Rule 0116). Its configuration is `tools/config/stryker.nightly.config.json` with `tools/config/vitest.config.mutation-nightly.ts`; locally:
 
 ```bash
-pnpm test:mutation:nightly     # about 20 minutes on 4 cores; writes reports/mutation-nightly/
+pnpm test:mutation:nightly     # about 80 minutes on 4 cores; writes reports/mutation-nightly/
 pnpm check:mutation-floors reports/mutation-nightly/mutation.json \
   --floors tests/mutation/nightly-mutation-floors.json --stale warn
 ```
@@ -69,7 +69,7 @@ STRYKER_CONCURRENCY=2 ./tests/mutation/run-mutation-tests.sh
 
 ## When to Run
 
-The full runs are too slow for every PR: the targeted run takes about 3 minutes and the comprehensive run about 25. Both run in the nightly workflow (`mutation` and `mutation-nightly`), and the nightly summary names any module below its floor. A pull request runs a smaller job, **Mutation of changed modules** in `ci.yml` (`pnpm test:mutation:pr`, Rules 0618 and 0619): it mutates only the library modules the PR changes, with the nightly configuration, and fails one below its nightly floor or a new module with no floor. Run one locally after adding tests to a module, to confirm the new tests kill mutants and to raise that module's floor with `--update` in the same change.
+The full runs are too slow for every PR: the targeted run takes about 3 minutes and the comprehensive run about 80. Both run in the nightly workflow (`mutation` and `mutation-nightly`), and the nightly summary names any module below its floor. A pull request runs a smaller job, **Mutation of changed modules** in `ci.yml` (`pnpm test:mutation:pr`, Rules 0618 and 0619): it mutates only the library modules the PR changes, with the nightly configuration, and fails one below its nightly floor or a new module with no floor. Run one locally after adding tests to a module, to confirm the new tests kill mutants and to raise that module's floor with `--update` in the same change.
 
 ## Reading the Report
 

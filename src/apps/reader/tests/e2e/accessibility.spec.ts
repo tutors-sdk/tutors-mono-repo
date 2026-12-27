@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { course, lab } from "./support";
+import { course, lab, seedOneOnline } from "./support";
 
 // Proves tests/bdd/features/ui/accessibility.feature: one test per scenario, titled and tagged to match.
 
@@ -117,6 +117,14 @@ test("Course tree units are named by what they show", { tag: "@rule-0861" }, asy
     expect(name?.startsWith(`${title} ${count}`), `"${name}" starts with "${title} ${count}"`).toBe(true);
   }
   expect(await violationsOf(page, ["label-content-name-mismatch"], ".course-tree")).toEqual([]);
+});
+
+test("View Online button is named by what it shows", { tag: "@rule-0953" }, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await seedOneOnline(page);
+  const button = page.locator(".shell-navigation").getByRole("button", { name: "View Online 1", exact: true });
+  await expect(button.locator(".online-count")).toHaveText("1");
+  expect(await violationsOf(page, ["label-content-name-mismatch"], ".shell-navigation")).toEqual([]);
 });
 
 test("Wall page headings go down one level at a time", { tag: "@rule-0862" }, async ({ page }) => {

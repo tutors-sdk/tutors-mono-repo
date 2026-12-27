@@ -8,14 +8,15 @@
   const count = $derived(presenceService.studentsOnline.value.length);
   const label = $derived(`${t("nav.online.view")} ${t("nav.online.online")}`);
   // The trigger carries an aria-label, which beats whatever is inside it, so the badge's number has to
-  // be spelled into the name or it is never said. The visible words stay a run of it, as 2.5.3 asks.
+  // be spelled into the name or it is never said. The visible words stay a run of it, as 2.5.3 asks: the
+  // space before the badge in the markup keeps them "View Online 1", not "View Online1", to axe and voice control.
   const triggerLabel = $derived(count > 0 ? `${label} ${count}` : label);
 </script>
 
 {#snippet menuSelector()}
   <!-- The badge used to sit on the account avatar, where a bare number had nothing to say what it
        counted (#370). Here it reads against the row that names it. -->
-  <span class="nav-row" data-tour="online"><Icon type="listOnline" /><span>{label}</span>{#if count > 0}<span class="online-count">{count}</span>{/if}</span>
+  <span class="nav-row" data-tour="online"><Icon type="listOnline" /><span>{label}</span> {#if count > 0}<span class="online-count">{count}</span>{/if}</span>
 {/snippet}
 {#snippet sidebarContent()}
   <div class="ui-grid card-grid online-grid">

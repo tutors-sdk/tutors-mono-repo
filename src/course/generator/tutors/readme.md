@@ -10,8 +10,7 @@ Basic command to run the generator:
 npx tutors build
 ```
 
-The generator is a library inside the `tutors` npm package (`src/apps/cli/npm/tutors`); `jsr:@tutors/tutors` now forwards to
-it (Rule 0807).
+The generator is a library inside the `tutors` npm package (`src/apps/cli/npm/tutors`).
 
 ## Features
 

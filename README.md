@@ -51,7 +51,7 @@ src/
   services/   behaviour and integrations: course loading, data API, time, community, realtime, sign-in
   ui/         Svelte components and styles: primitives, navigation, components, themes, a11y, tours
 tests/        every test suite, by kind (unit, bdd, contract, architecture, ...)
-tools/        scripts, shared configs (tools/config), patches, the JSR forwarding packages
+tools/        scripts, shared configs (tools/config), patches
 operate/      deploy (k8s), observability, supabase migrations
 release/      release claims and the release harness inputs
 reports/api/  API reports for the published packages
@@ -70,7 +70,7 @@ Folder names and package names differ. The area READMEs list both: the package n
 `pnpm --filter`. Aligning the two is tracked in [#233](https://github.com/tutors-sdk/tutors-mono-repo/issues/233).
 
 The course tools ship as one npm package, `tutors` (`src/apps/cli/npm/tutors`, `npx tutors`), and as single
-executables on each release; `tools/jsr-forward/` keeps the old `jsr:@tutors/...` build commands working (issue #640).
+executables on each release (issue #640).
 
 ## Getting Started
 
