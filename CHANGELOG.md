@@ -21,7 +21,12 @@
 
 ### Unreleased
 
+- Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
 - The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
+
+#### Fixes
+
+- Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 
 ### v18.1.0 (2026-12)
 
@@ -428,6 +433,8 @@
 
 ### Unreleased
 
+- Time's Assignments report is retired. Existing bookmarks open the course medians, and the Reader no longer queries the assignment or submission tables (dom, network, persistence) (PR #721)
+
 ### v18.0.0 (2026-12)
 
 - Course time data is read from the reader's `GET /api/time/<course>` with the viewer's reader session instead of from the database with the anon key; an educator of the course sees every student, anyone else signed in sees their own time, and a viewer not signed in to the reader is shown a link to sign in (Rule 0067). The reader logs each read with the course and the viewer's role (network, dom, screenshot, logs) (PR #320)
@@ -491,6 +498,8 @@ Cross-cutting changes that land in every application at once, rather than in
 any single one. Versioned with the monorepo.
 
 ### Unreleased
+
+- Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
 
 ### v18.1.0 (2026-12)
 
@@ -585,6 +594,19 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+- The JSR forwarding packages are withdrawn: `tools/jsr-forward`, its publish script and the `jsr-forward` job in `npm-publish.yml` are removed, and Rules 0775 and 0807 retired. None was ever published, so JSR keeps serving the versions it already has, and no workflow sets up Deno (none) (PR #773)
+- The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
+- `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
+
+- TypeScript 7.1 is the only TypeScript: svelte-check 4.8 checks the five web apps on it through `@sveltejs/ts-content-mapper`, the TypeScript 6 copy and the `@typescript/native` alias are gone, `pnpm typecheck` keeps `tools/scripts`, dependency-cruiser 18.9 reads TypeScript 7.1, the lockfile holds one copy of Svelte, and the type errors TypeScript 7.1 finds in fourteen shared UI components are fixed (sbom) (PR #765)
+- TypeScript 7 is the compiler: `pnpm typecheck` runs its `tsc` over every web app in CI, and TypeScript 6 stays installed under the `typescript` name only for svelte-check, with a lint rule and an architecture test that stop code importing either (sbom) (PR #660)
+
+- Linting no longer loads the `typescript` package: oxlint runs the core and TypeScript rules, ESLint stays for the Svelte rules behind a type-stripping parser, and the repo checks that read source parse it with oxc-parser, so a TypeScript major no longer waits on typescript-eslint (sbom) (PR #656)
+- parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
+- The Nightly job that mutates every library module may run for 180 minutes, up from 90: it needs about 80 and was cut off on 16, 18 and 21 December, which left those nights' quality records without mutation scores (none) (PR #753)
+- The course HTML sanitizer, the links between the Tutors sites and the reduced-motion settings have tests of what they do: embeds from look-alike video hosts lose their address, links follow the operator's addresses, and nothing moves for a student who asked for that. `@tutors/ui-primitives` goes from 28% to 97% on mutation testing (none) (PR #759)
+- Course search has tests of what a student sees after opening a result: the words marked, the scroll to the match in the text, following it while the page settles, and stopping once the student scrolls. `@tutors/ui-navigators` goes from 57% to 93% on mutation testing (none) (PR #761)
 
 ### v18.1.0 (2026-12)
 
@@ -695,6 +717,9 @@ Rules can be traced to the work that introduced them.
 - Vitest 5, vitest-cucumber 8 and markdown-it-deflist 4; TypeScript held at 6 (PR #479)
 
 ### Unreleased
+
+- `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
+- `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
 
 ### v18.0.0 (2026-12)
 

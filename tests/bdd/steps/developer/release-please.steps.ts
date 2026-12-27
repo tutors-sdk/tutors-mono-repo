@@ -652,8 +652,10 @@ describeFeature(feature, ({ Rule }) => {
   // Rules 0928-0931: the release/X.Y.Z snapshot for Netlify.
   const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
   const TAG_OBJECT = "1111111111111111111111111111111111111111";
+  // Like the real gh: a 404 prints its body to stdout, even with --jq, and exits 1.
+  const NOT_FOUND = '{"message":"Not Found","documentation_url":"https://docs.github.com/rest/git/refs#get-a-reference","status":"404"}';
   const snapshotGh =
-    'case "$*" in *"git/ref/tags/"*) printf \'%s\\n\' "$TAG_OBJ" ;; *"git/tags/"*) printf \'%s\\n\' "$TAG_COMMIT" ;; *"git/ref/heads/"*) [ -n "$BRANCH_AT" ] || exit 1; printf \'%s\\n\' "$BRANCH_AT" ;; esac';
+    'case "$*" in *"git/ref/tags/"*) printf \'%s\\n\' "$TAG_OBJ" ;; *"git/tags/"*) printf \'%s\\n\' "$TAG_COMMIT" ;; *"git/ref/heads/"*) [ -n "$BRANCH_AT" ] || { printf \'%s\\n\' "$NOT_FOUND"; exit 1; }; printf \'%s\\n\' "$BRANCH_AT" ;; esac';
   let snapshot: Job = {};
   let snapshotRun: ReturnType<typeof runStep> | undefined;
   const theSnapshotJob = () => {
@@ -661,7 +663,7 @@ describeFeature(feature, ({ Rule }) => {
     snapshotRun = undefined;
   };
   const runSnapshot = (env: Record<string, string>) => {
-    snapshotRun = runStep(snapshot.steps![0]!.run!, { TAG_OBJ: "", TAG_COMMIT: "", BRANCH_AT: "", ...env }, { gh: snapshotGh });
+    snapshotRun = runStep(snapshot.steps![0]!.run!, { TAG_OBJ: "", TAG_COMMIT: "", BRANCH_AT: "", NOT_FOUND, ...env }, { gh: snapshotGh });
   };
   const created = () => (snapshotRun?.calls ?? "").split("\n").filter((line) => line.includes("-X POST"));
 

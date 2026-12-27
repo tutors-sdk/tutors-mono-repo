@@ -12,7 +12,7 @@
   type Node = { id: string; name: string; lo?: Lo; children?: Node[] };
 
   function childEntries(item: Lo): Lo[] {
-    const toc = item?.toc ?? [];
+    const toc = (item as Composite)?.toc ?? [];
     if (toc.length > 0) return toc;
     return (item as Composite)?.los ?? [];
   }

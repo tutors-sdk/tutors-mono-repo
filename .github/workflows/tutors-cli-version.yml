@@ -1,6 +1,6 @@
 name: tutors Program Version
 
-# The `tutors` npm package keeps its own version line (5.x, `npx tutors@5`), and npm-publish.yml skips a version npm
+# The `tutors` npm package keeps its own version line (5.x), and npm-publish.yml skips a version npm
 # already has. A change to what the package ships with no version bump would therefore never reach npm. This checks
 # (tools/scripts/checks/tutors-cli-version.ts, docs/RELEASES.md#the-tutors-program):
 #
