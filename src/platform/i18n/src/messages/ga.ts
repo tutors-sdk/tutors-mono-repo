@@ -1,4 +1,6 @@
-const ga = {
+import type { MessageKey } from "./en.ts";
+
+const ga: Record<MessageKey, string> = {
   "home.validator": "Bailíochtóir",
   "lecturer.enrollment.export": "Easpórtáil enrollment.yaml",
   "lecturer.enrollment.exporting": "Á easpórtáil…",
@@ -483,6 +485,6 @@ Is feidhmchlár foinse oscailte é Tutors - tá an comhpháirt bailiúcháin son
   "classTime.notAvailable": "N/B",
   "classTime.online": "Ar líne",
   "classTime.offline": "As líne"
-} as const;
+};
 
 export default ga;
