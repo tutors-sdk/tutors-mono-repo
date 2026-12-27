@@ -2,7 +2,7 @@
  * GET /api/courses/:courseid/enrollment: a draft enrollment.yaml for a course, downloaded from the
  * educator control button. requireEducator (educator.ts) checks the signed-in actor is an educator in the
  * course's published tutors.json (401, 400, 403, or 502 when it cannot be read). Reads the calendar and
- * tutors-connect-users tables with the server-only service_role client (supabase-service.ts), because the
+ * tutors-connect-users tables with the server-only service_role client (service-client.ts), because the
  * anon key cannot read personal rows once the anon-access revocation has run; returns 503 without that key
  * and 502 when a query fails. Writes nothing.
  */
@@ -10,7 +10,7 @@ import { error } from "@sveltejs/kit";
 import { z } from "zod";
 import log from "@tutors/logger";
 import { requireEducator } from "#lib/server/educator.ts";
-import { serviceSupabase } from "#lib/server/supabase-service.ts";
+import { serviceClient } from "#lib/server/api/service-client.ts";
 import type { RequestHandler } from "./$types";
 
 const enrollmentSchema = z
@@ -27,7 +27,7 @@ export const GET: RequestHandler = async ({ locals, params, fetch }) => {
   const parsed = enrollmentSchema.safeParse(publishedEnrollment);
   if (!parsed.success) error(502, "The published enrollment is invalid.");
   const enrollment = parsed.data;
-  const supabase = serviceSupabase();
+  const supabase = serviceClient();
   if (!supabase) error(503, "Course activity is unavailable.");
 
   const educators = new Set(enrollment.educators.map((login) => login.toLowerCase()));

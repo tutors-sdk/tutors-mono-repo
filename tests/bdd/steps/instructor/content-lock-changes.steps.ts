@@ -3,9 +3,9 @@ import { expect, vi } from "vitest";
 
 // Only the databases and the published course fetch are replaced; the route, the educator check and the lock store are product code.
 const service = vi.hoisted(() => ({ configured: true }));
-vi.mock("../../../../src/apps/reader/src/lib/server/supabase-service.ts", async () => {
+vi.mock("../../../../src/apps/reader/src/lib/server/api/service-client.ts", async () => {
   const { recorder } = await import("../../support/supabase-recorder.ts");
-  return { serviceSupabase: () => (service.configured ? recorder : null) };
+  return { serviceClient: () => (service.configured ? recorder : null) };
 });
 vi.mock("@tutors/community/utils/supabase-client", async () => ({ supabase: (await import("../../support/supabase-recorder.ts")).recorder }));
 // Educator Control's lock state lives in Svelte runes; plain boxes stand in for them outside a component.

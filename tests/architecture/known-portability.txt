@@ -3,7 +3,6 @@
 PUBLIC_SUPABASE: src/apps/reader/src/lib/server/api/service-client.ts #1
 PUBLIC_SUPABASE: src/apps/reader/src/lib/server/api/service-client.ts #2
 PUBLIC_SUPABASE: src/apps/reader/src/lib/server/api/service-client.ts #3
-PUBLIC_SUPABASE: src/apps/reader/src/lib/server/supabase-service.ts #1
 PUBLIC_SUPABASE: src/apps/reader/src/routes/healthz/+server.ts #1
 PUBLIC_SUPABASE: src/platform/app-config/src/env-contract.js #1
 PUBLIC_SUPABASE: src/platform/app-config/src/env-contract.js #2
@@ -44,7 +43,6 @@ supabase-js import: src/apps/reader/src/lib/server/api/http.ts #1
 supabase-js import: src/apps/reader/src/lib/server/api/service-client.ts #1
 supabase-js import: src/apps/reader/src/lib/server/api/store.ts #1
 supabase-js import: src/apps/reader/src/lib/server/api/time-data.ts #1
-supabase-js import: src/apps/reader/src/lib/server/supabase-service.ts #1
 supabase-js import: src/services/time/src/services/supabase.ts #1
 supabase-js import: src/services/community/src/services/live-activity.server.ts #1
 supabase-js import: src/services/community/src/utils/supabase-client.ts #1
