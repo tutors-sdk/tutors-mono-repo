@@ -34,6 +34,9 @@ course ← platform ← services ← ui ← apps
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#where-the-boundaries-are-enforced) explains every rule in plain words
 and [Where to start](docs/ARCHITECTURE.md#where-to-start) names the folder for common tasks.
+To find what already exists, read <https://tutors-sdk.github.io/tutors-mono-repo/llms.txt>: every package, linked to a
+markdown page of its exported names and signatures ([docs/guides/API-SITE.md](docs/guides/API-SITE.md)). It is generated
+from `main`; put a `/** ... */` comment on what you export, because that is its text there.
 [docs/PORTS-AND-ADAPTERS.md](docs/PORTS-AND-ADAPTERS.md) is the proposed design for putting Supabase behind
 ports on this layout; follow it for new seams, and do not assume a port it describes exists until it does.
 `pnpm test:runway` fails on a broken boundary; `pnpm architecture-report` lists every violation.

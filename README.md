@@ -149,6 +149,7 @@ Docs live in five places. This is the index.
 | [AGENTS.md](AGENTS.md) | Give a coding agent the repository's rules in short form (`CLAUDE.md` imports it) |
 | [docs/guides/SCRIPTS.md](docs/guides/SCRIPTS.md) | Find the right root `pnpm` script: what each one does, when to run it, and whether CI does |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Look something up: every package, service and data flow, in depth |
+| [The API site](https://tutors-sdk.github.io/tutors-mono-repo/) | Find a package, function, type, component or route and how to use it; generated from the code ([docs/guides/API-SITE.md](docs/guides/API-SITE.md)) |
 | [docs/guides/testing/TESTING-OVERVIEW.md](docs/guides/testing/TESTING-OVERVIEW.md) | See the test tiers on one page; [docs/guides/testing/TESTING.md](docs/guides/testing/TESTING.md) is the long form and [tests/TESTING.md](tests/TESTING.md) the per-directory reference |
 | [docs/guides/testing/EARS-METHODOLOGY.md](docs/guides/testing/EARS-METHODOLOGY.md), [docs/guides/testing/MUTATION-TESTING.md](docs/guides/testing/MUTATION-TESTING.md) | Write BDD specs or run the mutation suite; start with `pnpm ears:dashboard` to browse every requirement |
 | [docs/guides/RBAC.md](docs/guides/RBAC.md), [docs/guides/WHITEBOARD.md](docs/guides/WHITEBOARD.md), [docs/guides/PERSONAS.md](docs/guides/PERSONAS.md) | Work on a specific feature area |

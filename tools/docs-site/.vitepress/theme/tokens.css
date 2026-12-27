@@ -1,0 +1,19 @@
+/* The Tutors Paper teal (docs/DESIGN.md) in VitePress's own variables. */
+:root {
+  --vp-c-brand-1: #246f78;
+  --vp-c-brand-2: #1c5961;
+  --vp-c-brand-3: #246f78;
+  --vp-c-brand-soft: rgb(36 111 120 / 12%);
+}
+
+.dark {
+  --vp-c-brand-1: #7dcbd3;
+  --vp-c-brand-2: #9ad9df;
+  --vp-c-brand-3: #246f78;
+  --vp-c-brand-soft: rgb(125 203 211 / 14%);
+}
+
+.vp-doc td code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

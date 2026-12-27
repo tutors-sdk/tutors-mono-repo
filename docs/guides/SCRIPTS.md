@@ -1,6 +1,6 @@
 # Root scripts
 
-The root `package.json` has 73 scripts. Most of them are CI gates and release tooling that you will
+The root `package.json` has 74 scripts. Most of them are CI gates and release tooling that you will
 never run by hand. This page sorts them into eight families, in the same order as `package.json`
 (JSON has no comments, so the order is the grouping), and says what each one does, when to run it
 and whether CI runs it.
@@ -34,7 +34,7 @@ The other apps have no root alias: `pnpm --filter tutors-catalogue dev` (and `tu
 
 ## 2. Build and generate
 
-These write files. The `generate:*` scripts, `api-report` and `slo:alerts` write files that are
+These write files. `docs:site` writes nothing that is committed. The `generate:*` scripts, `api-report` and `slo:alerts` write files that are
 committed, and a test fails when the committed copy and the source drift, so run the matching one
 when that test tells you to.
 
@@ -45,6 +45,7 @@ when that test tells you to.
 | `generate:tutors-json-schema` | Writes `src/course/types/tutors-json.schema.json` from the TypeScript schema | After changing `TUTORS_JSON_SCHEMA`                                  | No (a unit test compares them)  |
 | `generate:vento-templates`    | Writes the generator's `vento-templates.ts` from the `.vto` files            | After editing a `.vto` template                                      | No (a BDD Rule compares them)   |
 | `api-report`                  | Rewrites `reports/api/*.api.md`, the public surface of the libraries         | After changing a library's exports                                   | No (CI runs `api-report:check`) |
+| `docs:site`                   | Builds the [API site](API-SITE.md) into `tools/docs-site/dist`                | To read your doc comments as pages, or when its workflow fails       | Yes, in `docs-site.yml`         |
 | `slo:alerts`                  | Rewrites the Grafana alert rules from `release/slo.yaml`                     | After editing `release/slo.yaml`                                     | No (release runs `check:slo`)   |
 
 ## 3. Before a pull request

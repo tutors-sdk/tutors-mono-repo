@@ -594,6 +594,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The API site, <https://tutors-sdk.github.io/tutors-mono-repo/>, is a map of the code generated from it on every push to `main`: a page for every package, exported name, Svelte component and route, with search, and `llms.txt`, `map.json` and every page as markdown for AI agents. `pnpm docs:site` builds it, and a pull request that breaks a link in it fails its workflow (Rules 0995-0999) (none) (PR #PRNUM)
 - The JSR forwarding packages are withdrawn: `tools/jsr-forward`, its publish script and the `jsr-forward` job in `npm-publish.yml` are removed, and Rules 0775 and 0807 retired. None was ever published, so JSR keeps serving the versions it already has, and no workflow sets up Deno (none) (PR #773)
 - The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
 - `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)

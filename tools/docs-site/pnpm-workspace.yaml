@@ -1,0 +1,7 @@
+packages: []
+allowBuilds:
+  esbuild: true
+# The same advisory floors as the root pnpm-workspace.yaml, for the versions these tools bring in.
+overrides:
+  vite: ">=7.3.0 <8"
+  minimatch: ">=11.0.10 <12"
