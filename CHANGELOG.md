@@ -498,6 +498,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
 
 ### v18.1.0 (2026-12)
