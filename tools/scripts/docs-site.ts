@@ -84,7 +84,7 @@ function main(args: string[]): void {
     process.exit(2);
   }
   const base = process.env.DOCS_BASE ?? "/tutors-mono-repo/";
-  const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" }).trim();
+  const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
   for (const generated of ["content", "dist", ".vitepress/generated"]) rmSync(join(dir, generated), { recursive: true, force: true });
 
   const packages = readWorkspace(REPO_ROOT);

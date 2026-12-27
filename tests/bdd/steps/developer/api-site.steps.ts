@@ -210,10 +210,8 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     };
     const ask = () => {
       const files = { GITHUB_OUTPUT: join(root, "output"), GITHUB_STEP_SUMMARY: join(root, "summary") };
-      log = execFileSync("bash", ["-e", "-c", pagesStep?.run ?? "exit 1"], {
-        encoding: "utf8",
-        env: { ...process.env, ...files, GITHUB_REPOSITORY: "tutors-sdk/tutors-mono-repo", PATH: `${root}${delimiter}${process.env.PATH}` }
-      });
+      const env = { ...process.env, ...files, GITHUB_REPOSITORY: "tutors-sdk/tutors-mono-repo", PATH: `${root}${delimiter}${process.env.PATH}` };
+      log = execFileSync("bash", ["-e", "-c", pagesStep?.run ?? "exit 1"], { encoding: "utf8", env }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own bash
       output = readFileSync(files.GITHUB_OUTPUT, "utf8");
     };
     const tells = (_ctx: unknown, line: string) => expect(output.trim()).toBe(line);
