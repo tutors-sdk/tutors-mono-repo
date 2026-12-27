@@ -5,12 +5,13 @@
  * The harness (tutors-sdk/tutors-release-harness) never writes to a pull request: it writes report.md and
  * report.json into the `release-report` artifact of its release.yml run and to that run's job summary. This script
  * holds the parts of "post it here instead" that can be tested without GitHub: recognising the run, reading the
- * report, mapping it to a verdict, rendering the comment and choosing which comment to update. The workflow does the
- * waiting and the API calls with `gh`.
+ * report, mapping it to a verdict, rendering the comment, choosing which comment to update and the "Release gate" status of
+ * the candidate's commit. The workflow does the waiting and the API calls with `gh`.
  *
  *   tsx tools/scripts/release-report-comment.ts find-run     --runs runs.json --candidate 16.3.0-rc.1 --dispatched-at 2026-09-21T10:00:00Z
  *   tsx tools/scripts/release-report-comment.ts render       --candidate 16.3.0-rc.1 --run run.json --report-dir dir --out body.md [--state timeout]
  *   tsx tools/scripts/release-report-comment.ts pick-comment --comments comments.json
+ *   tsx tools/scripts/release-report-comment.ts gate         --candidate 16.3.0-rc.1 --state done --outcome pass
  *
  * Everything read from the harness's run, jobs and report is DATA. It came out of a browser session against the
  * candidate's own pages, so a page can put anything into a hunk's summary. Text is never rendered as Markdown or HTML
@@ -246,6 +247,38 @@ export function judge(report: HarnessReport | undefined, pending = false): Judge
   return { outcome: "pass", exitCode: 0, label: "PASS" };
 }
 
+/** The commit status the release pull request's merge waits for (docs/RELEASES.md#the-release-gate). */
+export const GATE_CONTEXT = "Release gate";
+
+/** What the wait for the harness run ended in: release-harness-report.yml's `state` output. */
+export type WaitState = "done" | "timeout" | "none" | "ambiguous" | "denied" | "error" | "skipped";
+
+export interface GateStatus {
+  state: "success" | "failure" | "error" | "pending";
+  /** At most 140 characters: GitHub's limit for a status description. */
+  description: string;
+}
+
+/**
+ * The "Release gate" status of the candidate's commit, from the harness run. Only a verdict whose exit code is 0 opens
+ * the gate: pass, warn (advisory) and a fail a maintainer overrode when dispatching by hand. A fail and a run that
+ * reached no verdict close it (failure); a run that was not found or read is an error, a run that had not finished is
+ * still pending, and both say what to do. The gate is never opened without a report: no report is no verdict.
+ */
+export function gateStatus(candidate: string, wait: WaitState, outcome?: Outcome): GateStatus {
+  const tag = `v${candidate}`;
+  const cap = (description: string): GateStatus["description"] => (description.length > 140 ? `${description.slice(0, 139)}${ELLIPSIS}` : description);
+  if (wait === "timeout") return { state: "pending", description: cap(`${tag}: the harness had not finished; re-run release-harness-report.yml`) };
+  if (wait !== "done" || outcome === undefined || outcome === "pending") {
+    return { state: "error", description: cap(`${tag}: no harness verdict was read (${wait === "done" ? "the report could not be rendered" : wait})`) };
+  }
+  if (outcome === "pass" || outcome === "warn" || outcome === "fail-overridden") {
+    const label = outcome === "pass" ? "PASS" : outcome === "warn" ? "WARN (advisory)" : "FAIL (overridden)";
+    return { state: "success", description: cap(`${tag} passed the release harness: ${label}`) };
+  }
+  return { state: "failure", description: cap(`${tag} did not pass the release harness: ${outcome === "fail" ? "FAIL" : "COULD NOT JUDGE"}`) };
+}
+
 const EXPLANATION: Record<Outcome, string> = {
   pass: "Every observable difference between production and the candidate is claimed in `release/claims.yaml`.",
   warn: "Advisory, exit code 0: nothing is blocked. The harness found what it would fail on, or could not confirm something, but it is not yet licensed to fail (see the reasons below). Read the unclaimed differences as if it had failed.",
@@ -307,10 +340,17 @@ function appRows(report: HarnessReport): string[] {
   });
 }
 
+/** A job's name without the parenthesis that ends it (a matrix's values), as `/\s*\(.*$/` removed: the first `(` on its last line and the spaces before it. */
+function withoutParenthesis(name: string): string {
+  const lastLine = Math.max(...["\n", "\r", "\u2028", "\u2029"].map((lineBreak) => name.lastIndexOf(lineBreak))) + 1;
+  const open = name.indexOf("(", lastLine);
+  return open < 0 ? name : name.slice(0, open).trimEnd();
+}
+
 function jobLine(jobs: readonly JobInfo[]): string {
   const parts = jobs
     .filter((job) => /^(release|migration|upgrade)\b/i.test(job.name ?? ""))
-    .map((job) => `${text((job.name ?? "").replace(/\s*\(.*$/, ""), 40)}: ${text(job.conclusion ?? job.status ?? "unknown", 20)}`);
+    .map((job) => `${text(withoutParenthesis(job.name ?? ""), 40)}: ${text(job.conclusion ?? job.status ?? "unknown", 20)}`);
   return parts.join(", ");
 }
 
@@ -494,11 +534,18 @@ export function run(argv: string[]): string {
     const verdict = judge(report, input.pending);
     return `${JSON.stringify({ outcome: verdict.outcome, label: verdict.label, exitCode: verdict.exitCode ?? null })}\n`;
   }
+  if (command === "gate") {
+    const states: readonly string[] = ["done", "timeout", "none", "ambiguous", "denied", "error", "skipped"];
+    const outcomes: readonly string[] = ["pass", "warn", "fail", "fail-overridden", "could-not-judge", "pending"];
+    const wait = states.includes(f.state ?? "") ? (f.state as WaitState) : "error";
+    const outcome = outcomes.includes(f.outcome ?? "") ? (f.outcome as Outcome) : undefined;
+    return `${JSON.stringify(gateStatus(candidateOf(f), wait, outcome))}\n`;
+  }
   if (command === "pick-comment") {
     const id = pickComment(listOf<IssueComment>(need(f, "comments"), "comments"));
     return id === undefined ? "" : `${id}\n`;
   }
-  throw new Error("usage: release-report-comment.ts find-run|render|pick-comment --name value ...");
+  throw new Error("usage: release-report-comment.ts find-run|render|pick-comment|gate --name value ...");
 }
 
 function main(): void {

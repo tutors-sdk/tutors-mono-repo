@@ -183,12 +183,11 @@ class MockQueryBuilder {
   }
 
   private _resolvePromise(value: any): PromiseLike<any> {
-    return {
-      then: (resolve: (v: any) => void) => resolve(value),
-    } as PromiseLike<any>;
+    return Promise.resolve(value);
   }
 
-  async then(resolve: (value: any) => void) {
+  // Awaiting the builder runs the query, as awaiting Supabase's own query builder (a PromiseLike) does.
+  async then(resolve: (value: any) => void) { // NOSONAR typescript:S7739
     if (this.injectedError) {
       resolve({ data: null, error: this.injectedError });
       return;

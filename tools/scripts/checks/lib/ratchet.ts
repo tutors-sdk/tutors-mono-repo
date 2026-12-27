@@ -6,6 +6,8 @@
  * baseline entry that no longer occurs (a fix nobody recorded), so the
  * baseline can only shrink.
  */
+import { byCodeUnit } from "../../lib/order.mjs";
+
 export interface RatchetResult {
   /** Present now, absent from the baseline: new violations. */
   added: string[];
@@ -17,8 +19,8 @@ export function ratchet(current: Iterable<string>, baseline: Iterable<string>): 
   const now = new Set(current);
   const known = new Set(baseline);
   return {
-    added: [...now].filter((entry) => !known.has(entry)).sort(),
-    stale: [...known].filter((entry) => !now.has(entry)).sort()
+    added: [...now].filter((entry) => !known.has(entry)).sort(byCodeUnit),
+    stale: [...known].filter((entry) => !now.has(entry)).sort(byCodeUnit)
   };
 }
 

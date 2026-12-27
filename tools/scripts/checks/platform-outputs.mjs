@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * What a zip holds: each entry's name, CRC-32 and size, from its central directory. A zip's bytes also carry
@@ -61,14 +62,14 @@ export function outputsOf(root) {
  */
 export function platformDifferences(a, b, names = ["a", "b"]) {
   const findings = [];
-  for (const folder of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+  for (const folder of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort(byCodeUnit)) {
     const left = a[folder];
     const right = b[folder];
     if (!left || !right) {
       findings.push(`${folder}: only built on ${left ? names[0] : names[1]}`);
       continue;
     }
-    for (const file of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()) {
+    for (const file of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort(byCodeUnit)) {
       if (!(file in right)) findings.push(`${folder}/${file}: only on ${names[0]}`);
       else if (!(file in left)) findings.push(`${folder}/${file}: only on ${names[1]}`);
       else if (left[file] !== right[file]) findings.push(`${folder}/${file}: differs between ${names[0]} and ${names[1]}`);

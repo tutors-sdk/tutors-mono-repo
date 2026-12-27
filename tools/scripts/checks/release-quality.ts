@@ -141,7 +141,7 @@ function option(args: string[], name: string): string | undefined {
 }
 
 function git(args: string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 function main() {

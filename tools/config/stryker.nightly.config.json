@@ -10,7 +10,6 @@
     "src/{course,ui,services,platform}/*/src/**/*.ts",
     "src/{course,services}/*/*/src/**/*.ts",
     "src/apps/cli/src/**/*.ts",
-    "src/apps/cli/npm/*/src/**/*.ts",
     "!**/*.d.ts",
     "!**/__tests__/**"
   ],
@@ -36,5 +35,5 @@
   },
   "ignorePatterns": ["node_modules", "dist", "reports", ".stryker-tmp*"],
   "checkers": [],
-  "disableTypeChecks": "{src/{course,ui,services,platform}/*/src,src/{course,services}/*/*/src,src/apps/cli/src,src/apps/cli/npm/*/src}/**/!(*.d|*.test).ts"
+  "disableTypeChecks": "{src/{course,ui,services,platform}/*/src,src/{course,services}/*/*/src,src/apps/cli/src}/**/!(*.d|*.test).ts"
 }

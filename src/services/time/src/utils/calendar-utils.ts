@@ -1,4 +1,5 @@
 import type { CalendarEntry } from "../types/index.ts";
+import { byCodeUnit } from "./code-unit-order.ts";
 
 // Shared view mode type for calendar grids.
 export type ViewMode = "week" | "day";
@@ -20,7 +21,7 @@ export function filterByDateRange(
 
 /** Return distinct sorted dates (ids) from calendar entries. */
 export function getDistinctSortedDates(entries: CalendarEntry[]): string[] {
-  return Array.from(new Set(entries.map((e) => e.id))).sort();
+  return Array.from(new Set(entries.map((e) => e.id))).sort(byCodeUnit);
 }
 
 /** Compressed date for column headers to minimize width (e.g. "3/2/25" for 3 Feb 2025). */
@@ -93,5 +94,5 @@ export function getMondayForDate(dateString: string): string {
 /** Return distinct sorted Monday dates (week identifiers) from calendar entries. */
 export function getDistinctSortedWeeks(entries: CalendarEntry[]): string[] {
   const mondayDates = entries.map((e) => getMondayForDate(e.id));
-  return Array.from(new Set(mondayDates)).sort();
+  return Array.from(new Set(mondayDates)).sort(byCodeUnit);
 }

@@ -28,6 +28,12 @@ export const PAGES = [
   { name: "asset", path: null, weight: 4 }
 ];
 
+/** By UTF-16 code unit, the order sort() gives strings with no compare function (tools/scripts/lib/order.mjs; k6 loads this file on its own). */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 const ASSET = /(?:\.\.\/|\/|\.\/)?(_app\/immutable\/[\w./-]+?\.(?:js|css))/g;
 const CHUNK_IMPORT = /["'](\.\.?\/[\w./-]+?\.js)["']/g;
 
@@ -54,7 +60,7 @@ export function discoverAssets() {
     }
   }
   if (assets.size === 0) throw new Error(`no _app/immutable assets found behind ${COURSE_PATH || "/"}`);
-  return { assets: [...assets].sort() };
+  return { assets: [...assets].sort(byCodeUnit) };
 }
 
 export function buildOptions({ rate, duration, p95Ms, errorRate, phases = false }) {

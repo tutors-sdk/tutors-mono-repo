@@ -215,6 +215,22 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       And("the last reported event shall carry the sentiment {string}", (_ctx, sentiment: string) => {
         expect(reported("Alice").at(-1)?.user?.sentiment).toBe(sentiment);
       });
+      And("the system shall increment the page load count for the lab to {number}", countedViews);
+    });
+
+    RuleScenario("Turning sharing off and on again updates presence without another page load", ({ When, And, Then }) => {
+      When("the student views lab {number} of the course {number} times", viewLab);
+      And("the student turns sharing off and on again", async () => {
+        tutorsConnectService.toggleShare();
+        tutorsConnectService.learningEvent({});
+        await settle();
+        expect(reported("Alice")).toHaveLength(1);
+        tutorsConnectService.toggleShare();
+        tutorsConnectService.learningEvent({});
+        await settle();
+      });
+      Then("the reader shall have reported {number} learning events for {string}", reportedCount);
+      And("the system shall increment the page load count for the lab to {number}", countedViews);
     });
   });
 

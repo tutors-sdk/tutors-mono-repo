@@ -24,6 +24,15 @@ export function joinPath(...parts: string[]): string {
   return parts.filter((part) => part !== "").join("/");
 }
 
+/**
+ * Compares two strings by UTF-16 code unit, the order sort() gives with no compare function: paths and names sort the
+ * same on every machine and in every locale, unlike localeCompare.
+ */
+export function byCodeUnit(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export async function readText(fs: FileSystemPort, path: string): Promise<string> {
   return new TextDecoder().decode(await fs.read(path));
 }

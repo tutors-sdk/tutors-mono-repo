@@ -16,7 +16,7 @@ import { REPO_ROOT, readText } from "./lib/repo.ts";
 function audit(dir: string): Advisory[] {
   // pnpm audit exits non-zero whenever it finds anything; the JSON is still complete.
   // A fixed command string through the shell, so pnpm's .cmd shim resolves on Windows too.
-  const result = spawnSync("pnpm audit --json", { cwd: dir, encoding: "utf8", shell: true, maxBuffer: 64 * 1024 * 1024 });
+  const result = spawnSync("pnpm audit --json", { cwd: dir, encoding: "utf8", shell: true, maxBuffer: 64 * 1024 * 1024 }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own pnpm
   try {
     return parseAudit(result.stdout);
   } catch {

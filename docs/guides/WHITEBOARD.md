@@ -27,9 +27,15 @@ A toolbar sits above the whiteboard with three controls:
 - **Personal** (lock icon): Each user gets their own stored scene. Edits stay in the browser until the authenticated save; no public Realtime channel is joined.
 - **Shared** (unlock icon, green): All users connect to the same channel. Edits are visible to everyone in real time, with remote cursors showing collaborator positions.
 
-Room IDs follow the pattern:
+Who may save and read a shared board: a shared board belongs to a published course and is open to whoever that course lets in. For a course open to everyone, any signed-in student saves it and anyone reads it; for a course that needs sign-in and has a whitelist (`auth: 1` in `properties.yaml`, `whitelist` in `enrollment.yaml`), only its educators, the `PRIVATE_TUTORS_ADMINS` and the whitelisted students save or read it. The reader's server answers 404 for a course it cannot find published, 401 or 403 for someone the course does not admit (Rules 0893, 0894). Shared boards are a student collaboration space, so saving one is not an educator permission.
+
+Who may save a personal board: its owner, signed in, for a published course that admits them, the same courses whose shared boards they may use (Rule 0917). A login holds at most 50 personal boards (`MAX_PERSONAL_WHITEBOARDS` in `src/apps/reader/src/lib/server/api/store.ts`). A personal board is one per whiteboard learning object, and a course has a handful, so the limit covers many courses; with the 4 MiB limit on one save, it bounds what one login stores at 200 MiB. A save of a board the student already holds always succeeds; a new one past the limit is answered 409 and not stored (Rule 0918).
+
+Stored room IDs encode every part, so no two courses, learning objects or owners share a room (Rule 0895):
 - Personal: `wb-personal:{encodedCourseId}:{encodedRoute}:{encodedUserId}` (stored scene only)
-- Shared: `wb-{courseId}-{route}`
+- Shared: `wb-shared:{encodedCourseId}:{encodedRoute}`
+
+The Realtime channel a shared editor joins is still named `wb:wb-{courseId}-{route}`, with the route's other characters replaced by `-`.
 
 ## Course Whiteboard (Toolbar Button)
 

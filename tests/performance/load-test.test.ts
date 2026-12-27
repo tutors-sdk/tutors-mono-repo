@@ -85,7 +85,7 @@ describe("load test helpers (runway tier L)", () => {
   });
 
   it("the k6 image is pinned by digest and matches the CI reference", () => {
-    expect(K6_IMAGE).toMatch(/^grafana\/k6@sha256:[0-9a-f]{64}$/);
+    expect(K6_IMAGE).toMatch(/^mirror\.gcr\.io\/grafana\/k6:[\w.-]+@sha256:[0-9a-f]{64}$/);
     expect(readText("tests/performance/k6/lib/reader-traffic.js")).toContain("discoverAssets");
   });
 });

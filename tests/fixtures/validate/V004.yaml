@@ -5,7 +5,6 @@ broken:
   topic-01/talk-01/talk.md: "# Intro\n"
   topic-01/talk-01/part-1.pdf: "%PDF"
   topic-01/talk-01/part-2.pdf: "%PDF"
-  topic-01/talk-02/talk.md: "# No slides yet\n"
   topic-01/note-01/reading.md: "# Reading\n"
   topic-01/note-01/more.md: "# More reading\n"
   topic-01/lab-01/01.Setup.md: "# Setup\n"

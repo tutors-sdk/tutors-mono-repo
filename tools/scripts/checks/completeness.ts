@@ -4,6 +4,7 @@ import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO_ROOT, readText } from "./lib/repo.ts";
 import { isWebApp } from "../lib/layout.mjs";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Completeness checks (runway tier N): translations, themes, icon libraries,
@@ -47,7 +48,7 @@ export function i18nFindings(
   for (const { file, key } of usedKeys) {
     if (!(key in base)) findings.push(`unknown-key: ${file}: ${key}`);
   }
-  return [...new Set(findings)].sort();
+  return [...new Set(findings)].sort(byCodeUnit);
 }
 
 /** Literal keys passed to `t(...)` in Svelte and TypeScript source. Dynamic keys are out of reach. */
@@ -75,7 +76,8 @@ export async function loadRepoMessages(root: string = REPO_ROOT): Promise<{ mess
 
 /** Custom properties declared in a stylesheet, e.g. `--base-font-color`. */
 export function cssTokens(css: string): Set<string> {
-  return new Set([...css.matchAll(/(--[A-Za-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  // From the start of a run of name characters to its first "--", where the unanchored `(--[A-Za-z0-9-]+)\s*:` matched.
+  return new Set([...css.matchAll(/(?<![A-Za-z0-9-])(?:-?[A-Za-z0-9])*(--[A-Za-z0-9-]+)\s*:/g)].map((m) => m[1]));
 }
 
 export function dataThemes(css: string): string[] {
@@ -90,7 +92,7 @@ export function themeTokenFindings(base: { name: string; css: string }, themes: 
       const present = cssTokens(css);
       return [...required].filter((token) => !present.has(token)).map((token) => `missing-token: ${name}: ${token}`);
     })
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /** Every theme offered in the theme menu is actually loaded by the app stylesheet. */
@@ -132,7 +134,7 @@ export function iconLibraryFindings(base: { name: string; icons: object }, libra
   const required = Object.keys(base.icons);
   return libraries
     .flatMap(({ name, icons }) => required.filter((key) => !(key in icons)).map((key) => `missing-icon: ${name}: ${key}`))
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /* ---------------- documentation links ---------------- */
@@ -150,6 +152,59 @@ export function githubSlug(heading: string): string {
     .replace(/\s/g, "-");
 }
 
+/**
+ * Each ATX heading's text, as `/^#{1,6}\s+(.+?)\s*#*\s*$/gm` captured it, read without its backtracking. As in that
+ * pattern, the space after the #s and the closing sequence after the text may run on over line breaks.
+ */
+function atxHeadingTexts(markdown: string): string[] {
+  const texts: string[] = [];
+  const n = markdown.length;
+  const isSpace = (i: number) => i < n && /\s/.test(markdown[i]);
+  const isBreak = (i: number) => i < n && /[\n\r\u2028\u2029]/.test(markdown[i]);
+  const isHash = (i: number) => markdown[i] === "#";
+  const skip = (i: number, test: (i: number) => boolean) => {
+    while (test(i)) i++;
+    return i;
+  };
+  const lastBreak = (from: number, to: number) => {
+    for (let i = to - 1; i >= from; i--) if (isBreak(i)) return i;
+    return -1;
+  };
+  const headingAt = (line: number): { text: string; end: number } | undefined => {
+    const hashes = skip(line, isHash);
+    if (hashes === line || hashes - line > 6) return undefined;
+    const start = skip(hashes, isSpace);
+    if (start === hashes) return undefined;
+    if (start === n) {
+      // Only whitespace to the end: the text is its last character that is not a line break, after at least one other.
+      for (let c = n - 1; c > hashes; c--) if (!isBreak(c)) return { text: markdown[c], end: n };
+      return undefined;
+    }
+    // The text ends where the rest of its line is spaces, #s and spaces, but holds at least one character.
+    const lineEnd = skip(start, (i) => i < n && !isBreak(i));
+    let close = lineEnd;
+    while (close > start && isSpace(close - 1)) close--;
+    while (close > start && isHash(close - 1)) close--;
+    while (close > start && isSpace(close - 1)) close--;
+    const textEnd = Math.max(start + 1, close);
+    // The match ends at the end of the input, or else before the last line break the closing sequence can reach.
+    const spaces = skip(textEnd, isSpace);
+    const closingHashes = skip(spaces, isHash);
+    const trailing = skip(closingHashes, isSpace);
+    const end = trailing === n ? n : Math.max(lastBreak(closingHashes, trailing), lastBreak(textEnd, spaces));
+    return { text: markdown.slice(start, textEnd), end };
+  };
+  let at = 0;
+  while (at <= n) {
+    const heading = at === 0 || isBreak(at - 1) ? headingAt(at) : undefined;
+    if (heading) {
+      texts.push(heading.text);
+      at = heading.end;
+    } else at++;
+  }
+  return texts;
+}
+
 function stripCode(markdown: string): string {
   return markdown.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
 }
@@ -157,7 +212,7 @@ function stripCode(markdown: string): string {
 export function headingAnchors(markdown: string): Set<string> {
   const anchors = new Set<string>();
   const seen = new Map<string, number>();
-  for (const [, text] of stripCode(markdown).matchAll(/^#{1,6}\s+(.+?)\s*#*\s*$/gm)) {
+  for (const text of atxHeadingTexts(stripCode(markdown))) {
     const slug = githubSlug(text);
     const count = seen.get(slug) ?? 0;
     anchors.add(count === 0 ? slug : `${slug}-${count}`);
@@ -174,7 +229,8 @@ export function headingAnchors(markdown: string): Set<string> {
  */
 export function linkFindings(file: string, markdown: string, files: Map<string, string | undefined>): string[] {
   const findings: string[] = [];
-  const links = [...stripCode(markdown).matchAll(/!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map((m) => m[1]);
+  // A bracket with no link after it is matched without a target and skipped, so no "[" is scanned twice.
+  const links = [...stripCode(markdown).matchAll(/!?\[[^\]]*(?:\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\))?/g)].flatMap((m) => (m[1] === undefined ? [] : [m[1]]));
   for (const link of links) {
     if (/^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith("//")) continue;
     const [rawPath, anchor] = link.split("#");
@@ -201,7 +257,7 @@ export function linkFindings(file: string, markdown: string, files: Map<string, 
 
 /** Tracked files only, so local scratch files never affect the result. */
 export function trackedFiles(root: string = REPO_ROOT): string[] {
-  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }) // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
     .split("\0")
     .filter(Boolean);
 }
@@ -214,7 +270,7 @@ export function repoLinkFindings(root: string = REPO_ROOT): string[] {
   return tracked
     .filter((f) => f.endsWith(".md") && !f.includes("/fixtures/"))
     .flatMap((f) => linkFindings(f, files.get(f)!, files))
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /* ---------------- app READMEs ---------------- */
@@ -233,7 +289,7 @@ export function readmeFindings(
   return [
     ...internal.filter((dep) => !mentioned.has(dep)).map((dep) => `readme-unlisted-package: ${app}: ${dep}`),
     ...[...mentioned].filter((name) => !workspacePackages.has(name)).map((name) => `readme-unknown-package: ${app}: ${name}`)
-  ].sort();
+  ].sort(byCodeUnit);
 }
 
 export function workspacePackageNames(root: string = REPO_ROOT): Set<string> {

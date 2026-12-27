@@ -34,6 +34,7 @@ import { pathToFileURL } from "node:url";
 import { parseGherkin, RULE_ID_TAG, ruleId, ruleIdTags, type GherkinDocument, type GherkinRule } from "./lib/gherkin-rules.ts";
 import { ratchet, describeRatchet } from "./lib/ratchet.ts";
 import { REPO_ROOT, readBaseline, readText, toPosix, walk } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 export const FEATURES_DIR = "tests/bdd/features";
 export const STEPS_DIR = "tests/bdd/steps";
@@ -377,7 +378,7 @@ export function duplicateIds(docs: { file: string; doc: GherkinDocument }[]): Vi
 }
 
 export function findFeatureFiles(root: string = REPO_ROOT): string[] {
-  return walk(join(root, FEATURES_DIR), (name) => name.endsWith(".feature")).sort();
+  return walk(join(root, FEATURES_DIR), (name) => name.endsWith(".feature")).sort(byCodeUnit);
 }
 
 export function readRetired(root: string = REPO_ROOT): Set<string> {

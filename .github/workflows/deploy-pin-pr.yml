@@ -186,5 +186,5 @@ jobs:
             "- The claims $VERSION shipped with move from \`release/claims.yaml\` to \`release/claims/$VERSION.yaml\`, and \`release/claims.yaml\` is reset to \`claims: []\`: once this merges they describe production." \
             "" \
             "**Merging this pull request is the deploy.** deploy.yml verifies the pins again and, after the \`production\` environment approval, tells the release harness, which judges main against $VERSION from then on.")"
-          url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "Deploy $VERSION: pin production to it" --body "$body")"
+          url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "deploy: pin production to $VERSION" --body "$body")"
           echo "Opened $url" | tee -a "$GITHUB_STEP_SUMMARY"

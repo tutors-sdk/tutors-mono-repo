@@ -26,7 +26,7 @@ export function pack(build, version, out) {
   mkdirSync(out, { recursive: true });
   const name = assetName(version);
   // Sorted, owner-less and undated, so two packs of one build are the same bytes.
-  execFileSync("tar", ["--sort=name", "--owner=0", "--group=0", "--numeric-owner", "--mtime=@0", "-czf", resolve(out, name), "-C", build, "."], {
+  execFileSync("tar", ["--sort=name", "--owner=0", "--group=0", "--numeric-owner", "--mtime=@0", "-czf", resolve(out, name), "-C", build, "."], { // NOSONAR javascript:S4036 repo tooling runs the developer's or CI runner's own tar
     stdio: "inherit",
     env: { ...process.env, GZIP: "-n" }
   });

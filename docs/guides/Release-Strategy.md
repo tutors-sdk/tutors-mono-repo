@@ -4,6 +4,8 @@
 
 This document defines the release strategy for Tutors. It replaces the previous model of staging work on a long-lived `development` branch with a trunk-based workflow where `main` is always the source of truth and releases are cut, hardened, and shipped through a release candidate (RC) process.
 
+> **release-please.** [docs/RELEASES.md](../RELEASES.md) designs a shorter path: release-please keeps the next version and its notes in one release pull request, the release candidate is cut from that pull request's head, and merging it tags `vX.Y.Z`, creates the GitHub release, promotes the judged images and opens the pin pull request. It is switched off until the repository variable `RELEASE_PLEASE` is `true`; until then, and as its rollback, releases follow this document. With it on, the hardening phase and the hotfix process below do not apply: every fix is a `fix:` pull request to main, the release pull request becomes the patch, and its merge waits for the "Release gate" status of a candidate that passed the harness ([Hotfixes](../RELEASES.md#hotfixes-go-through-the-release-pull-request), [the release gate](../RELEASES.md#the-release-gate)). `release-dispatch.yml` refuses `release/X.Y.Z` branches while the switch is on.
+
 ## Principles
 
 1. **Main is always releasable.** Every merged PR should leave `main` in a deployable state. This does not mean every commit ships to production, it means every commit _could_.
@@ -95,7 +97,7 @@ main ─────●─────●─────●───────
 
 ### 3. Hardening Phase
 
-During the RC phase, the release branch accepts **only** bug fixes:
+With `RELEASE_PLEASE` on, hardening fixes are `fix:` pull requests to main and this section does not apply ([docs/RELEASES.md](../RELEASES.md#hotfixes-go-through-the-release-pull-request)). Otherwise, during the RC phase, the release branch accepts **only** bug fixes:
 
 - Fixes are developed on short-lived branches off `release/vX.Y.Z`.
 - Each fix is cherry-picked or merged back to `main` to prevent regression.
@@ -125,7 +127,7 @@ When the RC is validated and stable:
    - `tutors-<target>` for each target in `src/apps/cli/targets.json` (`tutors-x86_64-pc-windows-msvc.exe` and so on), the `tutors` program as a Node single executable, with `tutors-X.Y.Z.SHA256SUMS`;
    - `tutors-release.json`, the one file an installer reads: the version, tag and commit, the `tutors` npm package and the Node the release was made with (schema 2; schema 1 named JSR packages and Deno), and each part with its download address and SHA-256.
 
-   Publishing it also starts `npm-publish.yml` (Rules 0805, 0775), which publishes the `tutors` npm package with provenance. The JSR forwarding packages in `tools/jsr-forward` follow only when `PUBLISH_JSR_FORWARDERS` is set, so by default `npx tutors@5` reaches this release and the old `deno run -A jsr:@tutors/...` commands go on running the JSR versions already published. See [Publishing the tutors program](#publishing-the-tutors-program-npm-and-jsr) for the one-time setup and the approval.
+   Publishing it also starts `npm-publish.yml` (Rule 0805), which publishes the `tutors` npm package with provenance. Nothing is published to JSR (issue #772); the old `deno run -A jsr:@tutors/...` commands go on running the JSR versions already published. See [Publishing the tutors program](#publishing-the-tutors-program-npm) for the one-time setup and the approval.
 
    Tutors Studio reads `tutors-release.json` to carry the release inside its installer. When the `STUDIO_DISPATCH_TOKEN` secret holds a fine-grained token with Contents: write on tutors-sdk/tutors-studio, the workflow also sends Studio a `tutors-release` repository dispatch, which starts its manifest bot; without it, the bot finds the release on its daily run. A candidate's prerelease gets the same assets from `release-dispatch.yml`, but Studio is told only about final releases. To rebuild a release's assets, run `gh workflow run release-assets.yml -f tag=vX.Y.Z`.
 4. **Deploy to production.** Merge the `deploy/pin-X.Y.Z` pull request, which pins the overlays to the release's images by digest and writes `release/deployed.json`; roll them out, and tell the release harness what is now deployed: [Deploy and post-deploy](#deploy-and-post-deploy). The Netlify sites (tutors.dev and its subdomains) are deployed by hand from the Netlify UI, outside this pipeline: deploy them only from the commit `vX.Y.Z` points at, and only after the tag is pushed. The release harness asks production's reader which commit it serves and warns ("Production is not the pin") when that is not the pinned release; that warning means the commit production serves is not the pinned release. If production serves a release candidate whose final tag or pin pull request is missing, push the tag and merge the pin pull request; if the tag and pin are in place, production was deployed from the wrong commit, so redeploy Netlify from the commit `vX.Y.Z` points at.
@@ -134,6 +136,8 @@ When the RC is validated and stable:
    Two things follow from retaining it. A branch is mutable where a tag is not, so a retained release branch must not be pushed to after its release ships — once it moves it no longer records what was released. And retention is not a substitute for tagging: every release still gets a `vX.Y.Z` tag and a GitHub Release, which are what consumers and tooling read.
 
 ### 5. Hotfix Process
+
+With `RELEASE_PLEASE` on, a hotfix is a `fix:` pull request to main: release-please makes the release pull request a patch, a candidate is cut from it, and it merges when its "Release gate" is green. No hand-made tag or `release/X.Y.Z` branch: a hand release would need its version written into `.github/release-please/manifest.json` separately and would bypass the gate ([docs/RELEASES.md](../RELEASES.md#hotfixes-go-through-the-release-pull-request)). The steps below are the rollback path, with the switch off.
 
 Critical production bugs that cannot wait for the next release cycle:
 
@@ -192,16 +196,15 @@ lists every PR merged on main's first-parent history since production, under the
 - Production deployment: `deploy.yml` verifies the digest pins, then updates the harness's production tag and starts its post-deploy comparison
 - Post-deploy smoke test
 
-### Publishing the tutors program (npm and JSR)
+### Publishing the tutors program (npm)
 
-Courses build with `npx --yes tutors@5` (issue #640), so a release reaches lecturers only once `tutors` is on npm. `npm-publish.yml` does it, from the release's tag and nothing else.
+Courses build with `npx --yes tutors` (issue #640), so a release reaches lecturers only once `tutors` is on npm. `npm-publish.yml` does it, from the release's tag and nothing else.
 
 **When it runs.** Publishing a final GitHub Release (`vX.Y.Z`, not a prerelease) starts it. It can also be run by hand from the Actions tab, naming the tag: the job refuses a tag that is not a published, final GitHub Release, and it checks out that tag, never the branch the run was started from. A version npm already has is skipped, so running it again is safe.
 
 **What it does.**
 
 1. `publish` (environment `npm`): builds `src/apps/cli/npm/tutors` from the tag, runs `npm publish --dry-run`, then `npm publish --provenance` through npm trusted publishing (no npm token is stored), then installs `tutors@X` back from the registry and runs it.
-2. `jsr-forward` (environment `npm`, after `publish`): publishes the forwarders in `tools/jsr-forward` (`@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-create`) that JSR does not have yet, so `deno run -A jsr:@tutors/...` in existing courses runs the same npm package. This is the only job in the repository that uses Deno. **It is held back by the repository variable `PUBLISH_JSR_FORWARDERS`, unset until `npx tutors` has settled (issue #640), so a release publishes to npm and leaves JSR untouched.** Existing courses keep building with the JSR versions already published; educators are asked to move to `npx --yes tutors@5` to get what is new. A JSR version can be yanked but not withdrawn, and an unpinned course would adopt a forwarder as soon as it appeared, so this is deliberately the last step of the move rather than part of it. To publish them, check each forwarder's `deno.json` version against what npm now serves, set the variable to `true` under Settings, Secrets and variables, Actions, Variables, and cut a release.
 
 **One-time setup.**
 
@@ -209,7 +212,6 @@ Courses build with `npx --yes tutors@5` (issue #640), so a release reaches lectu
 | --- | --- | --- |
 | npm trusted publisher | npmjs.com, package `tutors`, Settings, Trusted publishing (an owner of the package does this; today `edeleastar`) | Publisher GitHub Actions; organisation `tutors-sdk`; repository `tutors-mono-repo`; workflow `npm-publish.yml`; environment `npm`. Until it exists the `publish` job fails with an authentication error and nothing is published |
 | Environment `npm` | this repository, Settings, Environments | Created by the first run. Optional but recommended: add required reviewers (and restrict it to tags `v*`), so every publish waits for a maintainer's approval as well as a release |
-| JSR packages | jsr.io, `@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-create`, Settings | Each linked to `tutors-sdk/tutors-mono-repo` (already done for the earlier JSR publish), so `deno publish` authenticates with the workflow's OIDC token |
 
 **On release day.** Publish the GitHub Release; if the `npm` environment requires a reviewer, approve the waiting `npm-publish.yml` run. Check its summary names `tutors@X.Y.Z` with provenance, then `npx --yes tutors@X.Y.Z --version` from any machine. If the release was published before the trusted publisher existed, run the workflow by hand with that release's tag once it does.
 
@@ -266,7 +268,7 @@ Once an image is promoted, the digest named by the overlays' `digest:` (`pnpm de
 
 **A REBUILT image** is one whose `version` label is `X.Y.Z` (no `-rc`), whose revision is the final tag's commit and whose digest differs from the candidate's. The harness never compared it; treat it as unjudged. To get a judged release, cut another candidate from the commit you want to ship (a new RC is a new image, judged again) and tag the final on that commit. A push of the tag cannot carry an input, so it always takes the default fallback; use the tree check under [Final Release](#4-final-release) before tagging to be sure it will promote. `require_promotion=true` is for a manual dispatch on the tag (`gh workflow run image-build.yml --ref vX.Y.Z -f require_promotion=true`), which fails before anything is built or pushed instead of rebuilding.
 
-Prerelease tags, `main`, `rc/**` branches, pull requests and the backfill dispatch are unchanged and never promote. Preview a decision with `pnpm promote:image plan --app reader --ref vX.Y.Z --dry-run`; it reads git and the registry and changes nothing.
+Prerelease tags, `main`, pull requests and the backfill dispatch are unchanged and never promote. A release made by release-please starts this workflow on its tag with `require_promotion=true` ([docs/RELEASES.md](../RELEASES.md)). Preview a decision with `pnpm promote:image plan --app reader --ref vX.Y.Z --dry-run`; it reads git and the registry and changes nothing.
 
 #### The harness verdict on the release PR
 
@@ -335,7 +337,7 @@ Kustomize renders that as `quay.io/tutors-sdk/tutors-reader:16.2.2@sha256:7567..
 
 Deploying a release, once `vX.Y.Z` is tagged and `image-build.yml` has published it:
 
-1. **Pin.** `pnpm deploy:pin X.Y.Z` asks Quay for the digest of each `tutors-<app>:X.Y.Z`, checks that digest is signed by `image-build.yml` (`cosign verify`, by digest) and rewrites the four overlays together, or none of them. Open a pull request. Needs docker (buildx) and cosign 3 or later. Since 15 October 2026 `deploy-pin-pr.yml` does this for you: `image-build.yml` calls it once a final `vX.Y.Z` tag's four images are published, and it branches `deploy/pin-X.Y.Z` from `main`, merges `vX.Y.Z` in when `main` does not contain it yet (the version bump, CHANGELOG and claims), runs `pnpm deploy:pin X.Y.Z` and opens the pull request. It opens none when `main` already pins the release, one is already open, the merge conflicts or an image does not verify, and says why in its summary; run it by hand with the version to retry. The pull request is opened with the release app's token when `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY` are set, so its CI starts by itself; with `GITHUB_TOKEN` it waits for a re-run. 17.0.0 is why: it was tagged, nobody ran this step, and the release harness kept judging `main` against 16.2.2.
+1. **Pin.** `pnpm deploy:pin X.Y.Z` asks Quay for the digest of each `quay.io/tutors-sdk/tutors-<app>:X.Y.Z`, checks that digest is signed by `image-build.yml` (`cosign verify`, by digest) and rewrites the four overlays together, or none of them. Open a pull request. Needs docker (buildx) and cosign 3 or later. Since 15 October 2026 `deploy-pin-pr.yml` does this for you: `image-build.yml` calls it once a final `vX.Y.Z` tag's four images are published, and it branches `deploy/pin-X.Y.Z` from `main`, merges `vX.Y.Z` in when `main` does not contain it yet (the version bump, CHANGELOG and claims), runs `pnpm deploy:pin X.Y.Z` and opens the pull request. It opens none when `main` already pins the release, one is already open, the merge conflicts or an image does not verify, and says why in its summary; run it by hand with the version to retry. The pull request is opened with the release app's token when `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY` are set, so its CI starts by itself; with `GITHUB_TOKEN` it waits for a re-run. 17.0.0 is why: it was tagged, nobody ran this step, and the release harness kept judging `main` against 16.2.2.
 2. **Verify.** `deploy.yml` runs on that pull request and again on `main` (`pnpm check:deploy-pins --registry`). It fails when an overlay has no digest or a malformed one, when the tag is not a release `X.Y.Z`, when the four overlays name different releases or share a digest, when a tag no longer resolves to its digest, or when a digest is not signed by `image-build.yml`. Without `--registry` the same form checks run in the unit tests (`tests/conformance/deploy-pins.test.ts`), and `pnpm check:k8s` fails any rendered image that is not digest-pinned.
 3. **Roll out.** `oc apply -k operate/deploy/k8s/variants/openshift/<app>`, or a GitOps controller syncing `main`. This happens outside the repository.
 4. **Announce.** After a push to `main` that changed a pin, the `announce` job of `deploy.yml` waits for approval in the `production` environment, then sets `HARNESS_PRODUCTION_TAG` on `tutors-sdk/tutors-release-harness` to `X.Y.Z` (`gh variable set`), so nightly noise, the weekly mutants and the harness's CI compare against what is deployed, and sends `repository_dispatch` of type `deployed`. That runs the harness's `post-deploy.yml`: the reference-course journeys against production, compared with the candidate's recorded release run; a new difference opens a `rollback` issue there.
@@ -381,7 +383,7 @@ It takes each value from where the workflow does, so run it on the release branc
 
 #### `rc/**` and `release/**`
 
-`rc-validation.yml` and `release-testing.yml` trigger on `rc/**` branches, which predate this document's branching model; releases since 16.0.0 have been cut as `release/X.Y.Z` branches and only one `rc/` branch (`rc/16.2.0`) was ever pushed. The harness dispatch follows the branches releases really use. Moving the two validation workflows to `release/**` is a separate change.
+Releases since 16.0.0 have been cut as `release/X.Y.Z` branches and only one `rc/` branch (`rc/16.2.0`) was ever pushed, so nothing triggers on `rc/**` any more: `rc-validation.yml` is gone (`ci.yml` covers it) and `release-testing.yml` runs by hand. `release-dispatch.yml` also cuts candidates from release-please's release pull request, `release-please--branches--main--components--tutors` ([docs/RELEASES.md](../RELEASES.md)).
 
 ## Migration from Current Workflow
 

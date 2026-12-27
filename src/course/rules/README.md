@@ -3,7 +3,7 @@
 The rules core behind `tutors validate` and Tutors Studio. It walks a course folder, reports every problem with the file or folder at fault and a fix written for a lecturer, and never writes.
 
 ```ts
-import { MemoryFileSystem, validate } from "jsr:@tutors/course-rules";
+import { MemoryFileSystem, validate } from "@tutors/course-rules";
 
 const findings = await validate(new MemoryFileSystem({ "course.md": "# My course\n", "Week 3/slides.pdf": "%PDF" }));
 // [{ rule: "V002", severity: "error", path: "Week 3", message: "The folder \"Week 3\" won't appear in your course ...", suggestedName: "topic-week-3" }]
@@ -16,7 +16,7 @@ The package has no file-system access of its own. A shell passes a `FileSystemPo
 | V001 | error    | The course folder has a course.md                                                                                                                                                                                                                                               |
 | V002 | error    | A folder holding course material (slides, a video id, lab steps, a page named for a kind, a learning object) has a name that starts with a learning-object kind; otherwise the generator leaves it out                                                                          |
 | V003 | error    | Every unit, side and topic has a descriptor .md                                                                                                                                                                                                                                 |
-| V004 | error    | A talk has a .md and one PDF (or a .marp deck or a videoid); a note has one .md; a lab's steps are named `NN.Title.md`                                                                                                                                                          |
+| V004 | error    | A talk has a .md and at most one PDF; a note has one .md; a lab's steps are named `NN.Title.md`                                                                                                                                                          |
 | V005 | error    | A web link's `weburl` starts with `https://`; a GitHub link's `githubid` is `owner/repo` or its github.com URL                                                                                                                                                                  |
 | V006 | error    | properties.yaml, calendar.yaml, enrollment.yaml and badges.yaml parse and have the shape the generator reads                                                                                                                                                                    |
 | V018 | warn     | A folder of no kind that holds only working files (code, scripts, slide sources) is named, without a fix: students won't see it, which may be intended                                                                                                                          |
@@ -24,8 +24,9 @@ The package has no file-system access of its own. A shell passes a `FileSystemPo
 | V020 | error    | Published `tutors.json` matches the generated-course schema; run by Tutors Validator for URL checks, not by source-folder validation                                                                                                                                            |
 | V021 | warn     | A topic's or learning object's pages show and link only to files inside its own folder, so it still works when copied into another course (Tutors Studio composes courses this way); web addresses, anchors and code examples are not checked                                   |
 | V022 | warn     | A topic's, unit's, side unit's, talk's, panel talk's, web link's, GitHub link's or archive's card .md holds no writing after the line under its title: the reader shows only the title and that line (course.md is shown whole in the course information, so it is not checked) |
+| V023 | warn | A talk has its slides (one PDF, a .marp deck or a videoid) and a tutorial its PDF; until then students see a card with nothing behind it, but the course still builds and deploys |
 
-Each rule is an EARS Rule in `tests/bdd/features/instructor/course-validation.feature` (Rules 0695-0700, 0731-0732 for V018 and for a learning object's own resource folders, such as a lab's `assets/`, which are never named, 0740 for V019, 0741 for a V002 suggestion that keeps a kind the name already has, 0763 for V004's step-name fix, 0785 for V021 and 0797 for V022 in `course-warnings.feature`) with a broken and a fixed course under `tests/fixtures/validate/`. A conformance test builds every fixture with the generator and checks that the folders it leaves out are exactly the V002 and V018 findings.
+Each rule is an EARS Rule in `tests/bdd/features/instructor/course-validation.feature` (Rules 0695-0700, 0731-0732 for V018 and for a learning object's own resource folders, such as a lab's `assets/`, which are never named, 0740 for V019, 0741 for a V002 suggestion that keeps a kind the name already has, 0763 for V004's step-name fix, 0810 for V023, 0785 for V021 and 0797 for V022 in `course-warnings.feature`) with a broken and a fixed course under `tests/fixtures/validate/`. A conformance test builds every fixture with the generator and checks that the folders it leaves out are exactly the V002 and V018 findings.
 
 ## Older courses
 
@@ -52,7 +53,7 @@ V017 needs Mermaid, which the package does not import. A shell that has it hands
 
 ```ts
 import mermaid from "mermaid";
-import { mermaidDiagrams, validate } from "jsr:@tutors/course-rules";
+import { mermaidDiagrams, validate } from "@tutors/course-rules";
 
 const findings = await validate(fs, "", { diagrams: mermaidDiagrams(mermaid) });
 ```

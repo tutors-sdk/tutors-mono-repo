@@ -48,7 +48,7 @@ export function parseQuizMarkdown(source: string): ParsedQuiz | null {
   if (questions.length === 0) return null;
 
   const timeLimitStr = extractField(headerSection, "time_limit");
-  const parsedLimit = timeLimitStr !== null && /^\d+$/.test(timeLimitStr) ? parseInt(timeLimitStr, 10) : NaN;
+  const parsedLimit = timeLimitStr !== null && /^\d+$/.test(timeLimitStr) ? Number.parseInt(timeLimitStr, 10) : Number.NaN;
 
   return {
     title: extractField(headerSection, "title"),
@@ -97,7 +97,7 @@ function resolveCorrectIndex(type: QuestionType, correct: string): number {
     if (value === "false" || value === "1") return 1;
     return -1;
   }
-  return /^\d+$/.test(correct) ? parseInt(correct, 10) : -1;
+  return /^\d+$/.test(correct) ? Number.parseInt(correct, 10) : -1;
 }
 
 /** Opening or closing line of a code fence, including one opened on an option's dash line. */

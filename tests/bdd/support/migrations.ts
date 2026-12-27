@@ -42,7 +42,7 @@ export function builtSchema(): Schema {
     }
     for (const { text } of splitStatements(sql)) {
       let m: RegExpExecArray | null;
-      if ((m = /^create policy ("[^"]+"|\S+) on (\S+)(.*)$/i.exec(text))) {
+      if ((m = /^create policy ("[^"]+"|\S+) on (\S+)((?:[^\S\n\r\u2028\u2029].*)?)$/i.exec(text))) {
         const rest = m[3];
         const command = /\bfor (all|select|insert|update|delete)\b/i.exec(rest)?.[1].toUpperCase() ?? "ALL";
         const to = /\bto (.+?)(?: using\b| with check\b|$)/i.exec(rest)?.[1];

@@ -67,7 +67,7 @@ const MARP_THEMES = ["default", "gaia", "uncover"];
  * What the reader's sanitiser strips from a slide (rule 0645): scripts, on...= handlers inside a tag, and
  * javascript: URLs as a link's target or an attribute's value. "JavaScript: behaviour" in prose is not one, nor is "Frontend = JavaScript: behaviour" outside a tag.
  */
-const STRIPPED = [/<script\b/i, /<[^>]*\son[a-z]+\s*=/i, /\]\(<?\s*javascript:/i, /<[^>]*=\s*["']?\s*javascript:/i];
+const STRIPPED = [/<script\b/i, /<[^<>]*\son[a-z]+\s*=/i, /\]\(<?\s*javascript:/i, /<[^<>]*=\s*(?:["']\s*)?javascript:/i];
 
 const FENCE_OPEN = /^\s*(`{3,}|~{3,})/;
 
@@ -149,16 +149,20 @@ export async function checkMarp(tree: CourseTree, read: Read): Promise<Finding[]
 export function mermaidBlocks(text: string): { source: string; line: number }[] {
   const blocks: { source: string; line: number }[] = [];
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  for (let at = 0; at < lines.length; at++) {
+  let at = 0;
+  while (at < lines.length) {
     const open = FENCE_OPEN.exec(lines[at]);
-    if (open === null) continue;
+    if (open === null) {
+      at++;
+      continue;
+    }
     const fence = open[1];
     const body: string[] = [];
     let end = at + 1;
     while (end < lines.length && !closes(lines[end], fence)) body.push(lines[end++]);
     // Any other fence is code, so a mermaid fence inside it is an example, not a diagram the reader draws.
     if (/^\s*mermaid\s*$/i.test(lines[at].trim().slice(fence.length))) blocks.push({ source: body.join("\n"), line: at + 2 });
-    at = end;
+    at = end + 1; // past the closing fence
   }
   return blocks;
 }

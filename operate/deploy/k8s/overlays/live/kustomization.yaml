@@ -16,8 +16,8 @@ labels:
 images:
   - name: tutors-app
     newName: quay.io/tutors-sdk/tutors-live
-    newTag: "18.0.0"
-    digest: sha256:819daf9a5fd6f5774d961709b9c23096b100fc658f91d4443c7dd7ec1febf207
+    newTag: "18.1.0"
+    digest: sha256:f6413c95268256a849c7623187b12ad12c99129aa8ebfddf1d11f7b15234ac72
 
 patches:
   - target:

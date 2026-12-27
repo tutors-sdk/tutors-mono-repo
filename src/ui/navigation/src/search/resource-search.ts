@@ -14,7 +14,8 @@ export function termsPattern(terms: string[]): RegExp | null {
   return new RegExp(escaped.join("|"), "gi");
 }
 
-const stripTags = (html: string) => html.replace(/<[^>]*>/g, " ");
+// A "<" with no ">" after it is consumed and kept, so the scan never starts again inside it.
+const stripTags = (html: string) => html.replace(/<[^>]*>?/g, (tag) => (tag.endsWith(">") ? " " : tag));
 
 /**
  * How well a learning object matches, or null when it lacks a word. Each word scores by where it is found:

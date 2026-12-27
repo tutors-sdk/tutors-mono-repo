@@ -32,11 +32,8 @@ export const analyticsService: AnalyticsService = {
   },
 
   reportPageLoad(course: Course, lo: Lo) {
-    try {
-      void recordLearningPageLoad(course, this.loRoute, lo);
-    } catch (error: unknown) {
-      log.error("TutorStore Error:", error);
-    }
+    // A try/catch around an unawaited promise never sees its rejection, so the promise carries its own handler.
+    recordLearningPageLoad(course, this.loRoute, lo).catch((error: unknown) => log.error("TutorStore Error:", error));
   },
 
   /**
@@ -47,12 +44,8 @@ export const analyticsService: AnalyticsService = {
    * @param student - Student to update analytics for
    */
   updatePageCount(course: Course, lo: Lo, student: TutorsId) {
-    try {
-      if (student) {
-        void recordLearningTick(course.courseId, lo.route ? this.loRoute : null);
-      }
-    } catch (error: unknown) {
-      log.error("TutorStore Error:", error);
+    if (student) {
+      recordLearningTick(course.courseId, lo.route ? this.loRoute : null).catch((error: unknown) => log.error("TutorStore Error:", error));
     }
   },
 

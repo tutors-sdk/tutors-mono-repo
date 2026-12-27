@@ -38,9 +38,13 @@ Everything else runs in CI or nightly and is **not** expected of you locally: fu
 - [ ] An EARS `Rule:` states it, with a `@rule-NNNN` id no open PR uses; see [New behaviour needs an EARS Rule](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/CONTRIBUTING.md#new-behaviour-needs-an-ears-rule)
 - [ ] Docs updated if a documented behaviour changed
 
+## CHANGELOG
+
+- [ ] This PR adds its own line to `CHANGELOG.md` under its section's `### Unreleased` heading, ending with the artefacts it moves and the PR number, e.g. `- Nav bar: link contrast raised to 4.5:1 (axe, dom) (PR #301)`, or `(none)` if nothing observable should differ. CI fails a PR without one (`changelog-entry.yml`); see [Changelog Entries](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/CONTRIBUTING.md#changelog-entries)
+
 ## If a student, lecturer or operator can observe the change
 
-- [ ] The CHANGELOG line (or the line to add at release time) names the artefacts it moves, e.g. `(axe, dom)`; see [Changelog Entries](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/CONTRIBUTING.md#changelog-entries). Write `none` if nothing observable should differ. CI adds `sbom`, `image-manifest` or `logs` to the title when the diff moves them
+- [ ] The CHANGELOG line names the artefacts it moves, e.g. `(axe, dom)`, and so does the title's hint. CI adds `sbom`, `image-manifest` or `logs` to the title when the diff moves them
 - [ ] A migration under `operate/supabase/migrations/` is expand-only and `pnpm check:migrations` passes; see [docs/guides/MIGRATIONS.md](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/docs/guides/MIGRATIONS.md)
 
 ## Anything the reviewer should know

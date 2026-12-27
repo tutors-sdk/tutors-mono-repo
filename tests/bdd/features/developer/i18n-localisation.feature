@@ -32,15 +32,15 @@ Feature: Internationalisation and Localisation
       And the key "nav.search.exit" shall translate to "Suche beenden"
 
   @rule-0493 @ears-ubiquitous
-  Rule: Tutors shall offer the interface in English, French, German, Italian, Spanish and Irish.
+  Rule: Tutors shall offer the interface in English, French, German, Italian, Spanish, Irish and Hindi.
 
-    Scenario: Support six locales
+    Scenario: Support seven locales
       Given the i18n module is loaded
-      Then the supported locales shall be "en, fr, de, it, es, ga"
+      Then the supported locales shall be "en, fr, de, it, es, ga, hi"
       And every supported locale shall translate "nav.search" into its own distinct text
 
   @rule-0798 @ears-ubiquitous
-  Rule: Tutors shall carry its own translation of every English message in French, German, Italian, Spanish and Irish.
+  Rule: Tutors shall carry its own translation of every English message in French, German, Italian, Spanish, Irish and Hindi.
 
     Scenario: No supported locale falls back to English for a message
       Given the i18n module is loaded

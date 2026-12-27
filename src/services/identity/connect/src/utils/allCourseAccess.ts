@@ -34,6 +34,6 @@ function getCourseRecord(course: Course) {
  * @returns boolean indicating if course name is valid
  */
 function isValidCourseName(course: string) {
-  const invalidPatterns = /^(main--|master--|deploy-preview--)|-{2}/;
+  const invalidPatterns = /(?:^(?:main|master|deploy-preview)--)|(?:--)/;
   return !invalidPatterns.test(course);
 }

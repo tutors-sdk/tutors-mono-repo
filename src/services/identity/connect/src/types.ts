@@ -56,7 +56,9 @@ export interface TutorsConnectService {
   favouriteCourse(courseId: string): void;
   unfavouriteCourse(courseId: string): void;
 
-  /** Identity of the last reported learning event, so a repeat of it can be dropped. */
+  /** Last page and learner, independent of sharing and sentiment. */
+  lastPageView: string;
+  /** Last presence state, including the sharing preference and sentiment. */
   lastLearningEvent: string;
   /** Set by {@link TutorsConnectService.navigated}; makes the next learning event report. */
   pendingNavigation: boolean;

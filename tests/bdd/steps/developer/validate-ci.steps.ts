@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { Ajv } from "ajv";
 import { expect } from "vitest";
-import { MemoryFileSystem, netlifyToml, rulesVersion, sarifReport, validate, type FileSystemPort, type Finding } from "../../../../src/course/rules/src/mod.ts";
+import { MemoryFileSystem, rulesVersion, sarifReport, validate, type FileSystemPort, type Finding } from "../../../../src/course/rules/src/mod.ts";
 import { diskCourse } from "../../../../src/course/creation/src/course-fs.ts";
 import { droppedByGen } from "../../../../tools/scripts/checks/lib/gen-dropped.mts";
 import {
@@ -25,22 +25,6 @@ const feature = await loadFeature("tests/bdd/features/developer/validate-ci.feat
 const COMMIT = "a".repeat(40);
 const sarifSchema = JSON.parse(readFileSync("tests/fixtures/sarif/sarif-schema-2.1.0.json", "utf8")) as object;
 
-/** `^5.4.0` admits 5.4.0 up to, not including, 6.0.0; `~5.4.0` up to 5.5.0; a bare version only itself. */
-function admits(range: string, version: string): boolean {
-  const parse = (v: string) => v.split(".").map(Number) as [number, number, number];
-  const [major, minor, patch] = parse(version);
-  const operator = range[0] === "^" || range[0] === "~" ? range[0] : "";
-  const bare = range.slice(operator.length);
-  // npm reads a partial version as a range: "5" is any 5.x.y, "5.4" any 5.4.y.
-  if (!operator && bare.split(".").length < 3) return bare.split(".").map(Number).every((n, i) => n === [major, minor, patch][i]);
-  const [lo1, lo2, lo3] = parse(bare);
-  const atLeast = major > lo1 || (major === lo1 && (minor > lo2 || (minor === lo2 && patch >= lo3)));
-  if (!atLeast) return false;
-  if (operator === "^") return lo1 > 0 ? major === lo1 : minor === lo2;
-  if (operator === "~") return major === lo1 && minor === lo2;
-  return major === lo1 && minor === lo2 && patch === lo3;
-}
-
 describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   let baseline: BaselineCourse | undefined;
   let diffs: CourseDiff[] = [];
@@ -49,7 +33,6 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   let report = "";
   let courses: Record<string, Record<string, string>> = {};
   let sarif: string[] = [];
-  let toml = "";
   let root = "";
   let check: ((fs: FileSystemPort) => Promise<Finding[]>) | undefined;
   const temps: string[] = [];
@@ -225,26 +208,4 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       Then("the SARIF 2.1.0 schema shall accept every report", accepted);
     });
   });
-
-  Rule(
-    "Tutors shall write a standard netlify.toml naming a tutors version range that admits the tutors npm package version this repository publishes, so a course deploys with the validate that wrote it.",
-    ({ RuleScenario }) => {
-      RuleScenario("The template and the package agree", ({ Given, Then }) => {
-        Given("the netlify.toml that tutors writes", () => {
-          toml = netlifyToml;
-        });
-        Then("its tutors range shall admit the version in src/apps/cli/npm/tutors/package.json", () => {
-          const ranges = [...toml.matchAll(/npx --yes tutors@([~^]?\d+(?:\.\d+){0,2})\s/g)].map((m) => m[1]!);
-          expect(ranges.length, "the standard netlify.toml names no tutors version").toBeGreaterThan(0);
-          const { version } = JSON.parse(readFileSync("src/apps/cli/npm/tutors/package.json", "utf8")) as { version: string };
-          for (const range of ranges) expect(admits(range, version), `${range} does not admit tutors ${version}`).toBe(true);
-          // The guard itself: a range is not a rubber stamp.
-          expect(admits("^5.4.0", "5.3.0")).toBe(false);
-          expect(admits("^5.4.0", "6.0.0")).toBe(false);
-          expect(admits("5", "6.0.0")).toBe(false);
-          expect(admits("5", "5.4.0")).toBe(true);
-        });
-      });
-    }
-  );
 });

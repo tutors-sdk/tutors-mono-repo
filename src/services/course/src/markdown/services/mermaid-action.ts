@@ -46,12 +46,17 @@ async function renderMermaidBlocks(container: HTMLElement) {
   }
 }
 
+/** Draws the diagrams in a node; a failed load of mermaid itself leaves the blocks as they are rather than rejecting unhandled. */
+function drawDiagrams(node: HTMLElement): void {
+  renderMermaidBlocks(node).catch(() => undefined);
+}
+
 export function mermaidify(node: HTMLElement, _content?: unknown): ActionReturn<unknown> {
-  renderMermaidBlocks(node);
+  drawDiagrams(node);
 
   return {
     update() {
-      requestAnimationFrame(() => renderMermaidBlocks(node));
+      requestAnimationFrame(() => drawDiagrams(node));
     },
     destroy() {}
   };

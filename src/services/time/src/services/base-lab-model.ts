@@ -1,5 +1,6 @@
 import type { LearningRecord, LabModel, LabTable, LabMedianTable, LabRow, LabMedianRow } from "../types/index.ts";
 import { extractLabPath } from "../utils/index.ts";
+import { byCodeUnit } from "../utils/code-unit-order.ts";
 
 export type { LabTable, LabMedianTable } from "../types/index.ts";
 
@@ -82,7 +83,7 @@ export class BaseLabModel implements LabModel {
       map.set(key, (map.get(key) ?? 0) + (r.duration ?? 0));
     }
 
-    const students = Array.from(new Set(validRecords.map((r) => r.student_id))).sort();
+    const students = Array.from(new Set(validRecords.map((r) => r.student_id))).sort(byCodeUnit);
 
     const row: LabMedianRow = { courseid, totalMinutes: 0 };
     for (const date of dates) {
@@ -146,7 +147,7 @@ export class BaseLabModel implements LabModel {
           .map((r) => r.lo_id)
           .filter((lo_id): lo_id is string => lo_id !== null && lo_id !== undefined)
       )
-    ).sort();
+    ).sort(byCodeUnit);
   }
 
   private getDistinctLabs(records: LearningRecord[]): string[] {
@@ -174,7 +175,7 @@ export class BaseLabModel implements LabModel {
       return aLoId.localeCompare(bLoId);
     });
 
-    const students = Array.from(new Set(sortedRecords.map((r) => r.student_id))).sort();
+    const students = Array.from(new Set(sortedRecords.map((r) => r.student_id))).sort(byCodeUnit);
 
     const columns =
       viewMode === "lab" ? this.getDistinctLabs(sortedRecords) : this.getDistinctLabSteps(sortedRecords);

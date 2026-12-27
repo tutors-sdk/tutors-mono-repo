@@ -59,8 +59,8 @@ Most-recent learning object per (course, student). Composite key `course_id, stu
 | payload | jsonb | Yes | Learning-object snapshot; embeds `courseId` and `user.id` |
 | received_at | timestamp | No | When the snapshot was stored (ordering) |
 
-**Legal basis:** Consent (analytics tracking)
-**Consent required:** Yes
+**Legal basis:** To be specified by the deploying institution for presence sharing
+**Sharing default:** On for signed-in users. Turn off **Share Presence** in the profile menu to stop sharing new activity.
 **Deletion impact:** Removes "last visited" records
 
 ### `learning_records`
@@ -98,7 +98,7 @@ Daily activity aggregates (nounderscore column names). Composite key `id, studen
 **Deletion impact:** Removes daily activity aggregates
 
 ### `assignments`
-Moodle assignment definitions synced into Tutors Time. No PII.
+Historical Moodle assignment definitions. The Reader and Time no longer access these rows.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
@@ -115,7 +115,7 @@ Moodle assignment definitions synced into Tutors Time. No PII.
 **Deletion impact:** None per-user (assignment definitions only)
 
 ### `assignments_submissions`
-Per-submission records synced from Moodle. Keyed on `id`.
+Historical submission records from Moodle. The existing access controls and deletion procedures still apply. Keyed on `id`.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
@@ -195,10 +195,10 @@ Every write and every read of a student's own data goes through the reader's `/a
 ## Ephemeral Data (Not Persisted)
 
 ### Supabase Realtime Presence
-Real-time presence data (which users are online and what they are viewing) is transmitted via WebSocket through Supabase Realtime. This data is ephemeral and is not written to any database. It exists only for the duration of a user's active session.
+Real-time presence data (which users are online and what they are viewing) is transmitted via WebSocket through Supabase Realtime. These messages last for the active session. Separately, Tutors Live reads the latest shared activity stored in `tutors-connect-latest`.
 
 **PII involved:** User identity (name, avatar) and current page location
-**Consent required:** Yes (live collaboration features)
+**Sharing default:** On for signed-in users. Users can turn off **Share Presence** in the profile menu. The deploying institution should document the applicable legal basis in its privacy notice.
 
 ## Data Flow Summary
 
@@ -213,7 +213,6 @@ User browses course → learning_records          (per-LO activity)
                     → Supabase Realtime          (ephemeral presence)
 
 Errors             → app_errors                  (observability)
-Moodle sync        → assignments, assignments_submissions (assessment)
 Instructor action  → tutors_content_locks        (RBAC locks)
 Course catalogue   → "tutors-connect-courses"    (aggregate visits, no PII)
 ```

@@ -22,7 +22,8 @@ export type RuleId =
   | "V019"
   | "V020"
   | "V021"
-  | "V022";
+  | "V022"
+  | "V023";
 
 /**
  * One change to a course folder. A fix is planned as file operations first and applied only when the
@@ -58,7 +59,7 @@ export const ruleCatalogue: readonly RuleInfo[] = [
   { id: "V001", severity: "error", summary: "The course folder has a course.md" },
   { id: "V002", severity: "error", summary: "Every folder that holds course material has a name that starts with a learning-object kind" },
   { id: "V003", severity: "error", summary: "Every unit, side and topic has a descriptor .md" },
-  { id: "V004", severity: "error", summary: "Talks, notes and labs hold the files their kind needs" },
+  { id: "V004", severity: "error", summary: "Talks, notes and labs hold the files their kind needs (a Talk with no slides yet is V023)" },
   { id: "V005", severity: "error", summary: "Web and GitHub links hold a URL or repository in their link file" },
   { id: "V006", severity: "error", summary: "properties.yaml, calendar.yaml, enrollment.yaml and badges.yaml parse and have the expected shape" },
   { id: "V007", severity: "warn", summary: "Folder names are lower-case ASCII with no spaces, and file names are ASCII with no spaces" },
@@ -76,7 +77,8 @@ export const ruleCatalogue: readonly RuleInfo[] = [
   { id: "V019", severity: "warn", summary: "A lab's steps start at 00 or 01 and skip no number" },
   { id: "V020", severity: "error", summary: "A published tutors.json matches the course data schema (published-course checks)" },
   { id: "V021", severity: "warn", summary: "A topic's or learning object's pages show and link only to files inside its own folder, so it can be copied into another course" },
-  { id: "V022", severity: "warn", summary: "A card's .md (topic, unit, side, talk, panel talk, web, GitHub link or archive) holds no writing after its summary line, which Tutors never shows" }
+  { id: "V022", severity: "warn", summary: "A card's .md (topic, unit, side, talk, panel talk, web, GitHub link or archive) holds no writing after its summary line, which Tutors never shows" },
+  { id: "V023", severity: "warn", summary: "A Talk has its slides and a Tutorial its PDF; until then students see a card with nothing behind it" }
 ];
 
 export function severityOf(rule: RuleId): Severity {

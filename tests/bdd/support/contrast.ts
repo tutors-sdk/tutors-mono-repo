@@ -8,7 +8,7 @@ const NOT_TEXT = new Set([...BACKGROUNDS, "ui-on-brand", "ui-border", "ui-contro
 
 function luminance(hex: string): number {
   const channel = (i: number) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
@@ -25,7 +25,7 @@ function themeRoles(css: string, theme: string): Map<string, [string, string]> {
   if (start < 0) throw new Error(`no [data-theme="${theme}"] block`);
   const block = css.slice(start, css.indexOf("}", start));
   const roles = new Map<string, [string, string]>();
-  for (const [, name, light, dark] of block.matchAll(/--([\w-]+):\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)/g)) roles.set(name, [light, dark]);
+  for (const [, name, light, dark] of block.matchAll(/(?<!-)--([\w-]+):\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)/g)) roles.set(name, [light, dark]);
   return roles;
 }
 

@@ -8,17 +8,18 @@ Feature: Checking a course in the reader
   the same core as the CLI, CI and Tutors Studio. Nothing is uploaded.
 
   @rule-0720 @ears-event-driven
-  Rule: When the course wizard previews a course, the reader shall show what tutors validate finds in the files it is about to download.
+  Rule: When the course wizard shows its check step, the reader shall show what tutors validate finds in the files it is about to download.
 
-    Scenario: A wizard course checks clean
-      Given the wizard's files for a course with a side unit, notes, labs and a calendar
-      When the preview is shown
-      Then the preview shall say "No problems found."
+    Scenario: A starter course checks with only the PDFs it waits for
+      Given the wizard's files for a starter course with slides, a lab sheet and a link
+      When the check step is shown
+      Then the check step shall say "2 warnings to review"
+      And the check step shall say "topic-01-getting-started/talk-01-welcome/"
 
-    Scenario: The preview while the check runs
-      Given the wizard's files for a course with a side unit, notes, labs and a calendar
-      When the preview is shown before the check finishes
-      Then the preview shall say "Checking the course…"
+    Scenario: The check step while the check runs
+      Given the wizard's files for a starter course with slides, a lab sheet and a link
+      When the check step is shown before the check finishes
+      Then the check step shall say "Checking the course…"
 
   @rule-0721 @ears-event-driven
   Rule: When an instructor checks a course .zip in the reader, the reader shall list each finding with its severity, rule, path and message, as tutors validate reports it.

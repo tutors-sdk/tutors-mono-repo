@@ -53,7 +53,7 @@ export function archiveClaims(current: string, version: string, at: Date, archiv
 /** The release's own claims file, from its tag; undefined when the tag does not carry one. */
 function releasedClaims(root: string, version: string): string | undefined {
   try {
-    return execFileSync("git", ["show", `v${version}:${CLAIMS_FILE}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return execFileSync("git", ["show", `v${version}:${CLAIMS_FILE}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own git
   } catch {
     return undefined;
   }

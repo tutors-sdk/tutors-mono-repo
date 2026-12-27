@@ -30,7 +30,7 @@ function reason(error: unknown): string {
 /** The digest of the manifest (the index, for a multi-arch image) a tag points at right now. */
 export const resolveDigest: ResolveDigest = (imageWithTag) => {
   try {
-    return execFileSync("docker", ["buildx", "imagetools", "inspect", imageWithTag, "--format", "{{.Manifest.Digest}}"], {
+    return execFileSync("docker", ["buildx", "imagetools", "inspect", imageWithTag, "--format", "{{.Manifest.Digest}}"], { // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own docker
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"]
     }).trim();
@@ -42,7 +42,7 @@ export const resolveDigest: ResolveDigest = (imageWithTag) => {
 /** `cosign verify` by digest, never by tag: a tag can move, a signature is over one digest. */
 export const verifySignature: VerifySignature = (imageAtDigest) => {
   try {
-    execFileSync("cosign", ["verify", "--certificate-identity-regexp", COSIGN_IDENTITY, "--certificate-oidc-issuer", COSIGN_ISSUER, imageAtDigest], {
+    execFileSync("cosign", ["verify", "--certificate-identity-regexp", COSIGN_IDENTITY, "--certificate-oidc-issuer", COSIGN_ISSUER, imageAtDigest], { // NOSONAR typescript:S4036 repo tooling runs the developer's or CI runner's own cosign
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"]
     });

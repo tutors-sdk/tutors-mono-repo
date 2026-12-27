@@ -14,7 +14,7 @@ export default defineConfig({
     // Tests that mount a Svelte component run under tools/config/vitest.components.config.ts (Rules 0680, 0681).
     exclude: ["**/node_modules/**", "tests/e2e/**", "tests/release/**", "tests/fuzz/**", "tests/**/*.component.steps.ts", "tests/**/*.component.test.ts"],
     // Unit and property tiers never reach the network (runway tier B).
-    setupFiles: ["tests/support/no-network.ts"],
+    setupFiles: ["tests/support/no-network.ts", "tests/support/keep-repository.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov", "html", "json-summary"],

@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { byCodeUnit } from "../../tools/scripts/lib/order.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const observedFile = resolve(process.env.E2E_OBSERVED_FILE ?? resolve(here, "../../test-results/e2e-stack-observed.jsonl"));
@@ -44,7 +45,7 @@ for (const [kind, file] of Object.entries(baselines)) {
   if (process.argv.includes("--write")) {
     // Keep lines for projects or pages this run did not audit.
     const kept = lines.filter((line) => !audited.has(line.split(" :: ")[0]));
-    const next = [...new Set([...kept, ...observed])].sort();
+    const next = [...new Set([...kept, ...observed])].sort(byCodeUnit);
     writeFileSync(file, `${[...header, ...next].join("\n")}\n`);
     process.stdout.write(`${kind}: wrote ${next.length} line(s) to ${file}\n`);
     continue;

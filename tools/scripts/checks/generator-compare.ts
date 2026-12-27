@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import yaml from "js-yaml";
 import { globToRegExp } from "./suite-health.ts";
 import { toPosix, walk } from "./lib/repo.ts";
+import { byCodeUnit } from "../lib/order.mjs";
 
 /**
  * Generator differential (runway tier C): pure pieces. A generator run is
@@ -85,7 +86,7 @@ export function zipEntries(buffer: Buffer): string[] {
     entries.push(`${name} ${crc} ${size}`);
     offset += 46 + nameLength + extraLength + commentLength;
   }
-  return entries.sort();
+  return entries.sort(byCodeUnit);
 }
 
 function sortKeys(value: unknown): unknown {
@@ -93,7 +94,7 @@ function sortKeys(value: unknown): unknown {
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.keys(value as object)
-        .sort()
+        .sort(byCodeUnit)
         .map((key) => [key, sortKeys((value as Record<string, unknown>)[key])])
     );
   }
@@ -244,7 +245,7 @@ export function textDifference(base: string, candidate: string): string | undefi
 
 export function diffSnapshots(corpus: string, generator: string, base: Snapshot, candidate: Snapshot): Hunk[] {
   const hunks: Hunk[] = [];
-  const files = [...new Set([...Object.keys(base), ...Object.keys(candidate)])].sort();
+  const files = [...new Set([...Object.keys(base), ...Object.keys(candidate)])].sort(byCodeUnit);
   for (const file of files) {
     const a = base[file];
     const b = candidate[file];

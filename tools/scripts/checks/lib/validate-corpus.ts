@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { applyFixes, joinPath, planFixes, validate, type FileSystemPort, type Finding, type Severity } from "../../../../src/course/rules/src/mod.ts";
+import { byCodeUnit } from "../../lib/order.mjs";
 
 /**
  * The pure half of the validate corpus check (tools/scripts/checks/validate-corpus.ts, Rules 0758-0760): what
@@ -69,7 +70,7 @@ export interface GenAgreement {
 export function genAgreement(course: string, findings: readonly Finding[], dropped: readonly string[]): GenAgreement {
   const named = new Set(findings.filter((f) => f.rule === "V002" || f.rule === "V018").map((f) => f.path));
   const gone = new Set(dropped);
-  return { course, onlyGen: [...gone].filter((p) => !named.has(p)).sort(), onlyValidate: [...named].filter((p) => !gone.has(p)).sort() };
+  return { course, onlyGen: [...gone].filter((p) => !named.has(p)).sort(byCodeUnit), onlyValidate: [...named].filter((p) => !gone.has(p)).sort(byCodeUnit) };
 }
 
 export const agrees = (a: GenAgreement): boolean => a.onlyGen.length === 0 && a.onlyValidate.length === 0;
@@ -88,7 +89,7 @@ async function contents(fs: FileSystemPort): Promise<string[]> {
           .digest("hex")}`
       );
   }
-  return out.sort();
+  return out.sort(byCodeUnit);
 }
 
 async function walkEntries(fs: FileSystemPort, dir: string): Promise<{ path: string; size?: number }[]> {

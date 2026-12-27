@@ -53,7 +53,7 @@ export function readsIn(file: string, text: string, apps: App[] = []): EnvRead[]
       for (const use of text.matchAll(new RegExp(`\\b${namespace}\\.([A-Z][A-Z0-9_]*)\\b`, "g"))) reads.push({ file, apps, name: use[1]!, scope });
     } else {
       for (const part of named!.split(",")) {
-        const name = part.trim().split(/\s+as\s+/)[0]!.trim();
+        const name = part.trim().split(/(?<!\s)\s+as\s+/)[0]!.trim();
         if (/^[A-Z][A-Z0-9_]*$/.test(name)) reads.push({ file, apps, name, scope });
       }
     }
@@ -133,7 +133,7 @@ export function codeFindings(reads: EnvRead[], contract: Contract = ENV_CONTRACT
 
 /** The variable names an env file assigns (`NAME=`, commented-out lines excluded). */
 export function envFileNames(text: string): Set<string> {
-  return new Set([...text.matchAll(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => m[1]!));
+  return new Set([...text.matchAll(/^[^\S\n\r\u2028\u2029]*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => m[1]!));
 }
 
 /** Rule 0688: every contract variable is written down where a person sets up an environment. */

@@ -92,8 +92,8 @@ pnpm check:bundle
 pnpm check:build-identity
 pnpm check:k8s
 NETLIFY=true SVELTEKIT_ADAPTER=auto pnpm --filter tutors-reader... --filter tutors-catalogue... --filter tutors-live... --filter tutors-time... build
-docker build --build-arg APP_NAME=reader -t tutors/reader:local .
-pnpm check:container --image tutors/reader:local --app reader
+docker build --build-arg APP_NAME=reader -t quay.io/tutors-sdk/tutors-reader:local .
+pnpm check:container --image quay.io/tutors-sdk/tutors-reader:local --app reader
 ```
 
 Rules 0250–0259 use one HTTP driver. The built-reader checks exercise actual Node output and

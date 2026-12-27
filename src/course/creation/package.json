@@ -1,6 +1,6 @@
 {
   "name": "@tutors/tutors-create",
-  "version": "5.4.0",
+  "version": "5.5.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -8,6 +8,7 @@
     ".": "./main.ts",
     "./scaffolder": "./src/scaffolder.ts",
     "./generate": "./src/generate.ts",
+    "./starter": "./src/starter.ts",
     "./validate": "./src/validate-cli.ts",
     "./rewire": "./src/rewire-cli.ts",
     "./import": "./src/import-cli.ts",

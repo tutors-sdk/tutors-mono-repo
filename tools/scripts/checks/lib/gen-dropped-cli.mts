@@ -6,6 +6,13 @@
  *   tsx tools/scripts/checks/lib/gen-dropped-cli.mts <course folder>
  */
 import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { confinedPath } from "../../lib/confine.mjs";
 import { droppedByGen } from "./gen-dropped.mts";
 
-process.stdout.write(JSON.stringify(droppedByGen(process.argv[2])) + "\n");
+// The course folder validate-corpus.ts materialised: in the repository or the temporary folder, with forward slashes as
+// it gives them.
+const repo = fileURLToPath(new URL("../../../..", import.meta.url));
+const course = confinedPath(process.argv[2], [repo, tmpdir()]).replaceAll("\\", "/");
+process.stdout.write(JSON.stringify(droppedByGen(course)) + "\n");

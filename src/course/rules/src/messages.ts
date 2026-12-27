@@ -52,7 +52,10 @@ export const messages = {
       : " If it holds course material, rename it so it starts with the kind of content it holds, like talk- or note-."),
   V003: (kind: string) => `This ${kindName(kind)} has no .md file, so its card has no title. Add one, like ${kind}.md, whose first line is the title.`,
   talkMissingDescriptor: () => "This Talk has no .md file, so it has no title. Add a talk.md whose first line is the talk's title.",
-  talkNoSlides: () => "This Talk has no slides. A Talk needs one PDF (or a Marp .marp deck, or a videoid file). Drop the PDF in this folder.",
+  talkNoSlides: () =>
+    "This Talk has no slides yet, so students see its card with nothing behind it. Drop one PDF in this folder (or add a Marp .marp deck, or a videoid file). Tutors still builds and publishes the course until you do.",
+  tutorialNoPdf: () =>
+    "This Tutorial has no PDF yet, so students see its card with nothing behind it. Drop one PDF in this folder. Tutors still builds and publishes the course until you do.",
   talkTwoPdfs: (pdfs: string[]) =>
     `This Talk holds ${pdfs.length} PDFs (${pdfs.join(", ")}), but Tutors shows only the first. Keep one, and give each other deck its own talk- folder.`,
   noteMissing: () => "This Note has no .md file, so it is empty. Add one .md file with the note's text.",

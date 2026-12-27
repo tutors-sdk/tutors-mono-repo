@@ -10,12 +10,14 @@ vi.mock("$app/env/public", async () => (await import("../../support/supabase-rec
 vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
 
 import { ALL_COURSES_CHANNEL, freshBrowser, githubUser, labsOf, liveWatcher, loEventArrives, onlineListLoads, openLo, publishedCourse, signIn, storedActivity } from "../../support/connect.ts";
+import { setReaderSession } from "../../support/reader-api.ts";
 import { recorder, settle, type RecordingChannel } from "../../support/supabase-recorder.ts";
 import { mountWhiteboardEditor } from "../../support/whiteboard-editor.ts";
 import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
 import { tutorsConnectService } from "../../../../src/services/identity/connect/src/services/connect.svelte.ts";
 import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/shared/realtime-usage.feature");
 
@@ -75,8 +77,8 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         })
     );
   };
-  const onlineNames = () => presenceService.studentsOnline.value.map((lo) => lo.user?.fullName).sort();
-  const onlineListIs = (_ctx: unknown, list: string) => expect(onlineNames()).toEqual(list.split(", ").sort());
+  const onlineNames = () => presenceService.studentsOnline.value.map((lo) => lo.user?.fullName).sort(byCodeUnit);
+  const onlineListIs = (_ctx: unknown, list: string) => expect(onlineNames()).toEqual(list.split(", ").sort(byCodeUnit));
   const wasActive = (_ctx: unknown, name: string, minutesAgo: number) => storedActivity(name, course, labsOf(course)[0], minutesAgo);
   const secondsPass = async (_ctx: unknown, seconds: number) => {
     await vi.advanceTimersByTimeAsync(seconds * 1000);
@@ -137,6 +139,8 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     RuleScenario("Repeated global publishing reuses one publish-only channel", ({ Given, When, Then }) => {
       Given("a live dashboard is watching the platform feed", () => liveWatcher(ALL_COURSES_CHANNEL, "live-tab"));
       When("course activity is published {number} times", async (_ctx, count: number) => {
+        // The reader's own page posts with the student's session.
+        setReaderSession(githubUser("Alice"));
         for (let i = 0; i < count; i++) presenceService.sendLoEvent(course, labsOf(course)[0], githubUser("Alice"));
         await settle();
         expect(recorder.sentOn(ALL_COURSES_CHANNEL)).toHaveLength(count);

@@ -65,7 +65,7 @@ run_download() {
       *) echo "error: unsupported arch $(uname -m)" >&2; exit 1 ;;
     esac
     echo "Downloading scorecard ${tag} (${os}/${arch})..." >&2
-    curl -sSL "https://github.com/ossf/scorecard/releases/download/${tag}/scorecard_${ver}_${os}_${arch}.tar.gz" \
+    curl -sSL --proto '=https' "https://github.com/ossf/scorecard/releases/download/${tag}/scorecard_${ver}_${os}_${arch}.tar.gz" \
       | tar -xz -C "${cache}" scorecard
     chmod +x "${bin}"
   fi

@@ -222,14 +222,14 @@ export function createRealtimeGateway({ adapter, budget = DEFAULT_BUDGET, random
       return true;
     },
 
-    subscribe(topic, handlers, options = { self: false }) {
+    subscribe(topic, handlers, options) {
       let entry = entries.get(topic);
       if (!entry) {
         if (entries.size >= budget.maxChannels) {
           count("refused", topic);
           return refused(topic);
         }
-        entry = { topic, options, subscribers: new Set(), channel: null, state: "joining", attempt: 0, timer: null, generation: 0 };
+        entry = { topic, options: options ?? { self: false }, subscribers: new Set(), channel: null, state: "joining", attempt: 0, timer: null, generation: 0 };
         entries.set(topic, entry);
         void join(entry);
       }

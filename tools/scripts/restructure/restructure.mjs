@@ -50,7 +50,7 @@ const LEFTOVER =
   /(?:^|[^\w.@/$-]|(?<![\w.])\.\/)(apps\/(?:reader|catalogue|live|time|validator)|packages\/(?:jsr|svelte|npm|jsr-forward)|scripts\/(?:checks|release|lib)|(?:deploy|observability|supabase)\/[a-z]|etc\/[a-z]|guides\/[A-Za-z]|learning-objects\/(?:content|layout|structure))/;
 
 function git(repo, args, input) {
-  return execFileSync("git", args, { cwd: repo, encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] });
+  return execFileSync("git", args, { cwd: repo, encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] }); // NOSONAR javascript:S4036 repo tooling runs the developer's or CI runner's own git
 }
 
 const frozen = (path) => FROZEN.some((pattern) => pattern.test(path));

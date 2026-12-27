@@ -21,6 +21,7 @@ import {
   isReceivedAtInLocalYear,
   isReceivedAtOnLocalDay
 } from "../../../../src/services/community/src/utils/supabase-client.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/instructor/student-engagement.feature");
 
@@ -70,7 +71,7 @@ describeFeature(feature, ({ Background, Rule }) => {
       Then("the system shall show a feed of latest activity, most recent first", () => {
         const received = feed.map((row) => row.received_at);
         expect(received).toHaveLength(2);
-        expect(received).toEqual([...received].sort().reverse());
+        expect(received).toEqual([...received].sort(byCodeUnit).reverse());
       });
       And("each entry shall include the student name, learning object, and timestamp:", (_ctx, table: TableRow[]) => {
         const entries = feed.map((row) => {

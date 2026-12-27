@@ -134,15 +134,15 @@ describe("time aggregation properties (runway tier B)", () => {
   });
 
   it("getMondayForDate: mondayOfWeek", () => {
-    fc.assert(timeProperties.mondayOfWeek(getMondayForDate), fuzzParameters(500));
+    expect(() => fc.assert(timeProperties.mondayOfWeek(getMondayForDate), fuzzParameters(500))).not.toThrow();
   });
 
   it("formatDateShort: shortDateIsCalendarDate", () => {
-    fc.assert(timeProperties.shortDateIsCalendarDate(formatDateShort), fuzzParameters(500));
+    expect(() => fc.assert(timeProperties.shortDateIsCalendarDate(formatDateShort), fuzzParameters(500))).not.toThrow();
   });
 
   it.each(["timeConservedAcrossWeeks", "weeksCoverEntries", "weeklyMediansSumDailyMedians"] as const)("BaseCalendarModel: %s", (name) => {
-    fc.assert(timeProperties[name](realModel), fuzzParameters(200));
+    expect(() => fc.assert(timeProperties[name](realModel), fuzzParameters(200))).not.toThrow();
   });
 });
 

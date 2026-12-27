@@ -7,6 +7,12 @@ export interface CourseFacts {
   educators: string[];
   isPrivate: boolean;
   credits: string | null;
+  /**
+   * The logins, besides its educators, that a course needing sign-in (`auth: 1` in properties.yaml) lets in,
+   * from enrollment.yaml's `whitelist`; null when the course turns nobody away. The reader's course pages
+   * apply the same rule in the browser (turnsAway in @tutors/connect).
+   */
+  whitelist: string[] | null;
 }
 
 export interface AuthorizationOptions {
@@ -56,16 +62,18 @@ function stringList(value: unknown): string[] {
 export function courseFactsFrom(courseId: string, json: unknown): CourseFacts {
   const course = (json ?? {}) as {
     title?: unknown;
-    properties?: { private?: unknown; credits?: unknown };
-    enrollment?: { educators?: unknown };
+    properties?: { private?: unknown; credits?: unknown; auth?: unknown };
+    enrollment?: { educators?: unknown; whitelist?: unknown };
   };
   const credits = course.properties?.credits;
+  const whitelist = stringList(course.enrollment?.whitelist);
   return {
     courseId,
     title: typeof course.title === "string" ? course.title : null,
     educators: stringList(course.enrollment?.educators),
     isPrivate: Number(course.properties?.private) === 1,
-    credits: typeof credits === "string" || typeof credits === "number" ? String(credits) : null
+    credits: typeof credits === "string" || typeof credits === "number" ? String(credits) : null,
+    whitelist: Number(course.properties?.auth) >= 1 && whitelist.length > 0 ? whitelist : null
   };
 }
 
@@ -173,7 +181,20 @@ export function createAuthorization(options: AuthorizationOptions) {
     return roleHasPermission(await roleIn(actor, resource), action);
   }
 
-  return { can, course };
+  /**
+   * Whether the course lets the actor in, as its pages do: one with a whitelist (see CourseFacts) admits
+   * its educators, the admins and the whitelisted logins, and any other course admits everyone. null when
+   * the course's host has no such course. Throws AuthorizationUnavailableError.
+   */
+  async function admits(actor: Actor | null, courseId: string): Promise<boolean | null> {
+    const facts = await course(courseId);
+    if (!facts) return null;
+    if (!facts.whitelist) return true;
+    if (!actor?.login) return false;
+    return admins.has(actor.login) || facts.educators.includes(actor.login) || facts.whitelist.includes(actor.login);
+  }
+
+  return { can, course, admits };
 }
 
 export type Authorization = ReturnType<typeof createAuthorization>;

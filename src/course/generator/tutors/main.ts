@@ -15,7 +15,7 @@ if (!fs.existsSync("course.md")) {
   const srcFolder = process.cwd();
   const destFolder = `${srcFolder}/json`;
   const [course, lr] = parseCourse(srcFolder);
-  generateDynamicCourse(course, destFolder);
+  await generateDynamicCourse(course, destFolder);
   copyAssets(lr, destFolder);
 }
 process.stdout.write(`${versionStr}\n`);  

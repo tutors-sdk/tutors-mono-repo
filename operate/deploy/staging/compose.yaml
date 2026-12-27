@@ -2,7 +2,7 @@
 # "Container Image Build" workflow publishes to quay.io/tutors-sdk.
 # Nothing is built here; for a from-source stack use the root compose.yaml.
 #
-#   cp .env.example .env                          # fill in Supabase, OAuth, Moodle values
+#   cp .env.example .env                          # fill in Supabase and OAuth values
 #   docker compose up -d
 #   docker compose pull && docker compose up -d   # roll to the current IMAGE_TAG
 #
@@ -37,7 +37,7 @@ x-app: &app
 
 services:
   proxy:
-    image: docker.io/library/caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    image: mirror.gcr.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
     user: "1001:1001"
     read_only: true

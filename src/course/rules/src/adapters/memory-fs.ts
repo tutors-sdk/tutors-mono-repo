@@ -1,5 +1,6 @@
 import type { DirEntry, FileSystemPort } from "../ports.ts";
 import { trimRuns } from "../trim.ts";
+import { byCodeUnit } from "../ports.ts";
 
 /**
  * A course held in memory: a map from "/"-separated relative path to bytes. Folders exist implicitly
@@ -59,7 +60,7 @@ export class MemoryFileSystem implements FileSystemPort {
 
   /** Every file path, sorted: what a test compares after a move. */
   paths(): string[] {
-    return [...this.files.keys()].sort();
+    return [...this.files.keys()].sort(byCodeUnit);
   }
 }
 

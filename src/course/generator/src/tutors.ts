@@ -48,10 +48,11 @@ export function decorateCourse(course: Course) {
   decorateCourseTree(course);
 }
 
-export function generateDynamicCourse(lo: Lo, folder: string) : boolean {
+/** Writes tutors.json, netlify.toml and the llms files; it resolves once every PDF zip is on disk. */
+export async function generateDynamicCourse(lo: Lo, folder: string): Promise<boolean> {
   writeFile(folder, "tutors.json", JSON.stringify(lo));
   generateNetlifyToml(folder);
-  generateLlms(lo as Course, folder);
+  await generateLlms(lo as Course, folder);
   return true;
 }
 

@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { compressToZip, copyFileToFolder, zipEntryNames } from "../../../../src/course/generator/src/utils/file-utils.ts";
+import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
 
 const feature = await loadFeature("tests/bdd/features/generator/rebuild.feature");
 
@@ -125,7 +126,7 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
         });
         When("the course is built again", builtAgain);
         Then("the zip holds {string}", (_, names: string) => {
-          expect([...(zipEntryNames(zip()) ?? [])].sort()).toEqual(names.split(", ").sort());
+          expect([...(zipEntryNames(zip()) ?? [])].sort(byCodeUnit)).toEqual(names.split(", ").sort(byCodeUnit));
         });
       });
     }

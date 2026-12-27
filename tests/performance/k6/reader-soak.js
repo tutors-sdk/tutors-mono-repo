@@ -3,7 +3,7 @@
 // Requests are tagged early/middle/late so thresholds hold at both ends, and
 // the orchestrator samples container memory to catch leaks.
 //
-//   pnpm check:load --image tutors/reader:local --script reader-soak.js --rate 5 --duration 45m
+//   pnpm check:load --image quay.io/tutors-sdk/tutors-reader:local --script reader-soak.js --rate 5 --duration 45m
 import { buildOptions, discoverAssets, visit } from "./lib/reader-traffic.js";
 
 export const options = buildOptions({

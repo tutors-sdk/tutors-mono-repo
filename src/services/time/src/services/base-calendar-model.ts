@@ -12,6 +12,7 @@ import {
   getMondayForDate,
   type ViewMode
 } from "../utils/index.ts";
+import { byCodeUnit } from "../utils/code-unit-order.ts";
 
 export type { CalendarTable, CalendarMedianTable } from "../types/index.ts";
 
@@ -58,7 +59,7 @@ export class BaseCalendarModel implements CalendarModel {
     dates: string[],
     viewMode: ViewMode
   ): CalendarRow[] {
-    const students = Array.from(new Set(entries.map((e) => e.studentid))).sort();
+    const students = Array.from(new Set(entries.map((e) => e.studentid))).sort(byCodeUnit);
     const courseId = entries.length > 0 ? entries[0].courseid : "";
     const nameMap = new Map<string, string>();
 
@@ -140,7 +141,7 @@ export class BaseCalendarModel implements CalendarModel {
     for (const date of dates) {
       row[date] = this.getMedianForDate(entries, date);
     }
-    const students = Array.from(new Set(entries.map((e) => e.studentid))).sort();
+    const students = Array.from(new Set(entries.map((e) => e.studentid))).sort(byCodeUnit);
     const totalsByStudent = new Map<string, number>();
     for (const entry of entries) {
       const secs = entry.timeactive ?? 0;

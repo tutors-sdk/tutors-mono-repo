@@ -24,6 +24,13 @@ const MAX_ICON_KEYS = 8;
 
 export type LiveActivityResponse = { status: number; body?: { tier: LiveBudgetTier | null; topics: string[] } | { message: string } };
 
+/** The signed-in student a learning event is published as: the session's identity (locals.actor), never the body's. */
+export interface LiveActivityActor {
+  login: string;
+  name: string | null;
+  image: string | null;
+}
+
 let adapter: RealtimeAdapter | null = null;
 
 function text(value: unknown, max: number, required = false): string | undefined | false {
@@ -82,14 +89,20 @@ export function parseLiveActivity(raw: string): LoRecord | string {
 }
 
 /**
- * Publishes one learning event to the topics the database allows.
- * 400 for a malformed body; 204 in anonymous mode; otherwise 202 with the tier and the topics published
- * to. A claim that fails (the migration not applied, the database unreachable) publishes nothing.
+ * Publishes one learning event to the topics the database allows, as the signed-in student.
+ * 401 without a session (outside anonymous mode); 400 for a malformed body; 204 in anonymous mode;
+ * otherwise 202 with the tier and the topics published to. The student's id, name and avatar come from
+ * the session, whatever the body names. A claim that fails (the migration not applied, the database
+ * unreachable) publishes nothing.
  */
-export async function receiveLiveActivity(raw: string, db: SupabaseClient | null): Promise<LiveActivityResponse> {
+export async function receiveLiveActivity(raw: string, db: SupabaseClient | null, actor: LiveActivityActor | null): Promise<LiveActivityResponse> {
+  const anonMode = env.PUBLIC_ANON_MODE === "TRUE";
+  if (!anonMode && !actor?.login) return { status: 401, body: { message: "Sign in to share your activity" } };
   const record = parseLiveActivity(raw);
   if (typeof record === "string") return { status: 400, body: { message: record } };
-  if (env.PUBLIC_ANON_MODE === "TRUE" || !db) return { status: 204 };
+  if (anonMode || !db || !actor) return { status: 204 };
+  // The sentiment is the student's own choice; who they are is the session's.
+  record.user = { ...record.user!, id: actor.login, fullName: actor.name ?? actor.login, avatar: actor.image ?? "" };
 
   const claim = await claimLivePublish(record.courseId, db);
   if (!claim) return { status: 202, body: { tier: null, topics: [] } };

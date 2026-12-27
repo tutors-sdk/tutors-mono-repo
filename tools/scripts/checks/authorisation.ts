@@ -13,6 +13,12 @@
  * `discoverEndpoints` in security.ts). This module imports nothing, so the Playwright journey can load it as well.
  */
 
+/** By UTF-16 code unit, the order sort() gives strings with no compare function (tools/scripts/lib/order.mjs; this module imports nothing). */
+function byCodeUnit(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export const AUTHORISATION_MATRIX_PATH = "tests/e2e-stack/authorisation/matrix.json";
 export const AUTHORISATION_GAPS_PATH = "tests/e2e-stack/authorisation/known-gaps.txt";
 
@@ -70,7 +76,7 @@ export function matrixFindings(endpoints: { app: string; method: string; route: 
   for (const key of declared) {
     if (!listed.has(key)) findings.push(`unlisted: ${key} has no row in ${AUTHORISATION_MATRIX_PATH}; say what each role gets`);
   }
-  return findings.sort();
+  return findings.sort(byCodeUnit);
 }
 
 export interface KnownGap {

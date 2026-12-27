@@ -17,7 +17,7 @@ export default defineConfig({
     // Tests that mount a Svelte component need tools/config/vitest.components.config.ts (Rules 0680, 0681);
     // under this config they cannot resolve @iconify/svelte and crash Stryker's dry run.
     exclude: ["**/node_modules/**", "tests/e2e/**", "tests/release/**", "tests/**/*.component.steps.ts", "tests/**/*.component.test.ts"],
-    setupFiles: ["tests/support/no-network.ts"],
+    setupFiles: ["tests/support/no-network.ts", "tests/support/keep-repository.ts"],
   },
   resolve: { alias: workspaceAliases },
 });

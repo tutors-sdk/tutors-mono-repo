@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { SOURCE_MOVES, toNew, toOld } from "../restructure/path-map.mjs";
+import { byCodeUnit } from "./order.mjs";
 
 /** A path from either layout, in the current one; a path of the current layout is returned as it is. */
 export const currentPath = toNew;
@@ -17,7 +18,7 @@ export function layoutOfTree(tree) {
 
 /** The layout of the repository at `ref`. */
 export function layoutAt(ref, cwd) {
-  const listed = execFileSync("git", ["ls-tree", "--name-only", ref, "--", "src/course"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const listed = execFileSync("git", ["ls-tree", "--name-only", ref, "--", "src/course"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); // NOSONAR javascript:S4036 repo tooling runs the developer's or CI runner's own git
   return listed.trim() ? "src" : "packages";
 }
 
@@ -55,14 +56,14 @@ const PACKAGES = SOURCE_MOVES.filter(([from]) => /^packages\/(jsr|svelte)\//.tes
 /** The Svelte packages (what was packages/svelte): the browser code the apps import, in the current layout. */
 export const SVELTE_PACKAGES = SOURCE_MOVES.filter(([from]) => from.startsWith("packages/svelte/") && !from.includes("/src/"))
   .map(([, to]) => to)
-  .sort();
+  .sort(byCodeUnit);
 
 /** The folders to walk for the Svelte packages' files, none inside another; filter what they hold with inSveltePackage. */
 export const SVELTE_ROOTS = SVELTE_PACKAGES.filter((dir) => !SVELTE_PACKAGES.some((other) => dir.startsWith(`${other}/`)));
 
 /** Whether a repository path (posix, current layout) is in a Svelte package, and not in a Node package nested in one. */
 export function inSveltePackage(path) {
-  const owner = PACKAGES.filter((dir) => path.startsWith(`${dir}/`)).sort((a, b) => b.length - a.length)[0];
+  const owner = PACKAGES.filter((dir) => path.startsWith(`${dir}/`)).sort((a, b) => b.length - a.length).at(0);
   return owner !== undefined && SVELTE_PACKAGES.includes(owner);
 }
 

@@ -76,7 +76,7 @@ describeFeature(feature, ({ Rule }) => {
           expect(proposal.topics.find((topic) => topic.week === week)!.items.map((item) => item.kind)).toEqual([first, second]);
         });
       });
-      RuleScenario("A Moodle-style export with a lab, starter code and a link", ({ Given, When, Then, And }) => {
+      RuleScenario("A weekly folder layout with a lab, starter code and a link", ({ Given, When, Then, And }) => {
         Given("the import corpus folder {string}", givenCase);
         When("tutors proposes a shape for it", propose);
         Then("the proposal shall match the corpus", matches);
@@ -114,7 +114,7 @@ describeFeature(feature, ({ Rule }) => {
   Rule(
     "When an instructor runs tutors import on a folder, tutors shall write the proposed course into a new folder with a topic for every week up to the last, copy each placed file into its item, leave the source folder unchanged, and list the files left in the tray.",
     ({ RuleScenario }) => {
-      RuleScenario("Importing the Moodle-style export", ({ Given, When, Then, And }) => {
+      RuleScenario("Importing the weekly folder layout", ({ Given, When, Then, And }) => {
         Given("the import corpus folder {string} on disk", givenOnDisk);
         When("the instructor runs tutors import on it with {string}", runIt);
         Then("the exit status shall be {int}", (_ctx, code: number) => expect(status, output).toBe(code));

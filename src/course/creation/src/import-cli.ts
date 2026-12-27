@@ -1,15 +1,12 @@
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import { type ImportFile, proposeShape, type ShapeProposal, validate } from "@tutors/course-rules";
-import { ArchiveError } from "./archive.ts";
-import { archiveKind, unpackCourseArchive } from "./course-archive.ts";
 import { diskCourse } from "./course-fs.ts";
 import { type ImportLayout, importLayout } from "./import-course.ts";
 import { CourseDirectoryExistsError } from "./scaffolder.ts";
 import { type CourseSpec, defaultSpec, slugify } from "./types.ts";
 
-export const importUsage = "Usage: tutors import <folder | course.mbz | course.imscc> --name <course name> [--start YYYY-MM-DD] [--lecturer <name>] [--out <folder>]\n";
+export const importUsage = "Usage: tutors import <folder> --name <course name> [--start YYYY-MM-DD] [--lecturer <name>] [--out <folder>]\n";
 
 export interface ImportArgs {
   source: string;
@@ -25,7 +22,7 @@ export function parseImportArgs(args: readonly string[]): ImportArgs | string {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (!arg.startsWith("--")) {
-      if (source !== undefined) return `Give one folder or course export to import, not two. ${importUsage}`;
+      if (source !== undefined) return `Give one folder to import, not two. ${importUsage}`;
       source = arg;
       continue;
     }
@@ -62,22 +59,6 @@ export function readImportFolder(root: string): ImportFile[] {
   };
   visit("");
   return files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-}
-
-/**
- * A Moodle backup or Common Cartridge unpacked as a folder of material in a new temporary folder (issue #611),
- * which the caller removes. Throws ArchiveError for an export tutors can't read.
- */
-export function unpackToFolder(file: string): string {
-  const kind = archiveKind(file);
-  if (kind === null) throw new ArchiveError(`${file} isn't a Moodle backup (.mbz) or a Common Cartridge (.imscc).`);
-  const files = unpackCourseArchive(kind, new Uint8Array(fs.readFileSync(file)));
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "tutors-unpacked-"));
-  for (const [relative, bytes] of files) {
-    fs.mkdirSync(path.dirname(path.join(folder, relative)), { recursive: true });
-    fs.writeFileSync(path.join(folder, relative), bytes);
-  }
-  return folder;
 }
 
 /** Writes a laid-out course into a folder that must not exist yet, so nothing of the lecturer's is ever overwritten. */
@@ -126,16 +107,15 @@ export async function runImport(args: readonly string[], io: { out: (t: string) 
     io.err(parsed);
     return 1;
   }
-  let source = parsed.source;
   try {
-    // A course export is read from its own folder of material, removed again once the course is written (issue #611).
-    if (archiveKind(source) !== null && fs.statSync(source).isFile()) source = unpackToFolder(source);
-    return await importFrom(source, parsed, io);
+    if (!fs.statSync(parsed.source).isDirectory()) {
+      io.err(`Expected a folder of course material: ${parsed.source}\n`);
+      return 1;
+    }
+    return await importFrom(parsed.source, parsed, io);
   } catch (error) {
     io.err(`Couldn't read ${parsed.source}: ${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
-  } finally {
-    if (source !== parsed.source) fs.rmSync(source, { recursive: true, force: true });
   }
 }
 

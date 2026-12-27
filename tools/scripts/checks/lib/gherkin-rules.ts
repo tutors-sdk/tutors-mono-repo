@@ -35,10 +35,38 @@ export interface GherkinDocument {
   looseScenarios: GherkinScenario[];
 }
 
-const TAG_LINE = /^\s*(@\S+(\s+@\S+)*)\s*(#.*)?$/;
-const FEATURE = /^\s*Feature:\s*(.*?)\s*$/;
-const RULE = /^\s*Rule:\s*(.*?)\s*$/;
-const SCENARIO = /^\s*(Scenario Outline|Scenario Template|Scenario|Example):\s*(.*?)\s*$/;
+const TAGS = /^\s*(@\S+(?:\s+@\S+)*)/;
+const AFTER_TAGS = /^\s*(?:#.*)?$/;
+const FEATURE = /^\s*Feature:([\s\S]*)$/;
+const RULE = /^\s*Rule:([\s\S]*)$/;
+const SCENARIO = /^\s*(Scenario Outline|Scenario Template|Scenario|Example):([\s\S]*)$/;
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
+
+/**
+ * The tags of a tag line ("@a @b # comment"), or undefined. As the pattern `^\s*(@\S+(\s+@\S+)*)\s*(#.*)?$` did, a line
+ * with more after its tags still counts when a "#" inside a tag (after its first character) can start the comment.
+ */
+function tagsOf(raw: string): string | undefined {
+  const tags = TAGS.exec(raw);
+  if (!tags) return undefined;
+  const end = tags[0].length;
+  if (AFTER_TAGS.test(raw.slice(end))) return tags[1];
+  const start = end - tags[1].length;
+  const lastBreak = Math.max(...["\n", "\r", "\u2028", "\u2029"].map((b) => raw.lastIndexOf(b)));
+  for (let at = end - 1; at > Math.max(start, lastBreak); at--) {
+    const tagStart = raw[at - 1] === "@" && (at - 1 === start || /\s/.test(raw[at - 2]));
+    if (raw[at] === "#" && /\S/.test(raw[at - 1]) && !tagStart) return raw.slice(start, at);
+  }
+  return undefined;
+}
+
+/** `pattern`'s groups with the last, the title after the colon, trimmed; null when a line break would sit inside the title. */
+function heading(raw: string, pattern: RegExp): string[] | null {
+  const match = pattern.exec(raw);
+  if (!match) return null;
+  const title = match[match.length - 1].trim();
+  return LINE_BREAK.test(title) ? null : [...match.slice(0, -1), title];
+}
 const DOC_STRING = /^\s*("""|```)/;
 
 export function parseGherkin(text: string): GherkinDocument {
@@ -57,14 +85,14 @@ export function parseGherkin(text: string): GherkinDocument {
     }
     if (inDocString || raw.trim() === "" || raw.trim().startsWith("#")) return;
 
-    const tagLine = raw.match(TAG_LINE);
-    if (tagLine) {
+    const tags = tagsOf(raw);
+    if (tags !== undefined) {
       if (pendingTags.length === 0) pendingFrom = line;
-      pendingTags.push(...tagLine[1].split(/\s+/));
+      pendingTags.push(...tags.split(/\s+/));
       return;
     }
 
-    const feature = raw.match(FEATURE);
+    const feature = heading(raw, FEATURE);
     if (feature && doc.featureName === undefined) {
       doc.featureName = feature[1];
       doc.featureLine = line;
@@ -73,7 +101,7 @@ export function parseGherkin(text: string): GherkinDocument {
       return;
     }
 
-    const rule = raw.match(RULE);
+    const rule = heading(raw, RULE);
     if (rule) {
       currentRule = { title: rule[1], line, tags: pendingTags, scenarios: [], startLine: pendingTags.length > 0 ? pendingFrom : line, endLine: line };
       doc.rules.push(currentRule);
@@ -81,7 +109,7 @@ export function parseGherkin(text: string): GherkinDocument {
       return;
     }
 
-    const scenario = raw.match(SCENARIO);
+    const scenario = heading(raw, SCENARIO);
     if (scenario) {
       const node: GherkinScenario = { title: scenario[2], line, tags: pendingTags, outline: /Outline|Template/.test(scenario[1]) };
       (currentRule ? currentRule.scenarios : doc.looseScenarios).push(node);

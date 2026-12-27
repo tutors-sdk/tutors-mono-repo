@@ -18,13 +18,13 @@ Ceilings are the measured size plus 5%, rounded up to a KiB. `pnpm check:bundle 
 One run of anything is noise. `tools/scripts/checks/lib/stats.ts` compares the median of several runs against the median of baseline runs, and calls a regression only outside a band. The band is the largest of three MADs of the baseline, a relative floor and an absolute floor, so one slow run or a very tight baseline cannot fail a build. Record samples on the CI runner that will be judged; laptop numbers do not transfer.
 
 ```bash
-pnpm check:load --image tutors/reader:ci --runs 3 --duration 2m --record reports/load-samples.json
-pnpm check:lighthouse --image tutors/reader:ci --record reports/lighthouse-samples.json
+pnpm check:load --image quay.io/tutors-sdk/tutors-reader:ci --runs 3 --duration 2m --record reports/load-samples.json
+pnpm check:lighthouse --image quay.io/tutors-sdk/tutors-reader:ci --record reports/lighthouse-samples.json
 ```
 
 ## Setup
 
-- k6 runs from the pinned `grafana/k6` image (digest in `tools/scripts/checks/load-test.ts`) on a private Docker network with the app, so no host ports or local k6 install are needed.
+- k6 runs from the pinned `grafana/k6` image, pulled from mirror.gcr.io rather than Docker Hub (digest in `tools/scripts/checks/load-test.ts`, watched by Dependabot through `.github/ci-images/Dockerfile`) on a private Docker network with the app, so no host ports or local k6 install are needed.
 - Lighthouse is installed in isolation so it does not add ~25 packages to every contributor's install:
 
   ```bash

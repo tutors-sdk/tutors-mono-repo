@@ -1,0 +1,135 @@
+name: SonarCloud
+
+# Rule 0941: SonarCloud analyses main every Saturday, and every push to main and pull request to main,
+# from CI rather than SonarCloud's automatic analysis, so that it can run on a schedule and import the
+# unit tests' coverage. Settings live in sonar-project.properties. Setup and design in
+# docs/guides/testing/TESTING.md#sonarcloud.
+#
+# Without the SONAR_TOKEN secret (a pull request from a fork or from Dependabot, or before a maintainer
+# has added it) the token job leaves a notice and the analysis job is skipped: nothing fails. Pull
+# requests from forks are not analysed here; pull_request_target is not used, because it would run the
+# fork's code with the secret.
+#
+# Not a need of "CI success": a SonarCloud outage does not block a merge. SonarCloud reports its quality
+# gate on the pull request itself.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "43 4 * * 6" # Saturdays 04:43 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sonarcloud-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  token:
+    name: SonarCloud token
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - name: Is SONAR_TOKEN available to this run?
+        id: check
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "present=false" >> "$GITHUB_OUTPUT"
+          msg="SONAR_TOKEN is not available to this run (a pull request from a fork or Dependabot, or the secret is not set yet), so the SonarCloud analysis is skipped."
+          msg="$msg To switch it on, a maintainer first turns OFF Automatic Analysis in SonarCloud (Administration > Analysis Method), because a CI analysis fails while it is on, then adds SONAR_TOKEN as a repository secret."
+          echo "::notice title=SonarCloud analysis skipped::$msg"
+          echo "$msg See docs/guides/testing/TESTING.md#sonarcloud." >> "$GITHUB_STEP_SUMMARY"
+
+  analyse:
+    name: SonarCloud analysis
+    needs: token
+    if: needs.token.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # Full history: SonarCloud reads blame to decide what is new code.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The same preparation as ci.yml's build-and-test before its unit tests.
+      - name: Create .env for SvelteKit apps
+        run: cp .env.example .env
+
+      - name: Sync SvelteKit apps
+        run: pnpm -r --filter "./src/apps/**" --filter "!./src/apps/cli/**" exec svelte-kit sync
+
+      - name: Build all packages and apps
+        run: pnpm build
+
+      - name: Build validator
+        run: pnpm --filter tutors-validator... build
+
+      # Writes coverage/lcov.info (vitest.config.ts's lcov reporter), which sonar-project.properties
+      # hands to SonarCloud. ci.yml's build-and-test is the gate for failing tests and coverage floors;
+      # here a failure still lets the scan run with what was measured.
+      - name: Unit tests with coverage
+        id: tests
+        continue-on-error: true
+        run: pnpm exec vitest run --coverage
+
+      - name: Check the coverage report exists
+        if: ${{ !cancelled() }}
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          if [ ! -s coverage/lcov.info ]; then
+            echo "::warning title=No coverage for SonarCloud::coverage/lcov.info was not written (unit tests: $TESTS); SonarCloud will show no coverage for this analysis."
+          fi
+
+      - name: SonarCloud scan
+        id: scan
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      # A pull request only warns, so a SonarCloud outage never turns a pull request red; on main the
+      # failure shows, so that a weekly analysis that stopped working is noticed.
+      - name: Explain a failed scan
+        if: ${{ !cancelled() && steps.scan.outcome == 'failure' }}
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          msg="The SonarCloud scan failed. If its log says Automatic Analysis is enabled, turn it OFF in SonarCloud (Administration > Analysis Method): CI analysis and automatic analysis cannot both run. Otherwise check SONAR_TOKEN and https://sonarcloud.statuspage.io."
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "::warning title=SonarCloud scan failed::$msg"
+          else
+            echo "::error title=SonarCloud scan failed::$msg"
+            exit 1
+          fi

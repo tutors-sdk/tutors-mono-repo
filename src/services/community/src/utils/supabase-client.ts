@@ -8,21 +8,24 @@ import log, { withRequestId, withTimeout } from "@tutors/logger";
 import { dataApi } from "@tutors/data-api";
 import { realtimeClientOptions } from "@tutors/realtime-supabase";
 
-export let supabase: SupabaseClient;
-
 // Configuration is read at runtime. The client is only created when the app is
 // not in anonymous mode AND a URL and key are present, so an unconfigured
 // environment (including the SvelteKit build analysis step, which imports
 // server modules with no env) degrades to "no Supabase" instead of throwing.
 const supabaseConfigured = Boolean(env.PUBLIC_SUPABASE_URL && env.PUBLIC_SUPABASE_ANON_KEY);
 
-if (env.PUBLIC_ANON_MODE !== "TRUE") {
-  if (supabaseConfigured) {
-    // On the server, calls made while serving a request carry its x-request-id; in the browser this is plain fetch.
-    supabase = createClient(env.PUBLIC_SUPABASE_URL!, env.PUBLIC_SUPABASE_ANON_KEY!, { global: { fetch: withTimeout(withRequestId()) }, realtime: realtimeClientOptions() });
-  } else {
+/** The client, created once at module load. Undefined at runtime without one: callers check `typeof supabase === "undefined"`. */
+export const supabase: SupabaseClient = connect();
+
+function connect(): SupabaseClient {
+  const none = undefined as unknown as SupabaseClient;
+  if (env.PUBLIC_ANON_MODE === "TRUE") return none;
+  if (!supabaseConfigured) {
     log.warn("Supabase is not configured (PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY missing); running without it");
+    return none;
   }
+  // On the server, calls made while serving a request carry its x-request-id; in the browser this is plain fetch.
+  return createClient(env.PUBLIC_SUPABASE_URL!, env.PUBLIC_SUPABASE_ANON_KEY!, { global: { fetch: withTimeout(withRequestId()) }, realtime: realtimeClientOptions() });
 }
 
 export function localYyyyMmDd(d = new Date()) {

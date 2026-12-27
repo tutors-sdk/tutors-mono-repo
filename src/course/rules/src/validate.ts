@@ -3,7 +3,7 @@ import type { FileOp, Finding, RuleId } from "./finding.ts";
 import { severityOf } from "./finding.ts";
 import { messages } from "./messages.ts";
 import type { FileSystemPort, ValidateOptions } from "./ports.ts";
-import { joinPath, readText } from "./ports.ts";
+import { byCodeUnit, joinPath, readText } from "./ports.ts";
 import { checkDiagrams, checkMarp, checkQuizzes } from "./rich.ts";
 import type { CourseNode, CourseTree } from "./tree.ts";
 import { buildCourseTree, extensionOf, holdsCourseMaterial, holdsOnlyImages, kindOf } from "./tree.ts";
@@ -57,7 +57,7 @@ export async function validate(fs: FileSystemPort, root = "", options: ValidateO
   ]);
 }
 
-/** The structural error rules, V001-V004: everything that needs only names, not file contents. */
+/** The structural rules, V001-V004 with the V019 and V023 warnings: everything that needs only names, not file contents. */
 export function checkTree(tree: CourseTree): Finding[] {
   const findings: Finding[] = [];
   if (!tree.files.some((file) => file.name === "course.md")) findings.push(finding("V001", "", messages.V001()));
@@ -103,8 +103,11 @@ function checkFolder(node: CourseNode, findings: Finding[]): void {
     if (md.length === 0) findings.push(finding("V004", node.path, messages.talkMissingDescriptor()));
     if (pdfs.length > 1) findings.push(finding("V004", node.path, messages.talkTwoPdfs(pdfs)));
     else if (pdfs.length === 0 && filesWith(node, "marp").length === 0 && !node.files.some((file) => file.name === "videoid")) {
-      findings.push(finding("V004", node.path, messages.talkNoSlides()));
+      // Not an error: the generator builds a talk with no slides, and a course made as a structure first gets its PDFs later.
+      findings.push(finding("V023", node.path, messages.talkNoSlides()));
     }
+  } else if (kind === "tutorial") {
+    if (filesWith(node, "pdf").length === 0) findings.push(finding("V023", node.path, messages.tutorialNoPdf()));
   } else if (kind === "note" || kind === "panelnote") {
     if (md.length === 0) findings.push(finding("V004", node.path, messages.noteMissing()));
     else if (md.length > 1) findings.push(finding("V004", node.path, messages.noteTwoFiles(md)));
@@ -155,10 +158,10 @@ function stepNames(strays: readonly string[], numbers: readonly number[]): [stri
   const named: [string, string | undefined][] = [];
   const pad = (n: number) => String(n).padStart(2, "0");
   const later: [string, string][] = [];
-  for (const file of [...strays].sort()) {
+  for (const file of [...strays].sort(byCodeUnit)) {
     const base = file.slice(0, -".md".length);
-    const numbered = /^(\d{1,2})[\s._-]+(.*)$/.exec(base);
-    const title = (numbered ? numbered[2] : base).replace(/^[\s._-]+|[\s.]+$/g, "");
+    const numbered = /^(\d{1,2})[\s._-]+([^\s._-].*|)$/.exec(base);
+    const title = (numbered ? numbered[2] : base).replace(/^[\s._-]+|(?<![\s.])[\s.]+$/g, "");
     if (title === "") named.push([file, undefined]);
     else if (numbered && !taken.has(Number(numbered[1]))) {
       taken.add(Number(numbered[1]));
