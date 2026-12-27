@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { currentCourse, contentLocks } from "@tutors/runes";
+  import { currentCourse } from "@tutors/runes";
   import { rbacService, SHOW_LOCKED_KEY } from "@tutors/rbac";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
   import Sidebar from "@tutors/ui-primitives/components/Sidebar.svelte";
   import { t } from "@tutors/i18n";
   import { Tabs, Switch } from "@skeletonlabs/skeleton-svelte";
   import type { Lo, Composite } from "@tutors/tutors-model-lib";
+  import LockRow from "./LockRow.svelte";
   import { reportLockChange } from "./lock-change";
 
   // Administration only: the course summary is its own Course Info row in the same menu, so this
@@ -106,24 +107,7 @@
               <h4 class="ui-eyebrow mt-2 mb-1">{group.title}</h4>
             {/if}
             {#each group.los as lo}
-              <div class="info-row flex items-center justify-between">
-                <span class="flex items-center gap-2 overflow-hidden">
-                  <Icon type={lo.type} height="20" />
-                  <span class="truncate info-text">{lo.title}</span>
-                </span>
-                <Switch
-                  aria-label={`Lock ${lo.title}`}
-                  name="lock-{lo.route}"
-                  checked={contentLocks.value.get(lo.route) ?? false}
-                  disabled={rbacService.isLockPending(lo.route)}
-                  onCheckedChange={(details) => reportLockChange(rbacService.toggleContentLock(lo.route, details.checked))}
-                >
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Switch.HiddenInput />
-                </Switch>
-              </div>
+              <LockRow {lo} />
             {/each}
           {/each}
         {/if}

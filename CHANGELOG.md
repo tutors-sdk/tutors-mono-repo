@@ -21,6 +21,7 @@
 
 ### Unreleased
 
+- Educator Control can schedule when a locked topic opens for students. The time is entered in UTC, with the same moment shown in the educator's own time zone, and the topic opens by itself, also on a page already open. Needs the migration that adds `release_at` to `tutors_content_locks` (Rules 0960-0965) (dom, network, migration, screenshot) (PR #782)
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
 
 ### v18.1.0 (2026-12)

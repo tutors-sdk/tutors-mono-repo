@@ -13,4 +13,6 @@ export interface ContentLock {
   locked: boolean;
   locked_by: string;
   locked_at?: string;
+  /** When the lock opens by itself, a UTC instant; null or absent when only a lecturer can open it. */
+  release_at?: string | null;
 }

@@ -26,6 +26,7 @@ BEGIN
     locked      boolean NOT NULL DEFAULT true,
     locked_by   text NOT NULL,
     locked_at   timestamptz NOT NULL DEFAULT now(),
+    release_at  timestamptz,
 
     UNIQUE (course_id, lo_route)
   );
