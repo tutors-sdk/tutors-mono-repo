@@ -76,8 +76,8 @@ Some things hold across the whole tree:
   `src/apps/cli/npm/tutors` are packages of their own inside another package's folder.
   `pnpm-workspace.yaml` lists the globs.
 - **Nothing here is published as a library.** Every package is private except the `tutors` program
-  (`src/apps/cli/npm/tutors`), which goes to npm. The libraries once published to JSR get no new
-  versions; `tools/jsr-forward` keeps old `jsr:@tutors/...` build commands working.
+  (`src/apps/cli/npm/tutors`), which goes to npm. The libraries and commands once published to JSR get no
+  new versions.
 
 ## The areas
 
@@ -438,7 +438,7 @@ longer occurs, so a baseline can only shrink: fix the finding and delete its lin
 | --- | --- |
 | `src/` | All product code, in the five areas above |
 | `tests/` | Every test suite, by kind rather than by area: `unit`, `bdd`, `contract`, `architecture`, `conformance`, `security`, `e2e-stack`, `release` and more. [tests/TESTING.md](../tests/TESTING.md) maps each directory to its tier and runner; browser tests for one app sit in `src/apps/<app>/tests/e2e` |
-| `tools/` | What builds and checks the repository: `tools/scripts` (the repository checks in `checks/`, release tooling, the API report generator, the restructure program), `tools/config` (dependency-cruiser, knip, Stryker, Playwright and the extra Vitest configs), `tools/patches` (pnpm patches) and `tools/jsr-forward` ([README](../tools/jsr-forward/README.md)) |
+| `tools/` | What builds and checks the repository: `tools/scripts` (the repository checks in `checks/`, release tooling, the API report generator, the restructure program), `tools/config` (dependency-cruiser, knip, Stryker, Playwright and the extra Vitest configs) and `tools/patches` (pnpm patches) |
 | `operate/` | What runs it: `operate/deploy` (Kubernetes bases and overlays, staging, [README](../operate/deploy/README.md)), `operate/observability` (Prometheus and Grafana compose stack), `operate/supabase` (migrations and held-back contract steps) |
 | `reports/` | `reports/api`: the public surface of seven libraries, written by `pnpm api-report` and checked by `pnpm api-report:check` |
 | `release/` | The release harness inputs: claims, SLOs, the deployed manifest ([release/README.md](../release/README.md)) |

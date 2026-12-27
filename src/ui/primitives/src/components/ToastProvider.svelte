@@ -22,10 +22,11 @@
               class="ui-button ui-button-primary"
               onclick={() => {
                 toaster.dismiss(toast.id);
-                goto(toast.meta.actionUrl);
+                const url = toast.meta?.actionUrl;
+                if (url) goto(url);
               }}
             >
-              {toast.meta.actionLabel ?? t("shell.go")}
+              {toast.meta?.actionLabel ?? t("shell.go")}
             </button>
           {/if}
           <Toast.CloseTrigger aria-label={t("a11y.closeNotification")} class="ui-muted hover:text-[var(--ui-ink)] text-[length:var(--font-section)] leading-none">

@@ -36,7 +36,7 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     locale.value = "en";
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each component has its own props
+  // oxlint-disable-next-line typescript/no-explicit-any -- each component has its own props
   const show = (Shown: Component<any>, props: Record<string, unknown>) => {
     component = mount(Shown, { target, props });
     flushSync();

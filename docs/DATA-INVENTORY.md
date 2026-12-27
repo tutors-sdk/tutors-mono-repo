@@ -98,7 +98,7 @@ Daily activity aggregates (nounderscore column names). Composite key `id, studen
 **Deletion impact:** Removes daily activity aggregates
 
 ### `assignments`
-Moodle assignment definitions synced into Tutors Time. No PII.
+Historical Moodle assignment definitions. The Reader and Time no longer access these rows.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
@@ -115,7 +115,7 @@ Moodle assignment definitions synced into Tutors Time. No PII.
 **Deletion impact:** None per-user (assignment definitions only)
 
 ### `assignments_submissions`
-Per-submission records synced from Moodle. Keyed on `id`.
+Historical submission records from Moodle. The existing access controls and deletion procedures still apply. Keyed on `id`.
 
 | Field | Type | PII | Description |
 |-------|------|-----|-------------|
@@ -213,7 +213,6 @@ User browses course → learning_records          (per-LO activity)
                     → Supabase Realtime          (ephemeral presence)
 
 Errors             → app_errors                  (observability)
-Moodle sync        → assignments, assignments_submissions (assessment)
 Instructor action  → tutors_content_locks        (RBAC locks)
 Course catalogue   → "tutors-connect-courses"    (aggregate visits, no PII)
 ```

@@ -1,11 +1,9 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 import { workspaceAliases } from "../../tools/config/vitest.aliases.ts";
-import { AssignmentsService } from "../../src/apps/reader/src/lib/server/moodle/assignments-service.ts";
-
-vi.mock("$app/env/private", () => ({}));
+import { GET as exportEnrollment } from "../../src/apps/reader/src/routes/api/courses/[courseid]/enrollment/+server.ts";
 
 describe("package-local app imports", () => {
   it("resolves from the importing app without a root #lib alias", () => {
@@ -18,7 +16,7 @@ describe("package-local app imports", () => {
     expect(Object.keys(workspaceAliases).some((name) => name.startsWith("#lib"))).toBe(false);
   });
 
-  it("loads the reader's own #lib dependencies through the root test runner", async () => {
-    expect(await new AssignmentsService().fetchSubmissions([])).toEqual({ assignments: [], warnings: [] });
+  it("loads the reader's own #lib dependencies through the root test runner", () => {
+    expect(exportEnrollment).toBeTypeOf("function");
   });
 });

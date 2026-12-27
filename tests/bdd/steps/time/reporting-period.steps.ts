@@ -18,7 +18,7 @@ import type { TutorsTimeCourse, TutorsTimeStudent } from "../../../../src/servic
 const feature = await loadFeature("tests/bdd/features/time/reporting-period.feature");
 
 /** The (calendar-lab) views; any other second segment is a student. */
-const VIEWS = ["calendar", "lab", "medians", "assignments"];
+const VIEWS = ["calendar", "lab", "medians"];
 
 /** One row of the `calendar` table, as the reader's time API returns it. */
 type CalendarRow = { id: string; studentid: string; courseid: string; timeactive: number; pageloads: number };
@@ -39,7 +39,7 @@ describeFeature(feature, ({ Background, Rule }) => {
     const start = url.searchParams.get("start");
     const end = url.searchParams.get("end");
     const rows = calendar.filter((row) => (!start || row.id >= start) && (!end || row.id <= end)).map((row) => ({ ...row, courseid: courseId }));
-    const body = { courseId, role: "educator", course: null, calendar: rows, learningRecords: [], users: [], assignments: [] };
+    const body = { courseId, role: "educator", course: null, calendar: rows, learningRecords: [], users: [] };
     return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   }
 

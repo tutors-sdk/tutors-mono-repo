@@ -10,15 +10,6 @@ interface TimeUserRow {
   date_last_accessed: string | null;
 }
 
-interface AssignmentSummary {
-  id: number;
-  name: string | null;
-  url: string | null;
-  due_date: string | null;
-  opened_date: string | null;
-  submissionCount: number;
-}
-
 export interface TimeRows {
   courseId: string;
   role: "educator" | "student";
@@ -26,7 +17,8 @@ export interface TimeRows {
   calendar: Record<string, unknown>[];
   learningRecords: Record<string, unknown>[];
   users: TimeUserRow[];
-  assignments: AssignmentSummary[];
+  /** Older Time clients expect an array during a rolling upgrade. */
+  assignments: [];
 }
 
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
@@ -58,20 +50,8 @@ async function readUsers(db: SupabaseClient, ids: string[]): Promise<TimeUserRow
   return users;
 }
 
-async function readAssignments(db: SupabaseClient, courseId: string): Promise<AssignmentSummary[]> {
-  const { data, error } = await db.from("assignments").select("id, name, url, due_date, opened_date").eq("courseid", courseId);
-  if (error || !data?.length) return [];
-  const assignments = data as Omit<AssignmentSummary, "submissionCount">[];
-  const submissions = await selectAll<{ assignmentId: number }>("assignments_submissions read", (from, to) =>
-    db.from("assignments_submissions").select("assignmentId").in("assignmentId", assignments.map((a) => a.id)).range(from, to)
-  );
-  const counts = new Map<number, number>();
-  for (const s of submissions) counts.set(s.assignmentId, (counts.get(s.assignmentId) ?? 0) + 1);
-  return assignments.map((a) => ({ ...a, submissionCount: counts.get(a.id) ?? 0 }));
-}
-
 export async function readTimeRows(db: SupabaseClient, courseId: string, startDate?: string | null, endDate?: string | null): Promise<TimeRows> {
-  const [courseResult, calendar, learningRecords, assignments] = await Promise.all([
+  const [courseResult, calendar, learningRecords] = await Promise.all([
     db.from("tutors-connect-courses").select("course_id, course_record").eq("course_id", courseId).maybeSingle(),
     selectAll<Record<string, unknown>>("calendar read", (from, to) => {
       let query = db.from("calendar").select("*").eq("courseid", courseId).order("id", { ascending: true });
@@ -81,8 +61,7 @@ export async function readTimeRows(db: SupabaseClient, courseId: string, startDa
     }),
     selectAll<Record<string, unknown>>("learning_records read", (from, to) =>
       db.from("learning_records").select("*").eq("course_id", courseId).order("date_last_accessed", { ascending: false }).range(from, to)
-    ),
-    readAssignments(db, courseId)
+    )
   ]);
   if (courseResult.error) throw new StoreError(`tutors-connect-courses read: ${courseResult.error.message}`);
 
@@ -97,7 +76,7 @@ export async function readTimeRows(db: SupabaseClient, courseId: string, startDa
     calendar,
     learningRecords,
     users: await readUsers(db, [...ids]),
-    assignments
+    assignments: []
   };
 }
 

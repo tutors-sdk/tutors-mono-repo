@@ -2,7 +2,7 @@
   import Iconify from "@iconify/svelte";
   import Icon from "./Icon.svelte";
   import type { Lo } from "@tutors/tutors-model-lib";
-  let { lo, miniImage = false }: { lo: Pick<Lo, "img" | "icon" | "title" | "type">; miniImage?: boolean } = $props();
+  let { lo, miniImage = false }: { lo: Pick<Lo, "type"> & Partial<Pick<Lo, "img" | "icon" | "title">>; miniImage?: boolean } = $props();
   let failedSource = $state("");
 </script>
 <span class="lo-artwork" class:mini={miniImage}>
