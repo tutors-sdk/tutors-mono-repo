@@ -498,6 +498,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
 
 ### v18.1.0 (2026-12)
