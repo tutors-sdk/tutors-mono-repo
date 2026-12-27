@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { course, seedEnrolledLocks, signInAs } from "./support";
 
 // Proves tests/bdd/features/ui/content-locks.feature: one test per scenario, titled and tagged to match.
@@ -116,4 +117,28 @@ test("Without the setting a locked card stays hidden", { tag: "@rule-0054" }, as
   await openCourseAsStudent(page, [simple], false);
   await expect(cardFor(page, "Simple")).toHaveCount(0);
   await expect(page.locator('[data-locked="true"]')).toHaveCount(0);
+});
+
+/** The title and the summary were both judged, and neither fell under WCAG AA's 4.5:1. */
+async function expectReadable(page: Page, card: Locator) {
+  await expect(card).toHaveAttribute("data-locked", "true");
+  await expect(card.locator(".resource-summary")).toBeVisible();
+  const results = await new AxeBuilder({ page }).withRules(["color-contrast"]).include('[data-locked="true"]').analyze();
+  const targets = (found: typeof results.passes) => found.flatMap(rule => rule.nodes.map(node => node.target.join(" ")));
+  expect(targets(results.violations)).toEqual([]);
+  expect(targets(results.passes).join("\n")).toMatch(/h3/);
+  expect(targets(results.passes).join("\n")).toMatch(/resource-summary/);
+}
+
+test("Locked card stays readable for a student", { tag: "@rule-0952" }, async ({ page }) => {
+  await openCourseAsStudent(page, [simple], true);
+  await expectReadable(page, cardFor(page, "Simple"));
+});
+
+test("Locked card stays readable for a lecturer", { tag: "@rule-0952" }, async ({ page }) => {
+  await page.goto(course);
+  await expect(cardFor(page, "Simple")).toBeVisible();
+  await signInAs(page, "lecturer");
+  await seedEnrolledLocks(page, [simple]);
+  await expectReadable(page, cardFor(page, "Simple"));
 });
