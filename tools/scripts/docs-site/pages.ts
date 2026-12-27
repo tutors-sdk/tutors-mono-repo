@@ -119,7 +119,7 @@ function exportTables(from: string, module: ApiModule): string[] {
     if (names.length === 0) return [];
     const rows = names.map((entry) => {
       const words = [brief(entry.summary), code(cut(entry.signature, LONGEST_SIGNATURE))].filter(Boolean).join("<br>");
-      return `| [${entry.name.replace(/_/g, "\\_")}](${linkTo(from, `api/${entry.page}`)}) | ${cell(words)} |`;
+      return `| [${entry.name.replace(/[\\_]/g, "\\$&")}](${linkTo(from, `api/${entry.page}`)}) | ${cell(words)} |`;
     });
     return [`**${heading}**`, "", "| Name | What it is |", "| --- | --- |", ...rows, ""];
   });

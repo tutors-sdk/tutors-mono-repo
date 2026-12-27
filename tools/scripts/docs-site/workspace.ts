@@ -80,7 +80,7 @@ function exportedFiles(root: string, dir: string, key: string, target: ExportTar
   return walk(join(root, before), accept)
     .map((found) => toPosix(found, root))
     .filter((found) => found.endsWith(after))
-    .map((found) => ({ key: key.replace("*", found.slice(before.length, found.length - after.length)), file: found }));
+    .map((found) => ({ key: key.replaceAll("*", () => found.slice(before.length, found.length - after.length)), file: found }));
 }
 
 function entryPointsOf(root: string, dir: string, slug: string, manifest: Manifest): EntryPoint[] {
