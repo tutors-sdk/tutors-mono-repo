@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { BrokenPage } from "@tutors/data-api";
 import { now } from "@tutors/runtime";
 import type { SessionUser } from "./http.ts";
 
@@ -178,6 +179,35 @@ export async function setLock(db: SupabaseClient, login: string, courseId: strin
 export async function removeLock(db: SupabaseClient, courseId: string, loRoute: string): Promise<void> {
   const { error } = await db.from("tutors_content_locks").delete().eq("course_id", courseId).eq("lo_route", loRoute);
   if (error) fail("tutors_content_locks delete", error);
+}
+
+
+/** Counts one report of a page the course does not have. False when the course's list is full (Rule 0978). */
+export async function reportBrokenPage(db: SupabaseClient, courseId: string, route: string, from: string | null): Promise<boolean> {
+  const { data, error } = await db.rpc("report_broken_page", { p_course_id: courseId, p_route: route, p_from_route: from });
+  if (error) fail("report_broken_page", error);
+  return data !== false;
+}
+
+export async function brokenPages(db: SupabaseClient, courseId: string): Promise<BrokenPage[]> {
+  const { data, error } = await db
+    .from("broken_page_reports")
+    .select("route, from_route, reports, first_reported_at, last_reported_at")
+    .eq("course_id", courseId)
+    .order("last_reported_at", { ascending: false });
+  if (error) fail("broken_page_reports read", error);
+  return (data ?? []).map((row) => ({
+    route: row.route,
+    from: row.from_route,
+    reports: row.reports,
+    firstReportedAt: row.first_reported_at,
+    lastReportedAt: row.last_reported_at
+  }));
+}
+
+export async function removeBrokenPage(db: SupabaseClient, courseId: string, route: string): Promise<void> {
+  const { error } = await db.from("broken_page_reports").delete().eq("course_id", courseId).eq("route", route);
+  if (error) fail("broken_page_reports delete", error);
 }
 
 

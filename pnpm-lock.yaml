@@ -1144,6 +1144,9 @@ importers:
       '@tutors/course':
         specifier: workspace:*
         version: link:../../services/course
+      '@tutors/data-api':
+        specifier: workspace:*
+        version: link:../../services/data
       '@tutors/i18n':
         specifier: workspace:*
         version: link:../../platform/i18n

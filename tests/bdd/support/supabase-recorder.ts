@@ -302,7 +302,8 @@ export class RecordingSupabase {
    * reports the stored value of a learning record field; `increment_calendar` adds one to a calendar
    * field; `record_page_view` and `record_heartbeat` are the single-request writes in
    * operate/supabase/migrations/20261014_record_page_view_and_heartbeat.sql; `realtime_watch` and
-   * `realtime_claim_live_publish` are Tutors Live's budget in 20261016_realtime_live_budget.sql. A function named in
+   * `realtime_claim_live_publish` are Tutors Live's budget in 20261016_realtime_live_budget.sql; `report_broken_page`
+   * is 20261224210000_broken_page_reports.sql, without its cap (Rule 0978 runs the real one). A function named in
    * `missingFunctions` answers as PostgREST does for one the database lacks.
    */
   rpc(fn: string, args: Row = {}, key?: string) {
@@ -337,6 +338,14 @@ export class RecordingSupabase {
       if (at >= 0) watchers[at] = row;
       else watchers.push(row);
       return Promise.resolve({ data: { tier: this.liveTier() }, error: null });
+    }
+    if (fn === "report_broken_page") {
+      const pages = this.rows("broken_page_reports");
+      const at = new Date().toISOString();
+      const kept = pages.find((r) => r.course_id === args.p_course_id && r.route === args.p_route);
+      if (kept) Object.assign(kept, { reports: Number(kept.reports) + 1, last_reported_at: at, from_route: args.p_from_route ?? kept.from_route });
+      else pages.push({ course_id: args.p_course_id, route: args.p_route, from_route: args.p_from_route, reports: 1, first_reported_at: at, last_reported_at: at });
+      return Promise.resolve({ data: true, error: null });
     }
     if (fn === "realtime_claim_live_publish") return Promise.resolve({ data: this.claimLivePublish(String(args.p_course_id)), error: null });
     if (fn === "record_heartbeat") {

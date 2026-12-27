@@ -1,11 +1,15 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { t } from "@tutors/i18n";
 
   interface Props {
     status: number;
     message?: string;
+    /** The course page to go back to. It takes the place of the link to report an issue with Tutors itself. */
+    courseHref?: string;
+    children?: Snippet;
   }
-  let { status, message }: Props = $props();
+  let { status, message, courseHref, children }: Props = $props();
 
   // Functions, so the text follows the reader's language.
   const errorInfo: Record<number, () => { heading: string; guidance: string }> = {
@@ -24,16 +28,23 @@
   <h2 class="mt-4 ui-title">{info.heading}</h2>
   <p class="ui-muted error-guidance mt-3 max-w-md">{info.guidance}</p>
 
+  {@render children?.()}
+
   <nav class="mt-8 flex flex-wrap items-center justify-center gap-4" aria-label={t("error.recoveryOptions")}>
-    <a href="/" class="ui-button ui-button-primary">{t("error.goHome")}</a>
-    <a
-      href="https://github.com/tutors-sdk/tutors/issues/new"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="ui-button"
-    >
-      {t("error.reportIssue")}
-    </a>
+    {#if courseHref}
+      <a href={courseHref} class="ui-button ui-button-primary">{t("error.backToCourse")}</a>
+      <a href="/" class="ui-button">{t("error.goHome")}</a>
+    {:else}
+      <a href="/" class="ui-button ui-button-primary">{t("error.goHome")}</a>
+      <a
+        href="https://github.com/tutors-sdk/tutors/issues/new"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ui-button"
+      >
+        {t("error.reportIssue")}
+      </a>
+    {/if}
   </nav>
 </section>
 

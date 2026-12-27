@@ -11,7 +11,7 @@ vi.mock("@tutors/logger", () => ({
 }));
 vi.mock("../../../src/services/community/src/utils/error-transport.ts", () => ({ createSupabaseErrorTransport: vi.fn() }));
 vi.mock("@tutors/tutors-time-lib", () => ({ initSupabase: vi.fn(), readerTimeSource: vi.fn(), withoutTrailingSlashes: (url: string) => url, setTutorsTimeSource: vi.fn() }));
-vi.mock("../../../src/services/course/src/course/index.ts", () => ({ setCourseNotFoundHandler: vi.fn(), setCourseUnreachableHandler: vi.fn(), setCourseTimedOutHandler: vi.fn() }));
+vi.mock("../../../src/services/course/src/course/index.ts", () => ({ setCourseNotFoundHandler: vi.fn(), setCourseUnreachableHandler: vi.fn(), setCourseTimedOutHandler: vi.fn(), setPageNotFoundHandler: vi.fn() }));
 vi.mock("../../../src/platform/i18n/src/index.ts", () => ({ initLocaleFromCookie: vi.fn() }));
 vi.mock("../../../src/apps/reader/node_modules/@sveltejs/kit/src/exports/hooks/index.js", () => ({ sequence: vi.fn() }));
 

@@ -49,3 +49,6 @@ export function createRateLimiter(options: { limit: number; windowMs: number; ma
  */
 const LIVE_ACTIVITY_PER_MINUTE = 60;
 export const liveActivityLimit = createRateLimiter({ limit: LIVE_ACTIVITY_PER_MINUTE, windowMs: 60_000 });
+
+/** Broken pages a signed-in student may report: ten a minute, far more than anyone meets by following links. */
+export const brokenPageLimit = createRateLimiter({ limit: 10, windowMs: 60_000 });

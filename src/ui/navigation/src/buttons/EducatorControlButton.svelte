@@ -6,6 +6,8 @@
   import { t } from "@tutors/i18n";
   import { Tabs, Switch } from "@skeletonlabs/skeleton-svelte";
   import type { Lo, Composite } from "@tutors/tutors-model-lib";
+  import { dataApi, type BrokenPage } from "@tutors/data-api";
+  import BrokenPages from "./BrokenPages.svelte";
   import { reportLockChange } from "./lock-change";
 
   // Administration only: the course summary is its own Course Info row in the same menu, so this
@@ -39,6 +41,9 @@
     }
   }
 
+  // Null until the server answers, and when it cannot: the tab says so.
+  let brokenPages = $state<BrokenPage[] | null>(null);
+
   type LockGroup = { title?: string; los: Lo[] };
 
   const lockGroups = $derived.by((): LockGroup[] => {
@@ -58,12 +63,22 @@
       rbacService.loadContentLocks(course.courseId);
     }
   });
+
+  $effect(() => {
+    const courseId = course?.courseId;
+    brokenPages = null;
+    if (!courseId) return;
+    void dataApi.getBrokenPages(courseId).then((pages) => {
+      if (course?.courseId === courseId) brokenPages = pages;
+    });
+  });
 </script>
 
 {#snippet menuSelector()}
   <div class="nav-row" data-tour="educator-control">
     <Icon type="educator" tip={t("lecturer.panel.tip")} height="20" />
     {#if labelled}<span>{t("lecturer.panel.title")}</span>{/if}
+    {#if brokenPages?.length}<span class="broken-count"><span aria-hidden="true">{brokenPages.length}</span><span class="sr-only">{t("lecturer.broken.title")}: {brokenPages.length}</span></span>{/if}
   </div>
 {/snippet}
 
@@ -73,6 +88,7 @@
       <Tabs.Trigger value="locks">{t("lecturer.locks.title")}</Tabs.Trigger>
       <Tabs.Trigger value="enrollment">{t("lecturer.enrollment.title")}</Tabs.Trigger>
       <Tabs.Trigger value="access">{t("lecturer.access.title")}</Tabs.Trigger>
+      <Tabs.Trigger value="broken">{t("lecturer.broken.title")}{#if brokenPages?.length}&nbsp;({brokenPages.length}){/if}</Tabs.Trigger>
       <Tabs.Indicator />
     </Tabs.List>
 
@@ -205,11 +221,16 @@
         {/if}
       </div>
     </Tabs.Content>
+
+    <Tabs.Content value="broken">
+      {#if course}<BrokenPages {course} bind:pages={brokenPages} />{/if}
+    </Tabs.Content>
   </Tabs>
 {/snippet}
 
 <Sidebar presentation="drawer" title={t("lecturer.panel.title")} {menuSelector} {sidebarContent} width="w-2xl" ariaLabel={t("lecturer.panel.tip")} />
 <style>
+  .broken-count { margin-left: auto; min-width: 24px; padding: 0 var(--space-2); border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-raised); font-size: var(--font-meta); text-align: center; }
   .info-text { font-size: var(--font-label); }
   .info-heading { margin-bottom: var(--space-1); font-size: var(--font-label); font-weight: var(--weight-medium); }
   .info-row { padding: var(--space-2); border-radius: var(--radius-control); }

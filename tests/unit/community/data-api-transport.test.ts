@@ -25,3 +25,27 @@ it.each([new Error("offline"), "offline"])("returns null and reports a network f
   expect(await dataApi.changeMyStatus({ sentiment: "happy" })).toBeNull();
   expect(warn).toHaveBeenCalledExactlyOnceWith("Data API unreachable", { method: "PATCH", path: "/api/me", error: "offline" });
 });
+
+const PATH = "/api/courses/a%20course/broken-links";
+
+it("sends a broken page report, and its removal, to the course's own address", async () => {
+  const fetch = vi.fn().mockImplementation(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetch);
+  await dataApi.reportBrokenPage({ courseId: "a course", route: "/note/a/gone", from: "/note/a/here" });
+  await dataApi.removeBrokenPage("a course", "/note/a/gone");
+  const sent = fetch.mock.calls.map(([path, init]) => [init.method, path, JSON.parse(init.body)]);
+  expect(sent).toEqual([
+    ["POST", PATH, { route: "/note/a/gone", from: "/note/a/here" }],
+    ["DELETE", PATH, { route: "/note/a/gone" }]
+  ]);
+});
+
+it("reads a course's broken pages, and null when they cannot be read", async () => {
+  const brokenPages = [{ route: "/note/a/gone" }];
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ brokenPages })).mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(new Response(null, { status: 403 }));
+  vi.stubGlobal("fetch", fetch);
+  expect(await dataApi.getBrokenPages("a course")).toEqual(brokenPages);
+  expect(fetch.mock.calls[0]![0]).toBe(PATH);
+  expect(await dataApi.getBrokenPages("a course")).toBeNull();
+  expect(await dataApi.getBrokenPages("a course")).toBeNull();
+});

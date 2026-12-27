@@ -2,6 +2,8 @@ import * as env from "$app/env/public";
 import log from "@tutors/logger";
 import type {
   AnalyticsEvent,
+  BrokenPage,
+  BrokenPageReport,
   CourseVisitReport,
   LockChange,
   LockRemoval,
@@ -46,6 +48,8 @@ async function getJson<T>(path: string): Promise<T | null> {
   return (await response.json()) as T;
 }
 
+const brokenLinksPath = (courseId: string) => `/api/courses/${encodeURIComponent(courseId)}/broken-links`;
+
 /** The data API, one function per route (contract.ts). */
 export const dataApi = {
   recordAnalytics: (event: AnalyticsEvent) => send("POST", "/api/analytics", event),
@@ -58,6 +62,9 @@ export const dataApi = {
   reportPresence: (report: PresenceReport) => send("POST", "/api/presence", report),
   setLock: ({ courseId, loRoute, locked }: LockChange) => send("PUT", `/api/courses/${encodeURIComponent(courseId)}/locks`, { loRoute, locked }),
   removeLock: (removal: LockRemoval) => send("DELETE", "/api/locks", removal),
+  reportBrokenPage: ({ courseId, route, from }: BrokenPageReport) => send("POST", brokenLinksPath(courseId), { route, from }),
+  getBrokenPages: async (courseId: string) => (await getJson<{ brokenPages: BrokenPage[] }>(brokenLinksPath(courseId)))?.brokenPages ?? null,
+  removeBrokenPage: (courseId: string, route: string) => send("DELETE", brokenLinksPath(courseId), { route }),
   getWhiteboard: (room: WhiteboardRoom) =>
     getJson<{ scene: WhiteboardScene | null }>(`/api/whiteboard?${new URLSearchParams({ courseId: room.courseId, route: room.route, shared: String(room.shared) })}`),
   saveWhiteboard: (save: WhiteboardSave) => send("PUT", "/api/whiteboard", save)

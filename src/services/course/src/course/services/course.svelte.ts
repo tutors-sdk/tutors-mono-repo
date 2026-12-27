@@ -52,6 +52,51 @@ export function setCourseUnreachableHandler(handler: (cause: TypeError) => never
   courseUnreachable = handler;
 }
 
+/** An address inside a course that exists, for a page the course does not have. */
+export class PageNotFoundError extends Error {
+  constructor(
+    readonly courseId: string,
+    readonly route: string
+  ) {
+    super("The course has no page at this address");
+    this.name = "PageNotFoundError";
+  }
+}
+
+let pageNotFound: (error: PageNotFoundError) => never = (error) => {
+  throw error;
+};
+
+/** An app sets this to render a page the course does not have as "Page Not Found", as it does setCourseNotFoundHandler. */
+export function setPageNotFoundHandler(handler: (error: PageNotFoundError) => never): void {
+  pageNotFound = handler;
+}
+
+function decoded(path: string): string {
+  try {
+    return decodeURI(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * The learning object at an address. The browser gives the address encoded, and with whichever form of the
+ * course's id the link used; the index holds it unencoded, under the course's one id. A query is part of a
+ * video's address, so it is dropped only when nothing matches with it.
+ */
+function findLo(course: Course, address: string): Lo | undefined {
+  for (const path of [address, address.split("?")[0]]) {
+    const [, type, , ...rest] = path.split("/");
+    const canonical = ["", type, course.courseId, ...rest].join("/");
+    for (const route of [path, canonical, decoded(path), decoded(canonical)]) {
+      const lo = course.loIndex.get(route);
+      if (lo) return lo;
+    }
+  }
+  return undefined;
+}
+
 /** How long the course host has to answer for tutors.json before the reader gives up on it (Rule 0614). */
 export const COURSE_FETCH_TIMEOUT_MS = 15_000;
 
@@ -170,11 +215,15 @@ export const courseService: CourseService = {
    */
   async readTopic(courseId: string, topicId: string, fetchFunction: typeof fetch): Promise<Lo> {
     const course = await this.readCourse(courseId, fetchFunction);
-    const topic = course.topicIndex.get(topicId);
+    const lo = findLo(course, topicId);
+    const topic = lo && course.topicIndex.get(lo.route);
     if (topic) {
       currentLo.value = topic;
+      return topic;
     }
-    return topic ?? course;
+    // The generator gives a unit at the top of the course the address /topic/<course id>: that is the course page.
+    if (lo || topicId.split("/").filter(Boolean).length <= 2) return course;
+    return pageNotFound(new PageNotFoundError(course.courseId, topicId));
   },
 
   /**
@@ -187,6 +236,7 @@ export const courseService: CourseService = {
   async readLab(courseId: string, labId: string, fetchFunction: typeof fetch): Promise<LabService> {
     const course = await this.readCourse(courseId, fetchFunction);
 
+    const address = labId;
     const lastSegment = labId.substring(labId.lastIndexOf("/") + 1);
     if (!lastSegment.startsWith("book")) {
       labId = labId.slice(0, labId.lastIndexOf("/"));
@@ -194,11 +244,13 @@ export const courseService: CourseService = {
 
     let liveLab = this.labs.get(labId);
     if (!liveLab) {
-      const lab = course.loIndex.get(labId) as Lab;
+      const lab = findLo(course, labId) as Lab | undefined;
+      if (lab?.type !== "lab") return pageNotFound(new PageNotFoundError(course.courseId, address));
       markdownService.convertLabToHtml(course, lab);
       liveLab = new LiveLab(course, lab, labId);
       this.labs.set(labId, liveLab);
     }
+    if (labId !== address && !liveLab.steps.includes(lastSegment)) return pageNotFound(new PageNotFoundError(course.courseId, address));
 
     currentLo.value = liveLab.lab;
     return liveLab;
@@ -216,7 +268,8 @@ export const courseService: CourseService = {
 
     let liveNotebook = this.notebooks.get(notebookId);
     if (!liveNotebook) {
-      const notebook = course.loIndex.get(notebookId) as Notebook;
+      const notebook = findLo(course, notebookId) as Notebook | undefined;
+      if (notebook?.type !== "notebook") return pageNotFound(new PageNotFoundError(course.courseId, notebookId));
       // A notebook's code cells are rendered as fenced blocks.
       if (notebookMayContainCode(notebook as never)) await loadCodeHighlighter();
       markdownService.convertNotebookToHtml(course, notebook);
@@ -250,17 +303,16 @@ export const courseService: CourseService = {
    */
   async readLo(courseId: string, loId: string, fetchFunction: typeof fetch): Promise<Lo> {
     const course = await this.readCourse(courseId, fetchFunction);
-    const lo = course.loIndex.get(loId);
-    if (lo) {
-      currentLo.value = lo;
-    }
-    if (lo?.type === "note") {
+    const lo = findLo(course, loId);
+    if (!lo) return pageNotFound(new PageNotFoundError(course.courseId, loId));
+    currentLo.value = lo;
+    if (lo.type === "note") {
       if (!this.notes.has(loId)) {
         markdownService.convertNoteToHtml(course, lo as Note);
         this.notes.set(loId, lo as Note);
       }
     }
-    if (lo?.type === "notebook") {
+    if (lo.type === "notebook") {
       if (!this.notebooks.has(loId)) {
         // A notebook's code cells are rendered as fenced blocks.
         if (notebookMayContainCode(lo as never)) await loadCodeHighlighter();
@@ -271,7 +323,7 @@ export const courseService: CourseService = {
     }
     // A quiz needs no processing here: its renderer splits the quiz definition
     // out of contentMd and converts the surrounding prose itself.
-    return lo ?? course;
+    return lo;
   },
 
   /**

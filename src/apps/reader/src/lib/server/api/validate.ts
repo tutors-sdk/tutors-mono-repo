@@ -14,6 +14,12 @@ export function loRoute(value: unknown): string | null {
   return LO_ROUTE.test(route) ? route : null;
 }
 
+/** An address within the reader: an absolute path, never another site ("//host", "/\\host" or a full URL). */
+export function pagePath(value: unknown): string | null {
+  const path = text(value, 512);
+  return path && /^\/(?![/\\])\S*$/.test(path) ? path : null;
+}
+
 export function text(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const s = value.trim();

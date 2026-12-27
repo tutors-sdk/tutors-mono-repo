@@ -70,8 +70,15 @@ Permissions are mapped to roles statically:
 | `quiz:manage` | - | Yes |
 | `analytics:view` | - | Yes |
 | `content:lock` | - | Yes |
+| `broken-links:manage` | - | Yes |
 
 Permissions are checked via `rbacService.hasPermission("content:lock")`.
+
+## Broken Links
+
+When a student who is signed in opens a course page that does not exist, the reader's "Page Not Found" page asks **Notify lecturer?** Sending it stores the address, the page that linked to it and the time, and never the student's name. The question is asked only when `enrollment.yaml` lists an educator, because only an educator can read the answer.
+
+An educator sees a count on **Educator Control** and the reports in its **Broken Links** tab. **Mark as fixed** removes a report; a new report of the same address brings it back. A course lists at most 200 addresses.
 
 ## Content Locking
 
