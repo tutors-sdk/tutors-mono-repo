@@ -30,6 +30,8 @@
     showZoomControl: true
   };
 
+  /** Adobe's viewer script adds `AdobeDC` to the window once it has loaded. */
+  const adobe = () => (window as Window & { AdobeDC?: { View: new (config: object) => any } }).AdobeDC;
   let adobeDCView: any = null;
   let mounted = false;
   // Remounting Adobe's viewer into a container id it had already used (switching to the browser
@@ -47,9 +49,10 @@
   }
 
   function displayPDF() {
-    if (!window.AdobeDC) return;
+    const AdobeDC = adobe();
+    if (!AdobeDC) return;
 
-    adobeDCView = new window.AdobeDC.View({
+    adobeDCView = new AdobeDC.View({
       clientId: env.PUBLIC_PDF_KEY,
       divId: viewerId
     });
@@ -70,7 +73,7 @@
   // React to lo.pdf changes
   $effect(() => {
     const pdfUrl = lo.pdf;
-    if (mounted && window.AdobeDC && pdfUrl) {
+    if (mounted && adobe() && pdfUrl) {
       displayPDF();
     }
   });
@@ -82,7 +85,7 @@
 
   onMount(() => {
     loadSDK();
-    if (window.AdobeDC) {
+    if (adobe()) {
       onReady();
     } else {
       document.addEventListener("adobe_dc_view_sdk.ready", onReady, { once: true });

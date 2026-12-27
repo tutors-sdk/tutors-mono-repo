@@ -8,7 +8,7 @@ export const netlifyToml = `# Build & publish this Tutors course straight from G
 # and the deploy log says what to fix.
 
 [build]
-  command = "npx --yes tutors@5 validate && npx --yes tutors@5 build"
+  command = "npx --yes tutors validate && npx --yes tutors build"
   publish = "json"
 
 # The tutors program needs Node 22 or later.
