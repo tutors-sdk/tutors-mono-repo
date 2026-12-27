@@ -149,6 +149,8 @@ function addWall(course: Course, type: LoType) {
 }
 
 export function loadPropertyFlags(course: Course) {
+  // A course with no properties.yaml is published with no properties at all; everything after this may read one.
+  course.properties ??= {};
   course.isPortfolio = (course.properties?.portfolio as unknown as boolean) === true;
   course.llm = course.properties?.llm as unknown as number;
   course.isPrivate = (course.properties?.private as unknown as number) === 1;

@@ -341,6 +341,15 @@ describe("loadPropertyFlags — mutation killing", () => {
 // ===========================================================================
 // initCalendar
 // ===========================================================================
+describe("a course with no properties.yaml", () => {
+  it("has properties to read all the same", () => {
+    const course = { type: "course", title: "Demo", los: [] } as unknown as Parameters<typeof loadPropertyFlags>[0];
+    loadPropertyFlags(course);
+    expect(course.properties).toEqual({});
+    expect(course.isPrivate).toBe(false);
+  });
+});
+
 describe("initCalendar — mutation killing", () => {
   afterEach(() => {
     vi.restoreAllMocks();
