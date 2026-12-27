@@ -22,7 +22,7 @@ Feature: Importing a folder of existing material as a course
       Then the proposal shall match the corpus
       And week 1 shall hold a "talk" and a "note"
 
-    Scenario: A Moodle-style export with a lab, starter code and a link
+    Scenario: A weekly folder layout with a lab, starter code and a link
       Given the import corpus folder "week-folders"
       When tutors proposes a shape for it
       Then the proposal shall match the corpus
@@ -55,7 +55,7 @@ Feature: Importing a folder of existing material as a course
   @rule-0719 @ears-event-driven
   Rule: When an instructor runs tutors import on a folder, tutors shall write the proposed course into a new folder with a topic for every week up to the last, copy each placed file into its item, leave the source folder unchanged, and list the files left in the tray.
 
-    Scenario: Importing the Moodle-style export
+    Scenario: Importing the weekly folder layout
       Given the import corpus folder "week-folders" on disk
       When the instructor runs tutors import on it with "--name Web Development --start 2027-01-25"
       Then the exit status shall be 0

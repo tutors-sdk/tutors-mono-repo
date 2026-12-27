@@ -4,8 +4,6 @@
 # or function a migration now creates or the code no longer uses.
 # Format: `table: <name> | why: ...` or `function: <name> | why: ...`
 
-table: assignments | why: the reader's Moodle assignment sync; no migration or legacy fixture defines it
-table: assignments_submissions | why: the reader's Moodle submissions; no migration or legacy fixture defines it
 table: tutors-connect-profiles | why: a student's catalogue profile; predates operate/supabase/migrations and has no row type in src/course/types
 table: tutors_content_locks | why: src/platform/rbac/sql/002_content_locks.sql creates it, outside operate/supabase/migrations, so the release harness and a fresh database never apply it
 function: get_count_learning_records | why: predates operate/supabase/migrations; the per-table fallback when record_page_view is missing still calls it

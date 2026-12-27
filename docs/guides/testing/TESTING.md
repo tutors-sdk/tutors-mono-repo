@@ -151,9 +151,7 @@ action with no row in the matrix fails `vitest` (Rule 0622), so a new route says
 **Proves it can fail** with negative fixtures for a route missing from the matrix, a stale entry, a role with no
 expected status, a cell answering something the matrix does not expect, and a known gap that no longer occurs.
 
-**Baselines** `tests/e2e-stack/authorisation/known-gaps.txt` (shrink-only). It is empty: the one gap it held, the time
-app's unauthenticated `POST /api/sync`, went when the Moodle sync moved to the reader behind the educator check
-(Rules 0633-0634). The matrix holds both reader routes from that work, the content locks and the Moodle sync.
+**Baselines** `tests/e2e-stack/authorisation/known-gaps.txt` (shrink-only). It is empty.
 
 ## Tier G — user journeys against built images
 
@@ -182,8 +180,8 @@ authentication on, against the release harness's identity stub (GitHub) and pers
 the release harness's Rule journeys to `@journey` Rules every night: sign-in, lab steps recorded, a private
 course turning a student away, preferences surviving a reload, a quiz, a lecturer's lock (saved through the
 reader's educator check), presence and sentiment, Tutors Live, a talk and a notebook, the calendar and the course for
-LLMs, the time dashboard's medians and lab views, a whiteboard stroke saved, and a lecturer syncing Moodle from
-Educator Control (`tests/bdd/features/journeys/signed-in.feature`). Each journey's size and time are in
+LLMs, the time dashboard's medians and lab views, and saving a whiteboard stroke
+(`tests/bdd/features/journeys/signed-in.feature`). Each journey's size and time are in
 [the E2E stack README](../../../tests/e2e-stack/README.md#journey-sizes). The resilience journeys
 (`resilience.feature`, Rules 0614-0617) inject a fault where production meets it and hold the outcome to a time
 bound: a course host that never answers shows Course Unavailable within 25 seconds, the reader still shows a lab

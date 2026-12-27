@@ -4,7 +4,7 @@
  * These are written by hand from the code that uses them; only `app_errors` has a migration in
  * operate/supabase/migrations. When the schema is in migrations, generated types replace this file (step
  * 5 of docs/guides/SHARED-TYPES.md). Tables with no row type here yet:
- * `tutors_content_locks`, `tutors-connect-profiles`, `assignments`, `assignments_submissions`,
+ * `tutors_content_locks`, `tutors-connect-profiles`,
  * `whiteboard_scenes`.
  *
  * Column comments give the Postgres type. Timestamps arrive as ISO strings.

@@ -1,6 +1,6 @@
 {
   "name": "tutors",
-  "version": "5.5.0",
+  "version": "5.5.1",
   "description": "The Tutors program: build a Tutors course for the reader or as a website, and validate, import, rewire or create one",
   "license": "MIT",
   "type": "module",
