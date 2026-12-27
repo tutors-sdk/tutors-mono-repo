@@ -607,6 +607,7 @@ Rules can be traced to the work that introduced them.
 - parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
 - The Nightly job that mutates every library module may run for 180 minutes, up from 90: it needs about 80 and was cut off on 16, 18 and 21 December, which left those nights' quality records without mutation scores (none) (PR #753)
 - The course HTML sanitizer, the links between the Tutors sites and the reduced-motion settings have tests of what they do: embeds from look-alike video hosts lose their address, links follow the operator's addresses, and nothing moves for a student who asked for that. `@tutors/ui-primitives` goes from 28% to 97% on mutation testing (none) (PR #759)
+- Course search has tests of what a student sees after opening a result: the words marked, the scroll to the match in the text, following it while the page settles, and stopping once the student scrolls. `@tutors/ui-navigators` goes from 57% to 93% on mutation testing (none) (PR #761)
 
 ### v18.1.0 (2026-12)
 
