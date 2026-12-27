@@ -13,7 +13,7 @@ describe("personal whiteboard editing without Realtime", () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(mounted.supabase.channel).not.toHaveBeenCalled();
     expect(mounted.channel.send).not.toHaveBeenCalled();
-    expect(mounted.postMessage).toHaveBeenCalledExactlyOnceWith({ type: "scene-changed", elements }, "https://reader.invalid");
+    expect(mounted.postMessage).toHaveBeenCalledExactlyOnceWith({ type: "scene-changed", elements, files: {} }, "https://reader.invalid");
     mounted.unmount();
   });
 
