@@ -127,7 +127,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       And("they have the fields of their recordings", () => {
         holdsToContract("scene-update", sent("scene-update")[0]);
         holdsToContract("cursor-update", sent("cursor-update")[0]);
-        holdsToContract("presence", whiteboard!.channel.track.mock.calls[0]![0]);
+        holdsToContract("presence", (whiteboard!.channel.track.mock.calls[0] as unknown[])[0]);
       });
     });
   });

@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import type { Course, Lo } from "@tutors/tutors-model-lib";
+import type { Course, Lo as ModelLo } from "@tutors/tutors-model-lib";
+
+// The fixtures give only the fields the export reads.
+type Lo = Partial<ModelLo>;
 import { generateLlms } from "../../../src/apps/reader/src/routes/(course-reader)/llm/[courseid]/llms";
 
 function buildCourse(): Course {
