@@ -23,7 +23,8 @@ vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
 
 vi.mock("../../../src/services/community/src/index.ts", () => ({
   analyticsService: { learningEvent: vi.fn(), reportPageLoad: vi.fn(), updatePageCount: vi.fn(), updateLogin: vi.fn() },
-  presenceService: { startPresenceListener: vi.fn(), startCourseRoster: vi.fn(), stopPresenceListener: vi.fn(), sendLoEvent: vi.fn() }
+  presenceService: { startPresenceListener: vi.fn(), startCourseRoster: vi.fn(), stopPresenceListener: vi.fn(), sendLoEvent: vi.fn() },
+  secondScreen: { countsTime: () => true, countsVisit: () => true, reportsPresence: () => true }
 }));
 
 vi.mock("@tutors/community/utils/supabase-client", () => ({

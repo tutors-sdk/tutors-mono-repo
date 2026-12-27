@@ -1,4 +1,5 @@
-import { expect, request, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, request, type BrowserContext, type Page } from "@playwright/test";
 
 import { githubCallback, signInRequest, isSessionCookie } from "../../../../../tests/bdd/support/reader-oauth.mjs";
 
@@ -142,4 +143,38 @@ export async function seedEnrolledLocks(page: Page, locked: string[], showLocked
     course.hasEnrollment = true;
     await rbacService.loadContentLocks(course.courseId);
   }, { locked, showLocked });
+}
+
+export const SECOND_SCREEN_COURSE = "second-screen-course";
+
+/** A PDF of blank pages, for a talk whose slides are only counted. */
+function pdfOf(pages: number): Buffer {
+  const kids = Array.from({ length: pages }, (_, page) => `${page + 3} 0 R`).join(" ");
+  const objects = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Kids[${kids}]/Count ${pages}/MediaBox[0 0 320 180]>>`, ...Array<string>(pages).fill("<</Type/Page/Parent 2 0 R>>")];
+  let body = "%PDF-1.4\n";
+  const offsets = objects.map((object, index) => {
+    const offset = body.length;
+    body += `${index + 1} 0 obj${object}endobj\n`;
+    return `${String(offset).padStart(10, "0")} 00000 n \n`;
+  });
+  return Buffer.from(`${body}xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.join("")}trailer<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`);
+}
+
+/** Serves the course of tests/fixtures/second-screen to every window of the browser: no published course pairs its labs yet. */
+export async function serveSecondScreenCourse(context: BrowserContext): Promise<void> {
+  const course = readFileSync(new URL("../../../../../tests/fixtures/second-screen/tutors.json", import.meta.url), "utf8");
+  const cors = { "access-control-allow-origin": "*" };
+  await context.route(`https://${SECOND_SCREEN_COURSE}.netlify.app/**`, route => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/tutors.json") return route.fulfill({ headers: cors, contentType: "application/json", body: course });
+    if (pathname.endsWith(".pdf")) return route.fulfill({ headers: cors, contentType: "application/pdf", body: pdfOf(3) });
+    return route.fulfill({ status: 404, headers: cors });
+  });
+}
+
+/** Presses "Open on second screen" and returns the window it opened. */
+export async function openSecondScreen(page: Page): Promise<Page> {
+  const opening = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Open on second screen", exact: true }).click();
+  return opening;
 }

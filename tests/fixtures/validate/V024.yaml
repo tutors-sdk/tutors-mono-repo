@@ -1,0 +1,17 @@
+# V024: a lab names what goes on a student's second screen, but the folder, step or slide is not there.
+broken:
+  course.md: "# Course\n"
+  netlify.toml: "[build]\n  publish = \"json\"\n"
+  topic-01/topic.md: "# Week 1\n"
+  topic-01/talk-01/talk.md: "# Talk 1\n"
+  topic-01/talk-01/slides.pdf: "%PDF"
+  topic-01/book-a/01.Setup.md: "---\nsecondScreen:\n  show: talk-9\n  steps:\n    Setup: talk-01#twelve\n    Deploy: talk-01\n---\n# Setup\n"
+  topic-01/book-a/02.Build.md: "# Build\n"
+fixed:
+  course.md: "# Course\n"
+  netlify.toml: "[build]\n  publish = \"json\"\n"
+  topic-01/topic.md: "# Week 1\n"
+  topic-01/talk-01/talk.md: "# Talk 1\n"
+  topic-01/talk-01/slides.pdf: "%PDF"
+  topic-01/book-a/01.Setup.md: "---\nsecondScreen:\n  show: talk-01\n  steps:\n    Setup: talk-01#12\n    Build: talk-01\n---\n# Setup\n"
+  topic-01/book-a/02.Build.md: "# Build\n"

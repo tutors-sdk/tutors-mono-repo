@@ -5,6 +5,7 @@ import { messages } from "./messages.ts";
 import type { FileSystemPort, ValidateOptions } from "./ports.ts";
 import { byCodeUnit, joinPath, readText } from "./ports.ts";
 import { checkDiagrams, checkMarp, checkQuizzes } from "./rich.ts";
+import { checkSecondScreen } from "./second-screen.ts";
 import type { CourseNode, CourseTree } from "./tree.ts";
 import { buildCourseTree, extensionOf, holdsCourseMaterial, holdsOnlyImages, kindOf } from "./tree.ts";
 import { checkEmpty, checkHiddenWriting, checkImages, checkNames, checkNetlify, checkPortable, checkTitles, checkTopicNumbers, slugify } from "./warnings.ts";
@@ -51,6 +52,7 @@ export async function validate(fs: FileSystemPort, root = "", options: ValidateO
     ...checkTopicNumbers(tree),
     ...(await checkNetlify(tree, read)),
     ...checkEmpty(tree),
+    ...(await checkSecondScreen(tree, read)),
     ...(await checkQuizzes(tree, read)),
     ...(await checkMarp(tree, read)),
     ...(await checkDiagrams(tree, read, options.diagrams))

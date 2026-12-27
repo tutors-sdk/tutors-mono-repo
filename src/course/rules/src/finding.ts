@@ -23,7 +23,8 @@ export type RuleId =
   | "V020"
   | "V021"
   | "V022"
-  | "V023";
+  | "V023"
+  | "V024";
 
 /**
  * One change to a course folder. A fix is planned as file operations first and applied only when the
@@ -78,7 +79,8 @@ export const ruleCatalogue: readonly RuleInfo[] = [
   { id: "V020", severity: "error", summary: "A published tutors.json matches the course data schema (published-course checks)" },
   { id: "V021", severity: "warn", summary: "A topic's or learning object's pages show and link only to files inside its own folder, so it can be copied into another course" },
   { id: "V022", severity: "warn", summary: "A card's .md (topic, unit, side, talk, panel talk, web, GitHub link or archive) holds no writing after its summary line, which Tutors never shows" },
-  { id: "V023", severity: "warn", summary: "A Talk has its slides and a Tutorial its PDF; until then students see a card with nothing behind it" }
+  { id: "V023", severity: "warn", summary: "A Talk has its slides and a Tutorial its PDF; until then students see a card with nothing behind it" },
+  { id: "V024", severity: "warn", summary: "What a lab pairs with itself or its steps for a student's second screen is in the lab's topic" }
 ];
 
 export function severityOf(rule: RuleId): Severity {

@@ -484,7 +484,16 @@ Tutors è un'applicazione open source: il componente di raccolta dati [si trova 
   "classTime.calendarEntries": "Voci del calendario",
   "classTime.notAvailable": "N/D",
   "classTime.online": "Online",
-  "classTime.offline": "Offline"
+  "classTime.offline": "Offline",
+
+  "secondScreen.open": "Apri sul secondo schermo",
+  "secondScreen.blocked": "Il browser ha bloccato la seconda finestra. Consenti i pop-up per questo sito oppure aprila tu:",
+  "secondScreen.openInTab": "Apri in una nuova scheda",
+  "secondScreen.bar": "Secondo schermo",
+  "secondScreen.pin": "Mantieni questa pagina",
+  "secondScreen.choose": "Scegli cosa mostrare",
+  "secondScreen.listTitle": "Scegli cosa mostrare accanto a questo laboratorio",
+  "secondScreen.empty": "Accanto a questo laboratorio non c'è ancora una presentazione, un video o una nota."
 };
 
 export default it;

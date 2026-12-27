@@ -484,7 +484,16 @@ Tutors es una aplicación de código abierto; el componente de recopilación de 
   "classTime.calendarEntries": "Entradas del calendario",
   "classTime.notAvailable": "N/D",
   "classTime.online": "En línea",
-  "classTime.offline": "Sin conexión"
+  "classTime.offline": "Sin conexión",
+
+  "secondScreen.open": "Abrir en la segunda pantalla",
+  "secondScreen.blocked": "El navegador ha bloqueado la segunda ventana. Permite las ventanas emergentes de este sitio o ábrela tú:",
+  "secondScreen.openInTab": "Abrir en una pestaña nueva",
+  "secondScreen.bar": "Segunda pantalla",
+  "secondScreen.pin": "Mantener esta página",
+  "secondScreen.choose": "Elegir qué mostrar",
+  "secondScreen.listTitle": "Elige qué mostrar junto a este laboratorio",
+  "secondScreen.empty": "Todavía no hay ninguna presentación, vídeo ni nota junto a este laboratorio."
 };
 
 export default es;

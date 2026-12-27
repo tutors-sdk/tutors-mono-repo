@@ -139,6 +139,24 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
+    "If a lab names something for the second screen that is not in its topic, pairs a step it does not have, or names a slide that is not a number from 1, then tutors shall report rule V024 as a warning against the lab's first step, naming what is missing.",
+    ({ RuleScenario }) => {
+      RuleScenario("A lab paired with a talk that is not there, a step it does not have and a slide that is no number", ({ Given, When, Then, And }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("the findings shall be exactly {string}", exactly);
+        And("the finding for {string} shall say {string}", says);
+        And("the finding for {string} shall also say {string}", says);
+      });
+      RuleScenario("The same lab paired with a talk, slide and steps that are there", ({ Given, When, Then }) => {
+        Given("the {string} course of fixture {string}", givenFixture);
+        When("the course is validated", whenValidated);
+        Then("there shall be no findings", none);
+      });
+    }
+  );
+
+  Rule(
     "If topics side by side are not numbered, or their numbers skip or run backwards once sorted by name, then tutors shall report rule V010 as a warning against each topic out of place.",
     ({ RuleScenario }) => {
       RuleScenario("topic-1, topic-10, topic-2 and topic-intro", ({ Given, When, Then }) => {

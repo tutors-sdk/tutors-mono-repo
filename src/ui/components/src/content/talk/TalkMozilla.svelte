@@ -2,7 +2,7 @@
   import * as pdfjs from "pdfjs-dist";
   // @ts-ignore
   import FileSaver from "file-saver";
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { Progress } from "@skeletonlabs/skeleton-svelte";
   import { PDFWorker, getDocument, type PDFDocumentLoadingTask } from "pdfjs-dist";
   import type { Talk } from "@tutors/tutors-model-lib";
@@ -16,8 +16,10 @@
 
   interface Props {
     lo: Talk;
+    /** The slide the page's address asks for, counted from 1. */
+    slide?: number;
   }
-  let { lo }: Props = $props();
+  let { lo, slide }: Props = $props();
 
   let pageNum = $state(1);
   let url = "";
@@ -40,6 +42,16 @@
     loadDoc();
   });
 
+  // A slide asked for while its talk is already open; `loadDoc` opens a new talk on it.
+  $effect(() => {
+    const asked = slide;
+    untrack(() => {
+      if (!asked || !pdfDoc || loading) return;
+      pageNum = Math.min(asked, pdfDoc.numPages);
+      queueRenderPage(pageNum);
+    });
+  });
+
   function keypressInput(e: KeyboardEvent) {
     if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, button, a")) return;
     if (e.key === "ArrowRight") {
@@ -60,6 +72,7 @@
     try {
       task = getDocument({ url, worker });
       pdfDoc = await task.promise;
+      pageNum = Math.min(slide ?? pageNum, pdfDoc.numPages);
       loading = false;
       await tick();
       await renderPage(pageNum);

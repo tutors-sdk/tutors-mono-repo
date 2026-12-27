@@ -8,7 +8,7 @@ import { browser } from "$app/env";
 import { goto } from "$app/navigation";
 import type { Course } from "@tutors/tutors-model-lib";
 
-import { analyticsService, presenceService } from "@tutors/community";
+import { analyticsService, presenceService, secondScreen } from "@tutors/community";
 import * as env from "$app/env/public";
 
 import { currentCourse, currentLo, tutorsId, isEducator } from "@tutors/runes";
@@ -83,7 +83,7 @@ export const tutorsConnectService: TutorsConnectService = {
           localStorage.removeItem("loginCourse");
           goto(`/course/${courseId}`);
         }
-        if (currentCourse.value && tutorsId.value.share === "true") {
+        if (currentCourse.value && tutorsId.value.share === "true" && secondScreen.reportsPresence()) {
           void presenceService.startCourseRoster(currentCourse.value.courseId);
         }
       }
@@ -153,11 +153,12 @@ export const tutorsConnectService: TutorsConnectService = {
     }
     if (anonMode) return;
     // A course that turns the person away is not one they visited, so it stays out of their Recently accessed.
-    if (analyticsEnabled && !turnsAway(course)) {
+    // A second screen shows a course its main window has already visited.
+    if (analyticsEnabled && !turnsAway(course) && secondScreen.reportsPresence()) {
       updateCourseList(course).catch((error: unknown) => log.error("Could not record course visit:", error));
       this.profile.logCourseVisit(course);
     }
-    if (tutorsId.value?.login && tutorsId.value.share === "true") {
+    if (tutorsId.value?.login && tutorsId.value.share === "true" && secondScreen.reportsPresence()) {
       void presenceService.startCourseRoster(course.courseId);
     } else {
       presenceService.stopPresenceListener();
@@ -259,8 +260,12 @@ export const tutorsConnectService: TutorsConnectService = {
       this.lastPageView = page;
       this.lastLearningEvent = presence;
 
-      if (newPage && analyticsEnabled) analyticsService.learningEvent(currentCourse.value, params, currentLo.value, tutorsId.value);
-      if (newPresence && tutorsId.value.share === "true" && !currentCourse.value.isPrivate) {
+      if (newPage && analyticsEnabled) {
+        // A page a second screen followed to is not one the student opened, but time may still be recorded against it.
+        if (secondScreen.countsVisit()) analyticsService.learningEvent(currentCourse.value, params, currentLo.value, tutorsId.value);
+        else analyticsService.viewing(params, currentLo.value);
+      }
+      if (newPresence && secondScreen.reportsPresence() && tutorsId.value.share === "true" && !currentCourse.value.isPrivate) {
         presenceService.sendLoEvent(currentCourse.value, currentLo.value, tutorsId.value);
       }
     }
@@ -270,11 +275,12 @@ export const tutorsConnectService: TutorsConnectService = {
    * Starts periodic analytics update timer
    * Updates page counts every 30 seconds when page is visible.
    * One timer per tab: a start while one is running keeps it, so repeated starts never stack heartbeats.
+   * Of a main window and its second screen, both in view, only the main one records.
    */
   startTimer() {
     if (anonMode || this.intervalId !== null) return;
     this.intervalId = setInterval(() => {
-      if (!document.hidden && currentCourse.value && currentLo.value && tutorsId.value) {
+      if (!document.hidden && secondScreen.countsTime() && currentCourse.value && currentLo.value && tutorsId.value) {
         if (analyticsEnabled) analyticsService.updatePageCount(currentCourse.value, currentLo.value, tutorsId.value);
       }
     }, 30 * 1000);

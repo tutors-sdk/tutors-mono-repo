@@ -9,6 +9,7 @@ export { arrangeCatalogue, isCatalogueSort, matchesCatalogueSearch, CATALOGUE_SO
 export { liveService } from "./services/live.svelte.ts";
 export { presenceService } from "./services/presence.svelte.ts";
 export { analyticsService } from "./services/analytics.svelte.ts";
+export { secondScreen, type BesideLab } from "./services/second-screen.svelte.ts";
 
 // Type exports
 export type { LoUser, LoEvent, CatalogueService, CatalogueEntry, TutorsConnectLatestRow } from "./types.svelte.ts";

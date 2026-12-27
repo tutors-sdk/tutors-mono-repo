@@ -26,6 +26,10 @@ Feature: Accessibility
       When axe audits a topic of the Reference Course
       Then it reports no critical or serious violation
 
+    Scenario: Second screen has no serious violations
+      When axe audits a talk on a student's second screen, with its list open
+      Then it reports no critical or serious violation
+
   @rule-0216 @ears-ubiquitous
   Rule: The reader shall show the sign-in page with no critical or serious WCAG 2.1 AA violations.
 

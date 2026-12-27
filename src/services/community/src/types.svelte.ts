@@ -150,6 +150,8 @@ export interface LiveService {
 export interface AnalyticsService {
   loRoute: string;
 
+  /** Sets the page that time is recorded against, without counting a page load. */
+  viewing(params: Record<string, unknown>, lo: Lo): void;
   learningEvent(course: Course, params: Record<string, unknown>, lo: Lo, student: TutorsId): void;
   reportPageLoad(course: Course, lo: Lo, student: TutorsId): void;
   updatePageCount(course: Course, lo: Lo, student: TutorsId): void;

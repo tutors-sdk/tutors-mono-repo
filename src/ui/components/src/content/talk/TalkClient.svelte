@@ -1,8 +1,9 @@
 <script lang="ts">
   import { browser } from "$app/env";
+  import { page } from "$app/state";
   import { currentCourse } from "@tutors/runes";
   import TalkAdobe from "./TalkAdobe.svelte";
-  import type { Talk } from "@tutors/tutors-model-lib";
+  import { slideOf, type Talk } from "@tutors/tutors-model-lib";
   import { isMarpContent } from "@tutors/course/markdown";
 
   interface Props {
@@ -12,7 +13,9 @@
   let { lo, orientation = "landscape" }: Props = $props();
 
   let readerOverride = $state<string | null>(null);
-  const useMozilla = $derived((readerOverride ?? currentCourse.value?.defaultPdfReader) === "mozilla");
+  const slide = $derived(slideOf(page.url.hash));
+  // Adobe's viewer cannot be told which slide to open on, so an address that asks for one gets the browser reader.
+  const useMozilla = $derived((readerOverride ?? (slide ? "mozilla" : currentCourse.value?.defaultPdfReader)) === "mozilla");
   const isMarp = $derived(isMarpContent(lo));
   const showAdobe = $derived(!isMarp && !useMozilla);
   // Once Adobe's viewer has rendered a talk it stays mounted, hidden while the browser reader is in
@@ -42,7 +45,7 @@
       <p role="status" class="ui-muted">Loading presentation…</p>
     </div>
   {:then { default: TalkMarp }}
-    <TalkMarp {lo} />
+    <TalkMarp {lo} {slide} />
   {/await}
 {:else if useMozilla && browser}
   {#await import("./TalkMozilla.svelte")}
@@ -50,7 +53,7 @@
       <p role="status" class="ui-muted">Loading presentation…</p>
     </div>
   {:then { default: TalkMozilla }}
-    <TalkMozilla {lo} />
+    <TalkMozilla {lo} {slide} />
   {/await}
 {:else if useMozilla}
   <div class="flex min-h-64 items-center justify-center">

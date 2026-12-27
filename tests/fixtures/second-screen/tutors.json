@@ -1,0 +1,267 @@
+{
+  "route": "/",
+  "type": "course",
+  "title": "Second Screen Course",
+  "summary": "",
+  "contentMd": "# Second Screen Course\n",
+  "frontMatter": {},
+  "id": "course",
+  "img": "",
+  "imgFile": "",
+  "video": "",
+  "videoids": {
+    "videoid": "",
+    "videoIds": []
+  },
+  "hide": false,
+  "authLevel": 0,
+  "los": [
+    {
+      "route": "/topic/{{COURSEURL}}/topic-01",
+      "type": "topic",
+      "title": "Layout",
+      "summary": "A week of layout",
+      "contentMd": "# Layout\n\nA week of layout\n",
+      "frontMatter": {},
+      "id": "topic-01",
+      "img": "",
+      "imgFile": "",
+      "video": "",
+      "videoids": {
+        "videoid": "",
+        "videoIds": []
+      },
+      "hide": false,
+      "authLevel": 0,
+      "los": [
+        {
+          "route": "/topic/{{COURSEURL}}/topic-01/",
+          "type": "unit",
+          "title": "Flexbox",
+          "summary": "",
+          "contentMd": "# Flexbox\n",
+          "frontMatter": {},
+          "id": "unit-1",
+          "img": "",
+          "imgFile": "",
+          "video": "",
+          "videoids": {
+            "videoid": "",
+            "videoIds": []
+          },
+          "hide": false,
+          "authLevel": 0,
+          "los": [
+            {
+              "route": "/talk/{{COURSEURL}}/topic-01/unit-1/talk-1",
+              "type": "talk",
+              "title": "Flexbox slides",
+              "summary": "The two axes",
+              "contentMd": "# Flexbox\n\n---\n\n## Containers\n\n---\n\n## Main axis\n\n---\n\n## Cross axis\n",
+              "frontMatter": {
+                "marp": true
+              },
+              "id": "talk-1",
+              "img": "",
+              "imgFile": "",
+              "video": "",
+              "videoids": {
+                "videoid": "",
+                "videoIds": []
+              },
+              "hide": false,
+              "authLevel": 0,
+              "pdf": "",
+              "pdfFile": ""
+            },
+            {
+              "route": "/lab/{{COURSEURL}}/topic-01/unit-1/book-a",
+              "type": "lab",
+              "title": "Flexbox lab",
+              "summary": "Open the starter page.",
+              "contentMd": "# Flexbox lab\n\nOpen the starter page.\n",
+              "frontMatter": {
+                "secondScreen": {
+                  "steps": {
+                    "Axes": "talk-1#3"
+                  }
+                }
+              },
+              "id": "book-a",
+              "img": "",
+              "imgFile": "",
+              "video": "",
+              "videoids": {
+                "videoid": "",
+                "videoIds": []
+              },
+              "hide": false,
+              "authLevel": 0,
+              "los": [
+                {
+                  "title": "Flexbox lab",
+                  "shortTitle": "Setup",
+                  "contentMd": "# Flexbox lab\n\nOpen the starter page.\n",
+                  "route": "/lab/{{COURSEURL}}/topic-01/unit-1/book-a/Setup",
+                  "id": "Setup",
+                  "type": "step"
+                },
+                {
+                  "title": "Axes",
+                  "shortTitle": "Axes",
+                  "contentMd": "# Axes\n\nMove the boxes along each axis.\n",
+                  "route": "/lab/{{COURSEURL}}/topic-01/unit-1/book-a/Axes",
+                  "id": "Axes",
+                  "type": "step"
+                }
+              ],
+              "pdf": "",
+              "pdfFile": ""
+            }
+          ]
+        },
+        {
+          "route": "/topic/{{COURSEURL}}/topic-01/",
+          "type": "unit",
+          "title": "Grid",
+          "summary": "",
+          "contentMd": "# Grid\n",
+          "frontMatter": {},
+          "id": "unit-2",
+          "img": "",
+          "imgFile": "",
+          "video": "",
+          "videoids": {
+            "videoid": "",
+            "videoIds": []
+          },
+          "hide": false,
+          "authLevel": 0,
+          "los": [
+            {
+              "route": "/talk/{{COURSEURL}}/topic-01/unit-2/talk-1",
+              "type": "talk",
+              "title": "Grid slides",
+              "summary": "Rows and columns",
+              "contentMd": "# Grid slides\n\nRows and columns\n",
+              "frontMatter": {},
+              "id": "talk-1",
+              "img": "",
+              "imgFile": "",
+              "video": "",
+              "videoids": {
+                "videoid": "",
+                "videoIds": []
+              },
+              "hide": false,
+              "authLevel": 0,
+              "pdf": "https://{{COURSEURL}}/topic-01/unit-2/talk-1/grid.pdf",
+              "pdfFile": "grid.pdf"
+            },
+            {
+              "route": "/lab/{{COURSEURL}}/topic-01/unit-2/book-b",
+              "type": "lab",
+              "title": "Grid lab",
+              "summary": "Draw the grid.",
+              "contentMd": "# Grid lab\n\nDraw the grid.\n",
+              "frontMatter": {},
+              "id": "book-b",
+              "img": "",
+              "imgFile": "",
+              "video": "",
+              "videoids": {
+                "videoid": "",
+                "videoIds": []
+              },
+              "hide": false,
+              "authLevel": 0,
+              "los": [
+                {
+                  "title": "Grid lab",
+                  "shortTitle": "Setup",
+                  "contentMd": "# Grid lab\n\nDraw the grid.\n",
+                  "route": "/lab/{{COURSEURL}}/topic-01/unit-2/book-b/Setup",
+                  "id": "Setup",
+                  "type": "step"
+                }
+              ],
+              "pdf": "",
+              "pdfFile": ""
+            }
+          ]
+        },
+        {
+          "route": "/topic/{{COURSEURL}}/topic-01/",
+          "type": "unit",
+          "title": "Practice",
+          "summary": "",
+          "contentMd": "# Practice\n",
+          "frontMatter": {},
+          "id": "unit-3",
+          "img": "",
+          "imgFile": "",
+          "video": "",
+          "videoids": {
+            "videoid": "",
+            "videoIds": []
+          },
+          "hide": false,
+          "authLevel": 0,
+          "los": [
+            {
+              "route": "/lab/{{COURSEURL}}/topic-01/unit-3/book-c",
+              "type": "lab",
+              "title": "Practice lab",
+              "summary": "Put both together.",
+              "contentMd": "# Practice lab\n\nPut both together.\n",
+              "frontMatter": {},
+              "id": "book-c",
+              "img": "",
+              "imgFile": "",
+              "video": "",
+              "videoids": {
+                "videoid": "",
+                "videoIds": []
+              },
+              "hide": false,
+              "authLevel": 0,
+              "los": [
+                {
+                  "title": "Practice lab",
+                  "shortTitle": "Setup",
+                  "contentMd": "# Practice lab\n\nPut both together.\n",
+                  "route": "/lab/{{COURSEURL}}/topic-01/unit-3/book-c/Setup",
+                  "id": "Setup",
+                  "type": "step"
+                }
+              ],
+              "pdf": "",
+              "pdfFile": ""
+            },
+            {
+              "route": "/note/{{COURSEURL}}/topic-01/unit-3/note-1",
+              "type": "note",
+              "title": "Cheat sheet",
+              "summary": "Every property on one page.",
+              "contentMd": "# Cheat sheet\n\nEvery property on one page.\n",
+              "frontMatter": {},
+              "id": "note-1",
+              "img": "",
+              "imgFile": "",
+              "video": "",
+              "videoids": {
+                "videoid": "",
+                "videoIds": []
+              },
+              "hide": false,
+              "authLevel": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "credits": "Tutors"
+  }
+}

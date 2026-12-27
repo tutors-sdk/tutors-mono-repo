@@ -86,6 +86,21 @@ Feature: Course warnings and safe fixes
       When the course is validated
       Then there shall be no findings
 
+  @rule-0989 @ears-unwanted
+  Rule: If a lab names something for the second screen that is not in its topic, pairs a step it does not have, or names a slide that is not a number from 1, then tutors shall report rule V024 as a warning against the lab's first step, naming what is missing.
+
+    Scenario: A lab paired with a talk that is not there, a step it does not have and a slide that is no number
+      Given the "broken" course of fixture "V024"
+      When the course is validated
+      Then the findings shall be exactly "V024 warn topic-01/book-a/01.Setup.md; V024 warn topic-01/book-a/01.Setup.md; V024 warn topic-01/book-a/01.Setup.md"
+      And the finding for "topic-01/book-a/01.Setup.md" shall say "talk-9"
+      And the finding for "topic-01/book-a/01.Setup.md" shall also say "Deploy"
+
+    Scenario: The same lab paired with a talk, slide and steps that are there
+      Given the "fixed" course of fixture "V024"
+      When the course is validated
+      Then there shall be no findings
+
   @rule-0713 @ears-unwanted
   Rule: If topics side by side are not numbered, or their numbers skip or run backwards once sorted by name, then tutors shall report rule V010 as a warning against each topic out of place.
 

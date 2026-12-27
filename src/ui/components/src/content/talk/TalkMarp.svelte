@@ -11,8 +11,10 @@
 
   interface Props {
     lo: Talk;
+    /** The slide the page's address asks for, counted from 1. */
+    slide?: number;
   }
-  let { lo }: Props = $props();
+  let { lo, slide }: Props = $props();
 
   let loading = $state(true);
   let fullscreen = $state(false);
@@ -24,6 +26,10 @@
 
   const totalSlides = $derived(slideElements.length);
   const currentSlideHtml = $derived(slideElements[slideIndex] ?? "");
+
+  $effect(() => {
+    if (slide && totalSlides > 0) slideIndex = Math.min(slide, totalSlides) - 1;
+  });
 
   onMount(() => {
     loadSlides();
