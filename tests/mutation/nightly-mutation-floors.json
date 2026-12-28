@@ -158,19 +158,19 @@
     "src/services/course/src/validation/check.ts": 82,
     "src/apps/cli/src/run.ts": 61,
     "src/course/lab-check/src/check.ts": 78,
-    "src/course/lab-check/src/machine.ts": 87,
-    "src/course/lab-check/src/merge.ts": 81,
+    "src/course/lab-check/src/machine.ts": 84,
+    "src/course/lab-check/src/merge.ts": 82,
     "src/course/lab-check/src/plan.ts": 74,
     "src/course/lab-check/src/syntax.ts": 75,
-    "src/course/lab-check/src/cli.ts": 87,
+    "src/course/lab-check/src/cli.ts": 92,
     "src/course/lab-check/src/explain.ts": 87,
     "src/course/lab-check/src/finished.ts": 84,
     "src/course/lab-check/src/page.ts": 94,
-    "src/course/lab-check/src/place.ts": 91,
+    "src/course/lab-check/src/place.ts": 92,
     "src/course/lab-check/src/project.ts": 89,
-    "src/course/lab-check/src/read.ts": 86,
+    "src/course/lab-check/src/read.ts": 85,
     "src/course/lab-check/src/report-html.ts": 90,
     "src/course/lab-check/src/report.ts": 97,
-    "src/course/lab-check/src/walk.ts": 84
+    "src/course/lab-check/src/walk.ts": 83
   }
 }

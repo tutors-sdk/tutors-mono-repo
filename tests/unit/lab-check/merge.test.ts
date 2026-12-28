@@ -153,6 +153,18 @@ export const webRoutes = [
     expect(added?.text).not.toContain("THE_REST");
   });
 
+  it('knows where a "..." is whatever brackets the strings and comments above it hold', () => {
+    const page = 'export const page = {\n  open: "(",\n  close: 1,\n  last: 2,\n};\n';
+    for (const line of ['open: ")}]",', "open: '{[(',", 'open: "a\\\\\\"}", // }', "open: 'it\\'s {', // {[("]) {
+      const merged = js(page, `export const page = {\n  ${line}\n  ...\n};`);
+      expect(merged?.text, line).toBe(page.replace('open: "(",', line.replace(/, \/\/.*/, ",")));
+    }
+    const list = js("const all = [\n  1,\n  2,\n];\ngo(all);\n", "const all = [\n  ...\n];\ngo(all, 3);");
+    expect(list).toBeNull();
+    const after = js("setup(() => {\n  one();\n  two();\n});\n", 'setup(() => {\n  one("//");\n  ...\n});');
+    expect(after?.text).toBe('setup(() => {\n  one("//");\n  two();\n});\n');
+  });
+
   it('gives up on a "..." it cannot work out, rather than guess', () => {
     expect(js(suite, "teardown(async () => {\n  close();\n  ...\n});")).toBeNull();
     expect(js(store, "  async other() {\n    ...\n  },")).toBeNull();
