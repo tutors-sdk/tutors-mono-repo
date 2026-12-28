@@ -28,6 +28,17 @@ describe("reading a page", () => {
   });
 });
 
+describe("reading a page that is not tidy", () => {
+  it("takes no link from a comment or a script, however it ends", () => {
+    const links = (html: string) => readPage(html).links;
+    expect(links('<!-- <a href="/1">x</a> --!><a href="/2">x</a>')).toEqual(["/2"]);
+    expect(links('<!-- <a href="/1">x</a>')).toEqual([]);
+    expect(links('<SCRIPT>"<a href=/1>"</script foo><a href="/2">x</a>')).toEqual(["/2"]);
+    expect(links('<style>a{}<a href="/1">')).toEqual([]);
+    expect(links('<scr<!-- x -->ipt><a href="/2">x</a>')).toEqual(["/2"]);
+  });
+});
+
 describe("going through an app", () => {
   async function walk(pages: Record<string, Reply | string | ((asked: Asked) => Reply | string)>, limit?: number) {
     const asked: Asked[] = [];
@@ -49,8 +60,31 @@ describe("going through an app", () => {
       "GET /b": "B"
     });
     expect(order).toEqual(["GET /", "GET /a", "GET /b"]);
-    expect(visits.at(-1)).toEqual({ method: "GET", url: "b", status: 200 });
+    expect(visits.at(-1)).toEqual({ method: "GET", url: "/b", status: 200 });
     expect(problems).toEqual([]);
+  });
+
+  it("follows a link from the page it is on, and tells pages of the same name apart", async () => {
+    const { order, problems } = await walk({
+      "GET /": '<a href="/a/">A</a><a href="/b/">B</a><a href="http://">broken</a>',
+      "GET /a/": '<a href="next/">Next</a><a href="details">A</a>',
+      "GET /a/next/": '<a href="details">Next</a>',
+      "GET /b/": '<a href="details">B</a>',
+      "GET /a/details": "A",
+      "GET /a/next/details": "A next",
+      "GET /b/details": { status: 500 }
+    });
+    expect(new Set(order)).toEqual(new Set(["GET /", "GET /a/", "GET /b/", "GET /a/next/", "GET /a/details", "GET /a/next/details", "GET /b/details"]));
+    expect(problems.map((problem) => problem.url)).toEqual(["/b/details"]);
+  });
+
+  it("sends a search form's fields in the address, even back to the same page", async () => {
+    const { order } = await walk({
+      "GET /": '<form action="/search?old=1"><input name="q"><input name="year"></form><form><input name="page" type="number"></form>',
+      "GET /search?q=Test+q&year=1987": "Found",
+      "GET /?page=3": "Page 3"
+    });
+    expect(order).toEqual(["GET /", "GET /search?q=Test+q&year=1987", "GET /?page=3"]);
   });
 
   it("signs up before logging in, fills in each form as a person would, and keeps the cookie", async () => {
@@ -74,10 +108,10 @@ describe("going through an app", () => {
           ["set-cookie", "old=; Max-Age=0"]
         ]
       },
-      "GET /search": "Found",
+      "GET /search?q=Test+q": "Found",
       "GET /logout": "Bye"
     });
-    expect(order).toEqual(["GET /", "POST /register", "GET /login", "POST /authenticate", "GET /", "GET /search", "GET /logout"]);
+    expect(order).toEqual(["GET /", "POST /register", "GET /login", "POST /authenticate", "GET /", "GET /search?q=Test+q", "GET /logout"]);
     expect(Object.fromEntries(new URLSearchParams(asked[1].body))).toEqual({
       firstName: "Homer",
       lastName: "Simpson",

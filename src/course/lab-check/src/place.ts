@@ -27,7 +27,7 @@ export interface Desk {
 
 /** Whether a piece of code can start a file that is not there yet. */
 function startsFile(path: string, code: string): boolean {
-  return !hasGap(code) && (family(path) !== "js" || /^\s*(?:import|export|const|let|var|function|class|async|describe|suite|\/\/|\/\*|["']use)/m.test(code));
+  return !hasGap(code) && (family(path) !== "js" || /^[ \t]*(?:import|export|const|let|var|function|class|async|describe|suite|\/\/|\/\*|["']use)/m.test(code));
 }
 
 function spotsFor(todo: EditTodo, project: Project, finished: Files | null, present: string[]): Spot[] {
@@ -39,7 +39,7 @@ function spotsFor(todo: EditTodo, project: Project, finished: Files | null, pres
     if (owner) spots.unshift({ said: owner, path: owner, from: "project" });
   }
   // Relative imports only make sense from the right folder.
-  const imports = [...todo.code.matchAll(/^\s*import[^;]*?from\s*["'](\.[^"']+)["']/gm)].map((match) => match[1]);
+  const imports = [...todo.code.matchAll(/\bfrom\s*["'](\.[^"']+)["']/g)].map((match) => match[1]);
   const lost = (spot: Spot) => imports.filter((from) => !present.includes(join(dirname(spot.path), from))).length;
   return imports.length ? spots.sort((a, b) => lost(a) - lost(b)) : spots;
 }

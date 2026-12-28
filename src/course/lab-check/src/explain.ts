@@ -50,7 +50,7 @@ export interface Setting {
 export function versionsNoted(lab: Lab): Map<string, string> {
   const noted = new Map<string, string>();
   const take = (text: string) => {
-    for (const [, name, range] of text.matchAll(/"((?:@[\w.-]+\/)?[\w.-]+)"\s*:\s*"([\^~]?\d+\.\d+\.\d+[^"]*)"/g)) if (name !== "version") noted.set(name, range);
+    for (const [, name, range] of text.matchAll(/"(@?[\w./-]+)"\s*:\s*"([\^~]?\d+\.\d+\.\d[^"]*)"/g)) if (name !== "version") noted.set(name, range);
   };
   const blocks = lab.steps.flatMap((step) => step.parts).filter((part): part is CodeBlock => part.type === "code");
   for (const { code } of blocks) if (/ependencies/.test(code)) take(code);
@@ -59,7 +59,7 @@ export function versionsNoted(lab: Lab): Map<string, string> {
   return noted;
 }
 
-const major = (version: string) => Number(/\d+/.exec(version)?.[0] ?? NaN);
+const major = (version: string) => Number(/\d+/.exec(version)?.[0] ?? Number.NaN);
 
 export function drift(project: Project, noted: ReadonlyMap<string, string>): Drift[] {
   const dev = project.packageJson()?.devDependencies ?? {};
@@ -72,7 +72,10 @@ export function drift(project: Project, noted: ReadonlyMap<string, string>): Dri
 /** Settings the code reads that .env does not set. */
 export function missingSettings(project: Project): Setting[] {
   if (!project.has(".env")) return [];
-  const given = [...project.read(".env").matchAll(/^\s*([A-Za-z_]\w*)\s*=/gm)].map((match) => match[1]);
+  const given = project
+    .read(".env")
+    .split("\n")
+    .flatMap((line) => /^([A-Za-z_]\w*)\s*=/.exec(line.trim())?.[1] ?? []);
   const asked = new Map<string, string>();
   for (const file of project.files().filter((path) => /\.[cm]?[jt]s$/.test(path))) {
     for (const [, name] of project.read(file).matchAll(/process\.env\.([A-Za-z_]\w*)/g)) if (!asked.has(name)) asked.set(name, file);

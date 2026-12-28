@@ -49,7 +49,7 @@ export interface MissingFile {
 }
 
 const FENCE = /^\s{0,3}(~{3,}|`{3,})\s*([\w+-]*)/;
-const HEADING = /^\s{0,3}#{1,6}\s+(.*)$/;
+const HEADING = /^\s{0,3}#{1,6}\s(.*)$/;
 const byNumberThenName = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
 const forward = (path: string) => path.split(sep).join("/");
 
@@ -61,36 +61,39 @@ function afterFrontMatter(lines: string[]): number {
 /** Splits a markdown page into headings, paragraphs and code blocks, each with its line number. */
 export function tokens(markdown: string): Part[] {
   const parts: Part[] = [];
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const lines = markdown.replaceAll("\r\n", "\n").split("\n");
   let paragraph: string[] = [];
   let paragraphAt = 0;
   const flush = () => {
     if (paragraph.length) parts.push({ type: "para", text: paragraph.join(" "), line: paragraphAt });
     paragraph = [];
   };
-  for (let i = afterFrontMatter(lines); i < lines.length; i++) {
-    const line = lines[i];
+  let next = afterFrontMatter(lines);
+  while (next < lines.length) {
+    const line = lines[next];
+    next++;
+    const at = next;
     const fence = FENCE.exec(line);
     if (fence) {
       flush();
-      const body: string[] = [];
-      const at = i + 1;
-      for (i++; i < lines.length && !lines[i].trim().startsWith(fence[1]); i++) body.push(lines[i]);
-      parts.push({ type: "code", lang: fence[2].toLowerCase(), code: body.join("\n"), line: at });
+      const closing = lines.findIndex((text, i) => i >= at && text.trim().startsWith(fence[1]));
+      const end = closing < 0 ? lines.length : closing;
+      parts.push({ type: "code", lang: fence[2].toLowerCase(), code: lines.slice(at, end).join("\n"), line: at });
       // "~~~# Next heading" turns up in published notes: the heading is glued to the closing fence.
-      const glued = lines[i]?.trim().slice(fence[1].length).trim();
-      if (glued?.startsWith("#")) parts.push({ type: "heading", text: glued.replace(/^#+\s*/, ""), line: i + 1 });
+      const glued = lines[end]?.trim().slice(fence[1].length).trim();
+      if (glued?.startsWith("#")) parts.push({ type: "heading", text: glued.replace(/^#+\s*/, ""), line: end + 1 });
+      next = end + 1;
       continue;
     }
     const heading = HEADING.exec(line);
     if (heading) {
       flush();
-      parts.push({ type: "heading", text: heading[1].trim().replace(/\s#+$/, "").trim(), line: i + 1 });
+      parts.push({ type: "heading", text: heading[1].trim().replace(/\s#+$/, "").trim(), line: at });
     } else if (!line.trim()) {
       flush();
     } else {
       if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) flush();
-      if (!paragraph.length) paragraphAt = i + 1;
+      if (!paragraph.length) paragraphAt = at;
       paragraph.push(line.trim());
     }
   }
@@ -102,7 +105,7 @@ const isLab = (name: string) => name.startsWith("book");
 
 /** Every lab in the course, in teaching order. The folder may also be a single lab's own. */
 export function readCourse(root: string): Lab[] {
-  if (isLab(basename(root))) return [readLab(root, dirname(root))];
+  if (isLab(basename(root))) return [readLab(root, root)];
   const labs: Lab[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir).sort(byNumberThenName)) {
@@ -127,7 +130,7 @@ function readLab(dir: string, root: string): Lab {
     const title = parts.find((part) => part.type === "heading")?.text ?? name;
     return { file: forward(relative(root, join(dir, page))), name, title, markdown, parts, exercises: /exercise|solution/i.test(name) };
   });
-  return { id: forward(relative(root, dir)), title: steps[0]?.name.replace(/-/g, " ") ?? basename(dir), steps, finished: readFinished(dir) };
+  return { id: forward(relative(root, dir)) || basename(dir), title: steps[0]?.name.replace(/-/g, " ") ?? basename(dir), steps, finished: readFinished(dir) };
 }
 
 function readFinished(dir: string): Files | null {
@@ -148,7 +151,7 @@ export function withoutWrapper(entries: Files): Files {
   return Object.fromEntries(kept.map(([path, bytes]) => [path.slice(strip), bytes]));
 }
 
-const LINK = /!?\[[^\]]*\]\(\s*<?((?:[^()\s>]|\([^()]*\))+)|<img[^>]+src="([^"]+)"/g;
+const LINK = /(?:\]\(\s*<?((?:[^()\s>]|\([^()\s]*\))+))|(?:<img\s[^<>]*\bsrc="([^"]+)")/g;
 const unescaped = (url: string) => url.replace(/(?:%[0-9a-f]{2})+/gi, (code) => Buffer.from(code.replaceAll("%", ""), "hex").toString("utf8"));
 
 /** Pictures and downloads a page points to that are not in the course folder. */

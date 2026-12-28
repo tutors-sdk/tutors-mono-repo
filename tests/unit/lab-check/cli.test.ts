@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { labCheckUsage, parseLabCheckArgs, runLabCheck, sourceOf, type LabCheckIo } from "../../../src/course/lab-check/src/cli.ts";
 import { folderOf, pretendMachine, type Pretend } from "../../support/pretend-machine.ts";
@@ -43,7 +44,9 @@ describe("tutors lab-check", () => {
     const { status, out, err } = await run(["."], undefined, { cwd });
     expect(err).toBe("");
     expect(status).toBe(0);
-    expect(out).toBe(`01\n  01  Site\n01\n  01  Site\n\nA student can follow both labs from start to finish.\nReport: ${join(cwd, "lab-check-report/report.html")}\n`);
+    expect(out).toBe(
+      `01\n  01  Site\n01\n  01  Site\n\nA student can follow both labs from start to finish. Every step was carried out in a clean project.\nReport: ${join(cwd, "lab-check-report/report.html")}\n`
+    );
     const report = JSON.parse(readFileSync(join(cwd, "lab-check-report/report.json"), "utf8"));
     expect(report).toMatchObject({ course: "Web Development", node: process.version, source: null, total: 2, labs: [{ id: "topic-1/book-1" }, { id: "topic-2/book-2" }] });
     expect(Math.abs(Date.now() - Date.parse(report.checked))).toBeLessThan(60_000);
@@ -57,9 +60,16 @@ describe("tutors lab-check", () => {
     const summary = join(folderOf({ "summary.md": "Before\n" }), "summary.md");
     const { status, out, cwd } = await run([folderOf(COURSE), "--only", "book-2", "--out", "report"], { app: () => "Error: it stopped" }, { summary });
     expect(status).toBe(1);
-    expect(out).toContain("Something needs a look in this lab. 1 problem, 0 with a fix that was tried.");
+    expect(out).toContain("Something needs a look in this lab. 1 problem needs checking by hand, because no fix was found. This is 1 of the 2 labs in this course.\n");
     expect(readFileSync(summary, "utf8")).toMatch(/^Before\n# Lab check: Web Development\n[\s\S]+This is 1 of the 2 labs/);
     expect(readdirSync(join(cwd, "report")).sort()).toEqual(["report.html", "report.json", "report.md"]);
+  });
+
+  it("exits with 1 when only the finished project no longer runs", async () => {
+    const root = folderOf({ "book-1/01.md": "# One\n", "book-1/archives/one.zip": zipSync({ "package.json": strToU8('{ "scripts": { "start": "x" } }') }) });
+    const { status, out } = await run([root], { app: () => "Error: it stopped" });
+    expect(status).toBe(1);
+    expect(out).toContain("The finished project students can download doesn't run in 1 lab.");
   });
 
   it("starts a lab from the one before it even when only the later one is checked", async () => {

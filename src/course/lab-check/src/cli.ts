@@ -7,7 +7,7 @@ import { checkLab } from "./check.ts";
 import { localMachine, type Machine } from "./machine.ts";
 import { todos, type Todo } from "./plan.ts";
 import { readCourse, type Lab } from "./read.ts";
-import { counts, headline, plural, toMarkdown, type Report } from "./report.ts";
+import { counts, detail, headline, toMarkdown, type Report } from "./report.ts";
 import { toHtml } from "./report-html.ts";
 
 export interface LabCheckOptions {
@@ -78,7 +78,7 @@ function understood(labs: Lab[]): string {
 export function sourceOf(dir: string): string | null {
   const git = (...args: string[]) => {
     try {
-      return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+      return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); // NOSONAR typescript:S4036 the instructor's own git, on their own clone
     } catch {
       return "";
     }
@@ -91,7 +91,8 @@ export function sourceOf(dir: string): string | null {
 function courseTitle(root: string): string {
   const page = join(root, "course.md");
   const text = existsSync(page) ? readFileSync(page, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "") : "";
-  return /^\s*(?:#+\s*)?(\S.*)$/m.exec(text)?.[1].trim() ?? basename(root);
+  const first = text.split("\n").find((line) => line.trim()) ?? "";
+  return first.trim().replace(/^#+/, "").trim() || basename(root);
 }
 
 async function followAll(root: string, all: Lab[], chosen: Lab[], io: LabCheckIo) {
@@ -156,7 +157,7 @@ export async function runLabCheck(args: readonly string[], io: LabCheckIo): Prom
   writeFileSync(join(out, "report.html"), toHtml(report));
   if (io.summary) appendFileSync(io.summary, toMarkdown(report));
 
-  const { faults, fixed } = counts(report);
-  io.out(`\n${headline(report)}${faults ? ` ${plural(faults, "problem")}, ${fixed} with a fix that was tried.` : ""}\nReport: ${join(out, "report.html")}\n`);
-  return faults ? 1 : 0;
+  io.out(`\n${headline(report)} ${detail(report)}\nReport: ${join(out, "report.html")}\n`);
+  const { faults, downloads } = counts(report);
+  return faults || downloads ? 1 : 0;
 }

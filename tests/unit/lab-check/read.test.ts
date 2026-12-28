@@ -61,7 +61,7 @@ describe("reading a course", () => {
 
   it("reads a single lab's own folder", () => {
     const [lab] = readCourse(join(folderOf(course), "topic-10/book-a"));
-    expect(lab).toMatchObject({ id: "book-a", steps: [{ file: "book-a/01.md" }] });
+    expect(lab).toMatchObject({ id: "book-a", steps: [{ file: "01.md" }] });
     expect(readCourse(folderOf({ "book-empty/readme.txt": "" }))[0]).toMatchObject({ title: "book-empty", steps: [] });
   });
 
@@ -80,6 +80,11 @@ describe("reading a course", () => {
     expect(three).toBeNull();
     expect(withoutWrapper({ "a.js": new Uint8Array(), "src/": new Uint8Array() })).toEqual({ "a.js": new Uint8Array() });
     expect(withoutWrapper({})).toEqual({});
+  });
+
+  it("finds a single lab's pictures in its own folder", () => {
+    const root = join(folderOf({ "book-1/01.md": "![](img/1.png)\n![](img/2.png)", "book-1/img/1.png": "" }), "book-1");
+    expect(missingFiles(readCourse(root)[0], root)).toEqual([{ file: "01.md", line: 2, url: "img/2.png" }]);
   });
 
   it("lists the pictures and downloads that are not there", () => {

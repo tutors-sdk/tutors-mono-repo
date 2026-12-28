@@ -12,9 +12,10 @@ export interface Outcome {
 }
 
 export interface RunningApp {
-  /** Where the app answers, or null when it never started. */
+  /** Where the app answers, or null when it is not running. */
   url: string | null;
-  exited: () => boolean;
+  /** The status it ended with, or null while it runs. */
+  exitCode: () => number | null;
   /** Everything it has printed so far. */
   out: () => string;
   request: (url: URL, init: RequestInit) => Promise<Response>;
@@ -61,10 +62,11 @@ export function cleanEnv(home: string, from: Env = process.env): Record<string, 
 
 const HERE = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::]", "[::1]", hostname().toLowerCase()]);
 
-/** The address an app says it is on. Some frameworks print the computer's own name instead of localhost. */
+/** The address an app says it is on. Some print the computer's own name instead of localhost, and some only a port. */
 export function addressIn(text: string): string | null {
   for (const [, host, port] of text.matchAll(/https?:\/\/(\[[:\d]+\]|[\w.-]+):(\d+)/g)) if (HERE.has(host.toLowerCase())) return `http://localhost:${port}`;
-  return null;
+  const port = /\b(?:port |localhost:)(\d{2,5})\b/i.exec(text)?.[1];
+  return port ? `http://localhost:${port}` : null;
 }
 
 /** How much of a program's output is kept, in characters, and how long to wait for one to stop, in milliseconds. */
@@ -139,7 +141,7 @@ export function localMachine(home: string, { env: from, commandLimit = 240_000, 
       await sleep(100);
       return {
         url: task.code() === null ? url : null,
-        exited: () => task.code() !== null,
+        exitCode: task.code,
         out: task.out,
         request: (at, init) => fetch(at, init),
         settle: () => sleep(60),

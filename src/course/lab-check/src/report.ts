@@ -31,6 +31,7 @@ export function counts({ labs }: Report) {
   const fixed = faults.filter((fault) => fault.fix).length;
   return {
     labs: labs.length,
+    downloads: labs.filter((lab) => lab.download).length,
     faults: faults.length,
     fixed,
     open: faults.length - fixed,
@@ -57,10 +58,11 @@ export function headline(report: Report): string {
 
 /** What was found, and how sure it is. */
 export function detail(report: Report): string {
-  const { labs, fixed, open, partly } = counts(report);
+  const { labs, fixed, open, partly, downloads } = counts(report);
   const out: string[] = [];
   if (fixed) out.push(`${plural(fixed, "problem has", "problems have")} a fix that was tried in a clean copy of the project.`);
   if (open) out.push(`${plural(open, fixed ? "more needs" : "problem needs", fixed ? "more need" : "problems need")} checking by hand, because no fix was found.`);
+  if (downloads) out.push(`The finished project students can download doesn't run in ${plural(downloads, "lab")}.`);
   if (partly) out.push(`${capital(ofLabs(partly, labs))} could only be checked in part.`);
   if (report.total > labs) out.push(`${labs === 1 ? "This is" : "These are"} ${labs} of the ${report.total} labs in this course.`);
   return out.join(" ") || "Every step was carried out in a clean project.";
@@ -118,8 +120,8 @@ export const addressOf = (source: string, file: string, line: number) => `${sour
 export function toMarkdown(report: Report): string {
   const where = (file: string, line: number) => (report.source ? `[${file}, line ${line}](${addressOf(report.source, file, line)})` : `${file}, line ${line}`);
   const out = [`# Lab check: ${report.course}`, `**${headline(report)}**`, detail(report)];
-  for (const { title, faults } of report.labs) {
-    if (faults.length) out.push(`## ${title}`);
+  for (const { title, faults, download } of report.labs) {
+    if (faults.length || download) out.push(`## ${title}`);
     for (const fault of faults) {
       out.push(`### ${stepTitle(fault.step)}: ${fault.title}`);
       if (fault.why) out.push(fault.why);
@@ -128,8 +130,9 @@ export function toMarkdown(report: Report): string {
       else out.push("**No fix found.** Check this by hand: it could be the notes, or the check misreading them.");
       out.push(`Where: ${where(fault.file, fault.line)}`);
     }
+    if (download) out.push("The finished project students can download doesn't run:", `~~~text\n${download}\n~~~`);
   }
-  const clear = report.labs.filter((lab) => !lab.faults.length);
+  const clear = report.labs.filter((lab) => !lab.faults.length && !lab.download);
   if (clear.length) out.push("## No problems found", clear.map((lab) => `- ${lab.title}${lab.partly ? ` (only checked in part: ${lab.partly})` : ""}`).join("\n"));
   const tidy = worthTidying(report);
   if (tidy.length) out.push("## Worth tidying", tidy.map(({ lab, text, file, line }) => `- ${lab}: ${text}${file ? ` ${where(file, line ?? 1)}` : ""}`).join("\n"));

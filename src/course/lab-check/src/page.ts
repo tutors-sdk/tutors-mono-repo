@@ -15,8 +15,9 @@ export interface Page {
   forms: Form[];
 }
 
-const HIDDEN = /<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi;
-const TAG = /<(\/?)(a|form|input|select|textarea)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
+/** A comment or a script whole, so that nothing inside one is taken for a link; or else one of the tags that matter. */
+const PIECE =
+  /<!--[\s\S]*?(?:--!?>|$)|<(?:script\b[\s\S]*?(?:<\/script\b[^>]*>|$)|style\b[\s\S]*?(?:<\/style\b[^>]*>|$))|<(\/?)(a|form|input|select|textarea)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
 const ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&quot;": '"', "&#39;": "'", "&#x27;": "'", "&lt;": "<", "&gt;": ">", "&#x2F;": "/" };
 
@@ -29,7 +30,8 @@ function attributes(text: string): Map<string, string> {
 export function readPage(html: string): Page {
   const page: Page = { links: [], forms: [] };
   let form: Form | null = null;
-  for (const [, closing, tag, rest] of html.replace(HIDDEN, "").matchAll(TAG)) {
+  for (const [, closing, tag, rest] of html.matchAll(PIECE)) {
+    if (!tag) continue;
     const name = tag.toLowerCase();
     if (closing) {
       if (name === "form") form = null;

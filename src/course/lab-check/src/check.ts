@@ -117,7 +117,7 @@ interface Failure extends Omit<Action, "expected"> {
 const STARTS = /^(?:npm (?:run )?(?:start|dev)\b|node (?!-)\S+)/;
 /** Set-up wizards ask questions the check has no answers for. */
 const WIZARD = /^(?:npm (?:create|init) (?!-y\b)\S+|npx (?:--yes |-y )?(?:sv create|create-\S+)|yarn create|pnpm create)\b/;
-const NOT_FOR_US = /^(?:cd|code)\b|\s-g\b|--global/;
+const NOT_FOR_US = /(?:^(?:cd|code)\b)|(?:\s(?:-g|--global)\b)/;
 const DATABASE = "a MongoDB database";
 const NO_DATABASE = /ECONNREFUSED[^\n]*27017|MongoServerSelectionError|MongooseServerSelectionError/i;
 const CRASHED = /invalid option|couldn't find (?:a|the)? ?(?:config|"?eslint)|ERR_MODULE_NOT_FOUND|Cannot find module/i;
@@ -141,6 +141,14 @@ function installLine(lab: Lab, name: string): { step: Step; line: number } | nul
   }
   return null;
 }
+
+/** Mocha's name for the first test that failed: "1) deletes one user", not the "1) users" that heads its suite's. */
+const firstFailingTest = (out: string) =>
+  out
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line, i, lines) => line.startsWith("1) ") && !line.endsWith(":") && !lines[i + 1]?.endsWith(":"))
+    ?.slice(3);
 
 /** Follows one lab from its first step to its last and records where a student would get stuck. */
 export async function checkLab(lab: Lab, options: CheckOptions): Promise<LabResult> {
@@ -224,9 +232,10 @@ class Student {
     if (!(await this.machine.portFree(this.port))) throw new Error(`Something is already using port ${this.port}. Stop it and try again.`);
     const app = await this.machine.start(command, project.dir);
     try {
-      if (!app.url) return { ok: false, stage: "start", out: app.out(), visits: [], problems: [] };
+      // A script that does its work and ends has no address, and nothing is wrong with it.
+      if (!app.url) return { ok: app.exitCode() === 0, stage: "start", out: app.out(), visits: [], problems: [] };
       const { visits, problems } = await walkThrough(app);
-      const crashed = app.exited();
+      const crashed = app.exitCode() !== null;
       await app.settle();
       const wrong = problems.filter((problem) => everyLink || problem.status !== 404);
       return { ok: !crashed && !wrong.length, stage: crashed ? "crash" : "page", out: app.out(), visits, problems: wrong };
@@ -286,9 +295,9 @@ class Student {
       }
       const starts = STARTS.test(command);
       if ((starts || /\btest\b/.test(command)) && (await this.stopForDatabase(step))) return;
-      if (starts) this.startWith = command;
       const again: Again = starts ? (project) => this.tryApp(project, command) : (project) => this.runIn(project, command);
-      await this.attempt({ step, line: todo.line + 1 + i, command, again, expected: (out) => todo.fails && !CRASHED.test(out) }, did);
+      const outcome = await this.attempt({ step, line: todo.line + 1 + i, command, again, expected: (out) => todo.fails && !CRASHED.test(out) }, did);
+      if (starts && (outcome.visits.length || !outcome.ok)) this.startWith = command;
     }
   }
 
@@ -314,7 +323,8 @@ class Student {
     this.works = outcome.ok ? command : null;
     const failed = !outcome.ok && !(command.includes("lint") && STYLE_PROBLEMS.test(outcome.out));
     const expected = failed && (action.expected?.(outcome.out) ?? false);
-    if (STARTS.test(command)) did.push({ what: expected ? "failed as expected" : "started the app", line, text: command, pages: outcome.visits.length });
+    if (STARTS.test(command) && (outcome.visits.length || failed))
+      did.push({ what: expected ? "failed as expected" : "started the app", line, text: command, pages: outcome.visits.length });
     else did.push({ what: expected ? "failed as expected" : "ran", line, text: command });
     if (failed) await this.lookInto({ ...action, expected, outcome, before });
     return outcome;
@@ -423,7 +433,7 @@ class Student {
 
     let { title, why } = cause;
     title ??= failure.title ?? null;
-    const failing = failure.command.includes("test") ? /^\s+1\) (?!.*:$)(\S.*)$/m.exec(outcome.out)?.[1].trim() : undefined;
+    const failing = failure.command.includes("test") ? firstFailingTest(outcome.out) : undefined;
     if (failing && !title) title = `A test fails: "${failing}"`;
     else if (failing && !proof) why ??= `The test is "${failing}".`;
 
@@ -500,7 +510,7 @@ class Student {
     else if (!count("ran", "started the app", "failed as expected")) this.result.partly = "it has no commands or app to run";
     else if (lost > 2 && lost > code / 5) this.result.partly = `${lost} of its ${code} pieces of code couldn't be followed`;
     if (this.result.faults.some((fault) => fault.fix)) this.result.verdict = "stuck";
-    else if (this.result.faults.length) this.result.verdict = "look";
+    else if (this.result.faults.length || this.result.download) this.result.verdict = "look";
     else if (this.result.partly) this.result.verdict = "partly";
   }
 }

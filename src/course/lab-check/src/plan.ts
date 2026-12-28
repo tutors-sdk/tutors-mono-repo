@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import type { CodeBlock, Part, Step } from "./read.ts";
 
 /** Type these commands. `fails` when the notes say to expect an error. */
@@ -44,7 +45,7 @@ const COMMAND = /^\s*(?:\$\s*)?(?:npm|npx|yarn|pnpm|node|git|mkdir|cd|touch|cp|m
 const EXTENSIONS = "js|mjs|cjs|ts|json|hbs|html|css|svelte|jsx|tsx|py|java|yaml|yml|ejs|md|txt|sql|rest";
 const FILE = new RegExp(`^(?:\\.{0,2}/)?(?:[\\w.@-]+/)*(?:[\\w@-][\\w.@-]*\\.(?:${EXTENSIONS})|\\.(?:env|git|eslint|prettier|babel|npm|nvm)[\\w.-]*)$`, "i");
 const TERMINAL = /^(?:bash|sh|shell|console|zsh|terminal)$/;
-const UNMARKED = /^(?:|text)$/;
+const UNMARKED = /^(?:text)?$/;
 
 const FAILS =
   /\bwill (?:most likely |probably |now )?(?:see it )?fail\b|\b(?:it|this|test|tests|app) (?:now )?fails\b|strange error|see (?:an|this|the following) (?:[\w ]+ )?error|"almost" work|tests will fail|failure will be reported|failure is/i;
@@ -58,8 +59,9 @@ const FAILED_OUTPUT = /\b[1-9]\d* failing\b|\bERR!|\berrors?\b.*\bproblem|✖ \d
 export function fileIn(text: string): string | null {
   const bare = text
     .replace(/[`*]/g, "")
-    .replace(/\([^)]*\)/g, "")
-    .replace(/[:\s]+$/, "")
+    .replace(/\([^()]*\)/g, "")
+    .trim()
+    .replace(/:$/, "")
     .trim();
   return FILE.test(bare) ? bare.replace(/^\.\//, "") : null;
 }
@@ -76,7 +78,7 @@ export function family(name: string): Family {
   if (/\.[cm]?[jt]sx?$/i.test(name)) return "js";
   if (/\.json$/i.test(name)) return "json";
   if (/\.(?:hbs|html|svelte|ejs)$/i.test(name)) return "markup";
-  if (/^\.|\/\.|\.(?:txt|md|ya?ml)$/i.test(name)) return "plain";
+  if (posix.basename(name).startsWith(".") || /\.(?:txt|md|ya?ml)$/i.test(name)) return "plain";
   return "other";
 }
 
@@ -84,7 +86,7 @@ export function family(name: string): Family {
 function fits(name: string, { lang, code }: CodeBlock): boolean {
   switch (family(name)) {
     case "js":
-      return !/^(?:html|handlebars|hbs|json)$/.test(lang) || /^\s*(?:import|export|const|\.\.\.)/m.test(code);
+      return !/^(?:html|handlebars|hbs|json)$/.test(lang) || /^[ \t]*(?:import|export|const|\.\.\.)/m.test(code);
     case "json":
       return /^\s*["{[]/.test(code);
     case "markup":

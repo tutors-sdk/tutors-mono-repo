@@ -55,7 +55,7 @@ const text = (node: AnyNode, source: string) => source.slice(node.start, node.en
 /** Ignores layout and comments on their own line, so the same code laid out differently counts as the same. */
 export function squash(code: string): string {
   return code
-    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/^[ \t]*\/\/.*$/gm, "")
     .replace(/\s+/g, "")
     .replace(/,(?=[}\])])/g, "")
     .replace(/;(?=\})/g, "");

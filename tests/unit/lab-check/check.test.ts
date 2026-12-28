@@ -356,6 +356,16 @@ describe("what the notes leave to the student", () => {
     expect(app.ran).toEqual(["npm start", "npm start"]);
   });
 
+  it("does not take a script that does its work and ends for an app that failed to start", async () => {
+    const files = { "book-1/01.md": page("# Seed", file("package.json", "json", '{ "scripts": { "start": "node server.js" } }'), block("bash", "node seed.js"), "Try this.") };
+    const { result, ran } = await check(files, { app: (_project, command) => (command === "node seed.js" ? { ends: "3 users added" } : site()) });
+    expect(result).toMatchObject({ faults: [], verdict: "fine" });
+    expect(ran).toEqual(["node seed.js", "npm start", "npm start"]);
+    expect(did(result)).toContain("ran node seed.js");
+    const broken = await check(files, { app: (_project, command) => (command === "node seed.js" ? "Error: no database" : site()) });
+    expect(broken.result.faults).toMatchObject([{ title: "The app doesn't start", evidence: "Error: no database" }]);
+  });
+
   it("points at the command that failed, not only at its block", async () => {
     const commands = {
       "npm run build": () => {
@@ -461,7 +471,7 @@ describe("the finished projects", () => {
     const broken = await check(finished({ "one/package.json": START, "one/a.js": "boom()" }), {
       app: (project) => (project.has("a.js") ? `ReferenceError: boom is not defined at ${project.dir}/a.js` : site())
     });
-    expect(broken.result.download).toBe("ReferenceError: boom is not defined at a.js");
+    expect(broken.result).toMatchObject({ download: "ReferenceError: boom is not defined at a.js", verdict: "look", faults: [] });
     expect(broken.said).toContain("The finished project doesn't run: ReferenceError: boom is not defined");
     const works = await check(finished({ "one/package.json": START }), { app: () => site() });
     expect(works.result.download).toBeNull();

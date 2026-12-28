@@ -13,7 +13,8 @@ npx tutors lab-check --read               # what it takes each step to ask for; 
 ```
 
 The report goes in `lab-check-report/` (`--out` changes that) as `report.html`, `report.md` and `report.json`. The
-command exits with 0 when it finds no problem, 1 when it finds one and 3 when it could not run.
+command exits with 0 when it finds no problem, 1 when a step or a lab's finished project fails, and 3 when it could
+not run.
 
 **It runs the commands in the notes.** Use it on notes you trust, or on a throwaway machine such as GitHub Actions.
 The commands get an empty home folder and none of your environment variables but the ones that name a proxy, its

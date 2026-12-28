@@ -58,7 +58,9 @@ describe("the environment a lab runs in", () => {
     expect(addressIn("Docs at https://hapi.dev:443\nServer running on http://0.0.0.0:3000")).toBe("http://localhost:3000");
     expect(addressIn(`http://${hostname().toUpperCase()}:4000/`)).toBe("http://localhost:4000");
     expect(addressIn("on http://[::1]:5000")).toBe("http://localhost:5000");
-    expect(addressIn("see http://example.com:80 and http://localhost")).toBeNull();
+    expect(addressIn("Example app listening on port 3000!")).toBe("http://localhost:3000");
+    expect(addressIn("listening at localhost:8080")).toBe("http://localhost:8080");
+    expect(addressIn("see http://example.com:80 and http://localhost, support 24")).toBeNull();
   });
 });
 
@@ -92,13 +94,13 @@ describe("running a lab on this computer", () => {
       cwd
     );
     expect(app.url).toBe(`http://localhost:${port}`);
-    expect(app.exited()).toBe(false);
+    expect(app.exitCode()).toBeNull();
     expect(await machine.portFree(port)).toBe(false);
     expect(await (await app.request(new URL("/", app.url!), {})).text()).toBe("Hi");
     await app.settle();
     expect(app.out()).toContain("asked");
     await app.stop();
-    expect(app.exited()).toBe(true);
+    expect(app.exitCode()).not.toBeNull();
     expect(await machine.portFree(port)).toBe(true);
   });
 
@@ -109,11 +111,14 @@ describe("running a lab on this computer", () => {
     expect(broken).toMatchObject({ url: null });
     expect(broken.out()).toContain("ReferenceError: nothing is not defined");
     await broken.stop();
+    expect(broken.exitCode()).toBe(1);
+    expect(await machine.start("echo seeded", cwd)).toMatchObject({ url: null });
+    expect((await machine.start("echo seeded", cwd)).exitCode()).toBe(0);
     const silent = await machine.start("echo http://localhost:1; sleep 30", cwd);
     expect(silent.url).toBeNull();
-    expect(silent.exited()).toBe(false);
+    expect(silent.exitCode()).toBeNull();
     await silent.stop();
-    expect(silent.exited()).toBe(true);
+    expect(silent.exitCode()).not.toBeNull();
   });
 
   it("follows a whole lab with real files, a real terminal and a real app", async () => {

@@ -23,7 +23,7 @@ export interface MergeOptions {
 type Settled = Required<MergeOptions>;
 
 /** A line of dots, which authors use for "the rest stays as it is". */
-const isGap = (line: string) => /^\s*(?:\/\/|#|<!--)?\s*(?:\.\.\.|…)\s*(?:-->)?\s*$/.test(line);
+const isGap = (line: string) => /^(?:\/\/|#|<!--)?\s*(?:\.\.\.|…)\s*(?:-->)?$/.test(line.trim());
 export const hasGap = (code: string) => code.split("\n").some(isGap);
 
 const GAP = "__THE_REST__";
@@ -36,6 +36,24 @@ export function chunks(code: string): string[] {
     else out.at(-1)!.push(line);
   }
   return out.map((lines) => lines.join("\n")).filter((chunk) => chunk.trim());
+}
+
+/** A line without what is inside its strings or its comment, whose brackets open and close nothing. */
+function punctuation(line: string): string {
+  let out = "";
+  let quote = "";
+  let escaped = false;
+  for (const c of line) {
+    if (quote) {
+      if (c === quote && !escaped) quote = "";
+      escaped = c === "\\" && !escaped;
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    out += c;
+    if (out.endsWith("//")) return out.slice(0, -2);
+  }
+  return out;
 }
 
 /**
@@ -54,7 +72,7 @@ function markGaps(code: string): string {
       continue;
     }
     out.push(line);
-    for (const c of line.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\/.*$/g, "''")) {
+    for (const c of punctuation(line)) {
       if (c === "{") open.push(last === ")" || last === ">" ? "block" : "object");
       else if (c === "[") open.push("list");
       else if (c === "(") open.push("call");

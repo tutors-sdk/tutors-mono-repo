@@ -86,7 +86,11 @@ describe("the headline and what follows it", () => {
     );
     expect(detail(report([stuck, look, look]))).toContain("2 more need checking");
     expect(detail(report([partly], { total: 2 }))).toBe("This lab could only be checked in part. This is 1 of the 2 labs in this course.");
-    expect(counts(report([stuck, look, partly, lab()]))).toEqual({ labs: 4, faults: 2, fixed: 1, open: 1, stuck: 1, look: 1, partly: 1, fine: 1 });
+    expect(counts(report([stuck, look, partly, lab()]))).toEqual({ labs: 4, faults: 2, fixed: 1, open: 1, downloads: 0, stuck: 1, look: 1, partly: 1, fine: 1 });
+    const broken = lab({ verdict: "look", download: "Error: gone" });
+    expect(counts(report([broken])).downloads).toBe(1);
+    expect(detail(report([broken]))).toBe("The finished project students can download doesn't run in 1 lab.");
+    expect(detail(report([stuck, broken, broken]))).toContain("project. The finished project students can download doesn't run in 2 labs.");
   });
 
   it("names a step by its number or its own name", () => expect([stepLabel("03"), stepLabel("Setup")]).toEqual(["step 3", "Setup"]));
@@ -176,6 +180,12 @@ Where: topic 1/book-1/05.05.md, line 12
 
 - Lab 1: The page points to img/1.png, which isn't in the course folder. book-1/01.md, line 6
 `);
+  });
+
+  it("says when the finished project no longer runs, whatever the notes do", () => {
+    const text = toMarkdown(report([lab({ verdict: "look", download: "Error: gone" })]));
+    expect(text).toContain("## Lab 1\n\nThe finished project students can download doesn't run:\n\n~~~text\nError: gone\n~~~\n");
+    expect(text).not.toContain("No problems found");
   });
 
   it("links each place to its line when it knows where the notes are on the web", () => {

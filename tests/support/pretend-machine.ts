@@ -21,13 +21,13 @@ export interface Reply {
   dies?: boolean;
 }
 
-/** An app is its answers, or, when it cannot start, what it prints. */
-export type PretendApp = string | ((asked: Asked) => Reply | string);
+/** An app is its answers. One that cannot start is what it prints, and a script that does its work and ends is `ends`. */
+export type PretendApp = string | { ends: string } | ((asked: Asked) => Reply | string);
 
 export interface Pretend {
   /** What a command prints and changes. A thrown error is a failed command; a command not listed prints nothing. */
   commands?: Record<string, (project: Project) => string | void>;
-  app?: (project: Project) => PretendApp;
+  app?: (project: Project, command: string) => PretendApp;
   busyPorts?: number[];
 }
 
@@ -45,19 +45,22 @@ export function pretendMachine({ commands = {}, app = () => "nothing to start", 
     },
     start: async (command, cwd) => {
       ran.push(command);
-      const running = app(new Project(cwd));
-      let printed = typeof running === "string" ? running : "Server running on http://localhost:3000";
-      let exited = typeof running === "string";
+      const running = app(new Project(cwd), command);
+      const answers = typeof running === "function" ? running : null;
+      let printed = "Server running on http://localhost:3000";
+      if (typeof running === "string") printed = running;
+      else if (typeof running === "object") printed = running.ends;
+      let code: number | null = answers ? null : Number(typeof running === "string");
       return {
-        url: exited ? null : "http://localhost:3000",
-        exited: () => exited,
+        url: answers ? "http://localhost:3000" : null,
+        exitCode: () => code,
         out: () => printed,
         settle: async () => {},
         stop: async () => {},
         request: async (url, init) => {
-          if (typeof running === "string" || exited) throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
+          if (!answers || code !== null) throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
           const headers = new Headers(init.headers);
-          const answer = running({
+          const answer = answers({
             method: init.method ?? "GET",
             path: url.pathname + url.search,
             body: typeof init.body === "string" ? init.body : "",
@@ -66,7 +69,7 @@ export function pretendMachine({ commands = {}, app = () => "nothing to start", 
           const reply = typeof answer === "string" ? { body: answer } : answer;
           printed += reply.prints ? `\n${reply.prints}` : "";
           if (reply.dies) {
-            exited = true;
+            code = 1;
             throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
           }
           return new Response(reply.body ?? "", { status: reply.status ?? 200, headers: reply.headers });
