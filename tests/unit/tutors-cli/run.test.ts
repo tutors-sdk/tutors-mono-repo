@@ -61,6 +61,12 @@ describe("runTutors", () => {
     }
   });
 
+  it("sends lab-check to its command, which finds no labs in an empty folder", async () => {
+    expect(await runTutors(["lab-check", folder])).toBe(3);
+    expect(err).toBe(`No labs found in ${folder}. A lab's folder name starts with "book".\n`);
+    expect(out).toBe("");
+  });
+
   it("sends create with a pattern to the pattern command, which refuses a pattern it does not know", async () => {
     const status = await runTutors(["create", join(folder, "course"), "--pattern", "no-such-pattern"]);
     expect(status).not.toBe(0);

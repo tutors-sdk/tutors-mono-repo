@@ -1,0 +1,15 @@
+{
+  "name": "@tutors/lab-check",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Follows a lab's notes as a student would and reports the steps that fail",
+  "exports": {
+    ".": "./src/cli.ts"
+  },
+  "dependencies": {
+    "acorn": "^8.19.0",
+    "fflate": "^0.8.3"
+  }
+}

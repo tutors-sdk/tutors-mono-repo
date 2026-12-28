@@ -1,6 +1,6 @@
 {
   "name": "@tutors/tutors-cli",
-  "version": "5.5.1",
+  "version": "5.6.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -9,6 +9,7 @@
     ".": "./src/run.ts"
   },
   "dependencies": {
+    "@tutors/lab-check": "workspace:*",
     "@tutors/tutors": "workspace:*",
     "@tutors/tutors-create": "workspace:*",
     "@tutors/tutors-lite": "workspace:*"

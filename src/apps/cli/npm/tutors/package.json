@@ -1,7 +1,7 @@
 {
   "name": "tutors",
-  "version": "5.5.1",
-  "description": "The Tutors program: build a Tutors course for the reader or as a website, and validate, import, rewire or create one",
+  "version": "5.6.0",
+  "description": "The Tutors program: build a Tutors course for the reader or as a website, and validate, import, rewire or create one, and check that its labs still work",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -41,7 +41,9 @@
   "dependencies": {
     "@marp-team/marp-core": "^4.3.1",
     "@mdit/plugin-katex": "^1.1.0",
+    "acorn": "^8.19.0",
     "archiver": "^8.0.0",
+    "fflate": "^0.8.3",
     "front-matter": "^4.0.2",
     "js-yaml": "^4.3.2",
     "markdown-it": "^15.0.3",

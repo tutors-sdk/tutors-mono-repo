@@ -4,6 +4,7 @@ import { runImport } from "@tutors/tutors-create/import";
 import { runRewire } from "@tutors/tutors-create/rewire";
 import { runPatternCreate } from "@tutors/tutors-create/pattern";
 import { runCli } from "@tutors/tutors-create/cli";
+import { runLabCheck } from "@tutors/lab-check";
 import { commandFor, usage } from "./commands.ts";
 import config from "../package.json" with { type: "json" };
 
@@ -32,6 +33,8 @@ export async function runTutors(args: readonly string[]): Promise<number> {
       if (command.args.some((arg) => arg === "--pattern" || arg.startsWith("--pattern="))) return runPatternCreate(command.args, io);
       runCli();
       return Number(process.exitCode ?? 0);
+    case "lab-check":
+      return await runLabCheck(command.args, { ...io, summary: process.env.GITHUB_STEP_SUMMARY });
     case "version":
       process.stdout.write(`tutors ${config.version}\n`);
       return 0;

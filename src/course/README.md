@@ -11,6 +11,7 @@ What a course is, and the tools that make one. Nothing here knows about the brow
 | `generator/tutors`      | `@tutors/tutors`           | The generator that writes `tutors.json`                                                                     |
 | `generator/tutors-lite` | `@tutors/tutors-lite`      | The static HTML generator                                                                                   |
 | `creation`              | `@tutors/tutors-create`    | The course scaffolder                                                                                       |
+| `lab-check`             | `@tutors/lab-check`        | Follows a lab's notes as a student would and reports the steps that fail                                    |
 | `quiz`                  | `@tutors/quiz`             | Reads quizzes written in course markdown, and scores answers                                                |
 
 **Imports:** only from `src/course`. This is the first area in `course ← platform ← services ← ui ← apps`.
