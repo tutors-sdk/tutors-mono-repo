@@ -723,6 +723,7 @@ Rules can be traced to the work that introduced them.
 
 - `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
 - `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
+- `tutors lab-check` follows a course's labs as a student would: it runs the commands in the notes, writes the files, starts the app and tries its pages and forms, and reports each step that fails with its line in the notes and the fix that got past it. It uses no AI model. `--read` shows what it understood and runs nothing; the package's README has a workflow that runs it every week (Rules 1000-1005) (sbom) (PR #803)
 
 ### v18.0.0 (2026-12)
 
