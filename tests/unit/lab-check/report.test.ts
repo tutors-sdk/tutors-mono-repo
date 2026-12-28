@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stepLabel, type Fault, type LabResult } from "../../../src/course/lab-check/src/check.ts";
+import { stepLabel, stepTitle, type Fault, type LabResult } from "../../../src/course/lab-check/src/check.ts";
 import { counts, detail, headline, instruction, toMarkdown, worthTidying, type Report } from "../../../src/course/lab-check/src/report.ts";
 import { toHtml } from "../../../src/course/lab-check/src/report-html.ts";
 
@@ -93,7 +93,18 @@ describe("the headline and what follows it", () => {
     expect(detail(report([stuck, broken, broken]))).toContain("project. The finished project students can download doesn't run in 2 labs.");
   });
 
-  it("names a step by its number or its own name", () => expect([stepLabel("03"), stepLabel("Setup")]).toEqual(["step 3", "Setup"]));
+  it("names a step by its number and title, since Tutors can number the same step one higher", () => {
+    expect([stepLabel({ name: "03", title: "Save it" }), stepLabel({ name: "03", title: "03" }), stepLabel({ name: "Setup", title: "Set up" })]).toEqual([
+      "step 3 (Save it)",
+      "step 3",
+      "Setup"
+    ]);
+    expect([stepTitle({ name: "03", title: "Save it" }), stepTitle({ name: "03", title: "03" }), stepTitle({ name: "Setup", title: "Set up" })]).toEqual([
+      "Step 3: Save it",
+      "Step 3",
+      "Set up"
+    ]);
+  });
 });
 
 describe("fixes in words", () => {
@@ -143,7 +154,9 @@ describe("the Markdown report", () => {
 
 ## Lab 1
 
-### Step 5: lowdb has changed
+### lowdb has changed
+
+**Step 5: The "store"**, topic 1/book-1/05.05.md, line 12
 
 Students now get 8.
 
@@ -155,11 +168,11 @@ Error: <no> './node'
 
 **Fix (tried, and it works):** \`npm install lowdb@7\`
 
-Where: topic 1/book-1/05.05.md, line 12
-
 ## Lab 2
 
-### Step 6: Opening /a fails
+### Opening /a fails
+
+**Step 6: Use it**, topic 1/book-1/05.05.md, line 12
 
 What the student sees:
 
@@ -168,8 +181,6 @@ Error: <no> './node'
 ~~~
 
 **No fix found.** Check this by hand: it could be the notes, or the check misreading them.
-
-Where: topic 1/book-1/05.05.md, line 12
 
 ## No problems found
 
@@ -206,8 +217,10 @@ describe("the HTML report", () => {
     );
     expect(html).toContain('<li class="part" title="Use it">6 stopped here</li>');
     expect(html).toContain('<p class="soft">Started from an empty folder · 2 commands · 2 file edits · 4 pages and forms tried</p>');
-    expect(html).toContain('<p class="where">Step 5 <span class="soft">05.05.md, line 12</span></p>\n<h3>lowdb has changed</h3>\n<p>Students now get 8.</p>');
-    expect(html).toContain("What the student sees, once they reach step 6</p><pre class=\"sees\">Error: &lt;no&gt; './node'</pre>");
+    expect(html).toContain(
+      '<p class="where">Step 5: The &quot;store&quot; <span class="soft">05.05.md, line 12</span></p>\n<h3>lowdb has changed</h3>\n<p>Students now get 8.</p>'
+    );
+    expect(html).toContain("What the student sees, once they reach step 6 (Use it)</p><pre class=\"sees\">Error: &lt;no&gt; './node'</pre>");
     expect(html).toContain('<p class="label">Fix <b>Tried, and it works</b></p><p>In the notes, change the command to:</p><pre class="to">npm install lowdb@7</pre>');
     expect(html).toContain("<p>None found after 3 attempts. Check this one by hand");
     expect(html).toContain("Only checked in part: it stopped early: it needs a database.");

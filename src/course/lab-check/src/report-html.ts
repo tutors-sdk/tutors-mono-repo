@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import { stepLabel, type Fault, type LabResult } from "./check.ts";
-import { addressOf, detail, headline, howSure, instruction, plural, stepTitle, worthTidying, type Report } from "./report.ts";
+import { stepLabel, stepTitle, type Fault, type LabResult } from "./check.ts";
+import { addressOf, detail, headline, howSure, instruction, plural, stepOf, worthTidying, type Report } from "./report.ts";
 
 const { basename } = posix;
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
@@ -62,11 +62,11 @@ export function toHtml(report: Report): string {
     return report.source ? `<a href="${esc(addressOf(report.source, file, line))}">${text}</a>` : text;
   };
 
-  const faultHtml = (fault: Fault) => `<article class="fault">
-<p class="where">${esc(stepTitle(fault.step))} <span class="soft">${place(fault.file, fault.line)}</span></p>
+  const faultHtml = (lab: LabResult, fault: Fault) => `<article class="fault">
+<p class="where">${esc(stepTitle(stepOf(lab, fault.step)))} <span class="soft">${place(fault.file, fault.line)}</span></p>
 <h3>${esc(fault.title)}</h3>
 ${fault.why ? `<p>${esc(fault.why)}</p>` : ""}
-<p class="label">What the student sees${fault.seenStep === fault.step ? "" : `, once they reach ${esc(stepLabel(fault.seenStep))}`}</p>${pre("sees", fault.evidence)}
+<p class="label">What the student sees${fault.seenStep === fault.step ? "" : `, once they reach ${esc(stepLabel(stepOf(lab, fault.seenStep)))}`}</p>${pre("sees", fault.evidence)}
 ${fixHtml(fault)}
 </article>`;
 
@@ -85,7 +85,7 @@ ${fixHtml(fault)}
 ${stepsHtml(lab)}
 <p class="soft">${facts.map(esc).join(" · ")}</p>
 ${lab.partly ? `<p class="stop">Only checked in part: ${esc(lab.partly)}.</p>` : ""}
-${lab.faults.length ? lab.faults.map(faultHtml).join("\n") : `<p class="clear">${clear}</p>`}
+${lab.faults.length ? lab.faults.map((fault) => faultHtml(lab, fault)).join("\n") : `<p class="clear">${clear}</p>`}
 ${lab.download ? `<p class="stop">The finished project students can download doesn't run: ${esc(lab.download)}</p>` : ""}
 </section>`;
   };

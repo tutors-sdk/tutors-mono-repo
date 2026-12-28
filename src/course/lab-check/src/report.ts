@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { stepLabel, type Fault, type LabResult, type Unclear } from "./check.ts";
+import { stepTitle, type Fault, type LabResult, type StepName, type Unclear } from "./check.ts";
 
 export interface Report {
   course: string;
@@ -23,7 +23,9 @@ export interface Tidy {
 
 export const plural = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-export const stepTitle = (name: string) => capital(stepLabel(name));
+
+/** The step of a lab a problem names. */
+export const stepOf = ({ steps }: LabResult, name: string): StepName => steps.find((step) => step.name === name) ?? { name, title: name };
 
 export function counts({ labs }: Report) {
   const faults = labs.flatMap((lab) => lab.faults);
@@ -120,15 +122,15 @@ export const addressOf = (source: string, file: string, line: number) => `${sour
 export function toMarkdown(report: Report): string {
   const where = (file: string, line: number) => (report.source ? `[${file}, line ${line}](${addressOf(report.source, file, line)})` : `${file}, line ${line}`);
   const out = [`# Lab check: ${report.course}`, `**${headline(report)}**`, detail(report)];
-  for (const { title, faults, download } of report.labs) {
+  for (const lab of report.labs) {
+    const { title, faults, download } = lab;
     if (faults.length || download) out.push(`## ${title}`);
     for (const fault of faults) {
-      out.push(`### ${stepTitle(fault.step)}: ${fault.title}`);
+      out.push(`### ${fault.title}`, `**${stepTitle(stepOf(lab, fault.step))}**, ${where(fault.file, fault.line)}`);
       if (fault.why) out.push(fault.why);
       out.push("What the student sees:", `~~~text\n${fault.evidence}\n~~~`);
       if (fault.fix) out.push(`**Fix (${howSure(fault).toLowerCase()}):** ${fault.fix.map((fix) => `\`${fix.text}\``).join(" and ")}`);
       else out.push("**No fix found.** Check this by hand: it could be the notes, or the check misreading them.");
-      out.push(`Where: ${where(fault.file, fault.line)}`);
     }
     if (download) out.push("The finished project students can download doesn't run:", `~~~text\n${download}\n~~~`);
   }

@@ -321,7 +321,7 @@ describe("what the notes leave to the student", () => {
       const stopped = await check({ "book-1/01.md": page("# Start", block("bash", wizard)) });
       expect(stopped.ran, wizard).toEqual([]);
       expect(stopped.result.stopped, wizard).toContain(wizard);
-      expect(stopped.said, wizard).toContain("    stopped: step 1 uses a set-up wizard");
+      expect(stopped.said, wizard).toContain("    stopped: step 1 (Start) uses a set-up wizard");
     }
   });
 
@@ -428,7 +428,7 @@ describe("where the check stops", () => {
       "book-1/05.md": "# More\n"
     };
     const { result, ran } = await check(notes, { app: () => site() });
-    expect(result.stopped).toBe("from step 4 it needs a MongoDB database, which the check doesn't have");
+    expect(result.stopped).toBe("from step 4 (Mongo) it needs a MongoDB database, which the check doesn't have");
     expect(result.steps).toHaveLength(1);
     expect(ran).toEqual([]);
     const running = await check(notes, { app: () => site(), busyPorts: [27017] });

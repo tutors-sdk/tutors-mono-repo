@@ -29,6 +29,8 @@ export interface Fault {
   tried: number;
 }
 
+export type StepName = Pick<Step, "name" | "title">;
+
 /** Something that costs students time without stopping them. */
 export interface Unclear {
   kind: "name" | "folder" | "loose" | "missing" | "setting";
@@ -128,8 +130,16 @@ const folderName = (id: string) => id.replace(/[^\w.-]+/g, "_");
 const isEdit = (fix: Fix) => fix.kind === "edit" || fix.kind === "finished";
 const isVersion = (fix: Fix): fix is Fix & { drift: Drift } => fix.kind === "version";
 
-/** "step 3", or the page's own name where it has one. */
-export const stepLabel = (name: string) => (/^\d+$/.test(name) ? `step ${Number(name)}` : name);
+const isNumber = (name: string) => /^\d+$/.test(name);
+
+/**
+ * "step 3 (Save the notes)", or the page's own name where it has one. The number is the page's; Tutors counts from the
+ * introduction, so it can show the same step one higher, and the title is what tells them apart.
+ */
+export const stepLabel = ({ name, title }: StepName) => (isNumber(name) ? `step ${Number(name)}${title === name ? "" : ` (${title})`}` : name);
+
+/** The same as a heading: "Step 3: Save the notes". */
+export const stepTitle = ({ name, title }: StepName) => (isNumber(name) ? `Step ${Number(name)}${title === name ? "" : `: ${title}`}` : title);
 
 /** Where the notes install a package. */
 function installLine(lab: Lab, name: string): { step: Step; line: number } | null {
@@ -252,7 +262,7 @@ class Student {
 
   private async stopForDatabase(step?: Step): Promise<boolean> {
     if (!(await this.lacksDatabase(this.project))) return false;
-    this.result.stopped = `${step ? `from ${stepLabel(step.name)} ` : ""}it needs ${DATABASE}, which the check doesn't have`;
+    this.result.stopped = `${step ? `from ${stepLabel(step)} ` : ""}it needs ${DATABASE}, which the check doesn't have`;
     return true;
   }
 
@@ -290,7 +300,7 @@ class Student {
       if (NOT_FOR_US.test(typed)) continue;
       const command = /^npm init(?:\s+-.*)?$/.test(typed) ? "npm init -y" : typed;
       if (WIZARD.test(command)) {
-        this.result.stopped = `${stepLabel(step.name)} uses a set-up wizard (${command}), which needs a person to answer it`;
+        this.result.stopped = `${stepLabel(step)} uses a set-up wizard (${command}), which needs a person to answer it`;
         return;
       }
       const starts = STARTS.test(command);
