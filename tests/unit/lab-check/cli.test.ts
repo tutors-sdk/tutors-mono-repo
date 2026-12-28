@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { labCheckUsage, parseLabCheckArgs, runLabCheck, sourceOf, type LabCheckIo } from "../../../src/course/lab-check/src/cli.ts";
@@ -40,8 +40,13 @@ describe("the arguments of tutors lab-check", () => {
 describe("tutors lab-check", () => {
   it("checks each lab, writes the reports and leaves nothing else behind", async () => {
     const cwd = folderOf(COURSE);
-    const before = readdirSync(tmpdir()).filter((name) => name.startsWith("tutors-lab-check-") && !name.startsWith("tutors-lab-check-test-"));
-    const { status, out, err } = await run(["."], undefined, { cwd });
+    let work = "";
+    const machine = (home: string) => {
+      work = dirname(home);
+      expect(existsSync(work)).toBe(true);
+      return pretendMachine({ app: () => () => "Home" });
+    };
+    const { status, out, err } = await run(["."], undefined, { cwd, machine });
     expect(err).toBe("");
     expect(status).toBe(0);
     expect(out).toBe(
@@ -52,8 +57,8 @@ describe("tutors lab-check", () => {
     expect(Math.abs(Date.now() - Date.parse(report.checked))).toBeLessThan(60_000);
     expect(readFileSync(join(cwd, "lab-check-report/report.md"), "utf8")).toContain("# Lab check: Web Development");
     expect(readFileSync(join(cwd, "lab-check-report/report.html"), "utf8")).toContain("<title>Lab check: Web Development</title>");
-    const after = readdirSync(tmpdir()).filter((name) => name.startsWith("tutors-lab-check-") && !name.startsWith("tutors-lab-check-test-"));
-    expect(after.filter((name) => !before.includes(name))).toEqual([]);
+    expect(work.startsWith(realpathSync(tmpdir()))).toBe(true);
+    expect(existsSync(work)).toBe(false);
   });
 
   it("exits with 1 when it finds problems, and adds them to a summary", async () => {
