@@ -6,7 +6,7 @@
 // The Tutors libraries the program is made of are workspace packages, not packages on npm, so they are compiled in.
 // For npm every other package stays an import and is installed from the package's own dependencies, so
 // package.json "dependencies" must name each one: the build fails when the bundle imports a package that is not
-// declared, or a declared one is never imported.
+// declared, or a declared one is never imported (but see `held`).
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
@@ -25,6 +25,14 @@ export function packageOf(specifier) {
 export function compiledIn(specifier) {
   return specifier.startsWith("@tutors/") || specifier.startsWith(".") || isAbsolute(specifier);
 }
+
+/**
+ * Declared without being imported, to hold a package that a dependency asks for by range. npm reads no lockfile and
+ * no pnpm override for people who install `tutors`, so this is the only place that can.
+ * marpit 3.2.4 moved to markdown-it 15.3, which has no utils.assign; marp-core 4 calls it, and `tutors build` crashed.
+ * Goes when marp-core works with the newer marpit.
+ */
+const held = new Set(["@marp-team/marpit"]);
 
 /** By UTF-16 code unit, the order sort() gives strings with no compare function: package names in a stable order. */
 function byCodeUnit(a, b) {
@@ -76,7 +84,7 @@ export async function bundle(outdir = resolve(here, "dist")) {
   return {
     imported: [...imported].sort(byCodeUnit),
     missing: [...imported].filter((name) => !declared.has(name)).sort(byCodeUnit),
-    unused: [...declared].filter((name) => !imported.has(name)).sort(byCodeUnit)
+    unused: [...declared].filter((name) => !imported.has(name) && !held.has(name)).sort(byCodeUnit)
   };
 }
 
