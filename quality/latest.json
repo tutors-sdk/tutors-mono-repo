@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "commit": "322f1ba1c7745f04658281d3015fb6f19f27e89e",
+  "commit": "d65564a739ac5fc9c58b1c456fe66f55516e0c64",
   "base": "6fe4c94049a8689ccf1ecc5575b9a63c636de597",
-  "generatedAt": "2026-12-29T12:27:53Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/52503385319",
+  "generatedAt": "2026-12-30T11:41:18Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/52731207449",
   "packages": [
     {
       "name": "@tutors/a11y",
@@ -50,7 +50,7 @@
     {
       "name": "@tutors/identity-sveltekit",
       "mutationScore": 98.48,
-      "changed": false,
+      "changed": true,
       "path": "src/services/identity/sveltekit"
     },
     {
