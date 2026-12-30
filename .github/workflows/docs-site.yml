@@ -1,0 +1,100 @@
+name: API site
+
+# The API site (docs/guides/API-SITE.md): a page for every package, exported name, component and route, generated
+# from the code, with llms.txt and map.json for AI agents. A pull request builds it, and a broken link or a name with
+# no page fails there (Rules 0995-0997); a push to main also publishes it to GitHub Pages (Rule 0998).
+#
+# Until a maintainer sets Settings > Pages > Source to "GitHub Actions" there is nowhere to publish: the publish job
+# is skipped with a notice and nothing fails (Rule 0999).
+#
+# Not a need of "CI success": a pull request that only the site's build rejects can still merge in an emergency.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/bdd/features/**"
+      - "docs/ARCHITECTURE.md"
+      - "tools/docs-site/**"
+      - "tools/scripts/docs-site.ts"
+      - "tools/scripts/docs-site/**"
+      - ".github/workflows/docs-site.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: docs-site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build the API site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      pages: ${{ steps.pages.outputs.on }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install TypeDoc and VitePress
+        run: pnpm --dir tools/docs-site install --frozen-lockfile
+
+      - name: Build the site
+        run: pnpm docs:site
+
+      - name: Is GitHub Pages switched on?
+        id: pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          on="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .has_pages)"
+          echo "on=${on}" >> "$GITHUB_OUTPUT"
+          if [ "$on" != "true" ]; then
+            msg="GitHub Pages is not switched on, so the API site was built and not published. A maintainer sets Settings > Pages > Source to \"GitHub Actions\" once; the next push to main publishes it."
+            echo "::notice title=API site not published::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the built site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: tools/docs-site/dist
+          retention-days: 7
+
+  publish:
+    name: Publish the API site
+    needs: build
+    if: needs.build.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

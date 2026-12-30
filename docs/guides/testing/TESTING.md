@@ -595,7 +595,8 @@ lands.
 
 `codeql.yml` and `zizmor.yml` also run on every PR (CodeQL for JavaScript/TypeScript, zizmor over
 the workflows). `scorecard.yml` runs weekly and on pushes to `main`. `sonarcloud.yml` runs on every
-push to `main`, every PR to `main` and every Saturday ([SonarCloud](#sonarcloud)).
+push to `main`, every PR to `main` and every Saturday ([SonarCloud](#sonarcloud)). `docs-site.yml` builds the
+API site on a PR that touches the code and publishes it from `main` ([API-SITE.md](../API-SITE.md)).
 
 ### `sonarcloud.yml` — push to `main`, every PR to `main`, Saturdays 04:43 UTC, or `workflow_dispatch`
 

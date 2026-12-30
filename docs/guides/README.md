@@ -4,6 +4,9 @@ How Tutors is built, tested and released, and how it got here.
 
 [SCRIPTS.md](SCRIPTS.md) lists every root `pnpm` script by family: what it does, when to run it and whether CI runs it.
 
+[API-SITE.md](API-SITE.md) is about the generated map of the code at <https://tutors-sdk.github.io/tutors-mono-repo/>:
+what fills a page, the files an AI agent reads, and how it is built and published.
+
 ## Testing
 
 Everything about how we test lives in [testing/](testing).

@@ -57,6 +57,11 @@ reports/mutation-nightly/
 reports/mutation-pr/
 reports/ears-dashboard/
 
+# The generated API site (pnpm docs:site)
+tools/docs-site/content/
+tools/docs-site/.vitepress/cache/
+tools/docs-site/.vitepress/generated/
+
 # Misc
 *.tsbuildinfo
 .cache/

@@ -1,0 +1,14 @@
+{
+  "name": "tutors-docs-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "description": "Isolated, lockfile-pinned TypeDoc and VitePress for the API site (pnpm docs:site). TypeDoc needs TypeScript 6, which stays out of the workspace: pnpm --dir tools/docs-site install --frozen-lockfile",
+  "devDependencies": {
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "typescript": "6.0.3",
+    "vitepress": "1.6.4",
+    "vue": "3.5.48"
+  }
+}

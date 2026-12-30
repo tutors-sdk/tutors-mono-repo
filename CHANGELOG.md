@@ -595,6 +595,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The API site, <https://tutors-sdk.github.io/tutors-mono-repo/>, is a map of the code generated from it on every push to `main`: a page for every package, exported name, Svelte component and route, with search, and `llms.txt`, `map.json` and every page as markdown for AI agents. `pnpm docs:site` builds it, and a pull request that breaks a link in it fails its workflow (Rules 0995-0999) (none) (PR #793)
 - The JSR forwarding packages are withdrawn: `tools/jsr-forward`, its publish script and the `jsr-forward` job in `npm-publish.yml` are removed, and Rules 0775 and 0807 retired. None was ever published, so JSR keeps serving the versions it already has, and no workflow sets up Deno (none) (PR #773)
 - `pnpm lint` lints with types: oxlint runs `oxlint-tsgolint` on TypeScript 7.1, so an unawaited promise, an `await` of something that is not one, a sort with no comparator and an object printed as `[object Object]` fail the lint; its 142 findings are fixed, and the Svelte content mapper moves to each app's `tsconfig.check.json` (sbom) (PR #777)
 - `pnpm typecheck` also checks the libraries and the `tutors` program under `src/` and everything under `tests/`, which nothing type-checked before; the 207 type errors it found are fixed, and `@types/archiver` is installed so the generator can be checked (sbom) (PR #775)

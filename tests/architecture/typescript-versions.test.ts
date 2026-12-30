@@ -1,6 +1,7 @@
 // TypeScript 7.1 is the only TypeScript: `tsc` checks tools/scripts/, the libraries under src/ and tests/, and svelte-check checks the apps through
 // @sveltejs/ts-content-mapper (#764). Nothing loads it as a library (#655). These checks keep a second
-// TypeScript from coming back under an alias.
+// TypeScript from coming back under an alias. The API site's TypeDoc needs TypeScript 6 and has it in a folder of its
+// own, outside the workspace (docs/guides/API-SITE.md).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,6 +37,17 @@ describe("TypeScript versions", () => {
       FIELDS.flatMap((field) => ALIASES.filter((alias) => pkg[field]?.[alias] !== undefined).map((alias) => `${file}: ${alias}`)),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it("keeps the API site's TypeScript 6 out of the workspace, and in no other package", () => {
+    const workspace = new Set(manifests().map(({ file }) => file));
+    const others = tracked(["**/package.json"]).filter((file) => !file.includes("/fixtures/") && !workspace.has(file));
+    const older = others.filter((file) => {
+      const pkg = JSON.parse(readFileSync(join(REPO_ROOT, file), "utf8"));
+      return FIELDS.some((field) => pkg[field]?.typescript !== undefined);
+    });
+    expect(older).toEqual(["tools/docs-site/package.json"]);
+    expect(readFileSync(join(REPO_ROOT, "pnpm-workspace.yaml"), "utf8")).not.toContain("tools/docs-site");
   });
 
   it("gives every web app the Svelte content mapper, which svelte-check needs on TypeScript 7", () => {
