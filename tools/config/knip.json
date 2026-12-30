@@ -80,6 +80,7 @@
       ],
       "ignoreDependencies": [
         "@marp-team/marp-core",
+        "@marp-team/marpit",
         "@mdit/plugin-katex",
         "front-matter",
         "js-yaml",
