@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { Actor } from "@tutors/identity";
 import { AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, githubCallback, githubResponse, signInRequest, isClaimsCookie } from "./reader-oauth.mjs";
 import type { GithubAccount } from "./reader-oauth.mjs";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 export { GITHUB_CLIENT_ID, githubAccount } from "./reader-oauth.mjs";
 export type { GithubAccount } from "./reader-oauth.mjs";
 
@@ -81,7 +82,7 @@ export function githubKnows(account: GithubAccount | null, { refuses = false } =
 }
 
 type Handle = (input: { event: unknown; resolve: (event: unknown) => Promise<Response> }) => Promise<Response>;
-type LayoutLoad = (input: { locals: Record<string, unknown> }) => Promise<{ loggedIn: boolean; user?: Record<string, unknown> }>;
+type LayoutLoad = (input: { locals: Record<string, unknown> }) => Promise<PageData>;
 
 async function reader(): Promise<{ handle: Handle; load: LayoutLoad }> {
   const hooks = await import("../../../src/apps/reader/src/hooks.server.ts");
@@ -121,8 +122,8 @@ export async function send(
       const attributes: Record<string, string | true> = {};
       if (options.httpOnly) attributes.httponly = true;
       if (options.secure) attributes.secure = true;
-      if (options.sameSite) attributes.samesite = String(options.sameSite);
-      if (options.maxAge !== undefined) attributes["max-age"] = String(options.maxAge);
+      if (options.sameSite) attributes.samesite = shown(options.sameSite);
+      if (options.maxAge !== undefined) attributes["max-age"] = shown(options.maxAge);
       if (options.expires instanceof Date) attributes.expires = options.expires.toUTCString();
       pageCookies.push({ name, value, attributes });
     },

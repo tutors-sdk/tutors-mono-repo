@@ -1,0 +1,105 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@tutors/tutors-model-lib": [
+        "../src/course/model/src/tutors.ts"
+      ],
+      "@tutors/tutors-gen-lib": [
+        "../src/course/generator/src/tutors.ts"
+      ],
+      "@tutors/course-rules/quiz": [
+        "../src/course/rules/src/quiz/mod.ts"
+      ],
+      "@tutors/course-rules": [
+        "../src/course/rules/src/mod.ts"
+      ],
+      "@tutors/course/validation": [
+        "../src/services/course/src/validation/check.ts"
+      ],
+      "@tutors/tutors-time-lib": [
+        "../src/services/time/src/index.ts"
+      ],
+      "@tutors/tutors-types": [
+        "../src/course/types/src/index.ts"
+      ],
+      "@tutors/community/utils/supabase-client": [
+        "../src/services/community/src/utils/supabase-client.ts"
+      ],
+      "@tutors/identity": [
+        "../src/platform/identity/src/index.ts"
+      ],
+      "@tutors/realtime": [
+        "../src/services/community/realtime/src/index.ts"
+      ],
+      "@tutors/realtime-supabase": [
+        "../src/services/community/realtime-supabase/src/index.ts"
+      ],
+      "@tutors/identity-sveltekit/server": [
+        "../src/services/identity/sveltekit/src/index.server.ts"
+      ],
+      "@tutors/identity-sveltekit/client": [
+        "../src/services/identity/sveltekit/src/client.ts"
+      ],
+      "@tutors/logger": [
+        "../src/platform/logger/src/index.ts"
+      ],
+      "@tutors/metrics": [
+        "../src/platform/metrics/src/index.ts"
+      ],
+      "@tutors/runtime": [
+        "../src/platform/runtime/src/index.ts"
+      ],
+      "$app/env/public": [
+        "../tests/support/public-env-stub.ts"
+      ],
+      "$app/env/private": [
+        "../tests/support/private-env-stub.ts"
+      ],
+      "$app/env": [
+        "../tests/support/sveltekit-stubs.ts"
+      ],
+      "$app/navigation": [
+        "../tests/support/sveltekit-stubs.ts"
+      ],
+      "$app/paths": [
+        "../tests/support/sveltekit-stubs.ts"
+      ],
+      "$app/state": [
+        "../tests/support/sveltekit-stubs.ts"
+      ]
+    },
+    "rootDirs": [
+      "../src/apps/catalogue",
+      "../src/apps/catalogue/.svelte-kit/types",
+      "../src/apps/live",
+      "../src/apps/live/.svelte-kit/types",
+      "../src/apps/reader",
+      "../src/apps/reader/.svelte-kit/types",
+      "../src/apps/time",
+      "../src/apps/time/.svelte-kit/types",
+      "../src/apps/validator",
+      "../src/apps/validator/.svelte-kit/types"
+    ]
+  },
+  "include": [
+    "../src/ambient.d.ts",
+    "svelte-modules.d.ts",
+    "../src/apps/catalogue/src/app.d.ts",
+    "../src/apps/live/src/app.d.ts",
+    "../src/apps/reader/src/app.d.ts",
+    "../src/apps/time/src/app.d.ts",
+    "../src/apps/validator/src/app.d.ts",
+    "**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": [
+    "**/fixtures/**"
+  ]
+}

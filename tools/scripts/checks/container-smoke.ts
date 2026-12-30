@@ -42,6 +42,7 @@ import { REPO_ROOT, readBaseline, readText } from "./lib/repo.ts";
 import { describeRatchet, ratchet } from "./lib/ratchet.ts";
 import { cookieFindings, headerFindings, loadHeaderContract, parseInventory } from "./security.ts";
 import { byCodeUnit } from "../lib/order.mjs";
+import { shown } from "../lib/shown.ts";
 
 interface Options {
   image: string;
@@ -208,9 +209,9 @@ async function determinismFindings(base: string): Promise<string[]> {
   } else {
     const body = (await version.json()) as Record<string, unknown>;
     const keys = Object.keys(body).sort(byCodeUnit);
-    if (keys.join() !== VERSION_KEYS.join()) findings.push(`version: GET /version keys are [${keys}], expected [${VERSION_KEYS}]`);
+    if (keys.join() !== VERSION_KEYS.join()) findings.push(`version: GET /version keys are [${shown(keys)}], expected [${shown(VERSION_KEYS)}]`);
     if (Object.values(body).some((value) => typeof value !== "string" || value === "")) findings.push("version: GET /version has a non-string or empty field");
-    if (body.clock !== "system") findings.push(`version: clock is "${body.clock}"; an image started without HARNESS_NOW must run on the system clock`);
+    if (body.clock !== "system") findings.push(`version: clock is "${shown(body.clock)}"; an image started without HARNESS_NOW must run on the system clock`);
   }
   return findings;
 }

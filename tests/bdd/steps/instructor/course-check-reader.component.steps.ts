@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { strToU8, zipSync } from "fflate";
-import { flushSync, mount, tick, unmount } from "svelte";
+import { flushSync, mount, tick, unmount, type Component } from "svelte";
 import { expect } from "vitest";
 import Findings from "../../../../src/ui/components/src/validation/Findings.svelte";
 import CheckStep from "../../../../src/apps/reader/src/routes/(create)/create/CheckStep.svelte";
@@ -27,12 +27,12 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     failure = undefined;
   });
   AfterEachScenario(() => {
-    if (component) unmount(component);
+    if (component) void unmount(component);
     component = undefined;
     target.remove();
   });
 
-  const show = (Component: typeof Findings | typeof CheckStep | typeof CheckPage, props: Record<string, unknown>) => {
+  const show = (Component: Component<Record<string, unknown>>, props: Record<string, unknown>) => {
     component = mount(Component, { target, props });
     flushSync();
   };
