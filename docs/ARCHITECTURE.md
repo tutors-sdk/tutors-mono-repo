@@ -99,7 +99,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 
 ## Every package
 
-32 workspace packages, by area. "Used by" lists the packages and apps that import it in product code
+33 workspace packages, by area. "Used by" lists the packages and apps that import it in product code
 (tests aside).
 
 ### src/course
@@ -113,6 +113,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 | `@tutors/tutors` | `src/course/generator/tutors` | The generator that writes `json/tutors.json` for the reader (`tutors build`) | the CLI |
 | `@tutors/tutors-lite` | `src/course/generator/tutors-lite` | The generator that writes `html/`, a website of its own (`tutors website`) | the CLI |
 | `@tutors/tutors-create` | `src/course/creation` | The course scaffolder and editor: `tutors create`, `import`, `rewire` and `validate` on a disk folder | the CLI, reader (the create wizard) |
+| `@tutors/lab-check` | `src/course/lab-check` | `tutors lab-check`: carries out a lab's notes in a clean project as a student would, and reports each step that fails with the fix that worked ([README](../src/course/lab-check/README.md)) | the CLI |
 | `@tutors/quiz` | `src/course/quiz` | Scores quiz answers, and re-exports the quiz format `@tutors/course-rules` owns | ui-components |
 
 ### src/platform
@@ -162,7 +163,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 | `tutors-catalogue` | `src/apps/catalogue` | The catalogue of published courses | 5175 |
 | `tutors-time` | `src/apps/time` | Tutors Time: student activity and time-tracking dashboards | 5176 |
 | `tutors-validator` | `src/apps/validator` | Checks a published course, or a course folder as a ZIP, in the browser | 5177 |
-| `@tutors/tutors-cli` | `src/apps/cli` | The `tutors` program: `build`, `website`, `validate`, `import`, `rewire`, `create` | |
+| `@tutors/tutors-cli` | `src/apps/cli` | The `tutors` program: `build`, `website`, `validate`, `import`, `rewire`, `create`, `lab-check` | |
 | `tutors` | `src/apps/cli/npm/tutors` | The npm package that bundles the program (`npx tutors`); release builds also ship it as single executables | |
 
 ## The apps and what they compose
@@ -182,7 +183,7 @@ container with `SVELTEKIT_ADAPTER=node` ([LOCAL-CONTAINERS.md](LOCAL-CONTAINERS.
 | catalogue | the UI packages, `@tutors/community` | Public reads of the course list and student count through the anon client |
 | time | the UI packages, `@tutors/community`, `@tutors/tutors-time-lib` | A `readerTimeSource` pointed at `PUBLIC_READER_URL` (`src/apps/time/src/lib/time-source.ts`), so it reads the reader's `/api/time` with the reader's session; it has no database key and no sign-in of its own |
 | validator | the UI packages, `@tutors/course`, `@tutors/course-rules` | A web worker that runs the course rules over a published course or a ZIP (`src/apps/validator/src/lib/worker.ts`); no Supabase, no sign-in |
-| cli | `@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-create` | `src/apps/cli/main.ts` and `src/apps/cli/src/commands.ts` dispatch each subcommand to its package; `src/apps/cli/targets.json` names the single-executable targets |
+| cli | `@tutors/tutors`, `@tutors/tutors-lite`, `@tutors/tutors-create`, `@tutors/lab-check` | `src/apps/cli/main.ts` and `src/apps/cli/src/commands.ts` dispatch each subcommand to its package; `src/apps/cli/targets.json` names the single-executable targets |
 
 Four of the web apps (reader, catalogue, live, time) are published as container images and have
 Kubernetes overlays in `operate/deploy/k8s`; the validator builds as a container locally (`compose.yaml`)
@@ -382,7 +383,7 @@ package may import from its own layer or any layer below it.
 
 | Rule | The layer, and its packages |
 | --- | --- |
-| `layer-foundation` | foundation: `src/course/types`, `src/course/model`, `src/course/rules`, `src/course/creation`, `src/course/generator` (and both generators), `src/apps/cli`, `src/services/time`, `src/services/community/realtime`, `src/platform/identity`, `src/platform/logger`, `src/platform/metrics`; it imports from no layer above |
+| `layer-foundation` | foundation: `src/course/types`, `src/course/model`, `src/course/rules`, `src/course/creation`, `src/course/generator` (and both generators), `src/course/lab-check`, `src/apps/cli`, `src/services/time`, `src/services/community/realtime`, `src/platform/identity`, `src/platform/logger`, `src/platform/metrics`; it imports from no layer above |
 | `layer-core` | core: `src/platform/runes`, `src/services/course`, `src/services/data`, `src/ui/accessibility`, `src/platform/i18n` |
 | `layer-feature` | feature: `src/ui/themes`, `src/services/community`, `src/services/identity/connect`, `src/services/identity/sveltekit`, `src/services/community/realtime-supabase`, `src/platform/rbac`, `src/platform/privacy`, `src/ui/tours` |
 | `layer-ui-primitives` | ui-primitives: `src/ui/primitives` |
@@ -455,6 +456,7 @@ configs tools look for there: `tsconfig.base.json`, `vitest.config.ts`, `eslint.
 | Change how a course page looks or behaves | `src/ui/components`, then the reader's route | [COURSE-PAGE-WALKTHROUGH.md](COURSE-PAGE-WALKTHROUGH.md), [DESIGN.md](DESIGN.md) |
 | Add or fix a translation | `src/platform/i18n/src/messages` | the completeness suite, `tests/completeness` |
 | Add or change a course check (`V0nn`) | `src/course/rules` | [VALIDATOR-COURSE-CHECKS.md](VALIDATOR-COURSE-CHECKS.md), [src/course/rules/README.md](../src/course/rules/README.md) |
+| Change how a lab is checked | `src/course/lab-check` | [src/course/lab-check/README.md](../src/course/lab-check/README.md) |
 | Change what the generator writes | `src/course/generator` | `tests/generator/claims.yaml` and `pnpm check:generator-diff` |
 | Store or read something personal | a contract in `src/services/data`, a route in `src/apps/reader/src/routes/api` | [SERVER-WRITES.md](guides/SERVER-WRITES.md), `tests/security/mutating-routes.txt` |
 | Change the database | `operate/supabase/migrations` | [MIGRATIONS.md](guides/MIGRATIONS.md) |

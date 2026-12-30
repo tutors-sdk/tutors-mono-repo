@@ -307,7 +307,7 @@ its packages with their folder and package name.
 
 ```
 src/apps/      reader, catalogue, live, time, validator, and the tutors CLI
-src/course/    types, model, rules, generator, creation, quiz
+src/course/    types, model, rules, generator, creation, lab-check, quiz
 src/platform/  app-config, identity, i18n, logger, metrics, privacy, rbac, runes, runtime
 src/services/  course, data, time, community (and realtime), identity (connect, sveltekit)
 src/ui/        primitives, navigation, components, themes, accessibility, tours

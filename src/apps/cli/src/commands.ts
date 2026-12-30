@@ -9,6 +9,7 @@ export type Command =
   | { kind: "import"; args: string[] }
   | { kind: "rewire"; args: string[] }
   | { kind: "create"; args: string[] }
+  | { kind: "lab-check"; args: string[] }
   | { kind: "version" }
   | { kind: "help"; unknown?: string };
 
@@ -20,6 +21,8 @@ export const usage = `Usage: tutors <command>
   import      propose a course from a folder of material: tutors import <folder> --name <course name>
   rewire      reorder, move, retitle, hide, show, remove or restore an item: tutors rewire <action> ... [--plan]
   create      make a new course, from a pattern (--pattern) or by answering questions
+  lab-check   follow each lab's notes as a student would and report the steps that fail:
+              tutors lab-check [folder] [--only <lab>] [--read] [--out <folder>]. Runs the commands in the notes
   --version   print the versions inside this program
 `;
 
@@ -38,6 +41,8 @@ export function commandFor(args: readonly string[]): Command {
       return { kind: "rewire", args: rest };
     case "create":
       return { kind: "create", args: rest };
+    case "lab-check":
+      return { kind: "lab-check", args: rest };
     case "--version":
     case "-V":
     case "version":

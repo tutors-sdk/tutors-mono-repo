@@ -10,8 +10,13 @@ npx tutors validate     # check it: tutors validate [folder] [--format text|json
 npx tutors import <folder> --name <course name>   # propose a course from a folder of material
 npx tutors rewire ...   # reorder, move, retitle, hide, show, remove or restore an item
 npx tutors create       # make a new course
+npx tutors lab-check    # follow its labs as a student would: tutors lab-check [folder] [--only <lab>] [--read] [--out <folder>]
 npx tutors --version
 ```
+
+`tutors lab-check` runs the commands in the notes, on macOS or Linux, so use it on notes you trust. What it does, how
+to run it every week and what it can't check are in its
+[README](https://github.com/tutors-sdk/tutors-mono-repo/blob/main/src/course/lab-check/README.md).
 
 A Netlify site built by the generator:
 

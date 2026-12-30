@@ -66,8 +66,10 @@ describe("the changelog's sections", () => {
 });
 
 describe("the changelog hint", () => {
-  // Every package.json and source file of the repository, in the layout 18.0.0 had.
-  const tracked = trackedFiles().filter((file) => !file.includes("/fixtures/"));
+  // Every package.json and source file of the repository, in the layout 18.0.0 had. A package added since the move has
+  // no path in that layout, so 18.0.0 has no rule for it to be held to.
+  const addedSince = (file: string) => file.startsWith("src/") && toOld(file) === file;
+  const tracked = trackedFiles().filter((file) => !file.includes("/fixtures/") && !addedSince(file));
   const manifests = tracked.filter((file) => file.endsWith("/package.json")).map(toOld);
   const sources = tracked.filter((file) => /\/src\/.+\.(ts|js|svelte)$/.test(file)).map(toOld);
 

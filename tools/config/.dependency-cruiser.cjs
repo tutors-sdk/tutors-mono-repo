@@ -19,7 +19,7 @@ const LAYERS = [
   {
     name: "foundation",
     paths: [
-      "src/course/(?:types|model|rules|creation|generator)",
+      "src/course/(?:types|model|rules|creation|generator|lab-check)",
       "src/course/generator/tutors(?:-lite)?",
       "src/apps/cli",
       "src/services/time",
