@@ -12,6 +12,7 @@ import { load } from "js-yaml";
 import { trackedFiles } from "../../tools/scripts/checks/completeness.ts";
 import { K6_IMAGE } from "../../tools/scripts/checks/load-test.ts";
 import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
+import { shown } from "../../tools/scripts/lib/shown.ts";
 
 const DOCKER_HUB_HOSTS = new Set(["docker.io", "index.docker.io", "registry-1.docker.io", "registry.hub.docker.com"]);
 
@@ -127,7 +128,7 @@ function stepsOf(doc: Workflow): Step[] {
 
 /** The `image=` in a setup-buildx-action step's driver-opts, if any. */
 export function buildkitImage(step: Step): string | undefined {
-  return /(?:^|[\s,])image=(\S+)/m.exec(String(step.with?.["driver-opts"] ?? ""))?.[1];
+  return /(?:^|[\s,])image=(\S+)/m.exec(shown(step.with?.["driver-opts"] ?? ""))?.[1];
 }
 
 /** Docker Hub references in a workflow: any docker.io host, job containers and services, docker run/pull, and the

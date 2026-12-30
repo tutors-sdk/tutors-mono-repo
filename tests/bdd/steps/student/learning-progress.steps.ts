@@ -166,7 +166,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       });
       When(
         "the student views lab {number} of {string} {number} times, lab {number} of {string} {number} time and lab {number} of {string} {number} times",
-        async (_ctx, ...views: (number | string)[]) => {
+        async (_ctx: unknown, ...views: (number | string)[]) => {
           for (let i = 0; i < views.length; i += 3) await view(views[i + 1] as string, views[i] as number, views[i + 2] as number);
         }
       );
@@ -323,7 +323,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     });
     RuleScenario("Time on a hidden page is not recorded", ({ When, And, Then }) => {
       When("the student views lab {number} of the course {number} times", viewLab);
-      And("the page is hidden", () => vi.stubGlobal("document", { hidden: true }));
+      And("the page is hidden", () => void vi.stubGlobal("document", { hidden: true }));
       And("the student stays on that page for {number} seconds", staysOnPage);
       Then("the reader shall have made {number} activity requests and no other learning record or calendar requests", activityRequests);
       And("the system shall record {number} more blocks of time active against the lab and against the calendar for today", recordedBlocks);

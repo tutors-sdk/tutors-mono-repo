@@ -59,9 +59,9 @@ describe("V024 what a lab puts on a second screen", () => {
   it.each(PAIRINGS)("agrees with the reader about %s", async (target) => {
     const forLab = pairedCourse(`secondScreen: ${target}`);
     const said = (await v024(forLab)).filter((text) => !text.includes(messages.secondScreenSlide(target)));
-    const step = secondScreenForStep(await builtLab(pairedCourse(`secondScreen:\n  steps:\n    Setup: ${target}`)), "Setup", () => true);
+    const step = secondScreenForStep(builtLab(pairedCourse(`secondScreen:\n  steps:\n    Setup: ${target}`)), "Setup", () => true);
     expect(step === undefined).toBe(said.length > 0);
     // For the lab as a whole a pairing that leads nowhere falls back to the only talk beside the lab.
-    if (step !== undefined) expect(secondScreenForLab(await builtLab(forLab), () => true)).toBe(step);
+    if (step !== undefined) expect(secondScreenForLab(builtLab(forLab), () => true)).toBe(step);
   });
 });

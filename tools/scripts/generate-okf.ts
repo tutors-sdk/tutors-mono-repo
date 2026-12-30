@@ -224,7 +224,7 @@ function fieldParts(line: string, head: RegExp, spaceBeforeSemicolon: boolean): 
     const start = rest.length - rest.trimStart().length;
     let type: string | undefined;
     if (start === rest.length) {
-      type = [...rest].reverse().find((char) => !["\n", "\r", "\u2028", "\u2029"].includes(char));
+      type = Array.from(rest).reverse().find((char) => !["\n", "\r", "\u2028", "\u2029"].includes(char));
     } else {
       const end = rest.trimEnd().length;
       const before = rest[end - 1] !== ";" ? end : spaceBeforeSemicolon ? rest.slice(0, end - 1).trimEnd().length : end - 1;

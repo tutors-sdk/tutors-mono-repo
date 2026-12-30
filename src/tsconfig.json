@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "paths": {
+      "$app/env/public": ["../tests/support/public-env-stub.ts"]
+    }
+  },
+  "include": ["ambient.d.ts", "course/**/*.ts", "platform/**/*.ts", "services/**/*.ts", "ui/**/*.ts", "apps/cli/**/*.ts"],
+  "exclude": ["**/node_modules", "**/dist", "**/fixtures/**"]
+}

@@ -54,20 +54,11 @@ export const themeService: ThemeService = {
   isSnowing: false,
 
   /**
-   * Initializes theme display settings on application start
-   * Handles both forced themes and user preferences
-   * @param forceTheme - Optional theme to enforce
-   * @param forceMode - Optional display mode to enforce
+   * Restores the user's stored theme, display mode, card style and reading width on application start
    */
-  initDisplay(forceTheme?: string, forceMode?: string): void {
-    if (forceTheme && forceMode && !localStorage[forceTheme]) {
-      this.setDisplayMode(forceMode);
-      this.setTheme(forceTheme);
-      localStorage[forceTheme] = true;
-    } else {
-      this.setDisplayMode(localStorage.modeCurrent);
-      this.setTheme(localStorage.theme);
-    }
+  initDisplay(): void {
+    this.setDisplayMode(localStorage.modeCurrent);
+    this.setTheme(localStorage.theme);
     this.setCardStyle(localStorage.cardStyle);
     this.setFullWidthReading(localStorage.fullWidthReading === "true");
   },

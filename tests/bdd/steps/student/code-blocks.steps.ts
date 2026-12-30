@@ -101,7 +101,7 @@ describeFeature(feature, ({ Rule }) => {
     RuleScenario("Each code mark marks its line and disappears", ({ Given, When, Then, And }) => {
       Given("the code highlighter is loaded", loaded);
       When("a lecturer's {string} code block marks its lines with {string}, {string}, {string} and {string}", marked);
-      Then("the lines shall be shown as {string}, {string}, {string} and {string}", (_ctx, ...classes: string[]) => {
+      Then("the lines shall be shown as {string}, {string}, {string} and {string}", (_ctx: unknown, ...classes: string[]) => {
         const shown = lines();
         expect(shown).toHaveLength(classes.length);
         classes.forEach((names, i) => {

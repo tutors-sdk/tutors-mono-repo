@@ -57,7 +57,7 @@ describeFeature(feature, ({ Rule }) => {
         );
       });
       When("a student opens the catalogue", async () => {
-        const data = (await loadCataloguePage({ fetch } as Parameters<typeof loadCataloguePage>[0])) as { courseRecords: CourseRecord[] };
+        const data = (await loadCataloguePage()) as { courseRecords: CourseRecord[] };
         displayed = data.courseRecords;
       });
       Then("the catalogue shall display the courses {string}", (_ctx, expected: string) => {
@@ -133,7 +133,7 @@ describeFeature(feature, ({ Rule }) => {
         logError = vi.spyOn(log, "error");
       });
       When("a student opens the catalogue", async () => {
-        const data = (await loadCataloguePage({ fetch } as Parameters<typeof loadCataloguePage>[0])) as { courseRecords: CourseRecord[] };
+        const data = (await loadCataloguePage()) as { courseRecords: CourseRecord[] };
         displayed = data.courseRecords;
       });
       Then("the catalogue shall display no courses", () => {
@@ -168,7 +168,7 @@ describeFeature(feature, ({ Rule }) => {
         course_record: { id: row.id, title: row.title, credits: row.credits, img: `https://${row.id}.netlify.app/course.png` }
       }))
     );
-    const data = (await loadCataloguePage({ fetch } as Parameters<typeof loadCataloguePage>[0])) as { courseRecords: CourseRecord[] };
+    const data = (await loadCataloguePage()) as { courseRecords: CourseRecord[] };
     listed = data.courseRecords;
   }
   function arrange(sort: string, search?: string) {
@@ -182,8 +182,8 @@ describeFeature(feature, ({ Rule }) => {
   const whenSearched = (_ctx: unknown, search: string, sort: string) => arrange(sort, search);
 
   const sortScenario =
-    (scenario: string) =>
-    ({ RuleScenario }: { RuleScenario: (title: string, steps: (keywords: { Given: StepFn; When: StepFn; Then: StepFn }) => void) => void }) =>
+    (scenario: string): Parameters<typeof Rule>[1] =>
+    ({ RuleScenario }) =>
       RuleScenario(scenario, ({ Given, When, Then }) => {
         Given("the catalogue lists the courses:", givenListed);
         When("a visitor sorts the catalogue by {string}", whenSorted);

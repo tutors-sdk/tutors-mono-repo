@@ -7,6 +7,7 @@ import { overlayPinFindings, pinOverlayText, readOverlays, registryPinFindings, 
 import { COSIGN_IDENTITY } from "../../tools/scripts/checks/lib/registry.ts";
 import { REPO_ROOT } from "../../tools/scripts/checks/lib/repo.ts";
 import { COSIGN_IDENTITY_REGEXP, identityAt } from "../../tools/scripts/promote-image.ts";
+import { shown } from "../../tools/scripts/lib/shown.ts";
 
 const DIGESTS = {
   reader: `sha256:${"1".repeat(64)}`,
@@ -41,7 +42,7 @@ describe("deploy overlays are pinned to what production runs, by digest", () => 
       for (const overlay of readOverlays()) {
         const [{ newName, newTag, digest }] = overlay.images;
         const rendered = renderKustomization(join(REPO_ROOT, "operate/deploy/k8s/overlays", overlay.app));
-        expect(rendered).toContain(`image: ${newName}:${newTag}@${digest}`);
+        expect(rendered).toContain(`image: ${shown(newName)}:${shown(newTag)}@${shown(digest)}`);
       }
     });
 

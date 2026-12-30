@@ -23,11 +23,13 @@
 
 - Second screen: a student with two monitors can open a second reader window from a lab, talk, note or video, and it follows the lab they are on. It shows what the lecturer paired with the lab or step (`secondScreen:` in the lab's first step), or the only talk beside the lab, or a list of the topic's talks, notes and videos. Chrome and Edge place it on the other monitor if the student allows it. With both windows in view, time is recorded and presence sent from the first alone. A talk opens on a slide with `#slide-12` in its address, and `tutors validate` reports a pairing it cannot find as V024 (Rules 0980-0991, 0993) (dom, axe, screenshot, network, persistence) (PR #794)
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
+- The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
 
 #### Fixes
 
-- Going from one Marp talk straight to another shows the second talk's slides, where the reader kept the first talk's (dom) (PR #794)
+- A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
+- Going from one Marp talk straight to another shows the second talk's slides, where the reader kept the first talk's (dom) (PR #794)
 
 ### v18.1.0 (2026-12)
 
@@ -500,6 +502,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
 
 ### v18.1.0 (2026-12)
@@ -597,6 +600,8 @@ Rules can be traced to the work that introduced them.
 ### Unreleased
 
 - The JSR forwarding packages are withdrawn: `tools/jsr-forward`, its publish script and the `jsr-forward` job in `npm-publish.yml` are removed, and Rules 0775 and 0807 retired. None was ever published, so JSR keeps serving the versions it already has, and no workflow sets up Deno (none) (PR #773)
+- `pnpm lint` lints with types: oxlint runs `oxlint-tsgolint` on TypeScript 7.1, so an unawaited promise, an `await` of something that is not one, a sort with no comparator and an object printed as `[object Object]` fail the lint; its 142 findings are fixed, and the Svelte content mapper moves to each app's `tsconfig.check.json` (sbom) (PR #777)
+- `pnpm typecheck` also checks the libraries and the `tutors` program under `src/` and everything under `tests/`, which nothing type-checked before; the 207 type errors it found are fixed, and `@types/archiver` is installed so the generator can be checked (sbom) (PR #775)
 - The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
 - `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
 
@@ -608,6 +613,8 @@ Rules can be traced to the work that introduced them.
 - The Nightly job that mutates every library module may run for 180 minutes, up from 90: it needs about 80 and was cut off on 16, 18 and 21 December, which left those nights' quality records without mutation scores (none) (PR #753)
 - The course HTML sanitizer, the links between the Tutors sites and the reduced-motion settings have tests of what they do: embeds from look-alike video hosts lose their address, links follow the operator's addresses, and nothing moves for a student who asked for that. `@tutors/ui-primitives` goes from 28% to 97% on mutation testing (none) (PR #759)
 - Course search has tests of what a student sees after opening a result: the words marked, the scroll to the match in the text, following it while the page settles, and stopping once the student scrolls. `@tutors/ui-navigators` goes from 57% to 93% on mutation testing (none) (PR #761)
+- better-auth moves to 1.7.16, es-toolkit to 1.54.0 and postcss-selector-parser to 7.2.1 for GHSA-q747-mqgr-4gh7 (high), GHSA-mc5p-3gj7-h877 (high) and GHSA-67xj-gfww-g738 (moderate), which were failing the Dependency audit on main (sbom, vulns) (PR #802)
+- Each release is signed: `release-assets.yml` attests every part, sums file and `tutors-release.json` with Sigstore build provenance, records it for `gh attestation verify` and attaches it as `tutors-X.Y.Z.sigstore.json` (Rule 0898) (none) (PR #704)
 
 ### v18.1.0 (2026-12)
 
