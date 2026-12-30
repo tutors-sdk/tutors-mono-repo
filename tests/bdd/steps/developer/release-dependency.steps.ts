@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
+import { load } from "js-yaml";
 import { expect } from "vitest";
 import { releaseManifest, sumsName } from "../../../../tools/scripts/release/release-manifest.mjs";
 import { PART } from "../../../../tools/scripts/release/static-reader-asset.mjs";
@@ -181,6 +182,45 @@ describeFeature(feature, ({ Rule }) => {
           const job = studioJob();
           expect(job).toMatch(/if \[ -z "\$GH_TOKEN" \]; then\n\s+echo "::notice::STUDIO_DISPATCH_TOKEN is not set[^\n]*\n\s+exit 0/);
           expect(job.indexOf("exit 0")).toBeLessThan(job.indexOf("/dispatches"));
+        });
+      });
+    }
+  );
+
+  Rule(
+    "When a Tutors release's parts and tutors-release.json are attached, tutors shall attach tutors-X.Y.Z.sigstore.json, a Sigstore-signed build provenance attestation for every part, every sums file and tutors-release.json, and record it for gh attestation verify.",
+    ({ RuleScenario }) => {
+      type Step = { id?: string; uses?: string; with?: Record<string, string>; run?: string };
+      type Job = { needs?: string[]; permissions?: Record<string, string>; steps?: Step[]; uses?: string };
+      const jobs = (file: string) => (load(readFileSync(`.github/workflows/${file}`, "utf8")) as { jobs: Record<string, Job> }).jobs;
+      let job: Job = {};
+      const run = () => (job.steps ?? []).map((step) => step.run ?? "").join("\n");
+      RuleScenario("The release workflow attests every part once the manifest is attached", ({ Given, Then, And }) => {
+        Given("the release assets workflow", () => {
+          theWorkflow();
+          job = jobs("release-assets.yml").provenance!;
+        });
+        Then("its provenance job waits for the manifest and attests the sums files, the parts they list and the manifest", () => {
+          expect(job.needs).toEqual(["manifest"]);
+          expect(run()).toContain("--pattern '*.SHA256SUMS' --pattern tutors-release.json");
+          expect(run()).toContain("cat -- *.SHA256SUMS && sha256sum -- *.SHA256SUMS tutors-release.json");
+          const attest = job.steps?.find((step) => step.uses?.startsWith("actions/attest@"));
+          expect(attest?.uses).toMatch(/^actions\/attest@[0-9a-f]{40}$/);
+          expect(attest?.with).toEqual({ "subject-checksums": "subjects.sha256" });
+        });
+        And("it may sign and record the attestation, and nothing else beyond writing to the release", () => {
+          expect(job.permissions).toEqual({ contents: "write", "id-token": "write", attestations: "write" });
+        });
+        And("it verifies the attestation before attaching the bundle as {string}", (_ctx: unknown, name: string) => {
+          expect(run()).toContain(`bundle="${name}"`);
+          const verify = run().indexOf("gh attestation verify subjects/tutors-release.json");
+          expect(verify).toBeGreaterThan(-1);
+          expect(verify).toBeLessThan(run().indexOf('gh release upload "$TAG" "$bundle"'));
+        });
+        And("the release candidate dispatch lets it sign and record the attestation", () => {
+          const assets = jobs("release-dispatch.yml").assets!;
+          expect(assets.uses).toBe("./.github/workflows/release-assets.yml");
+          expect(assets.permissions).toMatchObject({ "id-token": "write", attestations: "write" });
         });
       });
     }

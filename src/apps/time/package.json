@@ -10,7 +10,7 @@
     "build": "vite build",
     "prepare": "svelte-kit sync || echo ''",
     "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.check.json"
   },
   "dependencies": {
     "@opentelemetry/api": "1.9.1",

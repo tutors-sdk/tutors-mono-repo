@@ -22,6 +22,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { shown } from "./lib/shown.ts";
 
 /** The first line of the comment: how the workflow finds the comment it owns. One comment per pull request. */
 export const MARKER = "<!-- tutors-release-harness-report -->";
@@ -57,7 +58,7 @@ function isControl(code: number): boolean {
  * most `max` characters.
  */
 export function text(value: unknown, max = 300): string {
-  let out = typeof value === "string" ? value : value === undefined || value === null ? "" : String(value);
+  let out = typeof value === "string" ? value : value === undefined || value === null ? "" : shown(value);
   out = Array.from(out, (ch) => (isControl(ch.codePointAt(0) ?? 0) ? " " : ch))
     .join("")
     .replace(/\s+/g, " ")

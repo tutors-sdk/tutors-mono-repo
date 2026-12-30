@@ -108,7 +108,7 @@ export const readJson = (path: string): unknown => JSON.parse(readFileSync(path,
  * What is wrong with one contract's version history: no file for the current version, a current schema that differs
  * from it (the shape changed and the version did not), or a version it accepts with no file or no recording.
  */
-export function versionFindings(contract: MessageContract, read: (path: string) => unknown | undefined): string[] {
+export function versionFindings(contract: MessageContract, read: (path: string) => unknown): string[] {
   const findings: string[] = [];
   const committed = read(versionPath(contract.name, contract.version));
   if (committed === undefined) findings.push(`${contract.name}: no versions/${contract.name}.v${contract.version}.json for the current version`);

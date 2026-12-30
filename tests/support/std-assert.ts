@@ -14,7 +14,7 @@ export function assertStringIncludes(actual: string, expected: string, message?:
   expect(actual, message).toContain(expected);
 }
 
-export function assertThrows(fn: () => unknown, ErrorClass?: new (...args: never[]) => Error, includes?: string): Error {
+export function assertThrows<E extends Error = Error>(fn: () => unknown, ErrorClass?: new (...args: never[]) => E, includes?: string): E {
   let thrown: unknown;
   try {
     fn();
@@ -24,5 +24,5 @@ export function assertThrows(fn: () => unknown, ErrorClass?: new (...args: never
   expect(thrown, "expected the function to throw").toBeDefined();
   if (ErrorClass) expect(thrown).toBeInstanceOf(ErrorClass);
   if (includes) expect(String((thrown as Error).message)).toContain(includes);
-  return thrown as Error;
+  return thrown as E;
 }

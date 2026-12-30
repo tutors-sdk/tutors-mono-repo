@@ -204,7 +204,9 @@ describe("the fixed edits", () => {
   it("says so when the text an edit replaces is not there", () => {
     const logged: string[] = [];
     const edit = EDITS.find((e) => e.to !== "")!;
-    applyEdits(edit.file, "nothing to see\n", (line: string) => logged.push(line));
+    applyEdits(edit.file, "nothing to see\n", (...lines: string[]) => {
+      logged.push(...lines);
+    });
     expect(logged.join("\n")).toContain(edit.file);
   });
 
@@ -246,7 +248,7 @@ describe("a whole run on a small repository", () => {
 
   it("renames without changing content, then rewrites, and a second run changes nothing", () => {
     makeRepo();
-    const quiet = { log: () => {} };
+    const quiet = { log: () => true };
     move(repo, quiet);
     git("commit", "-qm", "move");
     // Every file the move touched is a pure rename: git sees 100% similarity.
@@ -269,7 +271,7 @@ describe("a whole run on a small repository", () => {
 
   it("will not rewrite a tree that has not been moved", () => {
     makeRepo();
-    expect(() => rewrite(repo, { log: () => {} })).toThrow(/run the move step first/);
+    expect(() => rewrite(repo, { log: () => true })).toThrow(/run the move step first/);
   });
 
   it("refuses to move a file onto one that is already there", () => {
@@ -277,12 +279,12 @@ describe("a whole run on a small repository", () => {
     write("src/services/course/src/index.ts", "export const clash = 1;\n");
     git("add", "-A");
     git("commit", "-qm", "clash");
-    expect(() => move(repo, { log: () => {} })).toThrow(/in the way of the move/);
+    expect(() => move(repo, { log: () => true })).toThrow(/in the way of the move/);
   });
 
   it("lists the old paths left for a reviewer, and changes nothing", () => {
     makeRepo();
-    const found = check(repo, { log: () => {} });
+    const found = check(repo, { log: () => true });
     expect(found.some((line: string) => line.startsWith("package.json:2:"))).toBe(true);
     expect(git("status", "--porcelain")).toBe("");
   });
