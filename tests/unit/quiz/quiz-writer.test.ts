@@ -115,7 +115,9 @@ describe("writeQuizBlock", () => {
     [{ questions: [{ type: "multiple-choice", text: "Q", options: ["a", "b"], correctIndex: 0.5 }] }, 1, "answer-out-of-range"],
     [{ questions: [draft.questions[0], { type: "true-false", text: "Q", options: [], correctIndex: 2 }] }, 2, "answer-out-of-range"],
     [{ questions: [{ type: "multiple-choice", text: "Q\noptions: x", options: ["a", "b"], correctIndex: 0 }] }, 1, "unreadable"],
-    [{ questions: [{ type: "multiple-choice", text: "Q", options: ["x", "y", "a\noptions: z"], correctIndex: 0 }] }, 1, "unreadable"]
+    [{ questions: [{ type: "multiple-choice", text: "Q", options: ["x", "y", "a\noptions: z"], correctIndex: 0 }] }, 1, "unreadable"],
+    [{ questions: [{ type: "multiple-choice", text: "```\nleft open", options: ["a", "b"], correctIndex: 0 }] }, 1, "unreadable"],
+    [{ questions: [{ type: "multiple-choice", text: "Q", options: ["```js", "b"], correctIndex: 0 }] }, 1, "unreadable"]
   ] as [QuizDraft, number | null, string][])("refuses a draft the reader could not show as built (%#)", (bad, question, problem) => {
     let error: unknown;
     try {
@@ -129,8 +131,11 @@ describe("writeQuizBlock", () => {
     expect((error as QuizDraftError).message).toBe(question === null ? problem : `question ${question}: ${problem}`);
   });
 
-  it("reads back whatever text a lecturer types, line breaks and symbols included", () => {
-    const line = fc.string({ minLength: 1, maxLength: 30, unit: "binary-ascii" }).filter((text) => text.trim() !== "" && !/^\s*options:/im.test(text));
+  it("reads back whatever else a lecturer types, line breaks and symbols included", () => {
+    // Two things the format cannot carry, and the writer refuses (above): a line starting "options:", and a code fence left open.
+    const line = fc
+      .string({ minLength: 1, maxLength: 30, unit: "binary-ascii" })
+      .filter((text) => text.trim() !== "" && !/^\s*options:/im.test(text) && !/^\s*(?:-\s+)?(?:`{3}|~{3})/m.test(text));
     const question = fc.oneof(
       fc.record({ type: fc.constant("true-false" as const), text: line, options: fc.constant<string[]>([]), correctIndex: fc.integer({ min: 0, max: 1 }) }),
       fc
