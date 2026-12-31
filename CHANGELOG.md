@@ -22,9 +22,11 @@
 ### Unreleased
 
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
+- The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
 
 #### Fixes
 
+- A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 
 ### v18.1.0 (2026-12)
@@ -498,6 +500,8 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
+- Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
 
 ### v18.1.0 (2026-12)
@@ -594,10 +598,14 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
-- The i18n unit test takes its languages from `SUPPORTED_LOCALES`, so Hindi and any language added later are checked (none) (PR #788)
+- `tutors build` works again when `tutors` is installed from npm: the package holds `@marp-team/marpit` below 3.2.4, which crashed it (sbom) (PR #808)
 - The JSR forwarding packages are withdrawn: `tools/jsr-forward`, its publish script and the `jsr-forward` job in `npm-publish.yml` are removed, and Rules 0775 and 0807 retired. None was ever published, so JSR keeps serving the versions it already has, and no workflow sets up Deno (none) (PR #773)
+- The i18n unit test takes its languages from `SUPPORTED_LOCALES`, so Hindi and any language added later are checked (none) (PR #788)
+- `pnpm lint` lints with types: oxlint runs `oxlint-tsgolint` on TypeScript 7.1, so an unawaited promise, an `await` of something that is not one, a sort with no comparator and an object printed as `[object Object]` fail the lint; its 142 findings are fixed, and the Svelte content mapper moves to each app's `tsconfig.check.json` (sbom) (PR #777)
+- `pnpm typecheck` also checks the libraries and the `tutors` program under `src/` and everything under `tests/`, which nothing type-checked before; the 207 type errors it found are fixed, and `@types/archiver` is installed so the generator can be checked (sbom) (PR #775)
 - The release workflow creates the `release/X.Y.Z` snapshot for Netlify when the branch does not exist yet: it reads gh's exit status instead of its output, because gh prints a 404's body to stdout, so on 18.1.0 it took the missing branch for one at another commit and made none; the snapshot tests' fake gh now answers a missing branch the same way (none) (PR #744)
 - `pnpm typecheck` is one TypeScript 7 build (`tsc -b`) over the five web apps and `tools/scripts/`, which nothing type-checked before (sbom) (PR #662)
+- The randomised quiz writer test no longer fails on a code fence left open: the format cannot carry one, and the writer refusing it now has its own cases (none) (PR #810)
 
 - TypeScript 7.1 is the only TypeScript: svelte-check 4.8 checks the five web apps on it through `@sveltejs/ts-content-mapper`, the TypeScript 6 copy and the `@typescript/native` alias are gone, `pnpm typecheck` keeps `tools/scripts`, dependency-cruiser 18.9 reads TypeScript 7.1, the lockfile holds one copy of Svelte, and the type errors TypeScript 7.1 finds in fourteen shared UI components are fixed (sbom) (PR #765)
 - TypeScript 7 is the compiler: `pnpm typecheck` runs its `tsc` over every web app in CI, and TypeScript 6 stays installed under the `typescript` name only for svelte-check, with a lint rule and an architecture test that stop code importing either (sbom) (PR #660)
@@ -605,6 +613,11 @@ Rules can be traced to the work that introduced them.
 - Linting no longer loads the `typescript` package: oxlint runs the core and TypeScript rules, ESLint stays for the Svelte rules behind a type-stripping parser, and the repo checks that read source parse it with oxc-parser, so a TypeScript major no longer waits on typescript-eslint (sbom) (PR #656)
 - parse5 moves to 8.1.1 for CVE-2026-133245 (HIGH, fixed in 8.1.1), which was failing the Trivy scan on all four images. It reaches them through `isomorphic-dompurify` > `jsdom` in the reader, catalogue, live, time and ui-primitives (sbom, vulns) (PR #749)
 - The Nightly job that mutates every library module may run for 180 minutes, up from 90: it needs about 80 and was cut off on 16, 18 and 21 December, which left those nights' quality records without mutation scores (none) (PR #753)
+- The course HTML sanitizer, the links between the Tutors sites and the reduced-motion settings have tests of what they do: embeds from look-alike video hosts lose their address, links follow the operator's addresses, and nothing moves for a student who asked for that. `@tutors/ui-primitives` goes from 28% to 97% on mutation testing (none) (PR #759)
+- Course search has tests of what a student sees after opening a result: the words marked, the scroll to the match in the text, following it while the page settles, and stopping once the student scrolls. `@tutors/ui-navigators` goes from 57% to 93% on mutation testing (none) (PR #761)
+- minimatch moves to 11.0.30 for GHSA-p9q2-3w37-w9wr (moderate, fixed in 11.0.25), which was failing the Dependency audit on main (sbom, vulns) (PR #806)
+- better-auth moves to 1.7.16, es-toolkit to 1.54.0 and postcss-selector-parser to 7.2.1 for GHSA-q747-mqgr-4gh7 (high), GHSA-mc5p-3gj7-h877 (high) and GHSA-67xj-gfww-g738 (moderate), which were failing the Dependency audit on main (sbom, vulns) (PR #802)
+- Each release is signed: `release-assets.yml` attests every part, sums file and `tutors-release.json` with Sigstore build provenance, records it for `gh attestation verify` and attaches it as `tutors-X.Y.Z.sigstore.json` (Rule 0898) (none) (PR #704)
 
 ### v18.1.0 (2026-12)
 

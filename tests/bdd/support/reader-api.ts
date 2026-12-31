@@ -5,7 +5,7 @@ import type { TutorsId } from "../../../src/course/model/src/tutors.ts";
 export const READER_ORIGIN = "https://reader.test";
 
 type Handler = (event: unknown) => Response | Promise<Response>;
-type RouteModule = Record<string, Handler | unknown>;
+type RouteModule = Record<string, unknown>;
 
 const routeModules = import.meta.glob<RouteModule>("../../../src/apps/reader/src/routes/api/**/+server.ts");
 

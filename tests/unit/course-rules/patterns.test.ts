@@ -49,7 +49,7 @@ describe("patterns", () => {
 
   it("quotes a course name YAML would misread, so the calendar still parses", () => {
     for (const courseName of ["Web Dev 1: Foundations!", "C# #1", "[Draft] Web", "Web "]) {
-      const parsed = yaml.load(patternCalendarYaml({ ...spec(), courseName }, { id: "x", weeks: 1, start: "2027-01-25", readingWeek: null })) as { title: string };
+      const parsed = yaml.load(patternCalendarYaml({ ...spec(), courseName }, { id: "x", weeks: 1, start: "2027-01-25", readingWeek: null as unknown as undefined })) as { title: string };
       expect(parsed.title).toBe(`${courseName} Calendar`);
     }
   });

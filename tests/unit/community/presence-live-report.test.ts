@@ -47,6 +47,7 @@ vi.mock("../../../src/platform/logger/src/index.ts", () => ({
 
 import { LIVE_ACTIVITY_ROUTE, presenceService } from "../../../src/services/community/src/services/presence.svelte.ts";
 import log from "../../../src/platform/logger/src/index.ts";
+import { shown } from "../../../tools/scripts/lib/shown.ts";
 
 const course = { courseId: "web-dev", courseUrl: "web-dev.netlify.app", title: "Web Development", properties: {} } as unknown as Course;
 const lo = { title: "Lab 1", route: "/lab/web-dev/lab-1", img: "lab-1.png", type: "lab" } as unknown as Lo;
@@ -83,7 +84,7 @@ describe("presence-service: a learning event goes to the reader's server, not ov
     const [url, init] = mockFetch.mock.calls[0] as [string, NonNullable<Parameters<typeof fetch>[1]>];
     expect(url).toBe(LIVE_ACTIVITY_ROUTE);
     expect(init).toMatchObject({ method: "POST", keepalive: true, headers: { "content-type": "application/json" } });
-    expect(JSON.parse(String(init.body))).toMatchObject({ courseId: "web-dev", title: "Lab 1", user: { id: "alice" } });
+    expect(JSON.parse(shown(init.body))).toMatchObject({ courseId: "web-dev", title: "Lab 1", user: { id: "alice" } });
     expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({ courseId: "web-dev", title: "Lab 1" }));
     expect(allChannel.httpSend).not.toHaveBeenCalled();
     expect(courseChannel.httpSend).not.toHaveBeenCalled();
