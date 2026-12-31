@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@tutors/identity": "workspace:*",
-    "better-auth": "1.7.7"
+    "better-auth": "1.7.16"
   },
   "peerDependencies": {
     "@sveltejs/kit": "^3.0.1"

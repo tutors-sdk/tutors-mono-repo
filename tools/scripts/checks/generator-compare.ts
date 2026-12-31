@@ -4,6 +4,7 @@ import yaml from "js-yaml";
 import { globToRegExp } from "./suite-health.ts";
 import { toPosix, walk } from "./lib/repo.ts";
 import { byCodeUnit } from "../lib/order.mjs";
+import { shown } from "../lib/shown.ts";
 
 /**
  * Generator differential (runway tier C): pure pieces. A generator run is
@@ -370,11 +371,11 @@ export interface CorpusEntry {
 export function parseCorpusManifest(text: string): CorpusEntry[] {
   const doc = yaml.load(text) as { corpus?: Record<string, unknown>[] };
   return (doc.corpus ?? []).map((raw, index) => {
-    const name = String(raw.name ?? "");
+    const name = shown(raw.name ?? "");
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`corpus[${index}]: name must be kebab-case`);
     const generators = (raw.generators as GeneratorName[] | undefined) ?? ["tutors", "tutors-lite"];
     for (const generator of generators) {
-      if (generator !== "tutors" && generator !== "tutors-lite") throw new Error(`corpus[${index}]: unknown generator ${generator}`);
+      if (generator !== "tutors" && generator !== "tutors-lite") throw new Error(`corpus[${index}]: unknown generator ${shown(generator)}`);
     }
     let source: CorpusEntry["source"];
     if (typeof raw.path === "string") {

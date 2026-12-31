@@ -58,7 +58,7 @@ export interface ThemeService {
   /** Tracks if festive snow animation is active */
   isSnowing: boolean;
 
-  initDisplay(forceTheme?: string, forceMode?: string): void;
+  initDisplay(): void;
   setDisplayMode(mode: string): void;
   toggleDisplayMode(): void;
   setTheme(theme: string): void;

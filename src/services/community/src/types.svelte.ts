@@ -153,7 +153,7 @@ export interface AnalyticsService {
   learningEvent(course: Course, params: Record<string, unknown>, lo: Lo, student: TutorsId): void;
   reportPageLoad(course: Course, lo: Lo, student: TutorsId): void;
   updatePageCount(course: Course, lo: Lo, student: TutorsId): void;
-  updateLogin(courseId: string, session: any): void;
+  updateLogin(courseId: string, session: any): Promise<void>;
 }
 
 export interface CatalogueEntry {

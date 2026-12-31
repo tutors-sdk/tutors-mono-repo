@@ -10,7 +10,7 @@
     "build": "tsx ../../../tools/scripts/generate-validator-schema.ts && vite build",
     "prepare": "svelte-kit sync || echo ''",
     "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.check.json"
   },
   "devDependencies": {
     "@skeletonlabs/skeleton": "^5.0.1",
