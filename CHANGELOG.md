@@ -733,6 +733,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- `/metrics`: answers 403 when no `METRICS_TOKEN` is set, instead of being open to everyone; `METRICS_PUBLIC=TRUE` opens it for a private stack (Rule 1017) (network) (PR #830)
 - `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
 - `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
 
