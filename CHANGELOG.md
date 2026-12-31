@@ -500,6 +500,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- `app_errors`: the public key can store at most 500 errors and 500 warnings an hour, with long fields shortened (migration `20261218000000_cap_app_errors_inserts.sql`, Rules 1018, 1019) (migration) (PR #832)
 - A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
 - Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
