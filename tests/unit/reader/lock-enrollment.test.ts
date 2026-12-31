@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../src/apps/reader/src/lib/server/supabase-service.ts", async () => {
+vi.mock("../../../src/apps/reader/src/lib/server/api/service-client.ts", async () => {
   const { recorder } = await import("../../bdd/support/supabase-recorder.ts");
-  return { serviceSupabase: () => recorder };
+  return { serviceClient: () => recorder };
 });
 
 import { PUT } from "../../../src/apps/reader/src/routes/api/courses/[courseid]/locks/+server.ts";

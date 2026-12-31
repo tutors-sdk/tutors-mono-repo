@@ -6,9 +6,9 @@ import { load } from "js-yaml";
 // The export reads personal rows, so it must use the server's service_role client; the public (anon) client is a
 // stand-in that fails every read, so a regression to it fails these scenarios.
 const service = vi.hoisted(() => ({ configured: true }));
-vi.mock("../../../../src/apps/reader/src/lib/server/supabase-service.ts", async () => {
+vi.mock("../../../../src/apps/reader/src/lib/server/api/service-client.ts", async () => {
   const { recorder } = await import("../../support/supabase-recorder.ts");
-  return { serviceSupabase: () => (service.configured ? recorder : null) };
+  return { serviceClient: () => (service.configured ? recorder : null) };
 });
 vi.mock("@tutors/community/utils/supabase-client", () => ({
   supabase: {
