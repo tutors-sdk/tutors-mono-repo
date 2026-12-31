@@ -46,6 +46,25 @@ Feature: Internationalisation and Localisation
       Given the i18n module is loaded
       Then every supported locale shall have its own entry for every English message
 
+  @rule-0954 @ears-event-driven
+  Rule: When a message names a value, tutors shall show the value where the selected language places it.
+
+    Scenario Outline: A question's position reads in the language's own order
+      Given the current locale is "<locale>"
+      When the message "quiz.questionOf" is shown for question 2 of 5
+      Then it shall read "<text>"
+
+      Examples:
+        | locale | text               |
+        | en     | Question 2 of 5    |
+        | de     | Frage 2 von 5      |
+        | hi     | 5 में से सवाल 2 |
+
+    Scenario: A value the page does not give stays visible as a gap
+      Given the current locale is "en"
+      When the message "quiz.questionOf" is shown without its values
+      Then it shall read "Question {current} of {total}"
+
   @rule-0494 @ears-event-driven
   Rule: When a request carries a locale cookie, tutors shall use that locale if it is supported and English if it is not.
 

@@ -6,6 +6,7 @@
   import { currentCodeTheme } from "@tutors/course/markdown";
   import { sanitizeHtml } from "@tutors/ui-primitives/utils/sanitize";
   import { copyCode } from "@tutors/course/markdown";
+  import { t } from "@tutors/i18n";
   import NotebookCell from "./cells/NotebookCell.svelte";
   import "./notebook-styles.css";
 
@@ -130,10 +131,10 @@
     </div>
   </div>
 
-  <nav aria-label="Notebook cell navigation" class="ui-actions mt-4 justify-between">
-    <button class="ui-button" disabled={activeIndex <= 0} onclick={() => handleCellClick(activeIndex - 1)}>Previous cell</button>
-    <span class="ui-muted cell-count">Cell {activeIndex + 1} of {notebook.cells.length}</span>
-    <button class="ui-button" disabled={activeIndex >= notebook.cells.length - 1} onclick={() => handleCellClick(activeIndex + 1)}>Next cell</button>
+  <nav aria-label={t("notebook.navigation")} class="ui-actions mt-4 justify-between">
+    <button class="ui-button" disabled={activeIndex <= 0} onclick={() => handleCellClick(activeIndex - 1)}>{t("notebook.previousCell")}</button>
+    <span class="ui-muted cell-count">{t("notebook.cellOf", { current: activeIndex + 1, total: notebook.cells.length })}</span>
+    <button class="ui-button" disabled={activeIndex >= notebook.cells.length - 1} onclick={() => handleCellClick(activeIndex + 1)}>{t("notebook.nextCell")}</button>
   </nav>
 </div>
 <style>

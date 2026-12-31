@@ -3,6 +3,7 @@
   import { currentCodeTheme } from "@tutors/course/markdown";
   import { extractQuizBlock, parseQuizMarkdown } from "@tutors/quiz";
   import { sanitizeHtml } from "@tutors/ui-primitives/utils/sanitize";
+  import { t } from "@tutors/i18n";
   import QuizTaker from "./quiz/QuizTaker.svelte";
 
   interface Props {
@@ -29,10 +30,9 @@
       <h3 class="ui-section-title">{lo.title}</h3>
       <p>
         {#if content.quizSource === null}
-          This quiz has no <code>quiz</code> block. Add one to the markdown file.
+          {@html sanitizeHtml(t("quiz.noBlock"))}
         {:else}
-          This quiz block has no valid questions. Check that each has
-          <code>question</code>, <code>options</code> and an in-range <code>correct</code>.
+          {@html sanitizeHtml(t("quiz.noQuestions"))}
         {/if}
       </p>
     </div>

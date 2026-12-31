@@ -2,6 +2,7 @@
   import { browser } from "$app/env";
   import { onMount, onDestroy } from "svelte";
   import { codeThemeIsDark, currentCodeTheme } from "@tutors/course/markdown";
+  import { t } from "@tutors/i18n";
   import "./notebook-styles.css";
 
   interface Props {
@@ -100,7 +101,7 @@
     const isDark = codeThemeIsDark(currentCodeTheme.value, document.documentElement.classList.contains("dark"));
 
     const extensions = [
-      EditorView.contentAttributes.of({ "aria-label": `${language} exercise code` }),
+      EditorView.contentAttributes.of({ "aria-label": t("notebook.exerciseCode", { language }) }),
       lineNumbers(),
       highlightActiveLine(),
       highlightActiveLineGutter(),
@@ -148,10 +149,10 @@
   >
     {#if isRunning}
       <span class="text-sm animate-spin">&#9696;</span>
-      {pyodideLoading ? "Loading Python..." : "Running..."}
+      {pyodideLoading ? t("notebook.loadingPython") : t("notebook.running")}
     {:else}
       <span aria-hidden="true">&#9654;</span>
-      Run
+      {t("notebook.run")}
     {/if}
   </button>
 
@@ -161,13 +162,13 @@
       disabled={isRunning}
       onclick={resetCode}
     >
-      Reset
+      {t("notebook.reset")}
     </button>
   {/if}
 </div>
 
 {#if hasRun && output}
-  <div class="notebook-outputs exercise-output" role="status" aria-label="Python output">
+  <div class="notebook-outputs exercise-output" role="status" aria-label={t("notebook.pythonOutput")}>
     <pre class="text-sm font-mono whitespace-pre-wrap">{output}</pre>
   </div>
 {/if}

@@ -15,8 +15,10 @@ const messages: Record<SupportedLocale, Record<string, string>> = { en, fr, de, 
 
 export const locale = rune<SupportedLocale>("en");
 
-export function t(key: MessageKey): string {
-  return messages[locale.value]?.[key] ?? messages.en[key] ?? key;
+/** The message in the selected language, with each `{name}` in it replaced by that entry of `values`. */
+export function t(key: MessageKey, values: Record<string, string | number> = {}): string {
+  const message = messages[locale.value]?.[key] ?? messages.en[key] ?? key;
+  return message.replace(/\{(\w+)\}/g, (placeholder, name: string) => (Object.hasOwn(values, name) ? String(values[name]) : placeholder));
 }
 
 export function setLocale(newLocale: SupportedLocale) {

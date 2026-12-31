@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from "$app/state";
   import type { Lo } from "@tutors/tutors-model-lib";
+  import { t } from "@tutors/i18n";
   import Icon from "./Icon.svelte";
   import { goto } from "$app/navigation";
   import { sanitizeHtml } from "../utils/sanitize";
@@ -33,7 +34,7 @@
     <span class="tree-title"> {@html sanitizeHtml(lo.title ?? "")} </span>
   </a>
   {#if lo.video && lo.type != "panelvideo"}
-    <a class="tree-video" href={lo.video} onclick={(e) => handleClick(e, lo?.video)} aria-label="Video: {lo.title}">
+    <a class="tree-video" href={lo.video} onclick={(e) => handleClick(e, lo?.video)} aria-label="{t("shell.video")}: {lo.title}">
       <span class="shrink-0">
         <Icon type="video" width="20" height="20" />
       </span>

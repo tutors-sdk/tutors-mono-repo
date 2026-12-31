@@ -121,7 +121,7 @@ How code reaches the outside world (Supabase, Better Auth, the file system) thro
 | --- | --- | --- | --- |
 | `@tutors/app-config` | `src/platform/app-config` | Shared Vite and SvelteKit options (`createViteConfig`, which points every app at the root `.env`) and the environment contract `pnpm check:env` holds the code to | all five web apps |
 | `@tutors/identity` | `src/platform/identity` | The identity contracts: `Actor`, `SessionPort`, `IdentityClient`. No framework, database or provider imports | identity-sveltekit, connect, reader |
-| `@tutors/i18n` | `src/platform/i18n` | Translations in six locales, and the locale cookie | the three UI packages, tour, all five web apps |
+| `@tutors/i18n` | `src/platform/i18n` | Translations in seven locales, and the locale cookie | the three UI packages, tour, all five web apps |
 | `@tutors/logger` | `src/platform/logger` | Structured logging, transports, the server request logger and process logging | most services and UI packages, all five web apps |
 | `@tutors/metrics` | `src/platform/metrics` | The Prometheus registry, request middleware and `/metrics` | all five web apps |
 | `@tutors/privacy` | `src/platform/privacy` | Consent types and the data inventory | No product code yet |

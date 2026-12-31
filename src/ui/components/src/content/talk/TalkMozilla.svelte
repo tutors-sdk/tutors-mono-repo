@@ -7,7 +7,7 @@
   import { PDFWorker, getDocument, type PDFDocumentLoadingTask } from "pdfjs-dist";
   import type { Talk } from "@tutors/tutors-model-lib";
   import Icon from "@tutors/ui-primitives/components/Icon.svelte";
-  import { t } from "@tutors/i18n";
+  import { t, type MessageKey } from "@tutors/i18n";
   import log from "@tutors/logger";
 
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
@@ -28,7 +28,7 @@
   let rotation = 0;
   let loading = $state(true);
   let fullscreen = $state(false);
-  let loadError = $state("");
+  let loadError = $state<MessageKey | "">("");
   let worker: PDFWorker | undefined;
   let task: PDFDocumentLoadingTask | undefined;
   let viewer: HTMLElement;
@@ -65,7 +65,7 @@
       await renderPage(pageNum);
     } catch (error) {
       log.error("Error loading document:", error);
-      loading = false; loadError = "This presentation could not be loaded.";
+      loading = false; loadError = "talk.loadFailed";
     }
   }
 
@@ -89,7 +89,7 @@
       }
     } catch (error) {
       log.error(`Error rendering or getting page ${num}`, error);
-      loadError = "This page could not be displayed. Try reloading the presentation.";
+      loadError = "talk.pageFailed";
     } finally {
       pageRendering = false;
       if (pageNumPending !== null && !loadError) {
@@ -140,7 +140,7 @@
 <section bind:this={viewer} class="ui-panel media-viewer" aria-label={lo.title} tabindex="0" onkeydown={keypressInput}>
   <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div class="text-sm">
-      {#if pdfDoc}{pageNum} of {pdfDoc.numPages}{/if}
+      {#if pdfDoc}{t("talk.pageOf", { current: pageNum, total: pdfDoc.numPages })}{/if}
     </div>
     <div class="ui-actions">
       <button class="ui-button" disabled={pageNum <= 1 || loading || !!loadError} onclick={onPrevPage} aria-label={t("content.slideBack")}>
@@ -155,15 +155,15 @@
       <button class="ui-button" onclick={downloadPdf} aria-label={t("content.slideDownload")}>
         <Icon type="download" tip={t("content.slideDownload")} />
       </button>
-      <button class="ui-button" onclick={() => document.fullscreenElement ? document.exitFullscreen() : viewer.requestFullscreen()} aria-label={fullscreen ? "Exit fullscreen" : t("content.slideFullScreen")}>
+      <button class="ui-button" onclick={() => document.fullscreenElement ? document.exitFullscreen() : viewer.requestFullscreen()} aria-label={fullscreen ? t("content.exitFullScreen") : t("content.slideFullScreen")}>
         <Icon icon={fullscreen ? "lucide:minimize" : "lucide:maximize"} />
       </button>
     </div>
   </div>
   {#if loadError}
-    <div class="ui-empty" role="alert"><p>{loadError}</p><div class="ui-actions mt-4"><button class="ui-button" onclick={loadDoc}>Retry</button><a class="ui-button" href={lo.pdf} target="_blank" rel="noopener noreferrer">Open original</a></div></div>
+    <div class="ui-empty" role="alert"><p>{t(loadError)}</p><div class="ui-actions mt-4"><button class="ui-button" onclick={loadDoc}>{t("content.retry")}</button><a class="ui-button" href={lo.pdf} target="_blank" rel="noopener noreferrer">{t("talk.openOriginal")}</a></div></div>
   {:else if !loading}
-    <canvas aria-label={`${lo.title}, page ${pageNum}`} class="mx-auto w-full" bind:this={canvas}></canvas>
+    <canvas aria-label={t("talk.pageLabel", { title: lo.title, page: pageNum })} class="mx-auto w-full" bind:this={canvas}></canvas>
   {:else}
     <div class="flex min-h-64 items-center justify-center">
       <Progress value={null} />

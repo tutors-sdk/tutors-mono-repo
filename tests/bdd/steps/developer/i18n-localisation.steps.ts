@@ -124,6 +124,31 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
     });
   });
 
+  Rule("When a message names a value, tutors shall show the value where the selected language places it.", ({ RuleScenario, RuleScenarioOutline }) => {
+    let shown: string;
+    const localeIsNow = (_ctx: unknown, current: string) => {
+      locale.value = current as SupportedLocale;
+    };
+    RuleScenarioOutline("A question's position reads in the language's own order", ({ Given, When, Then }, variables) => {
+      Given('the current locale is "<locale>"', () => localeIsNow(undefined, variables.locale));
+      When('the message "quiz.questionOf" is shown for question 2 of 5', () => {
+        shown = t("quiz.questionOf", { current: 2, total: 5 });
+      });
+      Then('it shall read "<text>"', () => {
+        expect(shown).toBe(variables.text);
+      });
+    });
+    RuleScenario("A value the page does not give stays visible as a gap", ({ Given, When, Then }) => {
+      Given("the current locale is {string}", localeIsNow);
+      When("the message {string} is shown without its values", (_ctx, key: string) => {
+        shown = t(key as MessageKey);
+      });
+      Then("it shall read {string}", (_ctx, expected: string) => {
+        expect(shown).toBe(expected);
+      });
+    });
+  });
+
   Rule("When a request carries a locale cookie, tutors shall use that locale if it is supported and English if it is not.", ({ RuleScenarioOutline }) => {
     RuleScenarioOutline("Locale initialised from cookie", ({ Given, When, Then, And }, variables) => {
       Given("a returning user sends the cookie header {string}", () => {

@@ -3,6 +3,7 @@
   import type { Lo } from "@tutors/tutors-model-lib";
   import { currentCourse } from "@tutors/runes";
   import { getVideoConfig } from "@tutors/tutors-model-lib";
+  import { t } from "@tutors/i18n";
   import { sanitizeHtml } from "@tutors/ui-primitives/utils/sanitize";
 
   interface Props {
@@ -35,7 +36,7 @@
         class="iframeLoaded block mx-auto aspect-video h-auto w-full"
         width="720"
         height="405"
-        aria-label="media embed code"
+        aria-label={t("content.videoEmbed")}
         allowtransparency={true}
         allowfullscreen
       ></iframe>
@@ -47,7 +48,7 @@
           src={videoConfig.url}
           allow="autoplay"
           allowfullscreen
-          aria-label="Panopto Embedded Video Player"
+          aria-label={t("content.videoPanopto")}
         ></iframe>
       </div>
     {:else}

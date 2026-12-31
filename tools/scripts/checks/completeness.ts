@@ -16,10 +16,12 @@ import { byCodeUnit } from "../lib/order.mjs";
 
 export type Messages = Record<string, Record<string, string>>;
 
+const placeholdersOf = (message: string): string => [...new Set(message.match(/\{\w+\}/g))].sort(byCodeUnit).join();
+
 /**
  * `en` is the source locale. Every other locale must translate every `en`
- * key, carry no keys `en` lacks, and leave nothing blank; every `t("key")`
- * call in source must name a key that exists.
+ * key, carry no keys `en` lacks, leave nothing blank and name the same
+ * `{values}`; every `t("key")` call in source must name a key that exists.
  */
 export function i18nFindings(
   messages: Messages,
@@ -41,8 +43,9 @@ export function i18nFindings(
       if (value.trim() === "") findings.push(`empty-translation: ${locale}: ${key}`);
     }
     if (locale === source) continue;
-    for (const key of Object.keys(base)) {
+    for (const [key, message] of Object.entries(base)) {
       if (!(key in table)) findings.push(`missing-translation: ${locale}: ${key}`);
+      else if (table[key].trim() !== "" && placeholdersOf(table[key]) !== placeholdersOf(message)) findings.push(`placeholder-mismatch: ${locale}: ${key}`);
     }
   }
   for (const { file, key } of usedKeys) {
@@ -53,7 +56,7 @@ export function i18nFindings(
 
 /** Literal keys passed to `t(...)` in Svelte and TypeScript source. Dynamic keys are out of reach. */
 export function extractTranslationKeys(file: string, text: string): { file: string; key: string }[] {
-  return [...text.matchAll(/(?<![\w$.])t\(\s*["'`]([A-Za-z0-9_.-]+)["'`]\s*\)/g)].map((m) => ({ file, key: m[1] }));
+  return [...text.matchAll(/(?<![\w$.])t\(\s*["'`]([A-Za-z0-9_.-]+)["'`]\s*[,)]/g)].map((m) => ({ file, key: m[1] }));
 }
 
 const I18N_DIR = "src/platform/i18n/src";
