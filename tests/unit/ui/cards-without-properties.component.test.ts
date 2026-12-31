@@ -14,7 +14,7 @@ vi.mock("../../../src/services/community/src/index.ts", () => ({ LoRecord: class
 let target: HTMLElement | undefined;
 let component: ReturnType<typeof mount> | undefined;
 afterEach(() => {
-  if (component) unmount(component);
+  if (component) void unmount(component);
   target?.remove();
   currentCourse.value = null;
 });

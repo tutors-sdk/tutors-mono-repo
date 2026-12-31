@@ -109,6 +109,8 @@ export class LiveLab implements LabService {
   }
 
   setFirstPageActive() {
+    // A lab that is only a PDF has no steps.
+    if (this.lab.los.length === 0) return;
     const startStep = encodeURI(this.lab.los[0].shortTitle);
     this.setCurrentChapter(startStep);
   }

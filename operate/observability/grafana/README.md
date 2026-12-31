@@ -1,7 +1,8 @@
 # Tutors + Grafana (local)
 
 Get Tutors **learning insights** into a local Grafana, with a one-dropdown switch
-to point the same dashboards at **staging** later.
+to point the same dashboards at **staging** later. For the production database,
+follow [PRODUCTION.md](PRODUCTION.md).
 
 ## The idea in one line
 
@@ -34,6 +35,7 @@ Grafana  ──(Postgres protocol)──►  Supabase Postgres  ◄──writes�
 | `sql/reporting_views.sql` | Clean `tutors_reporting.*` views over the real schema |
 | `sql/grafana_reader.sql` | Read-only role Grafana connects as |
 | `.env.example` | Connection settings — copy to `.env` |
+| `PRODUCTION.md` | Connecting to the production database, step by step |
 
 ## Quick start — native Grafana (recommended for local testing)
 
@@ -122,7 +124,7 @@ psql "$STAGING_ADMIN_CONN" -f sql/grafana_reader.sql   # then set a real passwor
 
 # Put the staging pooler host + grafana_reader creds in .env:
 #   STAGING_DB_HOST=aws-0-<region>.pooler.supabase.com
-#   STAGING_DB_USER=grafana_reader
+#   STAGING_DB_USER=grafana_reader.<project-ref>   # the pooler needs the project after the role
 #   STAGING_DB_PASSWORD=...
 #   STAGING_DB_SSLMODE=require
 podman compose up -d          # or docker compose up -d — re-provision

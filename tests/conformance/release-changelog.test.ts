@@ -41,7 +41,7 @@ describe("release changelog", () => {
   });
 
   it("finds the pull requests CHANGELOG.md already names", () => {
-    expect([...curatedPrs("- Card summaries (PR #263)\n- Fixed scroll (#1092)\n- Issue 12")].sort()).toEqual([1092, 263]);
+    expect([...curatedPrs("- Card summaries (PR #263)\n- Fixed scroll (#1092)\n- Issue 12")].sort((a, b) => a - b)).toEqual([263, 1092]);
   });
 
   it("escapes a backslash and a pipe in a table cell", () => {

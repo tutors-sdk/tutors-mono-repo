@@ -30,7 +30,7 @@ describe("the course tree", () => {
     flushSync();
   });
   afterEach(() => {
-    unmount(component);
+    void unmount(component);
     target.remove();
   });
 

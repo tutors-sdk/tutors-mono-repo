@@ -28,7 +28,7 @@ const handle = metricsHandle as unknown as (input: { event: any; resolve: any })
 
 async function counterValue(labels: Record<string, string>): Promise<number> {
   const metric = await httpRequestsTotal.get();
-  const match = metric.values.find((v) => Object.entries(labels).every(([k, val]) => v.labels[k] === val));
+  const match = metric.values.find((v) => Object.entries(labels).every(([k, val]) => (v.labels as Record<string, string | number>)[k] === val));
   return match?.value ?? 0;
 }
 
@@ -60,7 +60,7 @@ describe("metrics middleware", () => {
 
     expect(await counterValue({ route: "unmatched", status_code: "404" })).toBe(2);
     const metric = await httpRequestsTotal.get();
-    expect(metric.values.some((v) => String(v.labels.route).includes("wp-admin"))).toBe(false);
+    expect(metric.values.some((v) => String((v.labels as Record<string, string | number>).route).includes("wp-admin"))).toBe(false);
   });
 
   it("does not instrument the scrape or probe endpoints", async () => {

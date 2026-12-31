@@ -15,17 +15,18 @@
 
 CREATE SCHEMA IF NOT EXISTS tutors_reporting;
 
--- Daily engagement, one row per (day, course). `calendar.id` is a 'YYYY-MM-DD'
--- string; `timeactive` is seconds active that day.
+-- Daily engagement, one row per (day, course). `calendar.id` is the day, read as
+-- text here so this works whether the column is a date or a 'YYYY-MM-DD' string.
+-- `timeactive` counts 30-second blocks, one per heartbeat of a visible page.
 CREATE OR REPLACE VIEW tutors_reporting.v_daily_engagement AS
 SELECT
   (c.id)::date                         AS day,
   c.courseid                           AS course_id,
   COUNT(DISTINCT c.studentid)          AS active_students,
-  SUM(c.timeactive)                    AS seconds_active,
+  SUM(c.timeactive) * 30               AS seconds_active,
   SUM(c.pageloads)                     AS page_loads
 FROM calendar c
-WHERE c.id ~ '^\d{4}-\d{2}-\d{2}$'     -- skip any malformed date keys
+WHERE c.id::text ~ '^\d{4}-\d{2}-\d{2}$'     -- skip any malformed date keys
 GROUP BY (c.id)::date, c.courseid;
 
 -- Time spent per learning object. `duration` is an incrementing engagement
