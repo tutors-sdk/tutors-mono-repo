@@ -1,10 +1,14 @@
-import { describe, it, expect } from "vitest";
-// Cannot import the Svelte i18n module directly due to rune dependencies,
-// so test the MockI18nProvider which mirrors the same API contract.
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { SUPPORTED_LOCALES, locale, t } from "../../../src/platform/i18n/src/index.ts";
+import en from "../../../src/platform/i18n/src/messages/en.ts";
 import { MockI18nProvider } from "../../bdd/support/extended-mocks";
 
+// `rune()` needs the Svelte compiler; see the stub for why a plain box is a faithful stand-in.
+vi.mock("../../../src/platform/runes/src/index.svelte.ts", () => import("../../bdd/support/runes-stub.ts"));
+
 /**
- * Internationalization (i18n) tests via MockI18nProvider.
+ * Internationalization (i18n) tests. "every supported locale has messages" reads the real module and its
+ * dictionaries; the rest go through MockI18nProvider, which mirrors the same API contract.
  *
  * The i18n module at src/platform/i18n/src/index.ts provides
  * locale-based message translation. These tests validate locale switching,
@@ -80,18 +84,19 @@ describe("i18n: t() returns key itself when missing from all locales", () => {
   });
 });
 
-describe("i18n: all 5 locales have messages", () => {
-  const locales = ["en", "de", "fr", "es", "it", "ga"];
+describe("i18n: every supported locale has messages", () => {
+  afterEach(() => {
+    locale.value = "en";
+  });
 
-  for (const locale of locales) {
-    it(`locale '${locale}' has a translation for 'nav.search'`, () => {
-      const i18n = new MockI18nProvider();
-      i18n.setLocale(locale);
-      const result = i18n.t("nav.search");
-      expect(result).not.toBe("nav.search");
-      expect(result.length).toBeGreaterThan(0);
-    });
-  }
+  it.each(SUPPORTED_LOCALES)("locale '%s' has its own translation for 'nav.search'", (supported) => {
+    locale.value = supported;
+    const result = t("nav.search");
+    expect(result).not.toBe("nav.search");
+    expect(result.length).toBeGreaterThan(0);
+    // A locale with no entry falls back to English, so the English text is not proof of a translation.
+    if (supported !== "en") expect(result).not.toBe(en["nav.search"]);
+  });
 });
 
 describe("i18n: addMessages extends existing locale messages", () => {
