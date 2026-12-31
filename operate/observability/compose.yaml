@@ -13,6 +13,9 @@
 #   Prometheus  http://localhost:9090
 #   Grafana     http://localhost:3004   (admin / admin, change on first login)
 #
+# Both listen on this machine only: Prometheus has no sign-in, and Grafana's first password is well known.
+# To open them to other machines, set OBSERVABILITY_BIND=0.0.0.0 and GF_ADMIN_PASSWORD.
+#
 # Edit prometheus/prometheus.yml if the apps listen on other ports or hosts.
 name: tutors-observability
 
@@ -22,9 +25,8 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=7d
-      - --web.enable-lifecycle
     ports:
-      - "${PROMETHEUS_PORT:-9090}:9090"
+      - "${OBSERVABILITY_BIND:-127.0.0.1}:${PROMETHEUS_PORT:-9090}:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -37,7 +39,7 @@ services:
   grafana:
     image: mirror.gcr.io/grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     ports:
-      - "${GRAFANA_PORT:-3004}:3000"
+      - "${OBSERVABILITY_BIND:-127.0.0.1}:${GRAFANA_PORT:-3004}:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GF_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GF_ADMIN_PASSWORD:-admin}
