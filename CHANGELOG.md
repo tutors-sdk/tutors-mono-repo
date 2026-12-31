@@ -26,6 +26,7 @@
 
 #### Fixes
 
+- Request limits: one student can record at most 120 analytics events and 60 whiteboard saves a minute, and one course at most 60 visits a minute, in each reader process (Rules 1014, 1015, 1016) (network) (PR #828)
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 
