@@ -80,8 +80,9 @@ describeFeature(feature, ({ BeforeEachScenario, AfterEachScenario, Rule }) => {
       });
       And("the {string} messages have no translation for {string}", (_ctx, _locale: string, key: string) => {
         // `de` is the very object the i18n module translates from, so removing the key is a real gap.
-        removed[key] = de[key];
-        delete de[key];
+        const german: Record<string, string> = de;
+        removed[key] = german[key];
+        delete german[key];
       });
       Then("the key {string} shall translate to {string}", translatesTo);
       And("the key {string} shall translate to {string}", translatesTo);

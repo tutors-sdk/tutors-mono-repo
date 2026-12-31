@@ -11,7 +11,7 @@ export const SUPPORTED_LOCALES = ["en", "fr", "de", "it", "es", "ga", "hi"] as c
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export type { MessageKey };
 
-const messages: Record<SupportedLocale, Record<string, string>> = { en, fr, de, it, es, ga, hi };
+const messages: Record<SupportedLocale, Record<MessageKey, string>> = { en, fr, de, it, es, ga, hi };
 
 export const locale = rune<SupportedLocale>("en");
 
