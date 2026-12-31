@@ -598,6 +598,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The release pull request links the release harness's result: the "Release gate" check opens the verdict comment, and the comment opens the candidate's report page (none) (PR #{"message":"Validation)
 - The `tutors` npm package moves to 5.5.2, so the next release publishes what main has added to the program: npm already has a 5.5.1, published by hand from 5.5.0 with only the marpit fix, and `npm-publish.yml` skips a version npm has (none) (PR #812)
 - `tutors build` works again when `tutors` is installed from npm: the package holds `@marp-team/marpit` below 3.2.4, which crashed it (sbom) (PR #808)
 - The release-dispatch payload test builds its claims address from its own git fixture, so it passes in a fork too (none) (PR #787)
