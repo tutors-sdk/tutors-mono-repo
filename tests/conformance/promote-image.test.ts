@@ -379,6 +379,8 @@ describe(".github/workflows/image-build.yml promotes without a build step", () =
     expect(build.with).toMatchObject({ platforms: "linux/arm64", push: false });
     // both jobs build the same ref: the same resolving and checkout steps
     for (const name of ["Resolve the ref to build", "Checkout"]) expect(arm64.steps.find((s) => s.name === name)).toEqual(publish.steps.find((s) => s.name === name));
+    // the event's commit, not a branch that can move between the two jobs
+    expect(arm64.steps.find((s) => s.name === "Checkout")?.with?.ref).toBe("${{ steps.what.outputs.release_tag && steps.what.outputs.ref || github.sha }}");
     // a skipped or failed arm64 build stops neither a promotion nor the pin after it
     expect(publish.needs).toBe("arm64");
     for (const job of [publish, pin]) expect(job.if).toMatch(/^!cancelled\(\) && /);
@@ -388,17 +390,17 @@ describe(".github/workflows/image-build.yml promotes without a build step", () =
   it("joins the two images without running a program of either", () => {
     const prepare = steps.find((step) => step.id === "halves")!;
     const dir = mkdtempSync(join(tmpdir(), "image-halves-"));
-    const layout = (arch: string, architecture: string) => {
+    const layout = (arch: string, architecture: string, commit = "abc") => {
       const from = join(dir, `layout-${arch}`);
       mkdirSync(join(from, "blobs/sha256"), { recursive: true });
-      writeFileSync(join(from, "blobs/sha256/c0"), JSON.stringify({ architecture }));
+      writeFileSync(join(from, "blobs/sha256/c0"), JSON.stringify({ architecture, config: { Labels: { "org.opencontainers.image.revision": commit } } }));
       writeFileSync(join(from, "blobs/sha256/a0"), JSON.stringify({ config: { digest: "sha256:c0" } }));
       writeFileSync(join(from, "index.json"), JSON.stringify({ manifests: [{ digest: "sha256:a0" }] }));
       expect(spawnSync("tar", ["-cf", join(dir, `image-${arch}.tar`), "-C", from, "."]).status).toBe(0);
     };
     const run = () => {
       for (const made of ["join", "image-amd64", "image-arm64", "out"]) rmSync(join(dir, made), { recursive: true, force: true });
-      return spawnSync("bash", ["-e", "-c", prepare.run!], { env: { PATH: process.env.PATH, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, "out") }, encoding: "utf8" });
+      return spawnSync("bash", ["-e", "-c", prepare.run!], { env: { PATH: process.env.PATH, RUNNER_TEMP: dir, SHA: "abc", GITHUB_OUTPUT: join(dir, "out") }, encoding: "utf8" });
     };
     layout("amd64", "amd64");
     layout("arm64", "arm64");
@@ -410,6 +412,10 @@ describe(".github/workflows/image-build.yml promotes without a build step", () =
     const wrong = run();
     expect(wrong.status).not.toBe(0);
     expect(wrong.stdout).toContain("The arm64 image was built for amd64.");
+    layout("arm64", "arm64", "def");
+    const older = run();
+    expect(older.status).not.toBe(0);
+    expect(older.stdout).toContain("The arm64 image was built from def, not abc.");
   });
 
   it("a built image is pushed by digest and tagged only after it is signed and attested", () => {

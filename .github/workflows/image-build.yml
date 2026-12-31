@@ -221,7 +221,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ steps.what.outputs.ref }}
+          # The event's own commit, never the tip of main, which can move between
+          # the arm64 job and the publish job. A backfill builds its tag.
+          ref: ${{ steps.what.outputs.release_tag && steps.what.outputs.ref || github.sha }}
           persist-credentials: false
 
       # Its own build time, which deliberately busts the cache of the runtime
@@ -343,7 +345,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ steps.what.outputs.ref }}
+          # The event's own commit, never the tip of main, which can move between
+          # the arm64 job and the publish job. A backfill builds its tag.
+          ref: ${{ steps.what.outputs.release_tag && steps.what.outputs.ref || github.sha }}
           persist-credentials: false
 
       # Promotion path, final vX.Y.Z tags only. Node 24 runs the TypeScript
@@ -553,6 +557,8 @@ jobs:
       - name: Prepare the multi-arch image
         id: halves
         if: steps.plan.outputs.promoted != 'true'
+        env:
+          SHA: ${{ steps.epoch.outputs.sha }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
@@ -564,8 +570,13 @@ jobs:
             digest="$(jq -er '.manifests | if length == 1 then .[0].digest else error("expected one image") end' "image-$arch/index.json")"
             built="$(jq -er '.config.digest | sub("sha256:"; "")' "image-$arch/blobs/sha256/${digest#sha256:}")"
             found="$(jq -er .architecture "image-$arch/blobs/sha256/$built")"
+            commit="$(jq -er '.config.Labels["org.opencontainers.image.revision"]' "image-$arch/blobs/sha256/$built")"
             if [ "$found" != "$arch" ]; then
               echo "::error::The $arch image was built for $found."
+              exit 1
+            fi
+            if [ "$commit" != "$SHA" ]; then
+              echo "::error::The $arch image was built from $commit, not $SHA."
               exit 1
             fi
             echo "$arch=$digest" >> "$GITHUB_OUTPUT"
