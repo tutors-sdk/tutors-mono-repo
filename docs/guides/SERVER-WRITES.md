@@ -327,7 +327,7 @@ bus and of `can()`.
 - **Realtime broadcast channels** (presence, live) are still joined with the anon key, so anyone can
   send a fake `lo-event`. Nothing is stored from them any more; `tutors-connect-latest` is written
   only by `/api/presence`.
-- **`app_errors`** still accepts inserts from anyone holding the anon key, so the table can be filled
-  with junk, but it can no longer be read.
+- **`app_errors`** still accepts inserts from anyone holding the anon key, so it can hold junk. It can no
+  longer be read, and it stores at most 500 rows of each level an hour (Rules 1018, 1019).
 - **Assignments and submissions** reach browsers only as counts, and only for educators, through
   `/api/time`.

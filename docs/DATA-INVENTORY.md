@@ -184,7 +184,7 @@ Client/server error aggregation for observability. Authoritative columns from `o
 **Legal basis:** Legitimate interest (platform reliability/observability)
 **Consent required:** No — but retention should be time-bounded given free-text/URL fields may capture personal data
 **Deletion impact:** Removes error records attributable to the user
-**Access:** browsers may insert rows with the anon key; since `20261017000100_restrict_app_errors_reads.sql` nobody holding the anon key can read them (Rule 0069). `/healthz` reads per-app counts only, through `get_error_counts`.
+**Access:** browsers may insert rows with the anon key; since `20261017000100_restrict_app_errors_reads.sql` nobody holding the anon key can read them (Rule 0069). `/healthz` reads per-app counts only, through `get_error_counts`. What the anon key stores is capped at 500 rows of each level an hour, with long fields shortened, by `20261218000000_cap_app_errors_inserts.sql` (Rules 1018, 1019).
 
 ### Who can reach student rows
 Every write and every read of a student's own data goes through the reader's `/api` routes, which check the verified identity (locals.actor) and use the service_role key ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md)). The old anon access is removed by `operate/supabase/migrations/20261216000000_revoke_anon_student_data.sql`, which leaves the anon key only the public reads of `tutors-connect-courses`, `tutors-connect-latest` and `tutors_content_locks` and treats `authenticated` the same way. It is a contract step, applied after the release's reader pods are serving ([docs/guides/SERVER-WRITES.md](./guides/SERVER-WRITES.md#rehearsal-and-rollout)); a database it has not run on still lets the anon key reach these tables.
