@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import yaml from "js-yaml";
@@ -367,6 +367,49 @@ describe(".github/workflows/image-build.yml promotes without a build step", () =
     for (const step of promotionPath) expect(isBuild(step), label(step)).toBe(false);
     for (const step of steps.slice(0, planAt + 1)) expect(isBuild(step), label(step)).toBe(false);
     expect(promotionPath.at(-1)?.run).toContain("tools/scripts/promote-image.ts apply");
+  });
+
+  it("builds each architecture on its own kind of runner, and the arm64 one without credentials", () => {
+    const { arm64, publish, "pin-pr": pin } = doc.jobs as Record<string, { "runs-on"?: string; needs?: string; if?: string; permissions?: unknown; steps: Step[] }>;
+    expect(text).not.toContain("setup-qemu-action");
+    expect(arm64["runs-on"]).toBe("ubuntu-24.04-arm");
+    expect(arm64.permissions).toBeUndefined();
+    expect(JSON.stringify(arm64)).not.toContain("secrets.");
+    const build = arm64.steps.find((step) => /build-push-action/.test(step.uses ?? ""))!;
+    expect(build.with).toMatchObject({ platforms: "linux/arm64", push: false });
+    // both jobs build the same ref: the same resolving and checkout steps
+    for (const name of ["Resolve the ref to build", "Checkout"]) expect(arm64.steps.find((s) => s.name === name)).toEqual(publish.steps.find((s) => s.name === name));
+    // a skipped or failed arm64 build stops neither a promotion nor the pin after it
+    expect(publish.needs).toBe("arm64");
+    for (const job of [publish, pin]) expect(job.if).toMatch(/^!cancelled\(\) && /);
+    expect(pin.if).toContain("needs.publish.result == 'success'");
+  });
+
+  it("joins the two images without running a program of either", () => {
+    const prepare = steps.find((step) => step.id === "halves")!;
+    const dir = mkdtempSync(join(tmpdir(), "image-halves-"));
+    const layout = (arch: string, architecture: string) => {
+      const from = join(dir, `layout-${arch}`);
+      mkdirSync(join(from, "blobs/sha256"), { recursive: true });
+      writeFileSync(join(from, "blobs/sha256/c0"), JSON.stringify({ architecture }));
+      writeFileSync(join(from, "blobs/sha256/a0"), JSON.stringify({ config: { digest: "sha256:c0" } }));
+      writeFileSync(join(from, "index.json"), JSON.stringify({ manifests: [{ digest: "sha256:a0" }] }));
+      expect(spawnSync("tar", ["-cf", join(dir, `image-${arch}.tar`), "-C", from, "."]).status).toBe(0);
+    };
+    const run = () => {
+      for (const made of ["join", "image-amd64", "image-arm64", "out"]) rmSync(join(dir, made), { recursive: true, force: true });
+      return spawnSync("bash", ["-e", "-c", prepare.run!], { env: { PATH: process.env.PATH, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, "out") }, encoding: "utf8" });
+    };
+    layout("amd64", "amd64");
+    layout("arm64", "arm64");
+    const good = run();
+    expect(good.status, good.stderr).toBe(0);
+    expect(readFileSync(join(dir, "out"), "utf8")).toBe("amd64=sha256:a0\narm64=sha256:a0\n");
+    expect(readFileSync(join(dir, "join/Dockerfile"), "utf8")).toBe("ARG TARGETARCH\nFROM image-${TARGETARCH}\n");
+    layout("arm64", "amd64");
+    const wrong = run();
+    expect(wrong.status).not.toBe(0);
+    expect(wrong.stdout).toContain("The arm64 image was built for amd64.");
   });
 
   it("a built image is pushed by digest and tagged only after it is signed and attested", () => {
