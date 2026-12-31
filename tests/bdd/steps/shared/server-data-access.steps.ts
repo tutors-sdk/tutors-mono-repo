@@ -609,6 +609,22 @@ describeFeature(feature, ({ Background, Rule }) => {
     }
   );
 
+  Rule("When a visit to a course is recorded, the reader shall keep at most the first 300 characters of the course's title and of its credits.", ({ RuleScenario }) => {
+    RuleScenario("A very long title and credits are cut short", ({ Given, When, Then, And }) => {
+      Given("the course {string} is published with a title and credits of {number} characters", (_ctx, courseId: string, length: number) => {
+        serveCourseJson(courseId, { title: "t".repeat(length), properties: { credits: "c".repeat(length) } });
+      });
+      When("the browser reports a visit to {string}", async (_ctx, courseId: string) => {
+        await answer(await readerRequest("POST", "/api/courses/visit", { courseId }));
+      });
+      Then("the reader answers {number}", readerAnswers);
+      And("the catalogue record of {string} holds a title and credits of {number} characters", (_ctx, courseId: string, length: number) => {
+        const row = recorder.rows("tutors-connect-courses").find((r) => r.course_id === courseId);
+        expect(row?.course_record).toMatchObject({ title: "t".repeat(length), credits: "c".repeat(length) });
+      });
+    });
+  });
+
   Rule("The reader shall store the shared whiteboard of each course and learning object in a room that no other course or learning object shares.", ({ RuleScenarioOutline }) => {
     RuleScenarioOutline("Shared boards of different courses or learning objects are stored apart", ({ Given, When, Then, And }, variables) => {
       const boards = () => [

@@ -26,7 +26,7 @@
 
 #### Fixes
 
-- Course reads: the reader's server stops reading a course's `tutors.json` at 16 MiB and answers 503, and refuses a redirect to a name inside its own network. A course's title and credits are kept to 300 characters in the catalogue (Rules 1007, 1008) (network) (PR #820)
+- Course reads: the reader's server stops reading a course's `tutors.json` at 16 MiB and answers 503, and refuses a redirect to a name inside its own network. A course's title and credits are kept to 300 characters in the catalogue (Rules 1007, 1008, 1013) (network) (PR #820)
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 

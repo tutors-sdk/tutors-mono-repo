@@ -126,6 +126,15 @@ Feature: Student data goes through the reader's server
         | https://metadata.google.internal./x.json       | 404    |
         | https://127.0.0.1/x.json                       | 404    |
 
+  @rule-1013 @ears-event-driven
+  Rule: When a visit to a course is recorded, the reader shall keep at most the first 300 characters of the course's title and of its credits.
+
+    Scenario: A very long title and credits are cut short
+      Given the course "wordy-101" is published with a title and credits of 5000 characters
+      When the browser reports a visit to "wordy-101"
+      Then the reader answers 204
+      And the catalogue record of "wordy-101" holds a title and credits of 300 characters
+
   @rule-0066 @ears-state-driven
   Rule: While a signed-in viewer is not an educator of a course, the reader shall return the course's time data with every other student's id replaced by a pseudonym and without any other student's name, avatar, sentiment or online status.
 
