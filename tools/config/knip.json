@@ -36,7 +36,8 @@
         "tests/**/*.ts"
       ],
       "ignoreDependencies": [
-        "archiver"
+        "archiver",
+        "@sveltejs/ts-content-mapper"
       ]
     },
     "src/apps/{reader,catalogue,live,time,validator}": {
@@ -79,6 +80,7 @@
       ],
       "ignoreDependencies": [
         "@marp-team/marp-core",
+        "@marp-team/marpit",
         "@mdit/plugin-katex",
         "front-matter",
         "js-yaml",

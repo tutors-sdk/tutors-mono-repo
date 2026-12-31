@@ -87,7 +87,9 @@ describeFeature(feature, ({ Background, Rule }) => {
     if (how === "no database") service.configured = false;
     answer = how;
   };
-  const setLock = (_ctx: unknown, loRoute: string, state: string) => reportLockChange(rbacService.toggleContentLock(loRoute, states[state] === true));
+  const setLock = async (_ctx: unknown, loRoute: string, state: string) => {
+    await reportLockChange(rbacService.toggleContentLock(loRoute, states[state] === true));
+  };
   const showsLock = (_ctx: unknown, loRoute: string, state: string) => expect(contentLocks.value.get(loRoute)).toBe(states[state]);
   const storesLock = (_ctx: unknown, loRoute: string, state: string) => {
     const stored = JSON.parse(localStorage.getItem(`tutors-locks-${courseId}`) ?? "{}") as Record<string, boolean>;
@@ -195,7 +197,7 @@ describeFeature(feature, ({ Background, Rule }) => {
     ({ RuleScenario, RuleScenarioOutline }) => {
       RuleScenarioOutline("A lock change the server does not save is put back", ({ Given, When, Then, And }, variables) => {
         Given('Educator Control shows {string} as "<before>"', (_ctx, loRoute: string) => openEducatorControl(loRoute, variables.before));
-        And('the server answers lock changes with "<answer>"', (ctx) => serverAnswers(ctx, variables.answer));
+        And('the server answers lock changes with "<answer>"', (ctx: unknown) => serverAnswers(ctx, variables.answer));
         When('the educator sets {string} to "<after>"', (ctx, loRoute: string) => setLock(ctx, loRoute, variables.after));
         Then('Educator Control shall show {string} as "<before>"', (ctx, loRoute: string) => showsLock(ctx, loRoute, variables.before));
         And('this browser shall store {string} as "<before>"', (ctx, loRoute: string) => storesLock(ctx, loRoute, variables.before));
@@ -205,7 +207,9 @@ describeFeature(feature, ({ Background, Rule }) => {
       RuleScenario("Show locked content to students is put back when it is not saved", ({ Given, When, Then, And }) => {
         Given("Educator Control shows {string} as {string}", (_ctx, loRoute: string, state: string) => openEducatorControl(loRoute, state));
         And("the server answers lock changes with {string}", serverAnswers);
-        When("the educator turns on {string}", () => reportLockChange(rbacService.setShowLockedToStudents(true)));
+        When("the educator turns on {string}", async () => {
+          await reportLockChange(rbacService.setShowLockedToStudents(true));
+        });
         Then("{string} shall be off", () => {
           expect(rbacService.showLockedToStudents()).toBe(false);
           expect(contentLocks.value.get(SHOW_LOCKED_KEY)).toBe(false);
@@ -217,7 +221,9 @@ describeFeature(feature, ({ Background, Rule }) => {
         Given("Educator Control shows {string} as {string}", (_ctx, loRoute: string, state: string) => openEducatorControl(loRoute, state));
         And("the server answers lock changes with {string}", serverAnswers);
         // What the card's Unlock button runs (Cards.svelte).
-        When("the educator selects Unlock on the card for {string}", (_ctx, loRoute: string) => reportLockChange(rbacService.toggleContentLock(loRoute, false)));
+        When("the educator selects Unlock on the card for {string}", async (_ctx, loRoute: string) => {
+          await reportLockChange(rbacService.toggleContentLock(loRoute, false));
+        });
         Then("the card for {string} shall still be locked", (_ctx, route: string) => {
           expect(rbacService.isLoLocked({ type: "topic", route } as Lo)).toBe(true);
         });

@@ -10,6 +10,8 @@ name: Release assets
 #   4. studio      for a final release, tell Tutors Studio (tutors-sdk/tutors-studio) with a `tutors-release`
 #                  repository dispatch, which starts its manifest bot (Studio ADR 0055); only when the
 #                  STUDIO_DISPATCH_TOKEN secret is set (a fine-grained token with Contents: write on that repository)
+#   5. provenance  a signed SLSA build provenance attestation (Sigstore, keyless) for every part, sums file and
+#                  tutors-release.json, recorded for `gh attestation verify` and attached as tutors-X.Y.Z.sigstore.json
 #
 # A final release is created by hand from its tag (docs/guides/Release-Strategy.md, Final Release), and publishing it
 # starts this workflow. A candidate's prerelease is made by release-dispatch.yml with GITHUB_TOKEN, which starts
@@ -95,6 +97,48 @@ jobs:
             echo '```json'
             cat tutors-release.json
             echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  provenance:
+    name: Attest the release's provenance
+    needs: [manifest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # download the sums and the manifest, attach the bundle to the release
+      id-token: write # keyless Sigstore signing of the attestation
+      attestations: write # record the attestation for gh attestation verify
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Collect the SHA-256 of every part, sums file and the manifest
+        run: |
+          mkdir -p subjects
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.SHA256SUMS' --pattern tutors-release.json --dir subjects
+          (cd subjects && cat -- *.SHA256SUMS && sha256sum -- *.SHA256SUMS tutors-release.json) > subjects.sha256
+          cat subjects.sha256
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: subjects.sha256
+
+      - name: Verify and attach the bundle
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          gh attestation verify subjects/tutors-release.json --repo "$GITHUB_REPOSITORY"
+          bundle="tutors-${TAG#v}.sigstore.json"
+          cp -- "$BUNDLE" "$bundle"
+          gh release upload "$TAG" "$bundle" --repo "$GITHUB_REPOSITORY" --clobber
+          {
+            echo "## Provenance"
+            echo ""
+            echo "Attached $bundle. Verify a downloaded part with:"
+            echo ""
+            echo "    gh attestation verify <file> --repo $GITHUB_REPOSITORY"
           } >> "$GITHUB_STEP_SUMMARY"
 
   studio:
