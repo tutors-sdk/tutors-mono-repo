@@ -8,6 +8,8 @@
 import { error } from "@sveltejs/kit";
 import { z } from "zod";
 import log from "@tutors/logger";
+import { MAX_COURSE_JSON_BYTES } from "./api/authorization.ts";
+import { boundedText } from "./bounded-text.ts";
 
 // Student lists are not needed to establish educator permissions; the export route validates them.
 const enrollmentSchema = z.object({ educators: z.array(z.string()).default([]) }).passthrough();
@@ -36,7 +38,9 @@ export async function requireEducator({ locals, courseId, fetch, action }: Educa
       signal: AbortSignal.timeout(10_000)
     });
     if (!response.ok) throw new Error(`Course returned ${response.status}`);
-    published = await response.json();
+    const text = await boundedText(response, MAX_COURSE_JSON_BYTES);
+    if (text === null) throw new Error(`Course is larger than ${MAX_COURSE_JSON_BYTES} bytes`);
+    published = JSON.parse(text);
   } catch (cause) {
     log.error("Educator check could not load course", { courseId, error: cause });
     error(502, "Could not load the published enrollment.");

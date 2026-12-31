@@ -1,5 +1,12 @@
 import { roleHasPermission } from "@tutors/rbac/permissions";
 import type { Permission, Role } from "@tutors/rbac/types";
+import { boundedText } from "../bounded-text.ts";
+
+/** The largest tutors.json the reader's server reads: anyone can publish a course, so its size is not to be trusted (Rule 1007). */
+export const MAX_COURSE_JSON_BYTES = 16 * 1024 * 1024;
+
+/** The longest title or credits kept from a course: both are held in memory and copied to the catalogue. */
+const MAX_FACT_LENGTH = 300;
 
 export interface CourseFacts {
   courseId: string;
@@ -42,13 +49,18 @@ export function courseJsonUrl(courseId: string, allowedHosts: string[] = []): st
   return null;
 }
 
+/** Names that resolve only inside the network the reader runs in, such as a Kubernetes service (Rule 1008). */
+const INTERNAL_HOST = /(?:^|\.)(?:localhost|localdomain|local|internal|svc|lan|home\.arpa)$/;
+
+/** Where a course host's redirect may lead: https, and never an IP address or a name internal to the reader's network. */
 export function redirectTarget(from: string, location: string | null): string | null {
   if (!location) return null;
   try {
     const next = new URL(location, from);
-    const host = next.hostname.toLowerCase();
+    // A trailing dot names the same host, so it must not change the answer.
+    const host = next.hostname.toLowerCase().replace(/\.$/, "");
     const isIpLiteral = /^[\d.]+$/.test(host) || host.includes(":") || host.startsWith("[");
-    if (next.protocol !== "https:" || isIpLiteral || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || !host.includes(".")) return null;
+    if (next.protocol !== "https:" || isIpLiteral || INTERNAL_HOST.test(host) || !host.includes(".")) return null;
     return next.toString();
   } catch {
     return null;
@@ -69,10 +81,10 @@ export function courseFactsFrom(courseId: string, json: unknown): CourseFacts {
   const whitelist = stringList(course.enrollment?.whitelist);
   return {
     courseId,
-    title: typeof course.title === "string" ? course.title : null,
+    title: typeof course.title === "string" ? course.title.slice(0, MAX_FACT_LENGTH) : null,
     educators: stringList(course.enrollment?.educators),
     isPrivate: Number(course.properties?.private) === 1,
-    credits: typeof credits === "string" || typeof credits === "number" ? String(credits) : null,
+    credits: typeof credits === "string" || typeof credits === "number" ? String(credits).slice(0, MAX_FACT_LENGTH) : null,
     whitelist: Number(course.properties?.auth) >= 1 && whitelist.length > 0 ? whitelist : null
   };
 }
@@ -133,7 +145,9 @@ export function createAuthorization(options: AuthorizationOptions) {
         }
         if (response.status >= 500 || response.status === 429) return { kind: "unavailable" };
         if (!response.ok) return { kind: "missing" };
-        return { kind: "found", facts: courseFactsFrom(courseId, await response.json()) };
+        const text = await boundedText(response, MAX_COURSE_JSON_BYTES);
+        if (text === null) return { kind: "unavailable" };
+        return { kind: "found", facts: courseFactsFrom(courseId, JSON.parse(text)) };
       }
       return { kind: "missing" };
     } catch {
