@@ -3,7 +3,7 @@ import { metricsRegistry } from "./metrics.ts";
 export interface MetricsEndpointOptions {
   /** The incoming request; only its `Authorization` header is read. */
   request?: Request;
-  /** Environment to read `METRICS_TOKEN` from. Defaults to `process.env`. */
+  /** Environment to read `METRICS_TOKEN` and `METRICS_PUBLIC` from. Defaults to `process.env`. */
   env?: Record<string, string | undefined>;
 }
 
@@ -25,11 +25,12 @@ function constantTimeEqual(a: string, b: string): boolean {
  * The endpoint listens on the same port as the app, so in a container it is
  * reachable through the public Route or Ingress. Set `METRICS_TOKEN` to require
  * `Authorization: Bearer <token>` on every scrape (Prometheus:
- * `authorization.credentials`). Leave it unset to keep the endpoint open, for
- * example when the scraper shares a private network with the pod.
+ * `authorization.credentials`). Without a token the endpoint answers 403, unless
+ * `METRICS_PUBLIC` is `TRUE`: for a stack only its own machine or network can reach.
  */
 export async function metricsEndpoint(options: MetricsEndpointOptions = {}): Promise<Response> {
-  const token = (options.env ?? serverEnv()).METRICS_TOKEN?.trim();
+  const env = options.env ?? serverEnv();
+  const token = env.METRICS_TOKEN?.trim();
   if (token) {
     const presented = options.request?.headers.get("authorization") ?? "";
     if (!constantTimeEqual(presented, `Bearer ${token}`)) {
@@ -38,6 +39,8 @@ export async function metricsEndpoint(options: MetricsEndpointOptions = {}): Pro
         headers: { "WWW-Authenticate": "Bearer", "Cache-Control": "no-store" }
       });
     }
+  } else if (env.METRICS_PUBLIC !== "TRUE") {
+    return new Response("Metrics are closed on this server", { status: 403, headers: { "Cache-Control": "no-store" } });
   }
 
   const body = await metricsRegistry.metrics();

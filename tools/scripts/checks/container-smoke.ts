@@ -91,6 +91,7 @@ async function run(options: Options): Promise<string[]> {
     "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
     "--env-file", join(REPO_ROOT, ".env.example"),
     "--env", "LOG_LEVEL=info",
+    "--env", "METRICS_PUBLIC=TRUE",
     "--publish", "127.0.0.1::3000"
   ];
   for (const pair of options.env) args.push("--env", pair);

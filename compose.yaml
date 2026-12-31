@@ -81,6 +81,8 @@ services:
     environment:
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      # /metrics open for the local Prometheus (operate/observability).
+      METRICS_PUBLIC: ${METRICS_PUBLIC:-TRUE}
       PUBLIC_ANON_MODE: ${PUBLIC_ANON_MODE:-TRUE}
 
   catalogue:
@@ -94,6 +96,8 @@ services:
     environment:
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      # /metrics open for the local Prometheus (operate/observability).
+      METRICS_PUBLIC: ${METRICS_PUBLIC:-TRUE}
       PUBLIC_ANON_MODE: ${PUBLIC_ANON_MODE:-TRUE}
 
   live:
@@ -107,6 +111,8 @@ services:
     environment:
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      # /metrics open for the local Prometheus (operate/observability).
+      METRICS_PUBLIC: ${METRICS_PUBLIC:-TRUE}
       PUBLIC_ANON_MODE: ${PUBLIC_ANON_MODE:-TRUE}
 
   time:
@@ -120,6 +126,8 @@ services:
     environment:
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      # /metrics open for the local Prometheus (operate/observability).
+      METRICS_PUBLIC: ${METRICS_PUBLIC:-TRUE}
       PUBLIC_ANON_MODE: ${PUBLIC_ANON_MODE:-TRUE}
 
   validator:
@@ -133,4 +141,6 @@ services:
     environment:
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      # /metrics open for the local Prometheus (operate/observability).
+      METRICS_PUBLIC: ${METRICS_PUBLIC:-TRUE}
       PUBLIC_ANON_MODE: "TRUE"
