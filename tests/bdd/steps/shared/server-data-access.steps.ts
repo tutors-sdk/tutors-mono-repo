@@ -685,4 +685,52 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     }
   );
+
+  const sendsPageLoad = async () => answer(await readerRequest("POST", "/api/analytics", { kind: "page-load", courseId: course.courseId, loId: firstLab().route, loType: "lab", day: today() }));
+  Rule("If a signed-in student sends more than 120 analytics events within a minute, then the reader shall answer 429 to the rest of that minute's events and record none of them.", ({ RuleScenario }) => {
+    RuleScenario("The 121st event within a minute is refused", ({ Given, When, Then, And }) => {
+      let before = 0;
+      Given("{string} is signed in to the reader", signedIn);
+      When("the browser records {number} page loads of the first lab within a minute", async (_ctx, count: number) => {
+        for (let i = 0; i < count; i++) await sendsPageLoad();
+      });
+      Then("the reader answers {number}", readerAnswers);
+      When("the browser records one more page load of the first lab", async () => {
+        before = recorder.tableCalls.length + recorder.rpcCalls.length;
+        await sendsPageLoad();
+      });
+      Then("the reader answers with status {number}", readerAnswers);
+      And("the last page load reached no table", () => expect(recorder.tableCalls.length + recorder.rpcCalls.length).toBe(before));
+    });
+  });
+
+  const savesShape = async (id: string) => answer(await readerRequest("PUT", "/api/whiteboard", { courseId: course.courseId, route: firstLab().route, shared: false, elements: [{ id, type: "rectangle" }] }));
+  Rule("If a signed-in student saves whiteboards more than 60 times within a minute, then the reader shall answer 429 to the rest of that minute's saves and store none of them.", ({ RuleScenario }) => {
+    RuleScenario("The 61st save within a minute is refused", ({ Given, When, Then, And }) => {
+      Given("{string} is signed in to the reader", signedIn);
+      When("the browser saves a personal drawing {number} times within a minute", async (_ctx, count: number) => {
+        for (let i = 0; i < count; i++) await savesShape("first");
+      });
+      Then("the reader answers {number}", readerAnswers);
+      When("the browser saves the drawing once more with another shape", () => savesShape("other"));
+      Then("the reader answers with status {number}", readerAnswers);
+      And("the stored drawing does not hold the other shape", () => {
+        const stored = JSON.stringify(recorder.rows("whiteboard_scenes"));
+        expect(stored).toContain("first");
+        expect(stored).not.toContain("other");
+      });
+    });
+  });
+
+  Rule("If a course is visited more than 60 times within a minute, then the reader shall leave the rest of that minute's visits out of the course's visit count.", ({ RuleScenario }) => {
+    RuleScenario("The 61st visit within a minute is not counted", ({ When, Then, And }) => {
+      When("the browser reports {number} visits to {string} within a minute", async (_ctx, count: number, courseId: string) => {
+        for (let i = 0; i < count; i++) await answer(await readerRequest("POST", "/api/courses/visit", { courseId }));
+      });
+      Then("the reader answers {number}", readerAnswers);
+      And("the visit count of {string} is {number}", (_ctx, courseId: string, count: number) => {
+        expect(recorder.rows("tutors-connect-courses").find((row) => row.course_id === courseId)?.visit_count).toBe(count);
+      });
+    });
+  });
 });

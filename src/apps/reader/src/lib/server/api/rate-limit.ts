@@ -1,5 +1,5 @@
 /**
- * Fixed-window request counters per key (a GitHub login), held in this server process.
+ * Fixed-window request counters per key (a GitHub login, or a course id), held in this server process.
  *
  * Each reader process counts on its own and forgets on restart: with N reader pods behind a load
  * balancer, a client whose requests are spread across them can make up to N times the limit. The bound
@@ -49,3 +49,18 @@ export function createRateLimiter(options: { limit: number; windowMs: number; ma
  */
 const LIVE_ACTIVITY_PER_MINUTE = 60;
 export const liveActivityLimit = createRateLimiter({ limit: LIVE_ACTIVITY_PER_MINUTE, windowMs: 60_000 });
+
+/**
+ * Analytics events (a page opened, a 30-second tick) a signed-in student may record: 120 a minute. One tab sends two
+ * ticks a minute, so the rest is room for opening pages and for more tabs.
+ */
+export const analyticsLimit = createRateLimiter({ limit: 120, windowMs: 60_000 });
+
+/** Whiteboard saves a signed-in student may make: 60 a minute. The editor saves at most once every 2 seconds. */
+export const whiteboardSaveLimit = createRateLimiter({ limit: 60, windowMs: 60_000 });
+
+/**
+ * Visits counted for one course: 60 a minute. Visits need no sign-in, so there is no student to count by, and the
+ * reader does not record who a visitor is.
+ */
+export const courseVisitLimit = createRateLimiter({ limit: 60, windowMs: 60_000 });

@@ -1,5 +1,6 @@
 import { error, type RequestEvent } from "@sveltejs/kit";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { RateLimiter } from "./rate-limit.ts";
 import { serviceClient } from "./service-client.ts";
 
 export interface SessionUser {
@@ -75,4 +76,10 @@ export function valid<T>(value: T | null | undefined, message: string): T {
 
 export function noContent(): Response {
   return new Response(null, { status: 204 });
+}
+
+/** Counts the request against `limiter`, and refuses it with 429 once this minute's share is used. */
+export function requireTurn(limiter: RateLimiter, key: string): void {
+  const turn = limiter.take(key);
+  if (!turn.allowed) error(429, `Too many requests; try again in ${turn.retryAfterSeconds} seconds`);
 }
