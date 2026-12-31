@@ -1,6 +1,7 @@
 // import { themeService } from "$lib/services/themes/services/themes.svelte";
 import type { Composite, Course, IconNav, Lo, LoType, Topic, WeekType } from "../types/index.ts";
 import { filterByType, setShowHide } from "../utils/lo-utils.ts";
+import { runsCode } from "./safe-links.ts";
 
 export function createToc(course: Course) {
   course.los.forEach((lo) => {
@@ -96,6 +97,7 @@ export function createCompanions(course: Course) {
       });
     }
   }
+  course.companions.bar = course.companions.bar.filter((companion) => !runsCode(companion.link));
   course.companions.show = course.companions.bar.length > 0;
 }
 

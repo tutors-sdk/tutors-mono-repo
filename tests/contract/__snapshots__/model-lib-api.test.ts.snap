@@ -9,6 +9,7 @@ exports[`Public API Surface — @tutors/tutors-model-lib > should export type gu
 
 exports[`Public API Surface — @tutors/tutors-model-lib > should export utility functions 1`] = `
 [
+  "disarmLinks",
   "Properties",
   "createToc",
   "createCompanions",
@@ -64,6 +65,7 @@ exports[`Public API Surface — @tutors/tutors-model-lib > should maintain stabl
   "crumbs",
   "decorateCourseTree",
   "decorateLoTree",
+  "disarmLinks",
   "extractPath",
   "filter",
   "filterByType",

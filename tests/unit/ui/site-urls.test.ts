@@ -8,7 +8,7 @@ vi.mock("$app/env/public", () => ({
   get PUBLIC_TIME_ORIGIN() { return env.PUBLIC_TIME_ORIGIN; },
   get PUBLIC_VALIDATOR_ORIGIN() { return env.PUBLIC_VALIDATOR_ORIGIN; }
 }));
-const { siteUrls } = await import("../../../src/ui/primitives/src/utils/site-urls.ts");
+const { activityUrl, readerUrl, siteUrls } = await import("../../../src/ui/primitives/src/utils/site-urls.ts");
 
 afterEach(() => { for (const name of Object.keys(env)) delete env[name]; });
 
@@ -36,4 +36,14 @@ it.each(sites)("links to %s follow %s, set after the module loaded, and leave th
 it.each(sites)("a slash at the end of %s's address is dropped, so a path added to it has one slash", (site, variable) => {
   env[variable] = "https://host.example/base/";
   expect(`${siteUrls[site]}/course/x`).toBe("https://host.example/base/course/x");
+});
+
+it.each(["@evil.example/x", ".evil.example/x", "//evil.example/x", ":pass@evil.example/x", "https://evil.example/x"])("a page named %s stays on the reader's site", (route) => {
+  expect(new URL(readerUrl(route)).origin).toBe("https://tutors.dev");
+});
+
+it("a student's card leads to a web resource's own address, and to the reader otherwise", () => {
+  expect(activityUrl({ type: "web", loRoute: "https://example.org/x" })).toBe("https://example.org/x");
+  expect(activityUrl({ type: "web", loRoute: "httpx:y" })).toBe("https://tutors.dev/httpx:y");
+  expect(activityUrl({ type: "lab", loRoute: "/lab/a/b" })).toBe("https://tutors.dev/lab/a/b");
 });

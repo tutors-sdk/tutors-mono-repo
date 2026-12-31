@@ -3,7 +3,7 @@
   import type { IconType } from "@tutors/tutors-model-lib";
   import { themeService } from "@tutors/themes";
   import Icon from "./Icon.svelte";
-  import { siteUrls } from "../utils/site-urls";
+  import { activityUrl } from "../utils/site-urls";
   /** What the card shows of a student's activity. Community's `LoEvent` has this shape; a primitive takes it as a prop and never imports community. */
   type StudentActivity = {
     courseTitle: string;
@@ -16,7 +16,7 @@
   };
   let { lo, showCourseTitle = false }: { lo: StudentActivity; showCourseTitle?: boolean } = $props();
   const student = $derived(lo.user!);
-  const route = $derived(lo.type === "web" && lo.loRoute.startsWith("http") ? lo.loRoute : `${siteUrls.reader}${lo.loRoute}`);
+  const route = $derived(activityUrl(lo));
   const sentiment = $derived(student.sentiment ?? "neutral");
 </script>
 
