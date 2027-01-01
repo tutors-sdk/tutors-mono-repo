@@ -33,7 +33,7 @@ import { REPO_ROOT } from "./checks/lib/repo.ts";
 export const APPS = ["reader", "catalogue", "live", "time"] as const;
 export const IMAGE_PREFIX = "quay.io/tutors-sdk/tutors-";
 export const HARNESS_PACKAGE = "github:tutors-sdk/tutors-release-harness";
-/** image-build.yml builds linux/arm64 under QEMU; release-dispatch.yml gives the same build 75 minutes. */
+/** release-dispatch.yml gives the same build 75 minutes. */
 export const IMAGE_WAIT_MS = 75 * 60 * 1000;
 export const IMAGE_POLL_MS = 30 * 1000;
 
