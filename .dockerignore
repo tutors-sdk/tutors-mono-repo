@@ -26,6 +26,7 @@ tools/scripts/*
 **/test-results
 **/playwright-report
 **/.stryker-tmp
+**/static/whiteboard-lib
 
 # Never copy environment files: configuration is injected at runtime.
 **/.env

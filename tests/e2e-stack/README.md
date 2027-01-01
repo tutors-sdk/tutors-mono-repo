@@ -51,8 +51,7 @@ Playwright (`contextFor` in `journeys/signed-in.ts`), signing in as `student`, `
 `signed-in` project runs one test at a time, since the journeys share one persistence stub and reset it before each.
 
 Locally, the browser must reach `persistence.e2e.test` without the machine's proxy:
-`NO_PROXY=$NO_PROXY,.e2e.test`. The whiteboard journey (Rule 0639) loads Excalidraw from esm.sh, so it needs a
-network that reaches it.
+`NO_PROXY=$NO_PROXY,.e2e.test`.
 
 Signed-in journeys use the Netlify names `harness-public` and `harness-rules`: authenticated data routes
 validate course IDs and the reader fetches published facts from `https://<name>.netlify.app` (the identity stub answers it inside the stack,
@@ -89,8 +88,7 @@ most of it sign-in, which is paced under Better Auth's limit.
 | GitHub failing the sign-in leaves the student on the sign-in page with a message | 0617 | 3 | 1 | 2 | 8.1 |
 | Every server route answers each role with the status the matrix commits to | 0621 | 4 | 175 requests | 175 cells | 19.2 |
 
-The whiteboard journey loads Excalidraw from esm.sh, which the machine these were measured on cannot reach, so its
-time comes from CI. The authorisation journey is one test: each endpoint is checked against five roles in the
+The whiteboard journey's time comes from CI. The authorisation journey is one test: each endpoint is checked against five roles in the
 matrix. The 8 anonymous journeys (`student.journey.spec.ts`) run nightly on chromium, webkit,
 firefox and mobile.
 

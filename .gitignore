@@ -75,3 +75,6 @@ operate/observability/grafana/PRODUCTION-SETUP.md
 
 # Validate corpus work area (tools/scripts/checks/validate-corpus.ts)
 .validate-corpus/
+
+# Built by src/apps/reader/whiteboard/build.js
+src/apps/reader/static/whiteboard-lib/

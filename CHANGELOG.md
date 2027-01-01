@@ -32,6 +32,7 @@
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Time data: a course whose whitelist does not admit the signed-in user answers 403 to a request for its time data, as its shared whiteboards do, where it used to give the class's activity under pseudonyms (Rule 1009) (network) (PR #822)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
+- Whiteboards: Excalidraw, React and the Supabase client are bundled from the lockfile and served by the reader, not loaded from esm.sh, so no other site can run code in a whiteboard (Rule 1022) (network, sbom) (PR #836)
 
 ### v18.1.0 (2026-12)
 

@@ -27,16 +27,6 @@
       font-family: system-ui, sans-serif; color: #666;
     }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "react": "https://esm.sh/react@18.3.1",
-        "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
-        "react-dom": "https://esm.sh/react-dom@18.3.1?external=react",
-        "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react"
-      }
-    }
-  </script>
 </head>
 <body>
   <div id="loading">Loading whiteboard...</div>
@@ -44,7 +34,7 @@
     <div id="canvas"></div>
   </div>
   <script type="module">
-    import { exportToSvg } from "https://esm.sh/@excalidraw/excalidraw@0.18.0?external=react,react-dom";
+    import { exportToSvg } from "/whiteboard-lib/viewer.js";
 
     const container = document.getElementById("container");
     const canvas = document.getElementById("canvas");

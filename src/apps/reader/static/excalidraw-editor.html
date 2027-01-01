@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Excalidraw Editor</title>
-  <link rel="stylesheet" href="https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.css" integrity="sha384-P2m2pozVIvqraZqVzVN3xTtfbe013MLWklwuLToXT3r+H03GIi1MtrjING9vCLlg" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/whiteboard-lib/editor.css" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body, #root { width: 100%; height: 100%; overflow: hidden; }
@@ -18,25 +18,12 @@
     /* Excalidraw's own dark canvas colour, while the editor loads in dark mode. */
     body.dark #loading { background: #121212; color: #a0a0a0; }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "react": "https://esm.sh/react@18.3.1",
-        "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
-        "react-dom": "https://esm.sh/react-dom@18.3.1?external=react",
-        "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react"
-      }
-    }
-  </script>
 </head>
 <body>
   <div id="loading">Loading editor...</div>
   <div id="root"></div>
   <script type="module">
-    import React, { createElement, useEffect, useRef, useState, useCallback } from "react";
-    import { createRoot } from "react-dom/client";
-    import { Excalidraw } from "https://esm.sh/@excalidraw/excalidraw@0.18.0?external=react,react-dom";
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.2";
+    import { createElement, useEffect, useRef, useState, useCallback, createRoot, Excalidraw, createClient } from "/whiteboard-lib/editor.js";
 
     const CURSOR_COLORS = [
       "#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4",

@@ -45,7 +45,8 @@
         "src/routes/**/+*.{ts,svelte}",
         "src/hooks.{server,client}.ts",
         "tests/**/*.spec.ts",
-        "src/env.{js,ts}"
+        "src/env.{js,ts}",
+        "whiteboard/scripts/*.js"
       ],
       "project": [
         "src/**/*.{ts,svelte}"
