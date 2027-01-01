@@ -26,8 +26,8 @@
 
 #### Fixes
 
-- Time data: a course whose whitelist does not admit the signed-in user answers 403 to a request for its time data, as its shared whiteboards do, where it used to give the class's activity under pseudonyms (Rule 1009) (network) (PR #822)
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
+- Time data: a course whose whitelist does not admit the signed-in user answers 403 to a request for its time data, as its shared whiteboards do, where it used to give the class's activity under pseudonyms (Rule 1009) (network) (PR #822)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 
 ### v18.1.0 (2026-12)
@@ -501,6 +501,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- The arm64 image of each app is built on a native arm64 runner and joined with the scanned amd64 one, instead of under QEMU emulation, which crashed at random and failed most builds of `main` (image-manifest) (PR #816)
 - A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
 - Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
@@ -599,6 +600,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The release pull request links the release harness's result: the "Release gate" check opens the verdict comment, and the comment opens the candidate's report page (none) (PR #815)
+- ws moves to 8.23.4 and js-yaml to 4.3.3 and 3.15.3 for GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525 and GHSA-2xrw-5p2q-h55j (all high), which were failing the Dependency audit on main (sbom, vulns) (PR #818)
 - The `tutors` npm package moves to 5.5.2, so the next release publishes what main has added to the program: npm already has a 5.5.1, published by hand from 5.5.0 with only the marpit fix, and `npm-publish.yml` skips a version npm has (none) (PR #812)
 - `tutors build` works again when `tutors` is installed from npm: the package holds `@marp-team/marpit` below 3.2.4, which crashed it (sbom) (PR #808)
 - The release-dispatch payload test builds its claims address from its own git fixture, so it passes in a fork too (none) (PR #787)
