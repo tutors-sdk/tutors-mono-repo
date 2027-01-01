@@ -17,7 +17,7 @@
  * candidate's own pages, so a page can put anything into a hunk's summary. Text is never rendered as Markdown or HTML
  * as it arrived: `text()` escapes HTML, breaks `@mentions`, `#123` references, links and table syntax, drops control
  * characters and caps the length, and the whole comment is capped below GitHub's limit. Links are built here from
- * numeric ids, never taken from the report.
+ * numeric ids and the report's validated run time, never copied from the report.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,6 +27,8 @@ import { shown } from "./lib/shown.ts";
 /** The first line of the comment: how the workflow finds the comment it owns. One comment per pull request. */
 export const MARKER = "<!-- tutors-release-harness-report -->";
 export const HARNESS_REPO = "tutors-sdk/tutors-release-harness";
+/** The harness's published report pages (its pages.yml). */
+export const HARNESS_SITE = "https://tutors-sdk.github.io/tutors-release-harness";
 /** Name of the artifact release.yml uploads `out/` to (docs/contract/workflows.json in the harness). */
 export const REPORT_ARTIFACT = "release-report";
 /** GitHub rejects a comment over 65536 characters; stay well under. */
@@ -322,6 +324,15 @@ export function runUrl(runId: number): string {
   return `https://github.com/${HARNESS_REPO}/actions/runs/${runId}`;
 }
 
+/**
+ * The candidate's page on the harness's reports site, which names a run by its time (`reports keep`, entryId() in the
+ * harness). Undefined when `ranAt` is not exactly a UTC instant, so nothing else in the report can shape the link.
+ */
+export function reportPageUrl(report: HarnessReport | undefined): string | undefined {
+  const at = /^(\d{4}-\d{2}-\d{2}T)(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/.exec(typeof report?.ranAt === "string" ? report.ranAt : "");
+  return at ? `${HARNESS_SITE}/release-records/reports/${at[1]}${at[2]}-${at[3]}-${at[4]}Z-release/report.html` : undefined;
+}
+
 function appRows(report: HarnessReport): string[] {
   const apps = [...new Set([...Object.keys(report.sides?.a ?? {}), ...Object.keys(report.sides?.b ?? {})])].sort(
     (x, y) => (APP_ORDER.indexOf(x) === -1 ? 99 : APP_ORDER.indexOf(x)) - (APP_ORDER.indexOf(y) === -1 ? 99 : APP_ORDER.indexOf(y)) || x.localeCompare(y)
@@ -368,6 +379,7 @@ export function renderComment(input: CommentInput, options: RenderOptions = {}):
   }
 
   const artifact = input.artifactId !== undefined && Number.isInteger(input.artifactId) ? `[${REPORT_ARTIFACT}](${runUrl(input.runId)}/artifacts/${input.artifactId})` : `not found (${REPORT_ARTIFACT})`;
+  const page = reportPageUrl(report);
   const facts: Array<[string, string]> = [
     ["Verdict", `**${verdict.label}**`],
     ["Exit code", verdict.exitCode === undefined ? "not finished" : `${verdict.exitCode} (derived from the verdict; \`report.json\` does not record it)`],
@@ -377,7 +389,9 @@ export function renderComment(input: CommentInput, options: RenderOptions = {}):
     ["Runs per side", report?.runs !== undefined ? text(report.runs, 10) : "-"],
     ["Judged at", report?.ranAt ? code(report.ranAt, 40) : "-"],
     ["Harness run", `[${input.runId}](${runUrl(input.runId)})${input.runConclusion ? ` (${text(input.runConclusion, 20)})` : ""}`],
-    ["Report artifact", artifact]
+    ["Report", page ? `[Read the report](${page}) (published a few minutes after the run)` : "-"],
+    ["Report artifact", artifact],
+    ["Background", `[A3 of the newest forecast of main](${HARNESS_SITE}/a3.html): not this candidate`]
   ];
   lines.push("| | |", "| --- | --- |", ...facts.map(([k, v]) => `| ${k} | ${v} |`), "");
 

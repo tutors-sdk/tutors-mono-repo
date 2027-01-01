@@ -286,7 +286,7 @@ What the comment shows:
 | | |
 | --- | --- |
 | Verdict and exit code | **PASS**; **WARN (advisory)**, exit code 0, nothing is blocked but read the unclaimed differences as if it had failed; **FAIL**, exit code 1 (and **FAIL (overridden)**, exit 0, with who and why, when a maintainer overrode it); **COULD NOT JUDGE**, exit code 2, when the run produced no verdict (it failed, or an image may not be judged): that is not a pass. The exit code is derived from the verdict, because `report.json` does not record it |
-| Harness | its version and contract version; the run's conclusion; a link to the run and to the `release-report` artifact |
+| Harness | its version and contract version; the run's conclusion; a link to the run, to the candidate's page on the harness's reports site (published a few minutes after the run) and to the `release-report` artifact; the A3 of the newest forecast of main, as background |
 | Images and digests judged | per app (reader, catalogue, live, time), production (a) and candidate (b): the image reference and the digest the harness actually judged |
 | Counts | differences, claimed, unclaimed, stale claims, broad claims without approval |
 | Unclaimed differences | the first ten (artefact, scope, summary) and how many more the report holds |
