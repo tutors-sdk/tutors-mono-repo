@@ -606,6 +606,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- `release/claims.yaml` carries the 18.2.0 release cut's version bump (each image's package and the footer's version strip, which the forecast cannot see) and the locked card's readable text (Rule 0952), which rc.1 found unclaimed (none) (PR #842)
 - The release pull request links the release harness's result: the "Release gate" check opens the verdict comment, and the comment opens the candidate's report page (none) (PR #815)
 - ws moves to 8.23.4 and js-yaml to 4.3.3 and 3.15.3 for GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525 and GHSA-2xrw-5p2q-h55j (all high), which were failing the Dependency audit on main (sbom, vulns) (PR #818)
 - The `tutors` npm package moves to 5.5.2, so the next release publishes what main has added to the program: npm already has a 5.5.1, published by hand from 5.5.0 with only the marpit fix, and `npm-publish.yml` skips a version npm has (none) (PR #812)
