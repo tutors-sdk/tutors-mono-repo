@@ -736,6 +736,7 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- `/metrics`: answers 403 when no `METRICS_TOKEN` is set, instead of being open to everyone; `METRICS_PUBLIC=TRUE` opens it for a private stack (Rule 1017) (network) (PR #830)
 - `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
 - `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
 
@@ -747,7 +748,6 @@ Rules can be traced to the work that introduced them.
 - A course with errors fails its Netlify deploy rather than only warning: the standard `netlify.toml` written by `tutors create`, the pattern and import paths and V011's `--fix` now runs `tutors validate` before the generator, so the deploy stops on exit status 1 and the log lists the findings. Warnings still deploy (Rule 0744) (PR #591)
 - `tutors create` asks how the course is shaped — how many weeks, and how many lectures and practicals in each — and a supplied week replaces the pattern's own. The side unit still comes from the pattern (Rule 0742) (PR #588)
 - The merged course-rules stack reaches `main`. #581 to #587 were each approved and merged into the branch below them rather than into `main`, so only #580 had landed: the `tutors validate` CLI, create patterns, course-rules warnings, the reader validate page, the rich-content checks and the real-course and sample-course fixes all arrive here (Rules 0696, 0698, 0706-0732, 0740, 0741, 0743) (sbom) (PR #589)
-- `/metrics`: answers 403 when no `METRICS_TOKEN` is set, instead of being open to everyone; `METRICS_PUBLIC=TRUE` opens it for a private stack (Rule 1017) (network) (PR #830)
 - `time`: a pluggable data source. `readerTimeSource(readerUrl)` reads a course's rows from the Tutors reader with the viewer's session; `supabaseTimeSource()` (the default) keeps reading the tables. New exports `setTutorsTimeSource`, `getTutorsTimeSource`, `TutorsTimeSourceError`; `getStudentDisplayInfo` takes the course id and no longer returns an email address
 - `gen-lib` (`tutors`, `tutors-lite`): lab step ids come from the step's file name, so a course under a dotted directory (`.claude`, `~/.cache`, `my.courses`) no longer gets broken step ids and routes
 - `gen-lib` (`tutors`, `tutors-lite`): titles no longer keep the space after `#` or a trailing `\r` from CRLF files. `llms/` file names are slugs of those titles, so they lose their stray leading and trailing dashes (`-simple--llms.txt` is now `simple-llms.txt`); the reader derives the same names from `tutors.json`
