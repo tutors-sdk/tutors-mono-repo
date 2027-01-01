@@ -22,6 +22,7 @@
 ### Unreleased
 
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
+- A course with no `properties.yaml` builds and opens; `tutors` used to fail after writing `tutors.json`, and the reader showed its 500 page (dom) (PR #798)
 - The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
 
 #### Fixes
