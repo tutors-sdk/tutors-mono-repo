@@ -79,7 +79,7 @@ async function generateLlmsByTopic(course: Course, folder: string): Promise<void
 
 /** Writes the llms text files and PDF zips; it resolves once every zip is written, and rejects if one cannot be. */
 export async function generateLlms(course: Course, folder: string): Promise<void> {
-  const llm = course.properties.llm as unknown as number;
+  const llm = course.properties?.llm as unknown as number;
   if (llm === 0 || llm === undefined) return;
 
   const llmFolder = `${folder}/llms`;

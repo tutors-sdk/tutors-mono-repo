@@ -451,11 +451,11 @@
       "expect": {
         "anonymous": 401,
         "operator": 401,
-        "student": 200,
+        "student": 403,
         "enrolled": 200,
         "lecturer": 200
       },
-      "why": "Educators see the course data; other signed-in users see their own data and pseudonymized classmates."
+      "why": "Educators see the course data; other signed-in users the course admits see their own data and pseudonymized classmates; harness-rules's whitelist leaves the student out (Rule 1009)."
     },
     {
       "key": "reader OPTIONS /api/time/[courseId]",

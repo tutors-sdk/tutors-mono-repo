@@ -129,6 +129,25 @@ Feature: Student data goes through the reader's server
       Then each answer gives every other student one pseudonym across its calendar and learning records
       And no pseudonym in the second answer appears in the first
 
+  @rule-1009 @ears-unwanted
+  Rule: If a signed-in user whom a course's whitelist does not admit asks the reader for its time data, then the reader shall answer 403 and read no row.
+
+    Scenario: A student the whitelist leaves out is refused
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "bob" has learning records and calendar rows in "closed-course"
+      And "Alice" is signed in to the reader
+      When the browser asks the reader for the time data of "closed-course"
+      Then the reader answers 403
+      And no row is read from or written to the database
+
+    Scenario: A whitelisted student sees their own time
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "bob" has learning records and calendar rows in "closed-course"
+      And "Bob" is signed in to the reader
+      When the browser asks the reader for the time data of "closed-course"
+      Then the reader answers 200
+      And the time data holds the rows of "bob" under "bob"
+
   @rule-0067 @ears-event-driven
   Rule: When a viewer opens a course in the time dashboard, the time dashboard shall load the course's time data from the reader's API with the viewer's reader session instead of from the database.
 

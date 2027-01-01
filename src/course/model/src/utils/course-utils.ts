@@ -1,6 +1,7 @@
 // import { themeService } from "$lib/services/themes/services/themes.svelte";
 import type { Composite, Course, IconNav, Lo, LoType, Topic, WeekType } from "../types/index.ts";
 import { filterByType, setShowHide } from "../utils/lo-utils.ts";
+import { runsCode } from "./safe-links.ts";
 
 export function createToc(course: Course) {
   course.los.forEach((lo) => {
@@ -96,6 +97,7 @@ export function createCompanions(course: Course) {
       });
     }
   }
+  course.companions.bar = course.companions.bar.filter((companion) => !runsCode(companion.link));
   course.companions.show = course.companions.bar.length > 0;
 }
 
@@ -149,19 +151,21 @@ function addWall(course: Course, type: LoType) {
 }
 
 export function loadPropertyFlags(course: Course) {
-  course.isPortfolio = (course.properties?.portfolio as unknown as boolean) === true;
-  course.llm = course.properties?.llm as unknown as number;
-  course.isPrivate = (course.properties?.private as unknown as number) === 1;
-  course.areVideosHidden = (course.properties?.hideVideos as unknown as boolean) === true;
-  course.footer = course.properties?.footer as unknown as string;
-  course.areLabStepsAutoNumbered = (course.properties?.labStepsAutoNumber as unknown as boolean) === true;
-  course.authLevel = course.properties?.auth as unknown as number;
+  // A course with no properties.yaml is published with no properties at all; everything after this may read one.
+  course.properties ??= {};
+  course.isPortfolio = (course.properties.portfolio as unknown as boolean) === true;
+  course.llm = course.properties.llm as unknown as number;
+  course.isPrivate = (course.properties.private as unknown as number) === 1;
+  course.areVideosHidden = (course.properties.hideVideos as unknown as boolean) === true;
+  course.footer = course.properties.footer as unknown as string;
+  course.areLabStepsAutoNumbered = (course.properties.labStepsAutoNumber as unknown as boolean) === true;
+  course.authLevel = course.properties.auth as unknown as number;
   course.defaultPdfReader = "adobe";
-  if (course.properties?.defaultPdfReader) {
+  if (course.properties.defaultPdfReader) {
     course.defaultPdfReader = course.properties.defaultPdfReader;
   }
   course.pdfOrientation = "landscape";
-  if (course.properties?.pdfOrientation) {
+  if (course.properties.pdfOrientation) {
     course.pdfOrientation = course.properties.pdfOrientation;
   }
   if (course.enrollment) {
@@ -170,9 +174,9 @@ export function loadPropertyFlags(course: Course) {
   if (course.calendar) {
     course.hasCalendar = true;
   }
-  course.hasWhiteboard = (course.properties?.whiteboard as unknown as number) === 1;
-  course.ignorePin = course.properties?.ignorepin?.toString();
-  if (course.properties?.icon && typeof course.properties.icon === "object") {
+  course.hasWhiteboard = (course.properties.whiteboard as unknown as number) === 1;
+  course.ignorePin = course.properties.ignorepin?.toString();
+  if (course.properties.icon && typeof course.properties.icon === "object") {
     const icon = course.properties.icon as { type?: string; color?: string };
     if (icon.type && icon.color) {
       course.icon = {

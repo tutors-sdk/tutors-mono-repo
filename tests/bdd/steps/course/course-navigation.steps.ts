@@ -1,9 +1,14 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { searchHits, type Composite, type Course, type Lab, type Lo, type ResultType } from "../../../../src/course/model/src/tutors.ts";
-import type { LoShape } from "../../../support/arbitraries/course-tree.ts";
+import { decorateCourseTree } from "../../../../src/services/course/src/course/services/lo-tree.ts";
+import { materialiseCourse, type LoShape } from "../../../support/arbitraries/course-tree.ts";
 import { labShape, loadCourse, shape } from "../../support/course.ts";
 import { followCrumb, labTitled, searchableLos } from "../../support/reader.ts";
+
+// `rune()` needs the Svelte compiler; the course tree only reads `.value`.
+vi.mock("../../../../src/platform/runes/src/index.svelte.ts", () => ({ rune: <T>(value: T) => ({ value }) }));
+vi.mock("@tutors/themes", () => ({ themeService: { addIcon: () => undefined } }));
 
 const feature = await loadFeature("tests/bdd/features/course/course-navigation.feature");
 
@@ -113,6 +118,43 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
       And("the topic should list the learning objects {string}", (_ctx, expected: string) => {
         expect(tocTitles(arrived!)).toEqual(list(expected));
+      });
+    });
+  });
+
+  Rule("When a course gives a link an address that runs code, the reader shall leave that address out of the course it shows.", ({ RuleScenario, RuleScenarioOutline }) => {
+    let address: string;
+    let linked: Course;
+    const linkTo = (value: string) => {
+      address = value.replace("<TAB>", "\t");
+    };
+    const load = () => {
+      const raw = materialiseCourse({ title, summary: "", contentMd: `# ${title}`, children: [shape("topic", "Links", [shape("web", "Site"), shape("talk", "Slides")])] });
+      const [web, talk] = (raw.los[0] as unknown as { los: { route: string; video?: string; pdf?: string }[] }).los;
+      web.route = address;
+      talk.video = address;
+      talk.pdf = address;
+      raw.properties = { ...raw.properties, slack: address, companions: { forum: { link: address, title: "Forum" } } } as never;
+      linked = structuredClone(raw) as unknown as Course;
+      decorateCourseTree(linked, courseId, `${courseId}.netlify.app`);
+    };
+    const links = () => {
+      const [web, talk] = (linked.los[0] as Composite).los as (Lo & { pdf?: string })[];
+      return [web.route, talk.video, talk.pdf, ...linked.companions.bar.map((companion) => companion.link)];
+    };
+    RuleScenarioOutline("A link that would run code leads nowhere", ({ Given, When, Then }, variables) => {
+      Given('the course links its web card, its video, its slides and its companion to "<address>"', () => linkTo(variables.address));
+      When("the reader loads that course", load);
+      Then("no link in the course should hold that address", () => {
+        expect(links()).toEqual(["#", "", ""]);
+        expect([...linked.loIndex.keys()]).not.toContain(address);
+      });
+    });
+    RuleScenario("Ordinary links are kept", ({ Given, When, Then }) => {
+      Given("the course links its web card, its video, its slides and its companion to {string}", (_ctx, value: string) => linkTo(value));
+      When("the reader loads that course", load);
+      Then("the web card, the video, the slides and the companion should lead to {string}", (_ctx, value: string) => {
+        expect(links()).toEqual([value, value, value, value, value]);
       });
     });
   });

@@ -502,6 +502,36 @@ describeFeature(feature, ({ Background, Rule }) => {
   };
   const sharedDrawingOf = (name: string, courseId: string) => ({ scene: { elements: [{ id: `${name}|${courseId}|${firstLab().route}` }] } });
 
+  Rule("If a signed-in user whom a course's whitelist does not admit asks the reader for its time data, then the reader shall answer 403 and read no row.", ({ RuleScenario }) => {
+    const seedOne = (_ctx: unknown, login: string, courseId: string) => seedStudents(courseId, [login]);
+
+    RuleScenario("A student the whitelist leaves out is refused", ({ Given, When, Then, And }) => {
+      Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+      And("{string} has learning records and calendar rows in {string}", seedOne);
+      And("{string} is signed in to the reader", async (_ctx, name: string) => {
+        await signIn(githubUser(name));
+        // Signing in reads the student's own settings; the rule is about what the refused request reads.
+        recorder.tableCalls.length = 0;
+        recorder.rpcCalls.length = 0;
+      });
+      When("the browser asks the reader for the time data of {string}", askTimeData);
+      Then("the reader answers {number}", readerAnswers);
+      And("no row is read from or written to the database", nothingTouched);
+    });
+
+    RuleScenario("A whitelisted student sees their own time", ({ Given, When, Then, And }) => {
+      Given("the course {string} needs sign-in and admits {string} as its educator and {string} from its whitelist", closedCourse);
+      And("{string} has learning records and calendar rows in {string}", seedOne);
+      And("{string} is signed in to the reader", signedIn);
+      When("the browser asks the reader for the time data of {string}", askTimeData);
+      Then("the reader answers {number}", readerAnswers);
+      And("the time data holds the rows of {string} under {string}", (_ctx, _owner: string, login: string) => {
+        expect(timeData().calendar.map((r) => r.studentid)).toEqual([login]);
+        expect(timeData().learningRecords.map((r) => r.student_id)).toEqual([login]);
+      });
+    });
+  });
+
   Rule(
     "If a request to save a shared whiteboard names a course that is not published, or one whose whitelist does not admit the signed-in user, then the reader shall answer 404 or 403 and store no scene.",
     ({ RuleScenario }) => {
