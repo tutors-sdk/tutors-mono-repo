@@ -11,7 +11,7 @@ import { releasedVersions } from "../../../../tools/scripts/checks/migrations.ts
 import { REPO_ROOT } from "../../../../tools/scripts/checks/lib/repo.ts";
 import { stampChangelog, type Stamp } from "../../../../tools/scripts/release-changelog-stamp.ts";
 import { pullRequestOf } from "../../../../tools/scripts/release-changelog.ts";
-import { gateStatus, type GateStatus, type Outcome, type WaitState } from "../../../../tools/scripts/release-report-comment.ts";
+import { gateStatus, renderComment, type GateStatus, type Outcome, type WaitState } from "../../../../tools/scripts/release-report-comment.ts";
 
 const feature = await loadFeature("tests/bdd/features/developer/release-please.feature");
 
@@ -565,6 +565,38 @@ describeFeature(feature, ({ Rule }) => {
         And("the report workflow opens the gate only when the rc tag names that commit", () => {
           expect(gateStep.run).toContain('git/ref/tags/v$CANDIDATE" --jq .object.sha');
           expect(gateStep.run).toMatch(/if \[ "\$tagged" != "\$SHA" \]; then\s+state=error/);
+        });
+      });
+    }
+  );
+
+  Rule(
+    'When the harness verdict for a release candidate is posted on the release pull request, tutors shall link the "Release gate" status to that comment and the comment to the candidate\'s report page.',
+    ({ RuleScenario }) => {
+      const commentAt = (ranAt: string) => renderComment({ candidate: "18.1.0-rc.2", runId: 1, report: { schemaVersion: 1, mode: "release", verdict: "pass", ranAt } });
+      RuleScenario("The gate opens the verdict, and the verdict opens the report", ({ Given, Then, And }) => {
+        let body = "";
+        Given("a harness report of a candidate that ran at {string}", (_ctx: unknown, ranAt: string) => {
+          body = commentAt(ranAt);
+        });
+        Then("its comment links {string}", (_ctx: unknown, url: string) => {
+          expect(body).toContain(`](${url})`);
+        });
+        And("the report workflow links the gate to the comment it posted, and to its own run when it posted none", () => {
+          const steps = workflowAt(".github/workflows/release-harness-report.yml").jobs.report!.steps!;
+          const gate = steps.find((s) => s.name === "Set the release gate")!;
+          expect(steps.find((s) => s.id === "comment")!.run).toContain('echo "url=$url" >> "$GITHUB_OUTPUT"');
+          expect(gate.env).toMatchObject({ COMMENT_URL: "${{ steps.comment.outputs.url }}" });
+          expect(gate.run).toContain('"target_url=${COMMENT_URL:-$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}"');
+        });
+      });
+      RuleScenario("A report whose time is not a time gets no report page link", ({ Given, Then }) => {
+        let body = "";
+        Given("a harness report of a candidate that ran at {string}", (_ctx: unknown, ranAt: string) => {
+          body = commentAt(ranAt);
+        });
+        Then("its comment links no report page", () => {
+          expect(body).not.toContain("release-records/reports");
         });
       });
     }
