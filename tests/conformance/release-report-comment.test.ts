@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { REPO_ROOT, readText } from "../../tools/scripts/checks/lib/repo.ts";
 import {
   COMMENT_AUTHOR,
+  HARNESS_SITE,
   MARKER,
   MAX_COMMENT_CHARS,
   REPORT_ARTIFACT,
@@ -283,7 +284,10 @@ describe("release-report-comment: the comment", () => {
       }),
       jobs: [{ name: `Release ${evil}`, conclusion: evil }]
     });
-    const bodyWithoutOurs = body.replace(/https:\/\/github\.com\/tutors-sdk\/tutors-release-harness\/actions\/runs\/4242(\/artifacts\/77)?/g, "");
+    const bodyWithoutOurs = body
+      .replace(/https:\/\/github\.com\/tutors-sdk\/tutors-release-harness\/actions\/runs\/4242(\/artifacts\/77)?/g, "")
+      .replace(`${HARNESS_SITE}/release-records/reports/2026-09-21T10-20-00Z-release/report.html`, "")
+      .replace(`${HARNESS_SITE}/a3.html`, "");
     expect(bodyWithoutOurs).not.toMatch(new RegExp(`@(?!${ZW})`));
     expect(bodyWithoutOurs).not.toContain("<script");
     expect(bodyWithoutOurs).not.toContain("https://");
