@@ -71,9 +71,9 @@ describeFeature(feature, ({ Rule }) => {
 
     RuleScenario("Reports are stored again an hour later", ({ Given, When, And, Then }) => {
       Given("a database with every migration applied", opened);
-      And("500 errors were stored 61 minutes ago", () =>
-        db.exec("INSERT INTO public.app_errors (app, level, message, created_at) SELECT 'reader', 'error', 'm', now() - interval '61 minutes' FROM generate_series(1, 500)")
-      );
+      And("500 errors were stored 61 minutes ago", async () => {
+        await db.exec("INSERT INTO public.app_errors (app, level, message, created_at) SELECT 'reader', 'error', 'm', now() - interval '61 minutes' FROM generate_series(1, 500)");
+      });
       When("the anon key reports 20 errors in one request", () => report(20, "error"));
       Then("app_errors holds {number} errors", holds);
     });
