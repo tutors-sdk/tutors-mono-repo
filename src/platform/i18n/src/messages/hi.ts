@@ -1,4 +1,6 @@
-const hi: Record<string, string> = {
+import type { MessageKey } from "./en.ts";
+
+const hi: Record<MessageKey, string> = {
   "home.validator": "कोर्स जाँच",
   "lecturer.enrollment.export": "enrollment.yaml निर्यात करें",
   "lecturer.enrollment.exporting": "निर्यात हो रहा है…",

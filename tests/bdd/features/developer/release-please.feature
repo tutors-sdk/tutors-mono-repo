@@ -174,6 +174,18 @@ Feature: Releases from the release pull request
       And the report workflow sets the "Release gate" of the candidate's commit from the verdict, whatever happened before it
       And the report workflow opens the gate only when the rc tag names that commit
 
+  @rule-1006 @ears-event-driven
+  Rule: When the harness verdict for a release candidate is posted on the release pull request, tutors shall link the "Release gate" status to that comment and the comment to the candidate's report page.
+
+    Scenario: The gate opens the verdict, and the verdict opens the report
+      Given a harness report of a candidate that ran at "2026-12-21T12:42:38.943Z"
+      Then its comment links "https://tutors-sdk.github.io/tutors-release-harness/release-records/reports/2026-12-21T12-42-38Z-release/report.html"
+      And the report workflow links the gate to the comment it posted, and to its own run when it posted none
+
+    Scenario: A report whose time is not a time gets no report page link
+      Given a harness report of a candidate that ran at "2026-12-21/../../evil"
+      Then its comment links no report page
+
   @rule-0926 @ears-unwanted
   Rule: If a merged release pull request's head carries no "Release gate" success from a harness verdict, then tutors shall promote no image and start neither the release assets nor the npm publish.
 

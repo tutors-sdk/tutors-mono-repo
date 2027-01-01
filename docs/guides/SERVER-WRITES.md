@@ -138,8 +138,9 @@ of:
   login, plus a course role claim), so per-user RLS policies apply underneath and a missed filter
   returns nothing instead of everything.
 
-- It is read only from `$app/env/private`, in `src/apps/reader/src/lib/server/api/service-client.ts`
-  and `src/apps/reader/src/lib/server/supabase-service.ts`. SvelteKit refuses to bundle
+- It is read only from `$app/env/private`, in `src/apps/reader/src/lib/server/api/service-client.ts`,
+  the one place server code builds a database client: the `server-database-client-in-one-factory` rule in
+  `tools/config/.dependency-cruiser.cjs` fails any other (Rules 0108, 0109). SvelteKit refuses to bundle
   `$lib/server` modules for the browser.
 - It is never a `PUBLIC_` variable, never in a ConfigMap. In Kubernetes it goes in the reader's
   `reader-tutors-app-oauth` Secret (see its `secrets.yaml.example`).

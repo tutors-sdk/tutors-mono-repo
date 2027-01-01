@@ -1,4 +1,6 @@
-const ga = {
+import type { MessageKey } from "./en.ts";
+
+const ga: Record<MessageKey, string> = {
   "home.validator": "Bailíochtóir",
   "lecturer.enrollment.export": "Easpórtáil enrollment.yaml",
   "lecturer.enrollment.exporting": "Á easpórtáil…",
@@ -492,6 +494,6 @@ Is feidhmchlár foinse oscailte é Tutors - tá an comhpháirt bailiúcháin son
   "secondScreen.choose": "Roghnaigh cad a thaispeánfar",
   "secondScreen.listTitle": "Roghnaigh cad a thaispeánfar in aice leis an saotharlann seo",
   "secondScreen.empty": "Níl caint, físeán ná nóta in aice leis an saotharlann seo fós."
-} as const;
+};
 
 export default ga;

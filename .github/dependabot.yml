@@ -94,7 +94,7 @@ updates:
         patterns:
           - "*"
 
-  # The images CI runs as tools (BuildKit for buildx, binfmt for QEMU, k6), pinned
+  # The images CI runs as tools (BuildKit for buildx, k6), pinned
   # in a Dockerfile that is never built so this ecosystem can see them. A bump
   # fails tests/conformance/no-docker-hub.test.ts until the workflows and
   # load-test.ts carry the same reference: see the file's header.

@@ -10,7 +10,7 @@ import { z } from "zod";
 import log from "@tutors/logger";
 import { now } from "@tutors/runtime";
 import { requireEducator } from "#lib/server/educator.ts";
-import { serviceSupabase } from "#lib/server/supabase-service.ts";
+import { serviceClient } from "#lib/server/api/service-client.ts";
 import type { RequestHandler } from "./$types";
 
 const lockSchema = z.object({ loRoute: z.string().min(1).max(512), locked: z.boolean() });
@@ -19,7 +19,7 @@ export const PUT: RequestHandler = async ({ locals, params, fetch, request }) =>
   const courseId = params.courseid;
   // No database means nothing to write or protect: the browser keeps its localStorage copy, as in a
   // reader without Supabase. Answer that before the educator check so it needs no network.
-  const db = serviceSupabase();
+  const db = serviceClient();
   if (!db) error(503, "Content locks are unavailable.");
   const { actor } = await requireEducator({ locals, courseId, fetch, action: "change content locks" });
   const body = lockSchema.safeParse(await request.json().catch(() => null));
