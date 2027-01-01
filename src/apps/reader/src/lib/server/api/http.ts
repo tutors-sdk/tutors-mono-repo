@@ -1,7 +1,7 @@
 import { error, type RequestEvent } from "@sveltejs/kit";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { RateLimiter } from "./rate-limit.ts";
 import { serviceClient } from "./service-client.ts";
+import type { RateLimiter } from "./rate-limit.ts";
 
 export interface SessionUser {
   login: string;

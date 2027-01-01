@@ -26,7 +26,6 @@
 
 #### Fixes
 
-- Request limits: one student can record at most 120 analytics events and 60 whiteboard saves a minute, and one course at most 60 visits a minute, in each reader process (Rules 1014, 1015, 1016) (network) (PR #828)
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 
@@ -36,6 +35,7 @@
 #### Database
 
 - **Contract step: the anon access to student data is revoked by a migration.** `supabase/migrations/20261216000000_revoke_anon_student_data.sql`, written for PR #320 as `supabase/contracts/revoke_anon_student_data.sql`, removes what the anon key could still do in the database although no browser of v17.1.0 or later uses it: read or write `tutors-connect-users`, `tutors-connect-profiles`, `learning_records`, `calendar`, `assignments`, `assignments_submissions` and `whiteboard_scenes`; write `tutors-connect-latest`, `tutors-connect-courses` and `tutors_content_locks`; and call `get_count_learning_records`, `increment_calendar`, `record_page_view` and `record_heartbeat`. It drops every policy that lets anon, authenticated or PUBLIC in, whatever its name, revokes the table and function grants from all three, keeps the public reads of the catalogue, shared presence and content locks, and refuses to finish, changing nothing, if a privilege it removes is still there afterwards. It contracts for v18.0.0. **Apply it after this release's reader pods are serving**, not before the deploy like the other migrations: v18.0.0's enrollment export still read with the anon key on the server. Browser tabs opened before v17.1.0 stop saving until reloaded. Until it has run on a database, that database still allows the old access; the rehearsal and post-run checks are in guides/SERVER-WRITES.md, "Rehearsal and rollout" (migration) (#321, PR #688)
+- Request limits: one student can record at most 120 analytics events and 60 whiteboard saves a minute, and one course at most 60 visits a minute, in each reader process (Rules 1014, 1015, 1016) (network) (PR #828)
 
 - **Contract step: only the reader's server may claim the Live budget.** `operate/supabase/migrations/20261216000100_revoke_anon_live_budget_claim.sql` revokes EXECUTE on `realtime_claim_live_publish` from anon, authenticated and PUBLIC and grants it to service_role. Every release that calls it (v17.1.0, v18.0.0) does so from the reader's server with the service_role key, so it contracts for v18.0.0 and can be applied before or after the deploy. `realtime_watch` stays callable with the anon key for Tutors Live (migration) (Rule 0892)
 
@@ -501,6 +501,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- The arm64 image of each app is built on a native arm64 runner and joined with the scanned amd64 one, instead of under QEMU emulation, which crashed at random and failed most builds of `main` (image-manifest) (PR #816)
 - A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
 - Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
@@ -599,6 +600,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The release pull request links the release harness's result: the "Release gate" check opens the verdict comment, and the comment opens the candidate's report page (none) (PR #815)
+- ws moves to 8.23.4 and js-yaml to 4.3.3 and 3.15.3 for GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525 and GHSA-2xrw-5p2q-h55j (all high), which were failing the Dependency audit on main (sbom, vulns) (PR #818)
 - The `tutors` npm package moves to 5.5.2, so the next release publishes what main has added to the program: npm already has a 5.5.1, published by hand from 5.5.0 with only the marpit fix, and `npm-publish.yml` skips a version npm has (none) (PR #812)
 - `tutors build` works again when `tutors` is installed from npm: the package holds `@marp-team/marpit` below 3.2.4, which crashed it (sbom) (PR #808)
 - The release-dispatch payload test builds its claims address from its own git fixture, so it passes in a fork too (none) (PR #787)
