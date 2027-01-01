@@ -7,8 +7,8 @@ settings:
 overrides:
   svelte@>=5.0.0 <5.57.2: 5.57.2
   cookie@<0.7.0: '>=0.7.0 <1.0.0'
-  js-yaml@>=3.0.0 <3.15.1: '>=3.15.1 <4'
-  js-yaml@>=4.0.0 <4.3.1: '>=4.3.1 <5'
+  js-yaml@>=3.0.0 <3.15.3: '>=3.15.3 <4'
+  js-yaml@>=4.0.0 <4.3.3: '>=4.3.3 <5'
   nanoid@<3.3.18: '>=3.3.18 <4'
   qs@>=6.7.0 <=6.16.0: '>=6.16.1 <7'
   '@sveltejs/kit@<=2.70.1': '>=2.70.2 <3'
@@ -31,7 +31,7 @@ overrides:
   katex@>=0.11.0 <0.18.2: '>=0.18.2 <0.19'
   cross-spawn@>=7.0.0 <7.1.1: '>=7.1.1 <8'
   parse5@>=8.0.0 <8.1.1: '>=8.1.1 <9'
-  ws@>=8.0.0 <8.23.0: '>=8.23.0 <9'
+  ws@>=8.0.0 <8.23.4: '>=8.23.4 <9'
   postcss-selector-parser@<7.1.6: '>=7.1.6 <8'
   minimatch@>=7.0.0 <11.0.25: '>=11.0.25 <12'
 
@@ -121,8 +121,8 @@ importers:
         specifier: ^21.0.4
         version: 21.0.4
       js-yaml:
-        specifier: '>=4.3.1 <5'
-        version: 4.3.2
+        specifier: '>=4.3.3 <5'
+        version: 4.3.3
       jsdom:
         specifier: ^30.1.2
         version: 30.1.2(@noble/hashes@2.4.0)
@@ -272,8 +272,8 @@ importers:
         specifier: ^4.0.2
         version: 4.0.2
       js-yaml:
-        specifier: ^4.3.2
-        version: 4.3.2
+        specifier: '>=4.3.3 <5'
+        version: 4.3.3
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3
@@ -724,8 +724,8 @@ importers:
         specifier: ^4.0.2
         version: 4.0.2
       js-yaml:
-        specifier: ^4.3.2
-        version: 4.3.2
+        specifier: '>=4.3.3 <5'
+        version: 4.3.3
       ventojs:
         specifier: 1.14.0
         version: 1.14.0
@@ -790,8 +790,8 @@ importers:
         specifier: workspace:*
         version: link:../model
       js-yaml:
-        specifier: '>=4.3.1 <5'
-        version: 4.3.2
+        specifier: '>=4.3.3 <5'
+        version: 4.3.3
     devDependencies:
       '@types/js-yaml':
         specifier: ^4.0.9
@@ -5046,12 +5046,12 @@ packages:
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
 
-  js-yaml@3.15.2:
-    resolution: {integrity: sha512-6EuL879VkRA+1Cz578mKMiKvjPNEuk6+r1JaFzoSWejZmtf7xWbIyw1e3KkxlkzTIt9Taw6JBhEppG7utc1P+w==}
+  js-yaml@3.15.3:
+    resolution: {integrity: sha512-QsPdBRWuIiRWy9ig+QjZEKaDTc89F1q8fvfiT2ZKPEm0iZbIxsL3zeivFQY0qyGNIartbFz2UEm8RGgMU5mVBQ==}
     hasBin: true
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   jsdom@30.1.2:
@@ -6317,8 +6317,8 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -7226,7 +7226,7 @@ snapshots:
     dependencies:
       '@csstools/postcss-is-pseudo-class': 5.0.3(postcss@8.5.31)
       cssesc: 3.0.0
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       lodash.kebabcase: 4.1.1
       markdown-it: 14.3.3
       markdown-it-front-matter: 0.2.4
@@ -9939,7 +9939,7 @@ snapshots:
 
   front-matter@4.0.2:
     dependencies:
-      js-yaml: 3.15.2
+      js-yaml: 3.15.3
 
   fsevents@2.3.3:
     optional: true
@@ -10001,7 +10001,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -10145,12 +10145,12 @@ snapshots:
 
   js-tokens@10.0.0: {}
 
-  js-yaml@3.15.2:
+  js-yaml@3.15.3:
     dependencies:
       argparse: 1.0.10
       esprima: 4.0.1
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -11451,7 +11451,7 @@ snapshots:
 
   word-wrap@1.2.5: {}
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   xml-name-validator@5.0.0: {}
 
