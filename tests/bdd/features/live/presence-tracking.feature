@@ -20,3 +20,16 @@ Feature: Presence Tracking
       When a student "Alice" becomes active on "web-dev-101"
       Then I should see "Alice" in the active students list
       And I should see their avatar "https://avatars.example/alice.png"
+
+  @rule-1012 @ears-event-driven
+  Rule: When a student's activity names a page, the live dashboard shall link the student's card to that page on the reader's own site.
+
+    Scenario Outline: A student's card stays on the reader's site
+      When a student's activity names the page "<page>"
+      Then the student's card should lead to the site "https://tutors.dev"
+
+      Examples:
+        | page                       |
+        | /lab/web-dev-101/lab-1     |
+        | @evil.example/lab          |
+        | .evil.example/lab          |

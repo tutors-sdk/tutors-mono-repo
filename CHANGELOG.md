@@ -27,6 +27,7 @@
 
 #### Fixes
 
+- Course links: an address in a course that would run code is left out when the reader loads it, and a student's activity card always leads to the reader's own site unless it is a web resource (Rules 1011, 1012) (html, dom) (PR #826)
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
 

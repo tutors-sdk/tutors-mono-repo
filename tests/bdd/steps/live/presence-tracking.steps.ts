@@ -5,7 +5,7 @@ import { expect, vi } from "vitest";
 // SvelteKit and the identity adapter. Everything between them is product code.
 vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
-vi.mock("$app/env/public", async () => (await import("../../support/supabase-recorder.ts")).publicEnv);
+vi.mock("$app/env/public", async () => ({ ...(await import("../../support/supabase-recorder.ts")).publicEnv, PUBLIC_READER_ORIGIN: "https://tutors.dev" }));
 // `$app/env` and `$app/navigation` are aliased to one stub file, so one mock serves both.
 vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
 vi.mock("$app/env/private", async () => (await import("../../support/supabase-recorder.ts")).privateEnv);
@@ -13,6 +13,7 @@ vi.mock("$app/env/private", async () => (await import("../../support/supabase-re
 import { freshBrowser, labsOf, loEventArrives, publishedCourse, studentOpensLab } from "../../support/connect.ts";
 import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
 import { presenceService } from "../../../../src/services/community/src/services/presence.svelte.ts";
+import { activityUrl } from "../../../../src/ui/primitives/src/utils/site-urls.ts";
 
 const feature = await loadFeature("tests/bdd/features/live/presence-tracking.feature");
 
@@ -57,6 +58,18 @@ describeFeature(feature, ({ Rule }) => {
       });
       And("I should see their avatar {string}", (_ctx, avatar: string) => {
         expect(presenceService.studentsOnline.value[0].user?.avatar).toBe(avatar);
+      });
+    });
+  });
+
+  Rule("When a student's activity names a page, the live dashboard shall link the student's card to that page on the reader's own site.", ({ RuleScenarioOutline }) => {
+    RuleScenarioOutline("A student's card stays on the reader's site", ({ When, Then }, variables) => {
+      let link: string;
+      When('a student\'s activity names the page "<page>"', () => {
+        link = activityUrl({ type: "lab", loRoute: variables.page });
+      });
+      Then("the student's card should lead to the site {string}", (_ctx, site: string) => {
+        expect(new URL(link).origin).toBe(site);
       });
     });
   });
