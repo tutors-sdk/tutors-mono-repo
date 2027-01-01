@@ -385,6 +385,8 @@ describe(".github/workflows/image-build.yml promotes without a build step", () =
     expect(publish.needs).toBe("arm64");
     for (const job of [publish, pin]) expect(job.if).toMatch(/^!cancelled\(\) && /);
     expect(pin.if).toContain("needs.publish.result == 'success'");
+    // a queued arm64 build that a newer push replaced leaves the publishing to that push's run
+    expect(publish.if).toContain("needs.arm64.result != 'cancelled' && (");
   });
 
   it("joins the two images without running a program of either", () => {
