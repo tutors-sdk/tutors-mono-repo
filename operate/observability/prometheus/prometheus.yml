@@ -7,7 +7,8 @@ global:
 scrape_configs:
   - job_name: tutors
     metrics_path: /metrics
-    # If the apps are started with METRICS_TOKEN, present it on every scrape:
+    # The local stack opens /metrics (METRICS_PUBLIC in compose.yaml). If the apps are started with METRICS_TOKEN,
+    # present it on every scrape:
     # authorization:
     #   type: Bearer
     #   credentials: <the token>

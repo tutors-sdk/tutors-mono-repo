@@ -29,3 +29,5 @@ data:
   PUBLIC_ANON_MODE: ""
   PUBLIC_PDF_KEY: ""
   LOG_LEVEL: "info"
+  # Leave empty: /metrics is behind the public Route, so it takes METRICS_TOKEN (secrets.yaml.example).
+  METRICS_PUBLIC: ""

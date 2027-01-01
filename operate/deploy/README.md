@@ -296,7 +296,8 @@ Runtime configuration and overlay metadata:
 | `PRIVATE_TUTORS_ADMINS`, `PRIVATE_COURSE_HOSTS` | Reader: logins that are educators of every course; hosts besides `*.netlify.app` that serve courses |
 | `PUBLIC_READER_URL` | Time: the reader it reads course time data from |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` |
-| `METRICS_TOKEN` | When set, `GET /metrics` requires `Authorization: Bearer <token>`; unset leaves it open |
+| `METRICS_TOKEN` | `GET /metrics` requires `Authorization: Bearer <token>`, and answers 403 while it is unset |
+| `METRICS_PUBLIC` | `TRUE` opens `/metrics` when no token is set. Only for a stack nobody else can reach |
 | `HARNESS_NOW` | **Release harness only.** An ISO 8601 instant that freezes the clock the server stamps into responses and records. Never set it in a deployment |
 
 `GIT_SHA` and `BUILD_DATE` are baked into the image from the build args of the
@@ -360,8 +361,8 @@ so unmatched requests share one `unmatched` series. Both request SLIs are on
 `{method="GET",route="unmatched",status_code="404"}`, so an app that has served
 no request reads as idle, not uninstrumented (Rule 0574).
 
-Because the endpoint sits behind the public Route, set `METRICS_TOKEN` in
-production and give the scraper the same value (Prometheus `authorization`,
+The endpoint sits behind the public Route, so it answers 403 until `METRICS_TOKEN`
+is set (Rule 1017). Set it in production and give the scraper the same value (Prometheus `authorization`,
 ServiceMonitor `endpoints[].authorization`).
 
 `operate/observability/compose.yaml` starts Prometheus and Grafana, provisioned with

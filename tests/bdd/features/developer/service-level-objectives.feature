@@ -94,3 +94,16 @@ Feature: Service level objectives
       Given the four apps "reader, catalogue, live, time"
       Then each app's /metrics route shall serve the shared metrics registry
       And each app's request hooks shall count every request with the shared metrics middleware
+
+  @rule-1017 @ears-unwanted
+  Rule: If an app has neither METRICS_TOKEN nor METRICS_PUBLIC set to TRUE, then tutors shall answer 403 to a request for /metrics.
+
+    Scenario: An app started without metrics settings keeps its metrics to itself
+      Given an app that has just started and served no request
+      When its /metrics is requested with no metrics settings
+      Then the answer shall be 403 and carry no "http_requests_total"
+
+    Scenario: A stack that opens its metrics on purpose can be scraped
+      Given an app that has just started and served no request
+      When its /metrics is requested with METRICS_PUBLIC set to "TRUE"
+      Then the answer shall be 200

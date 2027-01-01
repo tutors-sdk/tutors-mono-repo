@@ -83,7 +83,7 @@ describe("metrics middleware", () => {
 describe("metrics endpoint", () => {
   it("serves the registry in Prometheus text format and forbids caching", async () => {
     await handle({ event: makeEvent(), resolve: respond(200) });
-    const response = await metricsEndpoint({ env: {} });
+    const response = await metricsEndpoint({ env: { METRICS_PUBLIC: "TRUE" } });
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/plain");
@@ -93,9 +93,16 @@ describe("metrics endpoint", () => {
     expect(body).toContain("process_cpu_seconds_total");
   });
 
-  it("is open when METRICS_TOKEN is unset", async () => {
-    const response = await metricsEndpoint({ request: new Request("http://localhost/metrics"), env: {} });
-    expect(response.status).toBe(200);
+  it.each([{}, { METRICS_TOKEN: " " }, { METRICS_PUBLIC: "" }, { METRICS_PUBLIC: "false" }])("is closed with %j", async (env) => {
+    const response = await metricsEndpoint({ request: new Request("http://localhost/metrics"), env });
+    expect(response.status).toBe(403);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).not.toContain("http_requests_total");
+  });
+
+  it("still requires the token when METRICS_PUBLIC is TRUE as well", async () => {
+    const response = await metricsEndpoint({ request: new Request("http://localhost/metrics"), env: { METRICS_TOKEN: "s3cret", METRICS_PUBLIC: "TRUE" } });
+    expect(response.status).toBe(401);
   });
 
   it("requires a matching bearer token when METRICS_TOKEN is set", async () => {
