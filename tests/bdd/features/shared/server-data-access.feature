@@ -98,6 +98,43 @@ Feature: Student data goes through the reader's server
       Then the reader answers 403
       And "maths-104" has no content locks
 
+  @rule-1007 @ears-unwanted
+  Rule: If a course's published tutors.json is larger than 16 MiB, then the reader shall stop reading it at that size and answer 503 to a request that needs it.
+
+    Scenario: A course that never stops sending is given up on
+      Given the host of "endless-101" answers with a tutors.json that never ends
+      And "Alice" is signed in to the reader
+      When the browser saves a shared drawing on the whiteboard of "endless-101"
+      Then the reader answers 503
+      And the reader read at most 17 MiB of "endless-101"
+      And no whiteboard scene is stored
+
+  @rule-1008 @ears-unwanted
+  Rule: If a course's host redirects its tutors.json to an address inside the reader's own network, then the reader shall answer as it does for a course that is not published, without requesting that address.
+
+    Scenario Outline: A redirect into the reader's network is not followed
+      Given the host of "bounce-101" redirects its tutors.json to "<address>"
+      And "Alice" is signed in to the reader
+      When the browser saves a shared drawing on the whiteboard of "bounce-101"
+      Then the reader answers with status <status>
+      And the reader requested nothing from "<address>"
+
+      Examples:
+        | address                                        | status |
+        | https://supabase.db.svc.cluster.local/x.json   | 404    |
+        | https://kubernetes.default.svc/x.json          | 404    |
+        | https://metadata.google.internal./x.json       | 404    |
+        | https://127.0.0.1/x.json                       | 404    |
+
+  @rule-1013 @ears-event-driven
+  Rule: When a visit to a course is recorded, the reader shall keep at most the first 300 characters of the course's title and of its credits.
+
+    Scenario: A very long title and credits are cut short
+      Given the course "wordy-101" is published with a title and credits of 5000 characters
+      When the browser reports a visit to "wordy-101"
+      Then the reader answers 204
+      And the catalogue record of "wordy-101" holds a title and credits of 300 characters
+
   @rule-0066 @ears-state-driven
   Rule: While a signed-in viewer is not an educator of a course, the reader shall return the course's time data with every other student's id replaced by a pseudonym and without any other student's name, avatar, sentiment or online status.
 
@@ -128,6 +165,25 @@ Feature: Student data goes through the reader's server
       When the browser asks the reader for the time data of "web-dev-101" twice
       Then each answer gives every other student one pseudonym across its calendar and learning records
       And no pseudonym in the second answer appears in the first
+
+  @rule-1009 @ears-unwanted
+  Rule: If a signed-in user whom a course's whitelist does not admit asks the reader for its time data, then the reader shall answer 403 and read no row.
+
+    Scenario: A student the whitelist leaves out is refused
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "bob" has learning records and calendar rows in "closed-course"
+      And "Alice" is signed in to the reader
+      When the browser asks the reader for the time data of "closed-course"
+      Then the reader answers 403
+      And no row is read from or written to the database
+
+    Scenario: A whitelisted student sees their own time
+      Given the course "closed-course" needs sign-in and admits "eve" as its educator and "bob" from its whitelist
+      And "bob" has learning records and calendar rows in "closed-course"
+      And "Bob" is signed in to the reader
+      When the browser asks the reader for the time data of "closed-course"
+      Then the reader answers 200
+      And the time data holds the rows of "bob" under "bob"
 
   @rule-0067 @ears-event-driven
   Rule: When a viewer opens a course in the time dashboard, the time dashboard shall load the course's time data from the reader's API with the viewer's reader session instead of from the database.

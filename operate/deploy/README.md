@@ -33,7 +33,7 @@ otherwise from `mirror.gcr.io`, Google's mirror of Docker Hub. The mirror serves
 the image Docker Hub publishes byte for byte, so the digest pins are the same.
 It was chosen over AWS ECR Public because it mirrors every image Tutors needs
 from one host (ECR Public's `docker/library` carries only the Docker Official
-Images, not `moby/buildkit`, `tonistiigi/binfmt` or `grafana/*`), and because
+Images, not `moby/buildkit` or `grafana/*`), and because
 ECR Public limits anonymous pulls to about one a second per IP and answered
 `toomanyrequests` while this was set up.
 
@@ -44,7 +44,6 @@ ECR Public limits anonymous pulls to about one a second per IP and answered
 | `grafana/grafana` | `operate/observability` | `mirror.gcr.io/grafana/grafana` |
 | `prometheus` | `operate/observability` | `quay.io/prometheus/prometheus` (its publisher) |
 | `moby/buildkit` | every `docker/setup-buildx-action` (`driver-opts: image=`) | `mirror.gcr.io/moby/buildkit` |
-| `tonistiigi/binfmt` | `docker/setup-qemu-action` in `image-build.yml` | `mirror.gcr.io/tonistiigi/binfmt` |
 | `grafana/k6` | `pnpm check:load` | `mirror.gcr.io/grafana/k6` |
 | devcontainer base | `.devcontainer/Dockerfile` | `mcr.microsoft.com` (its publisher) |
 
@@ -52,7 +51,7 @@ The Dockerfiles have no `# syntax=` line, so BuildKit's built-in Dockerfile
 frontend is used and no `docker/dockerfile` image is pulled. Trivy fetches its
 vulnerability database from `mirror.gcr.io/aquasec/trivy-db` (its default).
 Dependabot watches every pin: the Dockerfiles and compose files directly, and the
-CI tool images (BuildKit, binfmt, k6) through `.github/ci-images/Dockerfile`, a
+CI tool images (BuildKit, k6) through `.github/ci-images/Dockerfile`, a
 file that is never built. `tests/conformance/no-docker-hub.test.ts` fails on a
 Docker Hub reference, explicit (`docker.io/...`) or implicit (a short name such
 as `node:26`), in a Dockerfile, compose file or workflow, and on a CI tool image
@@ -101,7 +100,7 @@ harness reads `revision` and `version` to trace a report to a commit.
 The `Container Image Build` workflow (`.github/workflows/image-build.yml`)
 builds all four apps from this Dockerfile and publishes them to
 `quay.io/tutors-sdk/tutors-<app>` as multi-arch images (`linux/amd64` and
-`linux/arm64`, the arm64 half built under QEMU).
+`linux/arm64`, each built on a runner of its own architecture).
 
 | Event | Tags pushed |
 | --- | --- |
@@ -172,10 +171,11 @@ the following, per app, in this order:
 1. Builds the `linux/amd64` image locally and scans it with Trivy. CRITICAL
    and HIGH findings with an available fix fail the job, before anything has
    been pushed.
-2. Builds `linux/amd64,linux/arm64` (the amd64 layers are the ones just
-   scanned) and pushes one multi-arch digest, by digest only and with no
-   tag, with the `GIT_SHA`, `BUILD_DATE` and `VERSION` build args set.
-   `VERSION` is the semver on a `v*` tag and `sha-<short>` otherwise.
+2. Joins that image (the layers just scanned) with the `linux/arm64` one and
+   pushes one multi-arch digest, by digest only and with no tag. The arm64
+   image comes from the workflow's `arm64` job, which builds it first on a
+   native arm64 runner, with no registry login, and hands it over as an
+   artifact. The version label is the semver on a `v*` tag and `sha-<short>` otherwise.
 3. Signs that digest with cosign, keyless: the certificate is issued to the
    workflow's GitHub OIDC identity, and no signing key exists to leak.
 4. Generates an SPDX JSON SBOM with syft and attaches it to the digest as a
@@ -296,7 +296,8 @@ Runtime configuration and overlay metadata:
 | `PRIVATE_TUTORS_ADMINS`, `PRIVATE_COURSE_HOSTS` | Reader: logins that are educators of every course; hosts besides `*.netlify.app` that serve courses |
 | `PUBLIC_READER_URL` | Time: the reader it reads course time data from |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` |
-| `METRICS_TOKEN` | When set, `GET /metrics` requires `Authorization: Bearer <token>`; unset leaves it open |
+| `METRICS_TOKEN` | `GET /metrics` requires `Authorization: Bearer <token>`, and answers 403 while it is unset |
+| `METRICS_PUBLIC` | `TRUE` opens `/metrics` when no token is set. Only for a stack nobody else can reach |
 | `HARNESS_NOW` | **Release harness only.** An ISO 8601 instant that freezes the clock the server stamps into responses and records. Never set it in a deployment |
 
 `GIT_SHA` and `BUILD_DATE` are baked into the image from the build args of the
@@ -362,8 +363,8 @@ so unmatched requests share one `unmatched` series. Both request SLIs are on
 `{method="GET",route="unmatched",status_code="404"}`, so an app that has served
 no request reads as idle, not uninstrumented (Rule 0574).
 
-Because the endpoint sits behind the public Route, set `METRICS_TOKEN` in
-production and give the scraper the same value (Prometheus `authorization`,
+The endpoint sits behind the public Route, so it answers 403 until `METRICS_TOKEN`
+is set (Rule 1017). Set it in production and give the scraper the same value (Prometheus `authorization`,
 ServiceMonitor `endpoints[].authorization`).
 
 `operate/observability/compose.yaml` starts Prometheus and Grafana, provisioned with

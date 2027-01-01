@@ -5,3 +5,4 @@ export * from "./services/lo-tree.ts";
 export * from "./services/search.ts";
 export * from "./utils/markdown-utils.ts";
 export * from "./utils/lo-utils.ts";
+export { disarmLinks } from "./utils/safe-links.ts";

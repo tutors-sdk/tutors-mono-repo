@@ -177,6 +177,9 @@ export function decorateCourseTree( course: Course, courseId: string, courseUrl,
 // (from src/services/lo-tree.ts)
 export function decorateLoTree(course: Course, lo: Lo);
 
+// (from src/utils/safe-links.ts)
+export function disarmLinks(course: Course, los: Lo[]);
+
 // (from src/services/search.ts)
 export function extractPath(astring: string) : string;
 
@@ -284,7 +287,7 @@ export const simpleTypes;
 |------|-------|
 | class | 1 |
 | const | 8 |
-| function | 36 |
+| function | 37 |
 | interface | 1 |
 | type | 39 |
-| **Total** | **85** |
+| **Total** | **86** |

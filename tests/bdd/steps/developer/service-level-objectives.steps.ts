@@ -206,7 +206,7 @@ describeFeature(feature, ({ Rule, BeforeEachScenario }) => {
     metrics = await freshMetrics();
   };
   const scraped = async () => {
-    const response = await metrics.metricsEndpoint({ env: {} });
+    const response = await metrics.metricsEndpoint({ env: { METRICS_PUBLIC: "TRUE" } });
     expect(response.status).toBe(200);
     exposition = await response.text();
   };
@@ -255,6 +255,30 @@ describeFeature(feature, ({ Rule, BeforeEachScenario }) => {
           expect(hooks, app).toMatch(/export const handle = sequence\(.*\bmetricsHandle\b/);
         }
       });
+    });
+  });
+
+  Rule("If an app has neither METRICS_TOKEN nor METRICS_PUBLIC set to TRUE, then tutors shall answer 403 to a request for /metrics.", ({ RuleScenario }) => {
+    let metrics: MetricsModule;
+    let answer: Response;
+    const started = async () => {
+      metrics = await freshMetrics();
+    };
+    const requested = async (env: Record<string, string>) => {
+      answer = await metrics.metricsEndpoint({ request: new Request("http://localhost/metrics"), env });
+    };
+    RuleScenario("An app started without metrics settings keeps its metrics to itself", ({ Given, When, Then }) => {
+      Given("an app that has just started and served no request", started);
+      When("its /metrics is requested with no metrics settings", () => requested({}));
+      Then("the answer shall be {number} and carry no {string}", async (_ctx: unknown, status: number, series: string) => {
+        expect(answer.status).toBe(status);
+        expect(await answer.text()).not.toContain(series);
+      });
+    });
+    RuleScenario("A stack that opens its metrics on purpose can be scraped", ({ Given, When, Then }) => {
+      Given("an app that has just started and served no request", started);
+      When("its /metrics is requested with METRICS_PUBLIC set to {string}", (_ctx: unknown, value: string) => requested({ METRICS_PUBLIC: value }));
+      Then("the answer shall be {number}", (_ctx: unknown, status: number) => expect(answer.status).toBe(status));
     });
   });
 });

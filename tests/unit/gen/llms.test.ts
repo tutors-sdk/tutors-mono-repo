@@ -63,6 +63,14 @@ function makeCourse(overrides: Record<string, unknown> = {}): any {
 }
 
 describe("llms: generateLlms", () => {
+  // The generator sets `properties` from properties.yaml alone, so a course without that file has none.
+  it("writes nothing, and does not fail, for a course with no properties", async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "llms-"));
+    await generateLlms({ type: "course", title: "Demo", los: [] } as unknown as Parameters<typeof generateLlms>[0], folder);
+    expect(fs.readdirSync(folder)).toEqual([]);
+    fs.rmSync(folder, { recursive: true });
+  });
+
   let testDir: string;
 
   afterEach(async () => {

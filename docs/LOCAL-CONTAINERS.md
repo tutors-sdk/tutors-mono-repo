@@ -68,11 +68,11 @@ Every line is one JSON object: one per request, with the request id, route, stat
 Each app also serves `GET /metrics` in Prometheus format. To see it in Grafana, start the observability stack in a second terminal; it scrapes the four apps through the ports above and needs no configuration:
 
 ```bash
-cd observability
+cd operate/observability
 docker compose up -d
 ```
 
-Prometheus is at http://localhost:9090 and Grafana at http://localhost:3004 (admin / admin). The Prometheus data source and the alert rules are provisioned automatically. If you changed the app ports, edit `operate/observability/prometheus/prometheus.yml` to match.
+Prometheus is at http://localhost:9090 and Grafana at http://localhost:3004 (admin / admin). Both answer only on the machine they run on; to open them to others, set `OBSERVABILITY_BIND=0.0.0.0` and a `GF_ADMIN_PASSWORD` of your own first. The Prometheus data source and the alert rules are provisioned automatically. If you changed the app ports, edit `operate/observability/prometheus/prometheus.yml` to match.
 
 ## Running with a real Supabase project and GitHub login
 

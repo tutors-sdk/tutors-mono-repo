@@ -153,7 +153,7 @@ export function workflowFindings(file: string, text: string): string[] {
     if (step.uses?.startsWith("docker/setup-qemu-action@")) {
       const image = step.with?.image as string | undefined;
       if (!image || isDockerHub(image))
-        out.push(`${file}: docker/setup-qemu-action pulls tonistiigi/binfmt from Docker Hub unless image: is set. Set it to the binfmt reference in .github/ci-images/Dockerfile.`);
+        out.push(`${file}: docker/setup-qemu-action pulls tonistiigi/binfmt from Docker Hub unless image: is set. Set it to a mirror.gcr.io reference pinned in .github/ci-images/Dockerfile.`);
     }
     for (const image of dockerRunImages(step.run ?? "")) {
       if (!image.includes("$") && !OWN_LOCAL_IMAGE.test(image) && isDockerHub(image)) out.push(`${file}: docker run/pull ${image} is pulled from Docker Hub. ${HOW_TO_FIX}`);
@@ -277,19 +277,14 @@ describe("the CI tool images match their pins in .github/ci-images/Dockerfile", 
   const pins = new Map([...read(".github/ci-images/Dockerfile").matchAll(/^FROM\s+(\S+)\s+AS\s+(\S+)/gm)].map((m) => [m[2]!, m[1]!]));
   const steps = workflows.flatMap((f) => stepsOf(load(read(f)) as Workflow).map((step) => ({ file: f, step })));
 
-  it("pins buildkit, binfmt and k6 by digest", () => {
-    for (const name of ["buildkit", "binfmt", "k6"]) expect(pins.get(name), name).toMatch(/^mirror\.gcr\.io\/[\w.-]+\/[\w.-]+:[\w.-]+@sha256:[0-9a-f]{64}$/);
+  it("pins buildkit and k6 by digest", () => {
+    for (const name of ["buildkit", "k6"]) expect(pins.get(name), name).toMatch(/^mirror\.gcr\.io\/[\w.-]+\/[\w.-]+:[\w.-]+@sha256:[0-9a-f]{64}$/);
   });
 
   it("every setup-buildx-action runs that BuildKit", () => {
     const buildx = steps.filter((s) => s.step.uses?.startsWith("docker/setup-buildx-action@"));
     expect(buildx.length).toBeGreaterThan(0);
     for (const { file, step } of buildx) expect(buildkitImage(step), `${file}: copy the buildkit reference from .github/ci-images/Dockerfile`).toBe(pins.get("buildkit"));
-  });
-
-  it("every setup-qemu-action installs that binfmt", () => {
-    for (const { file, step } of steps.filter((s) => s.step.uses?.startsWith("docker/setup-qemu-action@")))
-      expect(step.with?.image, `${file}: copy the binfmt reference from .github/ci-images/Dockerfile`).toBe(pins.get("binfmt"));
   });
 
   it("the load test runs that k6", () => {

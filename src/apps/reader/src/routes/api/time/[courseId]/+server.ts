@@ -36,6 +36,9 @@ export const GET: RequestHandler = async ({ request, url, params, locals }) => {
 
   let educator: boolean;
   try {
+    // Classmates are pseudonymised below, but a course that keeps people out keeps its activity too (Rule 1009).
+    // null is a course its host no longer publishes, whose students may still read their own rows.
+    if ((await authorization().admits(user, courseId)) === false) return answer(403, { message: "This course's time data is open to its enrolled students" }, cors);
     educator = await authorization().can(user, "analytics:view", { kind: "course", courseId });
   } catch (e) {
     // Not knowing who teaches the course is not the same as "not an educator" (Rule 0073).

@@ -2,7 +2,7 @@
   import { t } from "@tutors/i18n";
   import { liveService } from "@tutors/community";
   import Card from "@tutors/ui-components/layout/Card.svelte";
-  import { siteUrls } from "@tutors/ui-primitives/utils/site-urls";
+  import { readerUrl } from "@tutors/ui-primitives/utils/site-urls";
 </script>
 
 <section class="ui-panel">
@@ -11,7 +11,7 @@
       <div class="min-w-0">
         <Card
           cardDetails={{
-            route: `${siteUrls.reader}${lo.loRoute}`,
+            route: readerUrl(lo.loRoute),
             title: lo.courseTitle,
             type: lo.type,
             summary: lo.title,
