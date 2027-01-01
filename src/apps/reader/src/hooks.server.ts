@@ -10,6 +10,7 @@
 import type { Handle, HandleServerError, ServerInit } from "@sveltejs/kit/hooks";
 import { sequence } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
+import { ensureContentSecurityPolicy } from "@tutors/app-config/csp";
 import { createIdentityHandle } from "@tutors/identity-sveltekit/server";
 import * as env from "$app/env/private";
 import * as publicEnv from "$app/env/public";
@@ -61,6 +62,7 @@ function setSecurityHeaders(headers: Headers): void {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  ensureContentSecurityPolicy(headers);
 }
 
 const securityHeaders: Handle = async ({ event, resolve }) => {

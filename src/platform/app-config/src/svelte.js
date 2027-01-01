@@ -5,6 +5,7 @@ import adapterAuto from '@sveltejs/adapter-auto';
 import adapterNode from '@sveltejs/adapter-node';
 import adapterStatic from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { cspDirectives } from './csp.js';
 
 /** Where the static build writes its files, relative to the app. */
 export const STATIC_OUT = 'build';
@@ -102,6 +103,7 @@ export function createSvelteKitOptions(overrides = {}) {
     adapter,
     ...(buildName ? { version: { name: buildName } } : {}),
     env: { dir: '../../..' },
+    csp: { mode: 'hash', directives: cspDirectives },
     ...overrides
   };
 }
