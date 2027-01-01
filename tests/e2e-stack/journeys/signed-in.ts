@@ -147,7 +147,7 @@ export async function closeEveryDialog(page: Page): Promise<void> {
 /**
  * One freehand stroke across the middle of a whiteboard's canvas, with Excalidraw's Draw tool: a stroke is drawn the
  * same from the same points, where a shape is drawn rough with a random seed. The tool's radio is visually hidden
- * under its icon, so it is checked by force. The editor loads Excalidraw from esm.sh.
+ * under its icon, so it is checked by force.
  */
 export async function drawStroke(page: Page, title: string): Promise<void> {
   const frame = page.frameLocator(`iframe[title="${title}"]`);

@@ -168,11 +168,11 @@ module.exports = {
     {
       name: "server-database-client-in-one-factory",
       comment:
-        "Server code gets its database client from src/apps/reader/src/lib/server/api/service-client.ts and never builds one, so changing the database client or its role is a one-file change (Rules 0108, 0109). Exceptions: the anon client factory for Realtime and public reads (src/services/community/src/utils/supabase-client.ts), the time library's client, which its host configures with the anon key (src/services/time/src/services/supabase.ts), and type-only imports. See docs/guides/SERVER-WRITES.md.",
+        "Server code gets its database client from src/apps/reader/src/lib/server/api/service-client.ts and never builds one, so changing the database client or its role is a one-file change (Rules 0108, 0109). Exceptions: the anon client factory for Realtime and public reads (src/services/community/src/utils/supabase-client.ts), the time library's client, which its host configures with the anon key (src/services/time/src/services/supabase.ts), the browser bundle of the whiteboard's static page (src/apps/reader/whiteboard/src/editor.js), and type-only imports. See docs/guides/SERVER-WRITES.md.",
       severity: "error",
       from: {
         path: "^src/",
-        pathNot: "^src/apps/reader/src/lib/server/api/service-client\\.ts$|^src/services/community/src/utils/supabase-client\\.ts$|^src/services/time/src/services/supabase\\.ts$"
+        pathNot: "^src/apps/reader/src/lib/server/api/service-client\\.ts$|^src/services/community/src/utils/supabase-client\\.ts$|^src/services/time/src/services/supabase\\.ts$|^src/apps/reader/whiteboard/src/editor\\.js$"
       },
       to: { path: "@supabase/supabase-js($|/)", dependencyTypesNot: ["type-only"] }
     },

@@ -227,7 +227,7 @@ test("A lecturer opens the time dashboard's lab views and a student's page (exer
 });
 
 test("One stroke drawn alone on a whiteboard is saved (exercises Rules 0275, 0276)", { tag: "@rule-0639" }, async ({ browser }) => {
-  // Signing in, then Excalidraw loading from esm.sh into the editor's frame, take longer than the default 30 seconds.
+  // Signing in, then Excalidraw loading into the editor's frame, take longer than the default 30 seconds.
   test.setTimeout(90_000);
   const page = await (await contextFor(browser, "enrolled")).newPage();
   await signInToCourse(page, signedIn.courseId, signedInCourse.title);

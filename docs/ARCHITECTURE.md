@@ -406,7 +406,7 @@ The **boundary rules** each protect one seam:
 | `identity-no-server-in-browser` | A Svelte component, `+page`/`+layout` load or client entry cannot reach a server module, private environment variables or Better Auth's server code, even through a barrel |
 | `realtime-contracts-self-contained` | The Realtime port, `src/services/community/realtime`, imports nothing outside itself; adapters depend on it, not the reverse |
 | `no-database-client-in-browser-code` | Browser code never imports `@supabase/supabase-js` at runtime. Exceptions: the anon client factory (`src/services/community/src/utils/supabase-client.ts`), server-only files and type-only imports |
-| `server-database-client-in-one-factory` | Server code never builds a database client of its own: it takes the one from `src/apps/reader/src/lib/server/api/service-client.ts`. Exceptions: the anon client factory above, the time library's client (`src/services/time/src/services/supabase.ts`), which its host configures with the anon key, and type-only imports |
+| `server-database-client-in-one-factory` | Server code never builds a database client of its own: it takes the one from `src/apps/reader/src/lib/server/api/service-client.ts`. Exceptions: the anon client factory above, the time library's client (`src/services/time/src/services/supabase.ts`), which its host configures with the anon key, the browser bundle of the whiteboard's static page (`src/apps/reader/whiteboard/src/editor.js`), and type-only imports |
 | `ui-primitives-no-data-features` | `src/ui/primitives` imports none of `@tutors/community`, `@tutors/connect`, `@tutors/data-api` or `@tutors/rbac`; it takes users, events and permissions as props or context |
 
 ### The architecture tests
