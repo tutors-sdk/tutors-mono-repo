@@ -37,3 +37,19 @@ CREATE TABLE IF NOT EXISTS public.assignments_submissions (
   status text,
   last_synced_at timestamptz
 );
+
+-- Realtime Authorization: Supabase sets the topic, then tries a SELECT (to receive) or an INSERT (to send) on
+-- realtime.messages as the client's role. The table has Row-Level Security on and starts with no policy.
+CREATE SCHEMA IF NOT EXISTS realtime;
+CREATE TABLE IF NOT EXISTS realtime.messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  topic text NOT NULL,
+  extension text NOT NULL,
+  payload jsonb,
+  event text,
+  private boolean DEFAULT false
+);
+ALTER TABLE realtime.messages ENABLE ROW LEVEL SECURITY;
+CREATE OR REPLACE FUNCTION realtime.topic() RETURNS text LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('realtime.topic', true), '')::text $$;
+GRANT USAGE ON SCHEMA realtime TO anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE ON realtime.messages TO anon, authenticated, service_role;

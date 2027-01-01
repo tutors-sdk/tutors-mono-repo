@@ -297,6 +297,12 @@ tab is visible. The browser broadcasts nothing; the reader's server publishes to
 budget (below). Tutors Live's course page is the only subscriber to a course channel, and its landing page
 the only subscriber to the platform-wide feed, each only while mounted.
 
+Both are private channels. Supabase checks them against the policies on `realtime.messages`: the public key
+may receive and may not send (`20261218000100_live_topics_receive_only.sql`, Rules 1020 and 1021), so only the
+reader's server, with its service_role key, can publish activity. Anyone with the public key can still listen.
+The migration must be applied before the release that joins private channels, or Live receives nothing. In
+Supabase, leave "Allow public access" on: whiteboard rooms still use public channels.
+
 The one exception is the whiteboard editor, `src/apps/reader/static/excalidraw-editor.html`: a static page
 cannot import workspace packages, so it opens its own `wb:{roomId}` channel and carries the same event cap
 and jittered rejoin inline until phase 4 ([#477](https://github.com/tutors-sdk/tutors-mono-repo/issues/477))

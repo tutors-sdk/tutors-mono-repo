@@ -324,9 +324,9 @@ bus and of `can()`.
 
 ## Not closed by this change
 
-- **Realtime broadcast channels** (presence, live) are still joined with the anon key, so anyone can
-  send a fake `lo-event`. Nothing is stored from them any more; `tutors-connect-latest` is written
-  only by `/api/presence`.
+- **Realtime broadcast channels** (live) are still joined with the anon key, so anyone can listen. Only the
+  reader's server can send on them (Rules 1020, 1021). Whiteboard rooms are public channels, so anyone who
+  knows a room's id can read and draw on it (#477).
 - **`app_errors`** still accepts inserts from anyone holding the anon key, so the table can be filled
   with junk, but it can no longer be read.
 - **Assignments and submissions** reach browsers only as counts, and only for educators, through
