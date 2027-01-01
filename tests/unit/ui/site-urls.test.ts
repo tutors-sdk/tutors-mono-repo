@@ -44,6 +44,9 @@ it.each(["@evil.example/x", ".evil.example/x", "//evil.example/x", ":pass@evil.e
 
 it("a student's card leads to a web resource's own address, and to the reader otherwise", () => {
   expect(activityUrl({ type: "web", loRoute: "https://example.org/x" })).toBe("https://example.org/x");
+  expect(activityUrl({ type: "web", loRoute: "http://example.org/x" })).toBe("http://example.org/x");
+  expect(activityUrl({ type: "web", loRoute: "javascript:alert(1)//https://example.org" })).toBe("https://tutors.dev/javascript:alert(1)//https://example.org");
+  expect(activityUrl({ type: "lab", loRoute: "https://evil.example/lab" })).toBe("https://tutors.dev/https://evil.example/lab");
   expect(activityUrl({ type: "web", loRoute: "httpx:y" })).toBe("https://tutors.dev/httpx:y");
   expect(activityUrl({ type: "lab", loRoute: "/lab/a/b" })).toBe("https://tutors.dev/lab/a/b");
 });
