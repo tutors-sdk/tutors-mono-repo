@@ -44,3 +44,23 @@ Feature: Course Navigation
       When I follow the breadcrumb "Styling"
       Then I should arrive at the topic "Styling"
       And the topic should list the learning objects "CSS Layout, CSS Reference"
+
+  @rule-1011 @ears-event-driven
+  Rule: When a course gives a link an address that runs code, the reader shall leave that address out of the course it shows.
+
+    Scenario Outline: A link that would run code leads nowhere
+      Given the course links its web card, its video, its slides and its companion to "<address>"
+      When the reader loads that course
+      Then no link in the course should hold that address
+
+      Examples:
+        | address                 |
+        | javascript:alert(1)     |
+        | JaVaScRiPt:alert(1)     |
+        | java<TAB>script:alert(1) |
+        | data:text/html,hello    |
+
+    Scenario: Ordinary links are kept
+      Given the course links its web card, its video, its slides and its companion to "https://example.org/page"
+      When the reader loads that course
+      Then the web card, the video, the slides and the companion should lead to "https://example.org/page"

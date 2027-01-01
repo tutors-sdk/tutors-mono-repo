@@ -58,6 +58,7 @@
     "src/course/model/src/utils/lo-utils.ts": 97,
     "src/course/model/src/utils/markdown-plugins.ts": 60,
     "src/course/model/src/utils/markdown-utils.ts": 98,
+    "src/course/model/src/utils/safe-links.ts": 100,
     "src/services/community/realtime/src/index.ts": 85,
     "src/services/time/src/services/base-calendar-model.ts": 100,
     "src/services/time/src/services/base-lab-model.ts": 99,

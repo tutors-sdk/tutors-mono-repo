@@ -7,6 +7,7 @@ import {
   createCompanions,
   createWalls,
   crumbs,
+  disarmLinks,
   filterByType,
   fixRoutePaths,
   flattenLos,
@@ -48,6 +49,7 @@ export function decorateCourseTree(course: Course, courseId: string = "", course
   allLos.push(course);
   // inject course path into all routes
   injectCourseUrl(allLos, courseId, courseUrl, protocol);
+  disarmLinks(course, allLos);
   // remove all los with type = "web"
   allLos = allLos.filter((lo) => lo.type !== "web");
 

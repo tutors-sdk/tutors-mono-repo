@@ -22,13 +22,16 @@
 ### Unreleased
 
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
+- A course with no `properties.yaml` builds and opens; `tutors` used to fail after writing `tutors.json`, and the reader showed its 500 page (dom) (PR #798)
 - The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
 
 #### Fixes
 
-- Whiteboards: Excalidraw, React and the Supabase client are bundled from the lockfile and served by the reader, not loaded from esm.sh, so no other site can run code in a whiteboard (Rule 1022) (network, sbom) (PR #836)
+- Course links: an address in a course that would run code is left out when the reader loads it, and a student's activity card always leads to the reader's own site unless it is a web resource (Rules 1011, 1012) (html, dom) (PR #826)
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
+- Time data: a course whose whitelist does not admit the signed-in user answers 403 to a request for its time data, as its shared whiteboards do, where it used to give the class's activity under pseudonyms (Rule 1009) (network) (PR #822)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
+- Whiteboards: Excalidraw, React and the Supabase client are bundled from the lockfile and served by the reader, not loaded from esm.sh, so no other site can run code in a whiteboard (Rule 1022) (network, sbom) (PR #836)
 
 ### v18.1.0 (2026-12)
 
