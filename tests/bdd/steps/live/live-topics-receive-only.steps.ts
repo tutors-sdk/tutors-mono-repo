@@ -84,7 +84,7 @@ describeFeature(feature, ({ Rule }) => {
         client = createClient("http://127.0.0.1:9", "public-key", {
           global: {
             fetch: async (input) => {
-              requests.push(String(input));
+              requests.push(input instanceof Request ? input.url : input.toString());
               return new Response(null, { status: 202 });
             }
           }
