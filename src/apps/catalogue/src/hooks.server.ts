@@ -10,6 +10,7 @@ import { sequence } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
 import * as env from "$app/env/private";
 import * as publicEnv from "$app/env/public";
+import { ensureContentSecurityPolicy } from "@tutors/app-config/csp";
 import { missingVariables } from "@tutors/app-config/env-contract";
 import log, { createRequestLogger, installProcessLogging, logRequestError, logServiceStart, setAppName } from "@tutors/logger";
 import { metricsHandle } from "@tutors/metrics";
@@ -34,6 +35,7 @@ const securityHeaders: Handle = async ({ event, resolve }) => {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  ensureContentSecurityPolicy(response.headers);
   return response;
 };
 

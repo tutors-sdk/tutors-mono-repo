@@ -327,7 +327,9 @@ every comparison. The image keeps that to a known, short list:
   `ETag: W/"<size>-<mtime>"` and `Last-Modified`; pass
   `--build-arg SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)` and every file's
   mtime is pinned to the commit time, so two builds of one commit agree.
-  Without it they differ per build. There is no CSP nonce and no per-process id.
+  Without it they differ per build. There is no CSP nonce and no per-process id:
+  the Content-Security-Policy names each page's inline script by its hash, which changes
+  only with the build (`src/platform/app-config/src/csp.js`, Rule 1023).
 - **Build identity.** The commit and build date are answered by `GET /version`
   only, on every app. SvelteKit's own build name (`/_app/version.json`, the
   client bundle and, hashed again, the `__sveltekit_<hash>` global in each page)

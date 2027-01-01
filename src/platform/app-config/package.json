@@ -6,6 +6,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./csp": "./src/csp.js",
     "./vite": "./src/vite.js",
     "./svelte": "./src/svelte.js",
     "./env": "./src/env.js",

@@ -29,6 +29,7 @@ import { GET as liveness } from "../../../src/apps/validator/src/routes/healthz/
 import { GET as metrics } from "../../../src/apps/validator/src/routes/metrics/+server.ts";
 import { GET as version } from "../../../src/apps/validator/src/routes/version/+server.ts";
 import { logRequestError, logServiceStart } from "@tutors/logger";
+import { cspDirectives } from "../../../src/platform/app-config/src/csp.js";
 
 it("serves validation without a database or authentication dependency", async () => {
   const response = await readiness({} as never);
@@ -42,7 +43,9 @@ it("applies the response-header contract without unsafe-eval", async () => {
   expect(response.headers.get("X-Frame-Options")).toBe("SAMEORIGIN");
   expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(response.headers.get("Strict-Transport-Security")).toContain("max-age=31536000");
-  expect(response.headers.get("Content-Security-Policy")).toContain("worker-src 'self' blob:");
+  expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+  // The validation worker: a page's policy comes from SvelteKit, with these directives.
+  expect(cspDirectives["worker-src"]).toEqual(["self", "blob:"]);
   expect(response.headers.get("Content-Security-Policy")).not.toContain("unsafe-eval");
 });
 
