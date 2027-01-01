@@ -55,6 +55,10 @@ All in the reader for now, under `src/apps/reader/src/routes/api/`. The helpers 
 | `GET`, `PUT /api/whiteboard` | reading a shared board: anyone; a personal board or saving: a signed-in user | a whiteboard learning object's saved scene; personal rooms have a separate namespace derived from the session |
 | `GET /api/time/[courseId]` | a signed-in user; the time dashboard's origin with the reader's cookie | a course's time rows (`start` / `end` optionally bound calendar reads): all of them for an educator, otherwise the viewer's own and classmates pseudonymised. A course whose whitelist does not admit the viewer answers 403 |
 
+Three of these routes count requests by the minute, in each reader process (`rate-limit.ts`): 120 analytics events
+and 60 whiteboard saves for each student, past which they answer 429, and 60 visits for each course, past which a
+visit is answered but not counted (Rules 1014 to 1016).
+
 Common to the data routes added by this change:
 
 - **Identity comes from the session**, never from the body. A request that names another student is

@@ -1,7 +1,8 @@
 import { json, error, type RequestHandler } from "@sveltejs/kit";
 import type { WhiteboardScene } from "@tutors/data-api";
-import { noContent, readJson, requireDb, requireUser, sessionUser, valid } from "../../../lib/server/api/http.ts";
+import { noContent, readJson, requireDb, requireTurn, requireUser, sessionUser, valid } from "../../../lib/server/api/http.ts";
 import { getWhiteboardScene, saveWhiteboardScene, whiteboardRoomId } from "../../../lib/server/api/store.ts";
+import { whiteboardSaveLimit } from "../../../lib/server/api/rate-limit.ts";
 import * as check from "../../../lib/server/api/validate.ts";
 import { admitted } from "../../../lib/server/api/access.ts";
 import type { SessionUser } from "../../../lib/server/api/http.ts";
@@ -51,6 +52,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 
 export const PUT: RequestHandler = async ({ request, locals }) => {
   const user = await requireUser(locals);
+  requireTurn(whiteboardSaveLimit, user.login);
   const body = await readJson(request, MAX_WHITEBOARD_SAVE_BYTES);
   const courseId = valid(check.courseId(body.courseId), "courseId is required");
   await requireBoardSave(courseId, user, body);

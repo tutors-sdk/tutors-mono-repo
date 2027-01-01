@@ -9,7 +9,7 @@ import { tutorsConnectService } from "../../../src/services/identity/connect/src
 import { localStorageProfile } from "../../../src/services/identity/connect/src/services/localStorageProfile.ts";
 import { supabaseProfile } from "../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts";
 import { recordingFunctions } from "../../../src/apps/reader/src/lib/server/api/store.ts";
-import { liveActivityLimit } from "../../../src/apps/reader/src/lib/server/api/rate-limit.ts";
+import { analyticsLimit, courseVisitLimit, liveActivityLimit, whiteboardSaveLimit } from "../../../src/apps/reader/src/lib/server/api/rate-limit.ts";
 import { currentCourse, currentLo, tutorsId } from "../../../src/platform/runes/src/index.svelte.ts";
 import { materialiseCourse } from "../../support/arbitraries/course-tree.ts";
 import { labShape, shape } from "./course.ts";
@@ -74,7 +74,7 @@ export function freshBrowser(): void {
   recorder.reset();
   resetReaderApi();
   recordingFunctions.missing = false;
-  liveActivityLimit.reset();
+  for (const limit of [liveActivityLimit, analyticsLimit, whiteboardSaveLimit, courseVisitLimit]) limit.reset();
   const storage = browserStorage();
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("window", { localStorage: storage });

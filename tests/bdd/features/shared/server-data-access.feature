@@ -358,3 +358,33 @@ Feature: Student data goes through the reader's server
       When the browser saves a personal drawing on the whiteboard of the first lab of "web-dev-101"
       Then the reader answers 204
       And "bob" has 1 personal whiteboards stored
+
+  @rule-1014 @ears-unwanted
+  Rule: If a signed-in student sends more than 120 analytics events within a minute, then the reader shall answer 429 to the rest of that minute's events and record none of them.
+
+    Scenario: The 121st event within a minute is refused
+      Given "Alice" is signed in to the reader
+      When the browser records 120 page loads of the first lab within a minute
+      Then the reader answers 204
+      When the browser records one more page load of the first lab
+      Then the reader answers with status 429
+      And the last page load reached no table
+
+  @rule-1015 @ears-unwanted
+  Rule: If a signed-in student saves whiteboards more than 60 times within a minute, then the reader shall answer 429 to the rest of that minute's saves and store none of them.
+
+    Scenario: The 61st save within a minute is refused
+      Given "Alice" is signed in to the reader
+      When the browser saves a personal drawing 60 times within a minute
+      Then the reader answers 204
+      When the browser saves the drawing once more with another shape
+      Then the reader answers with status 429
+      And the stored drawing does not hold the other shape
+
+  @rule-1016 @ears-unwanted
+  Rule: If a course is visited more than 60 times within a minute, then the reader shall leave the rest of that minute's visits out of the course's visit count.
+
+    Scenario: The 61st visit within a minute is not counted
+      When the browser reports 61 visits to "web-dev-101" within a minute
+      Then the reader answers 204
+      And the visit count of "web-dev-101" is 60

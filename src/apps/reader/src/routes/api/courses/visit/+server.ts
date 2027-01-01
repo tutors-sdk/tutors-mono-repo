@@ -3,6 +3,7 @@ import { now } from "@tutors/runtime";
 import { noContent, readJson, requireDb, valid } from "../../../../lib/server/api/http.ts";
 import { authorization } from "../../../../lib/server/api/access.ts";
 import { AuthorizationUnavailableError } from "../../../../lib/server/api/authorization.ts";
+import { courseVisitLimit } from "../../../../lib/server/api/rate-limit.ts";
 import { recordCourseVisit } from "../../../../lib/server/api/store.ts";
 import * as check from "../../../../lib/server/api/validate.ts";
 
@@ -19,6 +20,7 @@ export const POST: RequestHandler = async ({ request }) => {
       throw e;
     });
   if (!facts) error(404, "No published course with that id");
+  if (!courseVisitLimit.take(courseId).allowed) return noContent();
   const sent = (body.courseRecord ?? {}) as Record<string, unknown>;
   const record: Record<string, unknown> = {
     id: courseId,
