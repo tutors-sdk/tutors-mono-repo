@@ -1,9 +1,8 @@
+import { createRequire } from "node:module";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import type { PGlite } from "@electric-sql/pglite";
-import type * as Supabase from "../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs";
 import { expect, vi } from "vitest";
 
-vi.mock("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("@supabase/supabase-js", async () => ({ createClient: (await import("../../support/supabase-recorder.ts")).createClient }));
 vi.mock("$app/env/public", async () => (await import("../../support/supabase-recorder.ts")).publicEnv);
 vi.mock("$app/env", () => ({ browser: true, goto: vi.fn() }));
@@ -16,6 +15,11 @@ import { supabaseRealtimeAdapter } from "../../../../src/services/community/real
 import { liveService } from "../../../../src/services/community/src/services/live.svelte.ts";
 import { applyMigrations, legacyDatabase, repoMigrations } from "../../../../tools/scripts/checks/data-schema.ts";
 import { readText } from "../../../../tools/scripts/checks/lib/repo.ts";
+
+type Client = Parameters<typeof supabaseRealtimeAdapter>[0];
+
+/** The client library as the community package installs it: the repository's root does not depend on it. */
+const clientLibrary = createRequire(new URL("../../../../src/services/community/package.json", import.meta.url)).resolve("@supabase/supabase-js");
 
 const feature = await loadFeature("tests/bdd/features/live/live-topics-receive-only.feature");
 // PGlite starts a whole Postgres in process: allow a step the time a cold start takes on CI.
@@ -78,9 +82,9 @@ describeFeature(feature, ({ Rule }) => {
 
     RuleScenario("Publishing and joining both ask for a private channel", ({ Given, When, Then }) => {
       const requests: string[] = [];
-      let client: Supabase.SupabaseClient;
+      let client: Client;
       Given("the Supabase client the apps use", async () => {
-        const { createClient } = await vi.importActual<typeof Supabase>("../../../../src/services/community/node_modules/@supabase/supabase-js/dist/index.mjs");
+        const { createClient } = await vi.importActual<{ createClient: (url: string, key: string, options: { global: { fetch: typeof fetch } }) => Client }>(clientLibrary);
         client = createClient("http://127.0.0.1:9", "public-key", {
           global: {
             fetch: async (input) => {
@@ -91,7 +95,7 @@ describeFeature(feature, ({ Rule }) => {
         });
       });
       When("it publishes an event and joins a topic", async () => {
-        const adapter = supabaseRealtimeAdapter(client as never);
+        const adapter = supabaseRealtimeAdapter(client);
         await adapter.publish(topics.platformActivity(), "lo-event", {});
         adapter.join(topics.courseActivity("web-dev-101"), { self: false }, () => {}, () => {});
       });
