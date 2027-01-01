@@ -500,6 +500,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- `app_errors`: the public key can store at most 500 errors and 500 warnings an hour, with long fields shortened (migration `20261218000000_cap_app_errors_inserts.sql`, Rules 1018, 1019) (migration) (PR #832)
 - The arm64 image of each app is built on a native arm64 runner and joined with the scanned amd64 one, instead of under QEMU emulation, which crashed at random and failed most builds of `main` (image-manifest) (PR #816)
 - A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
 - Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
