@@ -335,6 +335,8 @@
 
 ### Unreleased
 
+- Tutors Live: activity is published and received on private Realtime channels, on which the public key can receive but not send, so nobody can broadcast fake activity (migration `20261218000100_live_topics_receive_only.sql`, apply it before the release; Rules 1020, 1021) (realtime, migration) (PR #834)
+
 ### v18.0.0 (2026-12)
 
 - Learning events are published by the reader's server within a daily Realtime budget instead of being broadcast from the browser. The reader posts each event to `POST /api/live/activity`; the server asks the database which feeds to publish to, charges the day's budget, and reports itself as a watcher of a feed it is showing every 60 seconds (Rules 0317, 0330, 0331, 0334) (network, persistence) (PR #481)

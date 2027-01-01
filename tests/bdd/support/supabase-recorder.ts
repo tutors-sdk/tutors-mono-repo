@@ -199,8 +199,13 @@ export class RecordingChannel {
   constructor(
     private readonly db: RecordingSupabase,
     readonly name: string,
-    readonly options: { config?: { broadcast?: { self?: boolean } } } = {}
+    readonly options: { config?: { private?: boolean; broadcast?: { self?: boolean } } } = {}
   ) {}
+
+  /** The broker keeps a private topic and a public one of the same name apart. */
+  get isPrivate(): boolean {
+    return this.options.config?.private === true;
+  }
 
   on(_type: "broadcast", filter: { event: string }, handler: BroadcastHandler) {
     this.handlers.set(filter.event, [...(this.handlers.get(filter.event) ?? []), handler]);
@@ -224,7 +229,7 @@ export class RecordingChannel {
   /** Product code broadcasting: logged, then relayed with the configured sender-echo behaviour. */
   send(message: BroadcastMessage) {
     this.sent.push(message);
-    this.db.relay(this.name, message, this.options.config?.broadcast?.self === false ? this : undefined);
+    this.db.relay(this.name, message, this.options.config?.broadcast?.self === false ? this : undefined, this.isPrivate);
     return Promise.resolve("ok");
   }
 
@@ -239,7 +244,7 @@ export class RecordingChannel {
   httpSend(event: string, payload: unknown) {
     const message: BroadcastMessage = { type: "broadcast", event, payload };
     this.sent.push(message);
-    this.db.relay(this.name, message);
+    this.db.relay(this.name, message, undefined, this.isPrivate);
     return Promise.resolve({ success: true });
   }
 }
@@ -288,7 +293,7 @@ export class RecordingSupabase {
     return {
       from: (table: string) => this.from(table, key),
       rpc: (fn: string, args: Row = {}) => this.rpc(fn, args, key),
-      channel: (name: string) => this.channel(name),
+      channel: (name: string, options?: RecordingChannel["options"]) => this.channel(name, options),
       removeChannel: (channel: RecordingChannel) => this.removeChannel(channel)
     };
   }
@@ -406,8 +411,8 @@ export class RecordingSupabase {
   }
 
   /** Deliver a broadcast to every subscribed listener on the named channel. */
-  relay(name: string, message: BroadcastMessage, sender?: RecordingChannel) {
-    for (const channel of this.channels.filter((c) => c.name === name && c.subscribed && c !== sender)) {
+  relay(name: string, message: BroadcastMessage, sender?: RecordingChannel, isPrivate = true) {
+    for (const channel of this.channels.filter((c) => c.name === name && c.isPrivate === isPrivate && c.subscribed && c !== sender)) {
       for (const handler of [...(channel.handlers.get(message.event) ?? []), ...(channel.handlers.get("*") ?? [])]) handler(message);
     }
   }
