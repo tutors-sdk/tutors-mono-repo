@@ -500,6 +500,7 @@ any single one. Versioned with the monorepo.
 
 ### Unreleased
 
+- The arm64 image of each app is built on a native arm64 runner and joined with the scanned amd64 one, instead of under QEMU emulation, which crashed at random and failed most builds of `main` (image-manifest) (PR #816)
 - A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
 - Grafana's reporting views apply when `calendar.id` is a date, and active time is reported in seconds, where it was 30 times too low. Run `operate/observability/grafana/sql/reporting_views.sql` again to pick it up (none) (PR #790)
 - Every app moves from SvelteKit 3.1.1 to 3.5.3, the first line that accepts both TypeScript 6 and TypeScript 7.1; the Better Auth peer rule follows the pin and the workspace keeps one copy of Kit (sbom) (PR #757)
@@ -598,6 +599,8 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
+- The release pull request links the release harness's result: the "Release gate" check opens the verdict comment, and the comment opens the candidate's report page (none) (PR #815)
+- ws moves to 8.23.4 and js-yaml to 4.3.3 and 3.15.3 for GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525 and GHSA-2xrw-5p2q-h55j (all high), which were failing the Dependency audit on main (sbom, vulns) (PR #818)
 - The `tutors` npm package moves to 5.5.2, so the next release publishes what main has added to the program: npm already has a 5.5.1, published by hand from 5.5.0 with only the marpit fix, and `npm-publish.yml` skips a version npm has (none) (PR #812)
 - `tutors build` works again when `tutors` is installed from npm: the package holds `@marp-team/marpit` below 3.2.4, which crashed it (sbom) (PR #808)
 - The release-dispatch payload test builds its claims address from its own git fixture, so it passes in a fork too (none) (PR #787)
@@ -733,7 +736,6 @@ Rules can be traced to the work that introduced them.
 
 ### Unreleased
 
-- `/metrics`: answers 403 when no `METRICS_TOKEN` is set, instead of being open to everyone; `METRICS_PUBLIC=TRUE` opens it for a private stack (Rule 1017) (network) (PR #830)
 - `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
 - `tutors`: the standard `netlify.toml` from `tutors create` and V011's `--fix` runs `npx --yes tutors validate && npx --yes tutors build`, without the `@5` pin, so a later major does not mean editing every course's build command again; the `tutors-validate` action's `version` defaults to empty, which runs npm's latest `tutors` (Rule 0762 retired) (none) (PR #740)
 
@@ -745,6 +747,7 @@ Rules can be traced to the work that introduced them.
 - A course with errors fails its Netlify deploy rather than only warning: the standard `netlify.toml` written by `tutors create`, the pattern and import paths and V011's `--fix` now runs `tutors validate` before the generator, so the deploy stops on exit status 1 and the log lists the findings. Warnings still deploy (Rule 0744) (PR #591)
 - `tutors create` asks how the course is shaped — how many weeks, and how many lectures and practicals in each — and a supplied week replaces the pattern's own. The side unit still comes from the pattern (Rule 0742) (PR #588)
 - The merged course-rules stack reaches `main`. #581 to #587 were each approved and merged into the branch below them rather than into `main`, so only #580 had landed: the `tutors validate` CLI, create patterns, course-rules warnings, the reader validate page, the rich-content checks and the real-course and sample-course fixes all arrive here (Rules 0696, 0698, 0706-0732, 0740, 0741, 0743) (sbom) (PR #589)
+- `/metrics`: answers 403 when no `METRICS_TOKEN` is set, instead of being open to everyone; `METRICS_PUBLIC=TRUE` opens it for a private stack (Rule 1017) (network) (PR #830)
 - `time`: a pluggable data source. `readerTimeSource(readerUrl)` reads a course's rows from the Tutors reader with the viewer's session; `supabaseTimeSource()` (the default) keeps reading the tables. New exports `setTutorsTimeSource`, `getTutorsTimeSource`, `TutorsTimeSourceError`; `getStudentDisplayInfo` takes the course id and no longer returns an email address
 - `gen-lib` (`tutors`, `tutors-lite`): lab step ids come from the step's file name, so a course under a dotted directory (`.claude`, `~/.cache`, `my.courses`) no longer gets broken step ids and routes
 - `gen-lib` (`tutors`, `tutors-lite`): titles no longer keep the space after `#` or a trailing `\r` from CRLF files. `llms/` file names are slugs of those titles, so they lose their stray leading and trailing dashes (`-simple--llms.txt` is now `simple-llms.txt`); the reader derives the same names from `tutors.json`
