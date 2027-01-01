@@ -117,7 +117,7 @@ describe("release-harness: the release-candidate dispatch, from git alone", () =
   });
 
   it("builds the payload release-dispatch.yml builds", () => {
-    const { dispatch, notes } = buildReleaseDispatch(cycle.repo.dir);
+    const { dispatch, notes } = buildReleaseDispatch(cycle.repo.dir, { env: {} });
     expect(dispatch).toEqual({
       event_type: "release-candidate",
       client_payload: {

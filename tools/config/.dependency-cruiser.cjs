@@ -166,6 +166,17 @@ module.exports = {
       to: { path: "@supabase/supabase-js($|/)", dependencyTypesNot: ["type-only"] }
     },
     {
+      name: "server-database-client-in-one-factory",
+      comment:
+        "Server code gets its database client from src/apps/reader/src/lib/server/api/service-client.ts and never builds one, so changing the database client or its role is a one-file change (Rules 0108, 0109). Exceptions: the anon client factory for Realtime and public reads (src/services/community/src/utils/supabase-client.ts), the time library's client, which its host configures with the anon key (src/services/time/src/services/supabase.ts), and type-only imports. See docs/guides/SERVER-WRITES.md.",
+      severity: "error",
+      from: {
+        path: "^src/",
+        pathNot: "^src/apps/reader/src/lib/server/api/service-client\\.ts$|^src/services/community/src/utils/supabase-client\\.ts$|^src/services/time/src/services/supabase\\.ts$"
+      },
+      to: { path: "@supabase/supabase-js($|/)", dependencyTypesNot: ["type-only"] }
+    },
+    {
       name: "ui-primitives-no-data-features",
       comment:
         "UI primitives are low-level presentational components: they take users, events and permissions as props or context, and never reach into the data and access packages (community, connect, data-api, rbac) themselves. Theme and tour services stay allowed.",

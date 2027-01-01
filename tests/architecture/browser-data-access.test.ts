@@ -28,7 +28,7 @@ describe("browser code reaches personal data only through the data API", () => {
     expect(importsAnonClient('import { supabase } from "@tutors/community/utils/supabase-client";')).toBe(true);
     expect(importsAnonClient('import { getTutorsConnectRecentLos, supabase } from "../utils/supabase-client.ts";')).toBe(true);
     expect(importsAnonClient('import { type LiveBudgetTier } from "../utils/supabase-client.ts";')).toBe(false);
-    expect(importsAnonClient('import { serviceSupabase } from "#lib/server/supabase-service.ts";')).toBe(false);
+    expect(importsAnonClient('import { serviceClient } from "#lib/server/api/service-client.ts";')).toBe(false);
   });
 
   it("finds nothing in the repository's browser code", () => {

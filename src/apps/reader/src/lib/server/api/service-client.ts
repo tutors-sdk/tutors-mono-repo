@@ -5,6 +5,10 @@ import log, { withRequestId, withTimeout } from "@tutors/logger";
 
 let client: SupabaseClient | null | undefined;
 
+/**
+ * The one place server code builds a database client (Rules 0108, 0109). It uses the service_role key, which bypasses
+ * Row-Level Security, so every caller checks the actor first. Null when it is not configured; routes answer 503.
+ */
 export function serviceClient(): SupabaseClient | null {
   if (client !== undefined) return client;
   const url = publicEnv.PUBLIC_SUPABASE_URL?.trim();
