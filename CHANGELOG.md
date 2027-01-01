@@ -21,6 +21,8 @@
 
 ### Unreleased
 
+### v18.2.0 (2027-01)
+
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
 - A course with no `properties.yaml` builds and opens; `tutors` used to fail after writing `tutors.json`, and the reader showed its 500 page (dom) (PR #798)
 - The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
@@ -440,6 +442,8 @@
 
 ### Unreleased
 
+### v18.2.0 (2027-01)
+
 - Time's Assignments report is retired. Existing bookmarks open the course medians, and the Reader no longer queries the assignment or submission tables (dom, network, persistence) (PR #721)
 
 ### v18.0.0 (2026-12)
@@ -505,6 +509,8 @@ Cross-cutting changes that land in every application at once, rather than in
 any single one. Versioned with the monorepo.
 
 ### Unreleased
+
+### v18.2.0 (2027-01)
 
 - The arm64 image of each app is built on a native arm64 runner and joined with the scanned amd64 one, instead of under QEMU emulation, which crashed at random and failed most builds of `main` (image-manifest) (PR #816)
 - A guide to connecting Grafana to the production database, `operate/observability/grafana/PRODUCTION.md` (none) (PR #791)
@@ -605,6 +611,8 @@ here is visible to a student; it is listed so that a release's claims and
 Rules can be traced to the work that introduced them.
 
 ### Unreleased
+
+### v18.2.0 (2027-01)
 
 - The release pull request links the release harness's result: the "Release gate" check opens the verdict comment, and the comment opens the candidate's report page (none) (PR #815)
 - ws moves to 8.23.4 and js-yaml to 4.3.3 and 3.15.3 for GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525 and GHSA-2xrw-5p2q-h55j (all high), which were failing the Dependency audit on main (sbom, vulns) (PR #818)
@@ -742,6 +750,8 @@ Rules can be traced to the work that introduced them.
 - Vitest 5, vitest-cucumber 8 and markdown-it-deflist 4; TypeScript held at 6 (PR #479)
 
 ### Unreleased
+
+### v18.2.0 (2027-01)
 
 - `/metrics`: answers 403 when no `METRICS_TOKEN` is set, instead of being open to everyone; `METRICS_PUBLIC=TRUE` opens it for a private stack (Rule 1017) (network) (PR #830)
 - `tutors import` takes folders only: the .mbz and .imscc imports are retired (none) (PR #721)
