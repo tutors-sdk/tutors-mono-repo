@@ -43,27 +43,75 @@
 # assignments_submissions, tutors_content_locks, whiteboard_scenes); tests/conformance/shipped-contract-migrations.txt
 # records all of them.
 claims:
-  # Proposed by the release harness from Main to RC sha-0d4e5cb (2027-01-01): traced to #721, #757, 8 differences.
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): traced to #721, #757, 8 differences.
   - artefact: "dom"
     scope: "{reader-auth:rule-0585-preferences-after-reload,time-auth:rule-0590-calendar-byday,time-auth:rule-0590-calendar-byweek,time-auth:rule-0590-medians,time-auth:rule-0591-lab-bylab,time-auth:rule-0591-lab-bystep,time-auth:rule-0591-learning-records,time-auth:rule-0591-student}"
     reason: "PR #721 (refactor: retire the Moodle sync, Time's Assignments report and the Moodle and Common Cartridge imports (dom, network, persistence, logs)) and PR #757 (build(deps): SvelteKit 3.1.1 to 3.5.3 (none) (sbom)) made them, traced by the code: dom: semantic DOM differs (+# −# lines at line #)"
-  # Proposed by the release harness from Main to RC sha-0d4e5cb (2027-01-01): declared by #757, 8 differences.
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #757, 8 differences.
   - artefact: "sbom"
     scope: "*/{entities,parse5}"
     reason: "PR #757 (build(deps): SvelteKit 3.1.1 to 3.5.3 (none) (sbom)) made it, declared in the CHANGELOG line: sbom: package bumped"
-  # Proposed by the release harness from Main to RC sha-0d4e5cb (2027-01-01): traced to #721, 7 differences.
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): traced to #721, 7 differences.
   - artefact: "focus"
     scope: "time-auth:rule-{0590-calendar-byday,0590-calendar-byweek,0590-medians,0591-lab-bylab,0591-lab-bystep,0591-learning-records,0591-student}"
     reason: "PR #721 (refactor: retire the Moodle sync, Time's Assignments report and the Moodle and Common Cartridge imports (dom, network, persistence, logs)) made it, traced by the code: focus: keyboard order changed (# stops on a, # on b)"
-  # Proposed by the release harness from Main to RC sha-0d4e5cb (2027-01-01): declared by #721, 7 differences.
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #721, 7 differences.
   - artefact: "network"
     scope: "GET /_app/immutable/chunks/\\{\\{hash\\}\\}.js"
     reason: "PR #721 (refactor: retire the Moodle sync, Time's Assignments report and the Moodle and Common Cartridge imports (dom, network, persistence, logs)) made it, declared in the CHANGELOG line: network: GET {{asset}} requested #× on a, #× on b"
-  # Proposed by the release harness from Main to RC sha-0d4e5cb (2027-01-01): traced to #721, 7 differences.
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): traced to #721, 7 differences.
   - artefact: "screenshot"
     scope: "time-auth:rule-{0590-calendar-byday,0590-calendar-byweek,0590-medians,0591-lab-bylab,0591-lab-bystep,0591-learning-records,0591-student}"
     reason: "PR #721 (refactor: retire the Moodle sync, Time's Assignments report and the Moodle and Common Cartridge imports (dom, network, persistence, logs)) made it, traced by the code: screenshot: #% of pixels differ in #×# at (#, #) (threshold #%)"
-  # Proposed by the release harness from Main to RC sha-0d4e5cb (2027-01-01): traced to #792, 1 difference.
-  - artefact: "console"
-    scope: "reference:note"
-    reason: "PR #792 (refactor(reader): build the server's database client in one module (none)) made it, traced by the code: console: new console message on b"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/assets/Assistant-Bold-gm-uSS1B.woff2"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/assets/Assistant-Medium-DrcxCXg3.woff2"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/assets/Assistant-Regular-DVxZuzxb.woff2"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/chunks/directory-open-01563666-D4xXyWb_.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/chunks/en-B4ZKOASM-ChUJlyYI.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/chunks/file-open-7c801643-DZtJT5zp.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/chunks/file-save-3189631c-CO9S4HFW.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/chunks/prod--upHnhB8.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/chunks/rolldown-runtime-COiEfhsA.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/chunks/roundRect-D01gJrlt.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/editor.css"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/editor.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
+  # Proposed by the release harness from Main to RC sha-1cdaa77 (2027-01-01): declared by #836, 1 difference.
+  - artefact: "network"
+    scope: "GET /whiteboard-lib/viewer.js"
+    reason: "CHANGELOG: fix(reader): [security] serve the whiteboard's scripts from the reader (#836)"
