@@ -11,14 +11,12 @@ import { build } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = join(here, "src");
-const packages = ["@excalidraw/excalidraw", "react", "react-dom", "@supabase/supabase-js"];
-
 const reader = dirname(here);
 const outDir = join(reader, "static/whiteboard-lib");
 const stamp = join(outDir, "built-from.txt");
 
-const hash = createHash("sha256").update(readFileSync(join(here, "build.js")));
-for (const name of packages) hash.update(readFileSync(join(reader, "node_modules", name, "package.json")));
+// The lockfile, so a security fix in any package the bundle holds, however deep, rebuilds it.
+const hash = createHash("sha256").update(readFileSync(join(here, "build.js"))).update(readFileSync(join(reader, "../../../pnpm-lock.yaml")));
 for (const file of readdirSync(source).sort()) hash.update(readFileSync(join(source, file)));
 const current = hash.digest("hex");
 
