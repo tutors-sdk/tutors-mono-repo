@@ -488,7 +488,16 @@ Tutors एक ओपन सोर्स ऐप्लिकेशन है - ड
   "shell.wallTip.web": "कोर्स के सभी वेब लिंक",
   "shell.wallTip.archive": "कोर्स के सभी आर्काइव",
   "shell.wallTip.github": "कोर्स के सभी GitHub रिपॉज़िटरी",
-  "shell.wallTip.quiz": "कोर्स की सभी क्विज़"
+  "shell.wallTip.quiz": "कोर्स की सभी क्विज़",
+
+  "secondScreen.open": "दूसरी स्क्रीन पर खोलें",
+  "secondScreen.blocked": "आपके ब्राउज़र ने दूसरी विंडो को खुलने से रोक दिया। इस साइट के लिए पॉप-अप की अनुमति दें, या इसे स्वयं खोलें:",
+  "secondScreen.openInTab": "नए टैब में खोलें",
+  "secondScreen.bar": "दूसरी स्क्रीन",
+  "secondScreen.pin": "यही पृष्ठ रखें",
+  "secondScreen.choose": "चुनें कि क्या दिखाना है",
+  "secondScreen.listTitle": "चुनें कि इस लैब के साथ क्या दिखाना है",
+  "secondScreen.empty": "इस लैब के साथ अभी कोई व्याख्यान, वीडियो या नोट नहीं है।"
 };
 
 export default hi;

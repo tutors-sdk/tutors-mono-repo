@@ -21,7 +21,8 @@ export const VALIDATE_RULES = [
   "V016",
   "V017",
   "V018",
-  "V019"
+  "V019",
+  "V024"
 ] as const;
 export type FixtureForm = "broken" | "fixed";
 

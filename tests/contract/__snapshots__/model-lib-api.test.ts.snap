@@ -20,6 +20,10 @@ exports[`Public API Surface — @tutors/tutors-model-lib > should export utility
   "decorateLoTree",
   "searchHits",
   "extractPath",
+  "secondScreenItems",
+  "secondScreenForStep",
+  "secondScreenForLab",
+  "slideOf",
   "initHighlighter",
   "loadMath",
   "mayContainMath",
@@ -91,8 +95,12 @@ exports[`Public API Surface — @tutors/tutors-model-lib > should maintain stabl
   "removeLeadingHashes",
   "removeUnknownLos",
   "searchHits",
+  "secondScreenForLab",
+  "secondScreenForStep",
+  "secondScreenItems",
   "setShowHide",
   "simpleTypes",
+  "slideOf",
   "sortLos",
 ]
 `;

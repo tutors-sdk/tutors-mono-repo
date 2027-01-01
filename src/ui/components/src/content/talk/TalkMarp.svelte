@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { untrack } from "svelte";
   import { Progress } from "@skeletonlabs/skeleton-svelte";
   import type { Talk } from "@tutors/tutors-model-lib";
   import { renderMarpSlides, buildMarpMarkdown } from "@tutors/course/markdown";
@@ -11,8 +11,10 @@
 
   interface Props {
     lo: Talk;
+    /** The slide the page's address asks for, counted from 1. */
+    slide?: number;
   }
-  let { lo }: Props = $props();
+  let { lo, slide }: Props = $props();
 
   let loading = $state(true);
   let fullscreen = $state(false);
@@ -25,19 +27,32 @@
   const totalSlides = $derived(slideElements.length);
   const currentSlideHtml = $derived(slideElements[slideIndex] ?? "");
 
-  onMount(() => {
-    loadSlides();
+  // The reader keeps this mounted from one Marp talk to the next, so each talk is rendered as it arrives.
+  $effect(() => {
+    void lo;
+    untrack(() => {
+      slideIndex = 0;
+      void loadSlides();
+    });
+  });
+
+  // Read from the deck and not its length: the next deck can be as long as this one.
+  $effect(() => {
+    if (slide && slideElements.length > 0) slideIndex = Math.min(slide, slideElements.length) - 1;
   });
 
   async function loadSlides() {
+    const deck = lo;
     loading = true;
     error = "";
     try {
-      const { html, css } = await renderMarpSlides(buildMarpMarkdown(lo));
+      const { html, css } = await renderMarpSlides(buildMarpMarkdown(deck));
+      if (deck !== lo) return;
       marpCss = css;
       slideElements = marpSlideElements(html);
       loading = false;
     } catch (e) {
+      if (deck !== lo) return;
       log.error("Error rendering Marp slides:", e);
       error = e instanceof Error ? e.message : "Failed to render slides";
       loading = false;

@@ -13,7 +13,8 @@ vi.mock("$app/env", () => ({ browser: true }));
 vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
 vi.mock("../../../src/services/community/src/index.ts", () => ({
   analyticsService: { updatePageCount: (...args: unknown[]) => seams.updatePageCount(...args) },
-  presenceService: {}
+  presenceService: {},
+  secondScreen: { countsTime: () => true, countsVisit: () => true, reportsPresence: () => true }
 }));
 vi.mock("@tutors/community/utils/supabase-client", () => ({}));
 vi.mock("../../../src/services/identity/connect/src/services/supabaseProfile.svelte.ts", () => ({ supabaseProfile: {} }));

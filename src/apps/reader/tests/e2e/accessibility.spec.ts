@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { course, lab, seedOneOnline } from "./support";
+import { course, lab, openSecondScreen, SECOND_SCREEN_COURSE, seedOneOnline, serveSecondScreenCourse } from "./support";
 
 // Proves tests/bdd/features/ui/accessibility.feature: one test per scenario, titled and tagged to match.
 
@@ -42,6 +42,16 @@ test("Note in the Dyslexia theme has no serious violations", { tag: "@rule-0051"
 test("Topic page has no serious violations", { tag: "@rule-0051" }, async ({ page }) => {
   await page.goto("/topic/reference-course/topic-07-reference");
   await expect(page.locator("#main-content")).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
+test("Second screen has no serious violations", { tag: "@rule-0051" }, async ({ page, context }) => {
+  await serveSecondScreenCourse(context);
+  await page.goto(`/lab/${SECOND_SCREEN_COURSE}/topic-01/unit-1/book-a`);
+  const second = await openSecondScreen(page);
+  await second.getByText("Choose what to show", { exact: true }).click();
+  await expect(second.getByRole("link", { name: "Grid slides", exact: true })).toBeVisible();
+  expect(await seriousViolations(second)).toEqual([]);
   expect(await seriousViolations(page)).toEqual([]);
 });
 

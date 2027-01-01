@@ -9,8 +9,23 @@ export const analyticsService: AnalyticsService = {
   loRoute: "",
 
   /**
-   * Records a learning event for a specific learning object
+   * Sets the page that time is recorded against, without counting a page load.
    * Handles both direct and nested learning object routes
+   * @param params - Event parameters including optional learning object ID
+   * @param lo - Learning object on screen
+   */
+  viewing(params: Record<string, string>, lo: Lo) {
+    if (params.loid) {
+      const targetRouteParts = lo.route.split("/");
+      const trimmedTargetRoute = targetRouteParts.slice(0, 3).join("/");
+      this.loRoute = trimmedTargetRoute + "/" + params.loid;
+    } else {
+      this.loRoute = lo.route;
+    }
+  },
+
+  /**
+   * Records a learning event for a specific learning object
    * @param course - Current course context
    * @param params - Event parameters including optional learning object ID
    * @param lo - Learning object being interacted with
@@ -18,13 +33,7 @@ export const analyticsService: AnalyticsService = {
    */
   learningEvent(course: Course, params: Record<string, string>, lo: Lo, student: TutorsId) {
     try {
-      if (params.loid) {
-        const targetRouteParts = lo.route.split("/");
-        const trimmedTargetRoute = targetRouteParts.slice(0, 3).join("/");
-        this.loRoute = trimmedTargetRoute + "/" + params.loid;
-      } else {
-        this.loRoute = lo.route;
-      }
+      this.viewing(params, lo);
       this.reportPageLoad(course, lo, student);
     } catch (error: unknown) {
       log.error("TutorStore Error:", error);

@@ -81,6 +81,14 @@ export const messages = {
     `The file "${name}" has spaces or accents in its name, which break links when the course moves between Windows, a Mac and the web. Rename it to ${suggestion}.`,
   hiddenWriting: (file: string, kind: string) =>
     `${file} is the ${kindName(kind)}'s card: Tutors shows only its title and the line under it, so students never see the writing after that line. Put writing students should read in a note (a note- folder holding a note.md).`,
+  secondScreenMissing: (target: string) =>
+    `This lab puts "${target}" on a student's second screen, but there is no talk, note or video folder of that name in the lab's topic, so it is ignored. Use the folder's name as it is written, like talk-1.`,
+  secondScreenTwice: (target: string) =>
+    `This lab puts "${target}" on a student's second screen, but its topic has more than one folder of that name, so it is ignored. Add the folder above it, like unit-1/talk-1.`,
+  secondScreenSlide: (target: string) => `"${target}" doesn't end in a slide number, so the talk opens at its first slide. Write the slide after the #, counting from 1, like talk-1#12.`,
+  secondScreenStep: (step: string) =>
+    `This lab pairs its step "${step}" with something for a student's second screen, but it has no step of that name. Use the step's file name, like Setup for 01.Setup.md.`,
+  secondScreenShape: () => "secondScreen: isn't written in a way Tutors can read, so it is ignored. Write a folder's name, like secondScreen: talk-1, or show: and steps: lines under it.",
   noTitle: (file: string) => `${file} has no title, so its card shows a blank heading. Put the title on the first line, like # Week 1.`,
   imageMissing: (src: string) => `This page shows the image "${src}", but there is no such file next to it, so readers see a broken image. Add the image or fix the name.`,
   reachesOutside: (src: string) =>

@@ -38,6 +38,7 @@ changed from June 2026 on, with its charts and the scripts that measure them.
 | Guide | Read it to |
 |---|---|
 | [RBAC.md](RBAC.md) | Set up educator roles and content locking with `enrollment.yaml` |
+| [SECOND-SCREEN.md](SECOND-SCREEN.md) | Pair a lab, or its steps, with what a student with two monitors sees beside it |
 | [WHITEBOARD.md](WHITEBOARD.md) | Embed and use collaborative whiteboards |
 
 ## Architecture

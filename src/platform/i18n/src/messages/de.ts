@@ -486,7 +486,16 @@ Tutors ist eine Open-Source-Anwendung - die Komponente zur Datenerfassung [finde
   "classTime.calendarEntries": "Kalendereinträge",
   "classTime.notAvailable": "k. A.",
   "classTime.online": "Online",
-  "classTime.offline": "Offline"
+  "classTime.offline": "Offline",
+
+  "secondScreen.open": "Auf zweitem Bildschirm öffnen",
+  "secondScreen.blocked": "Ihr Browser hat das zweite Fenster blockiert. Erlauben Sie Pop-ups für diese Website oder öffnen Sie es selbst:",
+  "secondScreen.openInTab": "In neuem Tab öffnen",
+  "secondScreen.bar": "Zweiter Bildschirm",
+  "secondScreen.pin": "Diese Seite behalten",
+  "secondScreen.choose": "Anzeige auswählen",
+  "secondScreen.listTitle": "Wählen Sie, was neben diesem Lab angezeigt werden soll",
+  "secondScreen.empty": "Neben diesem Lab gibt es noch keinen Vortrag, kein Video und keine Notiz."
 };
 
 export default de;

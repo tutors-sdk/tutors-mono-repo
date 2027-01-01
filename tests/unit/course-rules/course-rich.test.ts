@@ -8,7 +8,7 @@ const findings = async (files: Record<string, string>, rule: string, diagrams?: 
   (await validate(course(files), "", { diagrams })).filter((f) => f.rule === rule).map((f) => `${f.path} :: ${f.message}`);
 
 describe("the catalogue", () => {
-  it("lists V013-V022 and V023 with their severities", () => {
+  it("lists V013-V024 with their severities", () => {
     expect(ruleCatalogue.slice(12).map((info) => `${info.id} ${info.severity}`)).toEqual([
       "V013 error",
       "V014 warn",
@@ -20,7 +20,8 @@ describe("the catalogue", () => {
       "V020 error",
       "V021 warn",
       "V022 warn",
-      "V023 warn"
+      "V023 warn",
+      "V024 warn"
     ]);
   });
 });

@@ -93,6 +93,9 @@ export type PodcastEpisodeIdentifier = { service: string; id: string; };
 // (from src/services/search.ts)
 export type ResultType = { fenced: boolean; language: string; contentMd: string; lab: Lo; html: string; title: string; link: string; };
 
+// (from src/services/second-screen.ts)
+export type SecondScreenItem = { title: string; type: string; route: string };
+
 // (from src/types/learning-objects.ts)
 export type Side = Composite & { type: "side"; };
 
@@ -243,8 +246,20 @@ export function removeUnknownLos(los: Lo[]);
 // (from src/services/search.ts)
 export function searchHits(los: Lo[], searchTerm: string) : ResultType[];
 
+// (from src/services/second-screen.ts)
+export function secondScreenForLab(lab: Lo, visible: (lo: Lo) => boolean) : string | undefined;
+
+// (from src/services/second-screen.ts)
+export function secondScreenForStep(lab: Lo, step: string, visible: (lo: Lo) => boolean) : string | undefined;
+
+// (from src/services/second-screen.ts)
+export function secondScreenItems(lab: Lo, visible: (lo: Lo) => boolean) : SecondScreenItem[];
+
 // (from src/utils/lo-utils.ts)
 export function setShowHide(lo: Lo, status: boolean);
+
+// (from src/services/second-screen.ts)
+export function slideOf(hash: string) : number | undefined;
 
 // (from src/utils/lo-utils.ts)
 export function sortLos(los: Array<Lo>) : Lo[];
@@ -284,7 +299,7 @@ export const simpleTypes;
 |------|-------|
 | class | 1 |
 | const | 8 |
-| function | 36 |
+| function | 40 |
 | interface | 1 |
-| type | 39 |
-| **Total** | **85** |
+| type | 40 |
+| **Total** | **90** |

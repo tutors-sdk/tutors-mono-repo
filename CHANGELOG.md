@@ -21,6 +21,7 @@
 
 ### Unreleased
 
+- Second screen: a student with two monitors can open a second reader window from a lab, talk, note or video, and it follows the lab they are on. It shows what the lecturer paired with the lab or step (`secondScreen:` in the lab's first step), or the only talk beside the lab, or a list of the topic's talks, notes and videos. Chrome and Edge place it on the other monitor if the student allows it. With both windows in view, time is recorded and presence sent from the first alone. A talk opens on a slide with `#slide-12` in its address, and `tutors validate` reports a pairing it cannot find as V024 (Rules 0980-0991, 0993) (dom, axe, screenshot, network, persistence) (PR #794)
 - Educator Control's Moodle sync and its Reader API route are retired. Enrollment export is unchanged, and no existing data is deleted (dom, network, persistence, logs) (PR #721)
 - The option to open an app in a forced theme is removed: no page used it. Stored themes, light and dark, reading width, icons and card colours have tests of what they do, and `@tutors/themes` goes from 46% to 64% on mutation testing (none) (PR #763)
 
@@ -28,6 +29,7 @@
 
 - A lab that is only a PDF opens and shows it, where the reader used to show its 500 page (dom) (PR #799)
 - Locked cards stay readable: the title and summary keep their full contrast (at least 4.5:1) and only the artwork and type icon fade, where the whole card used to drop to about 2:1. The "View Online" button's accessible name matches the words and count drawn on it (Rules 0952, 0953) (axe, dom, screenshot) (PR #751)
+- Going from one Marp talk straight to another shows the second talk's slides, where the reader kept the first talk's (dom) (PR #794)
 
 ### v18.1.0 (2026-12)
 

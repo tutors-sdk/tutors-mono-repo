@@ -2,18 +2,23 @@
   import CourseShell from "@tutors/ui-navigators/TutorsShell.svelte";
   import { onDestroy, type Snippet } from "svelte";
   import { tutorsConnectService } from "@tutors/connect";
-  import { presenceService } from "@tutors/community";
+  import { presenceService, secondScreen } from "@tutors/community";
   import { page } from "$app/state";
   import { currentCourse, isEducator, contentLocks, locksLoaded, tutorsId } from "@tutors/runes";
   import { rbacService, isLoRouteLocked } from "@tutors/rbac";
   import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
+  import SecondScreenBar from "@tutors/ui-navigators/second-screen/SecondScreenBar.svelte";
+  import { besideLab } from "@tutors/ui-navigators/second-screen/beside-lab.ts";
+  import type { LiveLab } from "@tutors/course/course";
   import { revealMatches } from "@tutors/ui-navigators/search/resource-search";
 
   type Props = { children: Snippet };
   let { children }: Props = $props();
 
+  secondScreen.start((route) => void goto(route));
   tutorsConnectService.startTimer();
   onDestroy(() => {
+    secondScreen.leave();
     presenceService.stopPresenceListener();
     tutorsConnectService.stopTimer();
   });
@@ -43,6 +48,15 @@
     }
   });
 
+  // Tells the second screen, if there is one, which lab step this window is on. What a student may see beside it
+  // depends on the course's locks, so it waits for them.
+  $effect(() => {
+    const lab = (page.data as { lab?: LiveLab }).lab;
+    const step = page.url.pathname;
+    if (currentCourse.value?.hasEnrollment && !isEducator.value && !locksLoaded.value) return;
+    secondScreen.besideLab(lab && step ? besideLab(lab) : null);
+  });
+
   // Mid-flight, the destination's learning object is in place before `page.params` is, so the effect above
   // would report the page being left paired with the one being arrived at. Hold reports until it lands.
   // A navigation can still be cancelled after this (the quiz asks before a student leaves it), and a
@@ -59,6 +73,7 @@
     // second visit to a page from the same visit being re-reported. The effect may have run its last
     // time while the navigation was in flight, so the arrival is reported here.
     tutorsConnectService.navigated(from?.url?.pathname, to?.url?.pathname);
+    if (to?.url?.pathname) secondScreen.arrived(to.url.pathname);
     tutorsConnectService.learningEvent(page.params);
     if (currentCourse.value?.hasEnrollment && !isEducator.value && locksLoaded.value && to?.url?.pathname) {
       const pathname = to.url.pathname;
@@ -98,7 +113,8 @@
   <title>{currentCourse?.value?.title}</title>
 </svelte:head>
 
-<CourseShell>
+<CourseShell hideNavigator={secondScreen.following.value}>
+  {#if secondScreen.following.value}<SecondScreenBar />{/if}
   <span id="content-panel"></span>
 
   {@render children()}

@@ -484,7 +484,16 @@ Tutors is an open source application - the data collection component [is here](h
   "classTime.calendarEntries": "Calendar entries",
   "classTime.notAvailable": "N/A",
   "classTime.online": "Online",
-  "classTime.offline": "Offline"
+  "classTime.offline": "Offline",
+
+  "secondScreen.open": "Open on second screen",
+  "secondScreen.blocked": "Your browser stopped the second window from opening. Allow pop-ups for this site, or open it yourself:",
+  "secondScreen.openInTab": "Open in a new tab",
+  "secondScreen.bar": "Second screen",
+  "secondScreen.pin": "Keep this page",
+  "secondScreen.choose": "Choose what to show",
+  "secondScreen.listTitle": "Choose what to show beside this lab",
+  "secondScreen.empty": "There is no talk, video or note beside this lab yet."
 } as const;
 
 export default en;

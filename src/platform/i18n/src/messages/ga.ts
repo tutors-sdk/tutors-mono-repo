@@ -484,7 +484,16 @@ Is feidhmchlár foinse oscailte é Tutors - tá an comhpháirt bailiúcháin son
   "classTime.calendarEntries": "Iontrálacha féilire",
   "classTime.notAvailable": "N/B",
   "classTime.online": "Ar líne",
-  "classTime.offline": "As líne"
+  "classTime.offline": "As líne",
+
+  "secondScreen.open": "Oscail ar an dara scáileán",
+  "secondScreen.blocked": "Chuir do bhrabhsálaí bac ar an dara fuinneog. Ceadaigh aníosfhuinneoga don suíomh seo, nó oscail féin í:",
+  "secondScreen.openInTab": "Oscail i gcluaisín nua",
+  "secondScreen.bar": "An dara scáileán",
+  "secondScreen.pin": "Coinnigh an leathanach seo",
+  "secondScreen.choose": "Roghnaigh cad a thaispeánfar",
+  "secondScreen.listTitle": "Roghnaigh cad a thaispeánfar in aice leis an saotharlann seo",
+  "secondScreen.empty": "Níl caint, físeán ná nóta in aice leis an saotharlann seo fós."
 };
 
 export default ga;
