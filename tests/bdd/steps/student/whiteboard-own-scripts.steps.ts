@@ -25,19 +25,19 @@ describeFeature(feature, ({ Rule }) => {
       });
       And('"<entry>" exports every name the page imports from it', () => {
         const imported = /import \{([^}]*)\} from "\/whiteboard-lib\//.exec(html)![1].split(",").map((name) => name.trim());
-        expect(exportedNames(readText(`src/apps/reader/whiteboard/src/${entry}`))).toEqual(expect.arrayContaining(imported));
+        expect(exportedNames(readText(`src/apps/reader/whiteboard/scripts/${entry}`))).toEqual(expect.arrayContaining(imported));
       });
     });
 
     RuleScenario("Excalidraw's fonts", ({ Given, When, Then }) => {
       const page: { EXCALIDRAW_ASSET_PATH?: string } = {};
       Given("the bundle the whiteboard pages load", () => {
-        for (const entry of ["editor.js", "viewer.js"]) expect(readText(`src/apps/reader/whiteboard/src/${entry}`)).toContain('import "./asset-path.js";');
+        for (const entry of ["editor.js", "viewer.js"]) expect(readText(`src/apps/reader/whiteboard/scripts/${entry}`)).toContain('import "./asset-path.js";');
       });
       When("Excalidraw asks where its fonts are", async () => {
         vi.stubGlobal("window", page);
         // @ts-expect-error a plain JavaScript module with nothing to import
-        await import("../../../../src/apps/reader/whiteboard/src/asset-path.js");
+        await import("../../../../src/apps/reader/whiteboard/scripts/asset-path.js");
         vi.unstubAllGlobals();
       });
       Then("the answer is {string}", (_ctx: unknown, path: string) => {

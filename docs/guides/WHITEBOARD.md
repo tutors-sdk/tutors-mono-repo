@@ -107,7 +107,7 @@ The editor iframe (`excalidraw-editor.html`) uses Supabase Realtime for collabor
 
 Both pages load Excalidraw, React and, in the editor, `@supabase/supabase-js` from the reader itself, under `/whiteboard-lib/` (Rule 1022). `src/apps/reader/whiteboard/build.js` bundles them from the versions in the lockfile, with Excalidraw's fonts, into `src/apps/reader/static/whiteboard-lib`. The reader's `dev` and `build` scripts run it first, and it does nothing when the folder is up to date. The folder is not committed.
 
-To use another name from one of these packages in a page, export it from `src/apps/reader/whiteboard/src/editor.js` or `viewer.js`.
+To use another name from one of these packages in a page, export it from `src/apps/reader/whiteboard/scripts/editor.js` or `viewer.js`.
 
 ## Development
 

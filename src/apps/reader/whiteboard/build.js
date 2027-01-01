@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = join(here, "src");
+const source = join(here, "scripts");
 const reader = dirname(here);
 const outDir = join(reader, "static/whiteboard-lib");
 const stamp = join(outDir, "built-from.txt");
