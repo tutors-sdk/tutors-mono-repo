@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as check from "../../../src/apps/reader/src/lib/server/api/validate.ts";
-import { AuthorizationUnavailableError, courseFactsFrom, courseJsonUrl, createAuthorization, listFromEnv } from "../../../src/apps/reader/src/lib/server/api/authorization.ts";
+import { AuthorizationUnavailableError, courseFactsFrom, courseJsonUrl, createAuthorization, listFromEnv, redirectTarget } from "../../../src/apps/reader/src/lib/server/api/authorization.ts";
 import { whiteboardRoomId } from "../../../src/apps/reader/src/lib/server/api/store.ts";
 
 describe("reader /api input checks", () => {
@@ -76,6 +76,26 @@ describe("reader authorization", () => {
       whitelist: null
     });
     expect(courseFactsFrom("c", null)).toEqual({ courseId: "c", title: null, educators: [], isPrivate: false, credits: null, whitelist: null });
+  });
+
+  it("follows a course host's redirect to a public https host, and to nothing inside the reader's network", () => {
+    const from = "https://web-dev-101.netlify.app/tutors.json";
+    expect(redirectTarget(from, "https://courses.example.org/tutors.json")).toBe("https://courses.example.org/tutors.json");
+    expect(redirectTarget(from, "/moved/tutors.json")).toBe("https://web-dev-101.netlify.app/moved/tutors.json");
+    // Names that only contain an internal word are public.
+    expect(redirectTarget(from, "https://local.example.org/")).toBe("https://local.example.org/");
+    expect(redirectTarget(from, "https://mylocal.svc-school.org/")).toBe("https://mylocal.svc-school.org/");
+    for (const inside of [
+      "http://courses.example.org/", "https://127.0.0.1/", "https://2130706433/", "https://[::1]/", "https://intranet/", "https://localhost/", "https://localhost./", "https://a.localhost/",
+      "https://metadata.google.internal/", "https://metadata.google.internal./", "https://kubernetes.default.svc/", "https://db.tutors.svc.cluster.local/", "https://printer.local/", "https://nas.lan/", "https://nas.home.arpa/", "https://host.localdomain/"
+    ]) expect(redirectTarget(from, inside), inside).toBeNull();
+    expect(redirectTarget(from, null)).toBeNull();
+    expect(redirectTarget(from, "https://")).toBeNull();
+  });
+
+  it("keeps at most 300 characters of a course's title and credits", () => {
+    const facts = courseFactsFrom("c", { title: "t".repeat(301), properties: { credits: "c".repeat(301) } });
+    expect(facts).toMatchObject({ title: "t".repeat(300), credits: "c".repeat(300) });
   });
 
   it("reads a whitelist only from a course that needs sign-in", () => {

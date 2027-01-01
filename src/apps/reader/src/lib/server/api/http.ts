@@ -1,5 +1,6 @@
 import { error, type RequestEvent } from "@sveltejs/kit";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { boundedText } from "../bounded-text.ts";
 import { serviceClient } from "./service-client.ts";
 
 export interface SessionUser {
@@ -29,29 +30,9 @@ export function requireDb(): SupabaseClient {
 
 /** The request's body as UTF-8 text, refused with 413 once its declared length or the bytes read pass `maxBytes`. */
 async function readText(request: Request, maxBytes: number): Promise<string> {
-  const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > maxBytes) error(413, "Request body too large");
-  if (!request.body) return "";
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel().catch(() => {});
-      error(413, "Request body too large");
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(bytes);
+  const text = await boundedText(request, maxBytes);
+  if (text === null) error(413, "Request body too large");
+  return text;
 }
 
 export async function readJson(request: Request, maxBytes = 64 * 1024): Promise<Record<string, unknown>> {

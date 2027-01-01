@@ -43,6 +43,17 @@ export async function readerIdle(): Promise<void> {
 
 const courseHost = new Map<string, unknown>();
 
+/** Course hosts that answer in their own way, such as with a redirect or a very large body. */
+const courseAnswers = new Map<string, () => Response>();
+
+/** Every address fetched outside the reader's own API, in order. */
+export const outsideRequests: string[] = [];
+
+/** The course's host gives this answer to every fetch of its tutors.json. */
+export function answerCourseWith(courseId: string, response: () => Response): void {
+  courseAnswers.set(courseId, response);
+}
+
 /** Course hosts that fail every request, as an unreachable site does. */
 const downHosts = new Set<string>();
 
@@ -61,6 +72,8 @@ export function resetReaderApi(): void {
   apiRequests.length = 0;
   courseHost.clear();
   downHosts.clear();
+  courseAnswers.clear();
+  outsideRequests.length = 0;
 }
 
 function httpErrorResponse(thrown: unknown): Response | null {
@@ -100,6 +113,8 @@ function courseJsonResponse(url: URL): Response | null {
   const match = /^([a-z0-9-]+)\.netlify\.app$/i.exec(url.hostname);
   if (!match || url.pathname !== "/tutors.json") return null;
   if (downHosts.has(match[1])) throw new TypeError("fetch failed");
+  const own = courseAnswers.get(match[1]);
+  if (own) return own();
   const json = courseHost.get(match[1]);
   return json === undefined ? new Response("Not Found", { status: 404 }) : new Response(JSON.stringify(json), { status: 200, headers: { "content-type": "application/json" } });
 }
@@ -111,6 +126,7 @@ export function installReaderFetch(): void {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     const sameOrigin = raw.startsWith("/");
     const url = new URL(raw, READER_ORIGIN);
+    if (url.origin !== READER_ORIGIN) outsideRequests.push(url.href);
     const course = courseJsonResponse(url);
     if (course) return course;
     if (url.pathname === "/api/live/activity") return previous(input, init);

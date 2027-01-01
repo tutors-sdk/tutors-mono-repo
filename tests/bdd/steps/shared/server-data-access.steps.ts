@@ -18,7 +18,7 @@ import { catalogueService } from "../../../../src/services/community/src/service
 import { load as loadTimeCourse } from "../../../../src/apps/time/src/routes/[courseid]/(calendar-lab)/+layout.ts";
 import { freshBrowser, githubUser, labsOf, openLo, publishedCourse, signIn } from "../../support/connect.ts";
 import { anonPolicies, anyAnonPolicy, builtSchema, type Schema } from "../../support/migrations.ts";
-import { apiRequests, readerRequest, serveCourseJson, setReaderSession, takeCourseHostDown } from "../../support/reader-api.ts";
+import { answerCourseWith, apiRequests, outsideRequests, readerRequest, serveCourseJson, setReaderSession, takeCourseHostDown } from "../../support/reader-api.ts";
 import { recorder } from "../../support/supabase-recorder.ts";
 import { tutorsId } from "../../../../src/platform/runes/src/index.svelte.ts";
 import { byCodeUnit } from "../../../../tools/scripts/lib/order.mjs";
@@ -590,6 +590,70 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     }
   );
+
+  const savesSharedOn = (_ctx: unknown, courseId: string) => saveShared(courseId, `/whiteboard/${courseId}/topic-01/board`);
+
+  Rule("If a course's published tutors.json is larger than 16 MiB, then the reader shall stop reading it at that size and answer 503 to a request that needs it.", ({ RuleScenario }) => {
+    const MIB = 1024 * 1024;
+    let mebibytesRead = 0;
+    RuleScenario("A course that never stops sending is given up on", ({ Given, When, Then, And }) => {
+      Given("the host of {string} answers with a tutors.json that never ends", (_ctx, courseId: string) => {
+        const spaces = new Uint8Array(MIB).fill(0x20);
+        const endless = new ReadableStream<Uint8Array>({
+          pull(controller) {
+            // A reader without a limit would read for ever, so the test gives up at 64 MiB.
+            if (mebibytesRead >= 64) return controller.error(new TypeError("the reader read on past 64 MiB"));
+            mebibytesRead++;
+            controller.enqueue(spaces);
+          }
+        });
+        answerCourseWith(courseId, () => new Response(endless));
+      });
+      And("{string} is signed in to the reader", signedIn);
+      When("the browser saves a shared drawing on the whiteboard of {string}", savesSharedOn);
+      Then("the reader answers {number}", readerAnswers);
+      And("the reader read at most {number} MiB of {string}", (_ctx, most: number) => {
+        expect(mebibytesRead).toBeGreaterThan(16);
+        // The stream fills one chunk ahead of what is read.
+        expect(mebibytesRead).toBeLessThanOrEqual(most + 1);
+      });
+      And("no whiteboard scene is stored", noScene);
+    });
+  });
+
+  Rule(
+    "If a course's host redirects its tutors.json to an address inside the reader's own network, then the reader shall answer as it does for a course that is not published, without requesting that address.",
+    ({ RuleScenarioOutline }) => {
+      RuleScenarioOutline("A redirect into the reader's network is not followed", ({ Given, When, Then, And }, variables) => {
+        Given('the host of "bounce-101" redirects its tutors.json to "<address>"', () => {
+          answerCourseWith("bounce-101", () => new Response(null, { status: 302, headers: { location: String(variables.address) } }));
+        });
+        And("{string} is signed in to the reader", signedIn);
+        When("the browser saves a shared drawing on the whiteboard of {string}", savesSharedOn);
+        Then("the reader answers with status <status>", () => expect(response.status).toBe(Number(variables.status)));
+        And('the reader requested nothing from "<address>"', () => {
+          expect(outsideRequests).toContain("https://bounce-101.netlify.app/tutors.json");
+          expect(outsideRequests).not.toContain(String(variables.address));
+        });
+      });
+    }
+  );
+
+  Rule("When a visit to a course is recorded, the reader shall keep at most the first 300 characters of the course's title and of its credits.", ({ RuleScenario }) => {
+    RuleScenario("A very long title and credits are cut short", ({ Given, When, Then, And }) => {
+      Given("the course {string} is published with a title and credits of {number} characters", (_ctx, courseId: string, length: number) => {
+        serveCourseJson(courseId, { title: "t".repeat(length), properties: { credits: "c".repeat(length) } });
+      });
+      When("the browser reports a visit to {string}", async (_ctx, courseId: string) => {
+        await answer(await readerRequest("POST", "/api/courses/visit", { courseId }));
+      });
+      Then("the reader answers {number}", readerAnswers);
+      And("the catalogue record of {string} holds a title and credits of {number} characters", (_ctx, courseId: string, length: number) => {
+        const row = recorder.rows("tutors-connect-courses").find((r) => r.course_id === courseId);
+        expect(row?.course_record).toMatchObject({ title: "t".repeat(length), credits: "c".repeat(length) });
+      });
+    });
+  });
 
   Rule("The reader shall store the shared whiteboard of each course and learning object in a room that no other course or learning object shares.", ({ RuleScenarioOutline }) => {
     RuleScenarioOutline("Shared boards of different courses or learning objects are stored apart", ({ Given, When, Then, And }, variables) => {
