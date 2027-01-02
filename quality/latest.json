@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "commit": "0d4e5cb45c8f235e66d17f0acdb8f11837c02df2",
+  "commit": "f1267ee0a668919170d376a5dc20de55ba1d4dfb",
   "base": "6fe4c94049a8689ccf1ecc5575b9a63c636de597",
-  "generatedAt": "2027-01-01T12:34:59Z",
-  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/53128248145",
+  "generatedAt": "2027-01-02T11:12:40Z",
+  "evidence": "https://github.com/tutors-sdk/tutors-mono-repo/actions/runs/53282529652",
   "packages": [
     {
       "name": "@tutors/a11y",
@@ -25,13 +25,13 @@
     },
     {
       "name": "@tutors/course",
-      "mutationScore": 83.92,
+      "mutationScore": 83.94,
       "changed": true,
       "path": "src/services/course"
     },
     {
       "name": "@tutors/course-rules",
-      "mutationScore": 98.24,
+      "mutationScore": 98.2,
       "changed": true,
       "path": "src/course/rules"
     },
@@ -61,8 +61,8 @@
     },
     {
       "name": "@tutors/metrics",
-      "mutationScore": 75.93,
-      "changed": false,
+      "mutationScore": 77.59,
+      "changed": true,
       "path": "src/platform/metrics"
     },
     {
@@ -145,8 +145,8 @@
     },
     {
       "name": "@tutors/tutors-model-lib",
-      "mutationScore": 90.94,
-      "changed": false,
+      "mutationScore": 91.2,
+      "changed": true,
       "path": "src/course/model"
     },
     {
@@ -175,7 +175,7 @@
     },
     {
       "name": "@tutors/ui-primitives",
-      "mutationScore": 97.47,
+      "mutationScore": 97.75,
       "changed": true,
       "path": "src/ui/primitives"
     }
